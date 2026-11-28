@@ -336,6 +336,12 @@ export interface RequestStore {
   /** A fala virou uma tarefa de pessoa: a relacao do pedido com ela e o pedido concluido, na transacao da tarefa. */
   completeVoice(tx: unknown, input: { requestId: string; taskId: string }): Promise<void>;
   /**
+   * Troca o nome da tarefa de `from` para `to`, so se ela ainda se chama `from` (um nome que a pessoa deu nesse meio
+   * tempo nao e sobrescrito). Devolve se trocou. O fim do primeiro turno de uma conversa (`finish`) enfileira o job
+   * do titulo (`REQUEST_JOBS.chatTitle`, payload `ChatTitlePayload`); ele termina aqui.
+   */
+  retitle(requestId: string, from: string, to: string): Promise<boolean>;
+  /**
    * Cancela o pedido e os passos que nao terminaram: o que estava `running` fica `interrupted`, o resto `cancelled`
    * (o codigo de erro do pedido e `cancelled` nos dois casos). Devolve as tarefas cujos jobs vivos precisam ser
    * cancelados; vazio quando o pedido ja tinha terminado. Numa conversa, so o turno em andamento e cancelado: os que

@@ -12,6 +12,7 @@ import { assertConfigOwner } from "../agent/config/agent-config-access";
 import type { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import type { ModelTurnWorker } from "./model-turn-worker";
 import type { HermesTurnWorker } from "./hermes-turn-worker";
+import type { ChatTitlePayload, ChatTitleWorker } from "./chat-title-worker";
 import { loadAgentDefinition, uiConfig } from "./request-config";
 import type { RequestDispatcher } from "./request-dispatcher";
 import type { RequestEditTargetWorker } from "./request-edit-target-worker";
@@ -45,6 +46,8 @@ export interface RequestWorkers {
   hermes: HermesTurnWorker;
   model: ModelTurnWorker;
   voice: VoiceTaskWorker;
+  /** O titulo da conversa, depois do primeiro turno. */
+  title: ChatTitleWorker;
   food: GenerateFoodUseCase;
 }
 
@@ -63,7 +66,7 @@ export class RequestOperations {
     if (this.started) return;
     const { workers } = this;
     // Um `.md` que falta ou quebrou derruba a subida, em vez de virar "erro interno" na primeira edicao.
-    for (const agent of [...STEP_AGENTS, "failure-explainer"]) loadAgentDefinition(agent);
+    for (const agent of [...STEP_AGENTS, "failure-explainer", "chat-title"]) loadAgentDefinition(agent);
 
     this.jobs.register(REQUEST_JOBS.dispatch, async (raw, context) => {
       await workers.dispatcher.run((raw as { requestId: string }).requestId, context.signal);
@@ -90,6 +93,14 @@ export class RequestOperations {
     this.jobs.register(REQUEST_JOBS.voice, async (raw) => {
       await workers.voice.run((raw as { requestId: string }).requestId);
     }, { onFailure: this.failRequest() });
+    this.jobs.register(REQUEST_JOBS.chatTitle, async (raw, context) => {
+      await workers.title.run(raw as ChatTitlePayload, context.signal);
+    }, {
+      // O titulo e so um enfeite: sem ele a conversa segue com o provisorio, e nada nela fica aberto por causa do job.
+      onFailure: async (raw, _context, error) => {
+        console.warn(`[requests] titulo da conversa ${(raw as ChatTitlePayload).requestId} nao gerado`, jobErrorCode(error));
+      },
+    });
     this.jobs.register(FOOD_GENERATION_JOB, async (raw, context) => {
       if (context.taskId) {
         await this.store.markStarting(context.taskId);

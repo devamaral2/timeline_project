@@ -519,4 +519,56 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     expect(candidates.find((candidate) => candidate.name === "Ideia")).toMatchObject({ artifactType: "text", text: "Visão semanal" });
     expect(candidates.some((candidate) => candidate.id === requestId)).toBe(false);
   });
+  describe("titulo da conversa", () => {
+    const titleJobs = () => rows<{ task_id: string | null; concurrency_key: string | null; payload: unknown }>(
+      "SELECT task_id, concurrency_key, payload FROM jobs WHERE kind = 'chat-title'");
+    const say = (text: string, turn: string, sessionId?: string) =>
+      start(text, { kind: "chat", route: "hermes", job: "hermes-turn", clientMessageId: turn, ...(sessionId ? { sessionId } : {}) });
+
+    test("o fim do primeiro turno enfileira o job do titulo com o titulo provisorio, na mesma transacao do fim", async () => {
+      const { requestId } = await say("Monte meus treinos da semana", "m1");
+      expect(await titleJobs()).toEqual([]);
+
+      await store.markRunning(requestId, "m1");
+      await store.finish(requestId, "completed", { turnId: "m1", message: "Feito." });
+
+      expect(await titleJobs()).toEqual([
+        { task_id: null, concurrency_key: null, payload: { requestId, turnId: "m1", provisional: "Monte meus treinos da semana" } },
+      ]);
+    });
+
+    test("o turno que falha tambem pede o titulo; os turnos seguintes nao pedem", async () => {
+      const { requestId } = await say("oi", "m1");
+      await store.finish(requestId, "failed", { turnId: "m1", errorCode: "internal" });
+      await say("e agora?", "m2", requestId);
+      await store.markRunning(requestId, "m2");
+      await store.finish(requestId, "completed", { turnId: "m2", message: "ok" });
+
+      expect(await titleJobs()).toHaveLength(1);
+    });
+
+    test("cancelar o primeiro turno nao pede titulo", async () => {
+      const { requestId } = await say("oi", "m1");
+      await store.cancel(requestId);
+      expect(await titleJobs()).toEqual([]);
+    });
+
+    test("o pedido que nao e conversa nao pede titulo", async () => {
+      const { requestId } = await start("crie uma tarefa", { route: "hermes", job: "hermes-turn" });
+      await store.markRunning(requestId);
+      await store.finish(requestId, "completed", { message: "ok" });
+      expect((await store.find(requestId))?.status).toBe("completed");
+      expect(await titleJobs()).toEqual([]);
+    });
+
+    test("retitle troca o nome so se ele ainda e o provisorio", async () => {
+      const { requestId } = await say("Monte meus treinos da semana", "m1");
+
+      expect(await store.retitle(requestId, "Monte meus treinos da semana", "Treinos da semana")).toBe(true);
+      expect((await store.find(requestId))?.title).toBe("Treinos da semana");
+      // A pessoa ja tinha outro nome (ou o titulo ja foi trocado): nada muda.
+      expect(await store.retitle(requestId, "Monte meus treinos da semana", "Outro")).toBe(false);
+      expect((await store.find(requestId))?.title).toBe("Treinos da semana");
+    });
+  });
 });
