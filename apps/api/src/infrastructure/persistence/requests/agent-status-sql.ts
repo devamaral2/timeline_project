@@ -33,6 +33,9 @@ export const STOPPED_STATUS_OF_STEP = stoppedStatus("s.status");
  * O fechamento do pedido grava a situacao junto com o status final (a politica de revisao esta em `agent-status`), menos
  * nas tarefas que nunca tem situacao: o passo, a execucao agendada e o conteudo guardado. A conversa de chat com "Pular
  * revisao" ligada (`data.skipReview`, ligada quando ausente) fecha `reviewed`.
+ *
+ * E a mesma regra de `situationOnClose` (`domain/agent-status.ts`), em SQL; `agent-status-sql.integration.test.ts` prova
+ * que as duas concordam.
  */
 export const ON_CLOSE_SITUATION = sql`CASE
   WHEN kind IN (${sqlList(KINDS_WITHOUT_SITUATION)}) THEN NULL

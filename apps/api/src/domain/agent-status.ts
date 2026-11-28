@@ -130,6 +130,10 @@ export function isChatKind(kind: string | undefined): kind is "chat" {
 /**
  * A situacao que o fechamento de um pedido deixa nele: nenhuma nos tipos que nunca tem (passo, agendada, conteudo
  * guardado). So a conversa de chat pula a revisao, e `skipReview` ausente vale ligado.
+ *
+ * A mesma regra existe em SQL, para o fechamento gravar tudo num comando so: `ON_CLOSE_SITUATION`
+ * (`infrastructure/persistence/requests/agent-status-sql.ts`). Mudou aqui, muda la; o teste
+ * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo.
  */
 export function situationOnClose(kind: AgentTaskKind, skipReview?: boolean): Situation | undefined {
   if ((KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind)) return undefined;
