@@ -16,7 +16,7 @@ function setup(over: { prompt?: string; answer?: string; title?: string } = {}) 
   const gateway = new ScriptedStructuredGateway();
   const runner = new RequestAgentRunner(gateway, { clock: () => NOW });
   const worker = new ChatTitleWorker({ store, runner });
-  const run = (provisional = store.require("c1").title) => worker.run({ requestId: "c1", turnId: "m1", provisional });
+  const run = (provisional = store.require("c1").title) => worker.run({ requestId: "c1", provisional });
   return { store, gateway, run };
 }
 

@@ -759,7 +759,7 @@ export class SqliteRequestStore implements RequestStore {
     if (!task) return;
     await enqueueJobInTransaction(tx, {
       kind: REQUEST_JOBS.chatTitle, userId, actorId: userId,
-      payload: { requestId, turnId: turn, provisional: task.name }, dedupeKey: requestId,
+      payload: { requestId, provisional: task.name }, dedupeKey: requestId,
     });
   }
 

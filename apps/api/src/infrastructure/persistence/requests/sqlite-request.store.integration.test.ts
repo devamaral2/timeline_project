@@ -533,7 +533,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
       await store.finish(requestId, "completed", { turnId: "m1", message: "Feito." });
 
       expect(await titleJobs()).toEqual([
-        { task_id: null, concurrency_key: null, payload: { requestId, turnId: "m1", provisional: "Monte meus treinos da semana" } },
+        { task_id: null, concurrency_key: null, payload: { requestId, provisional: "Monte meus treinos da semana" } },
       ]);
     });
 

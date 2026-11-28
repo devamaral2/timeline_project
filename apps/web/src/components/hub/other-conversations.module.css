@@ -40,7 +40,7 @@
   color: var(--ink);
 }
 a.row:hover .title { text-decoration: underline; text-underline-offset: 4px; }
-a.row:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+a.row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 .mark { width: 16px; height: 16px; color: var(--muted); stroke-width: 1.75; }
 

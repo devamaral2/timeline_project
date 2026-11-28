@@ -3,10 +3,9 @@ import { chatTitleOutput } from "./request-agent-schemas";
 import type { RequestAgentRunner } from "./request-agent-runner";
 import type { RequestStore } from "./request-store";
 
-/** O job do titulo: a conversa, o turno que o disparou e o titulo provisorio que ele deve trocar. */
+/** O job do titulo: a conversa e o titulo provisorio que ele deve trocar. */
 export interface ChatTitlePayload {
   requestId: string;
-  turnId?: string;
   /** O nome da tarefa quando o job entrou na fila. So ele e trocado: um nome que a pessoa escolheu depois vale mais. */
   provisional: string;
 }

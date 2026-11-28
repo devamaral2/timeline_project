@@ -67,7 +67,7 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     "hermes"`. O `model` do cartão continua ausente nessas (o Hermes responde com o modelo dele); a lista do web desenha a
     marca do OpenRouter, por onde o Hermes roda, e o robô em contorno do botão do chat ao lado dela.
 13. **O título é reescrito pelo agente** (ticket 129): a conversa nasce com o começo da mensagem (`requestTitleOf`) e, quando o
-    primeiro turno fecha, `closeRequest` enfileira o job `chat-title` (payload `{requestId, turnId, provisional}`, sem `taskId`
+    primeiro turno fecha, `closeRequest` enfileira o job `chat-title` (payload `{requestId, provisional}`, sem `taskId`
     e sem `concurrency_key`, `dedupe_key = <id da conversa>`). Como todo turno de toda rota fecha por `closeRequest`, o título sai
     igual no Hermes, no modo modelo e na rota por passos. O `ChatTitleWorker` lê a mensagem e a resposta do primeiro turno, chama
     o agente `chat-title` (o modelo dos agentes dos passos, não o que o usuário escolheu) e grava com `RequestStore.retitle`, que só

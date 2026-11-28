@@ -43,7 +43,7 @@ describe("fila dos pedidos", () => {
 
   test("o job do titulo roda no worker do titulo e, se morre, nao faz nada com a conversa", async () => {
     const { handlers, workers, context } = setup();
-    const payload = { requestId: "c1", turnId: "m1", provisional: "oi" };
+    const payload = { requestId: "c1", provisional: "oi" };
 
     await handlers.get("chat-title")?.run(payload, context);
     expect(workers.title.run).toHaveBeenCalledWith(payload, context.signal);
