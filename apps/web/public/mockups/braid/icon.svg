@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" fill="none">
+  <title>Braid</title>
   <rect width="32" height="32" rx="7" fill="#1d1e2a"/>
   <g transform="translate(16 16) scale(.8) translate(-16 -16)" stroke-width="2.6" stroke-linecap="round">
     <path d="M5 3 C5 11 9 13 9 21 L9 29" stroke="#686e87"/>

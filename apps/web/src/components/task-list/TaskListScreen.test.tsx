@@ -345,7 +345,7 @@ test("escolher Feito envia a conclusão com a revisão lida e a linha vai para F
   expect(patch?.pathname).toBe("/api/tasks/luz");
   // O relógio falso avança sozinho: confere o instante pelo começo (13:00 UTC = 10:00 em São Paulo).
   expect(patch?.body).toMatchObject({ expectedRevision: 3, status: "done" });
-  expect((patch?.body as { finishedAt: string }).finishedAt).toMatch(/^2026-09-14T13:00:00/);
+  expect((patch?.body as { finishedAt: string } | undefined)?.finishedAt).toMatch(/^2026-09-14T13:00:00/);
 
   await waitFor(() => expect(screen.queryByRole("region", { name: /Para agora/ })).not.toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));

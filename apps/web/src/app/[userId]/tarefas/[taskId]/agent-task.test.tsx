@@ -494,7 +494,7 @@ test("enviar pelo campo abre um pedido na mesma sessão, e a linha de status pas
   await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname === "/api/requests")).toBe(true));
   const sent = api.calls.find((call) => call.method === "POST" && call.pathname === "/api/requests");
   expect(sent?.body).toMatchObject({ userId: "user-1", text: "Refine: prefiro voo direto", sessionId: ID });
-  expect((sent?.body as { clientMessageId?: string }).clientMessageId).toEqual(expect.any(String));
+  expect((sent?.body as { clientMessageId?: string } | undefined)?.clientMessageId).toEqual(expect.any(String));
 
   advanceRequest(api, continuationId(), { status: "running", progress: "Lendo o calendário…" });
   await act(async () => {

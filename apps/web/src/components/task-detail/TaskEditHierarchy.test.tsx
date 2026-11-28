@@ -408,7 +408,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
 
     save();
     await waitFor(() => expect(replace).toHaveBeenCalledWith(DETAIL_PATH));
-    const created = (patches()[0]?.body as { subtaskIds: string[] }).subtaskIds;
+    const created = (patches()[0].body as { subtaskIds: string[] }).subtaskIds;
     expect(created).toHaveLength(1);
     expect((await readTask(created[0] as string)).parentTaskId).toBe("ev-1");
   });

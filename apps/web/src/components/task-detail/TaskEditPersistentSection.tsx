@@ -23,6 +23,7 @@ export function TaskEditPersistentSection({ draft, onChange }: TaskEditPersisten
   return (
     <EditRow label="Tarefa persistente">
       <div className={edit.rowControls}>
+        {/* biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela. */}
         <div role="group" aria-label="Tarefa persistente" className={edit.segmented}>
           {CHOICES.map((choice) => (
             <button
