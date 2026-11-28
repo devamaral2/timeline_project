@@ -104,6 +104,7 @@ const kindRow = rowDecoder({ kind: tasks.columns.kind, userId: tasks.columns.use
 const acceptedRow = rowDecoder({ response: c.json<{ requestId?: unknown }>().nullable() });
 const ownerRow = rowDecoder({ userId: tasks.columns.userId });
 const idRow = rowDecoder({ id: c.text });
+const nameRow = rowDecoder({ name: tasks.columns.name });
 
 /** A chave de idempotencia do reenvio da mesma mensagem (`idempotency_keys.scope`). */
 export const REQUEST_IDEMPOTENCY_SCOPE = "request";
@@ -708,9 +709,34 @@ export class SqliteRequestStore implements RequestStore {
     if (outcome.message) await this.append(tx, requestId, { kind: "message", role: "agent", content: outcome.message }, turn);
     if (turn) {
       await this.endTurn(tx, requestId, turn, now);
+      await this.enqueueTitle(tx, requestId, turn, task.userId);
       await this.startNextTurnIn(tx, requestId);
     }
     return true;
+  }
+
+  /**
+   * O titulo da conversa: quando o primeiro turno termina (qualquer rota, porque todo turno fecha por aqui), um job curto
+   * pede ao agente um nome para trocar o provisorio. Os turnos seguintes nao enfileiram nada. O job nao leva `taskId`:
+   * cancelar a conversa nao o cancela, e o progresso de um turno em andamento nao o enxerga.
+   */
+  private async enqueueTitle(tx: Tx, requestId: string, turn: string, userId: string): Promise<void> {
+    const [first] = await this.turnMarks(tx, requestId);
+    if (first?.id !== turn) return;
+    const task = await tx.get(sql`SELECT name FROM tasks WHERE id = ${requestId}`, nameRow);
+    if (!task) return;
+    await enqueueJobInTransaction(tx, {
+      kind: REQUEST_JOBS.chatTitle, userId, actorId: userId,
+      payload: { requestId, turnId: turn, provisional: task.name }, dedupeKey: requestId,
+    });
+  }
+
+  async retitle(requestId: string, from: string, to: string): Promise<boolean> {
+    const changed = await this.database.execute(sql`
+      UPDATE tasks SET name = ${to}, updated_at = ${NOW}
+      WHERE id = ${requestId} AND actor = 'agent' AND kind = 'chat' AND name = ${from} AND deleted_at IS NULL
+      RETURNING id`);
+    return changed.rows.length > 0;
   }
 
   /**

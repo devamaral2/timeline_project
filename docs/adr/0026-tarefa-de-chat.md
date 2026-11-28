@@ -47,6 +47,12 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 10. **Os pedidos antigos ficam como estão**: `request` ligados por `follow_up`, só de leitura. Uma mensagem que traz um
     deles como `sessionId` abre uma conversa nova, no projeto dele. O modelo escolhido, o projeto e a rota do primeiro turno
     valem para a conversa; mudar o projeto no meio é o ticket 130.
+11. **O título é reescrito pelo agente** (ticket 129): a conversa nasce com o começo da mensagem (`requestTitleOf`) e, quando o
+    primeiro turno fecha, `closeRequest` enfileira o job `chat-title` (payload `{requestId, turnId, provisional}`, sem `taskId`
+    e sem `concurrency_key`, `dedupe_key = <id da conversa>`). Como todo turno de toda rota fecha por `closeRequest`, o título sai
+    igual no Hermes, no modo modelo e na rota por passos. O `ChatTitleWorker` lê a mensagem e a resposta do primeiro turno, chama
+    o agente `chat-title` (o modelo dos agentes dos passos, não o que o usuário escolheu) e grava com `RequestStore.retitle`, que só
+    troca se o nome ainda é o provisório. Os turnos seguintes não enfileiram nada; se o job falha, o título provisório fica.
 
 ## Consequências
 

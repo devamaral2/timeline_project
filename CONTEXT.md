@@ -155,7 +155,7 @@ O primeiro pedido e todos os pedidos que continuam a mesma conversa, ligados pel
 _Avoid_: conversa (como entidade), thread, chat
 
 **Tarefa de chat**:
-Tarefa de agente do tipo `chat` que é a conversa inteira do assistente da agenda: nasce com a primeira mensagem (status `preparing`, título provisório do começo da mensagem) e cada mensagem seguinte da mesma conversa acrescenta a ela um turno. O status dela é o do último turno: uma mensagem nova a põe de volta no começo, e o fim do turno a fecha em `completed`, `failed`, `cancelled` ou `interrupted`. O id dela é o id da conversa (o `sessionId` que o chat manda, e a sessão do Hermes). Na lista e na gaveta de execução é uma linha de agente com o código `chat`. O `request` continua para o que não é conversa: a edição por IA do detalhe, a voz e o pedido de uma tarefa de agente.
+Tarefa de agente do tipo `chat` que é a conversa inteira do assistente da agenda: nasce com a primeira mensagem (status `preparing`, título provisório do começo da mensagem, que o agente reescreve, curto e descritivo, quando o primeiro turno termina; os turnos seguintes não o mexem) e cada mensagem seguinte da mesma conversa acrescenta a ela um turno. O status dela é o do último turno: uma mensagem nova a põe de volta no começo, e o fim do turno a fecha em `completed`, `failed`, `cancelled` ou `interrupted`. O id dela é o id da conversa (o `sessionId` que o chat manda, e a sessão do Hermes). Na lista e na gaveta de execução é uma linha de agente com o código `chat`. O `request` continua para o que não é conversa: a edição por IA do detalhe, a voz e o pedido de uma tarefa de agente.
 _Avoid_: conversa (como tabela), sessão (a de hoje), thread
 
 **Turno**:
