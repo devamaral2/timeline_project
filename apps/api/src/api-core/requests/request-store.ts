@@ -10,6 +10,7 @@ import type {
   RequestScreenContext,
 } from "@repo/contracts";
 import type { AgentTaskStatus, Situation } from "../../domain/sets";
+import type { ProjectRef } from "../../domain";
 import type { EditCandidate } from "./request-candidates";
 import type { DispatchRoute, EntityKind, Expected, RequestAgent, RequestJobKind } from "./request-steps";
 
@@ -275,6 +276,11 @@ export interface RequestStore {
    * turno em andamento ou nenhum esperando.
    */
   startNextTurn(requestId: string): Promise<void>;
+  /**
+   * Passa a conversa para outro projeto do usuario (a conversa nasce no `diario`; so a pessoa muda, pedindo no chat).
+   * So a tarefa `chat` do usuario; `false` quando ela nao existe ou nao e dele.
+   */
+  setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean>;
   /**
    * A sessao do chat: o primeiro pedido e as continuacoes, do mais antigo para o mais novo, so os `limit` mais
    * recentes. O modo modelo recebe as trocas anteriores daqui (ADR 0019).

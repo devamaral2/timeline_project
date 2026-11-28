@@ -39,6 +39,8 @@ import { listAgentFileBackupsRoute } from "../features/list-agent-file-backups/l
 import { listAgentFilesRoute } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsRoute } from "../features/list-artifacts/list-artifacts.route";
 import { ListArtifactsUseCase } from "../features/list-artifacts/list-artifacts.usecase";
+import { setConversationProjectRoute } from "../features/set-conversation-project/set-conversation-project.route";
+import { SetConversationProjectUseCase } from "../features/set-conversation-project/set-conversation-project.usecase";
 import { listProjectsRoute } from "../features/list-projects/list-projects.route";
 import { ListProjectsUseCase } from "../features/list-projects/list-projects.usecase";
 import { listRecurrencesRoute } from "../features/list-recurrences/list-recurrences.route";
@@ -278,6 +280,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startVoiceRequestRoute(requestOperations),
       getRequestRoute(requestOperations),
       cancelRequestRoute(requestOperations, cancelTranscription),
+      setConversationProjectRoute(new SetConversationProjectUseCase(requestStore, projectQuery)),
       listAgentFilesRoute(agentFiles),
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),

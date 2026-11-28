@@ -290,6 +290,21 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     () => guarded(() => api.get("/api/recurrences")),
   );
 
+  server.registerTool(
+    "set_conversation_project",
+    {
+      description:
+        "Put the CURRENT chat conversation in a project, when the owner asks for it ('coloque esta conversa no projeto Casa'). A conversation starts in the 'diario' project and only moves when asked. Pass the conversation id you were given in this chat and the project name exactly as the owner said it (case, accents and a leading 'projeto' do not matter). The result says whether it moved ('moved': true, with the project) or not ('moved': false, with the projects that exist, when the name matches none); tell the owner in one sentence which project the conversation is in now, or that you did not find it and which ones exist (the 'message' field already says it). Never guess another project.",
+      inputSchema: {
+        conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context."),
+        project: z.string().trim().min(1).max(200).describe("The project name as the owner said it."),
+      },
+      annotations: EDIT,
+    },
+    ({ conversationId, project }) =>
+      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/project`, { project })),
+  );
+
   registerReadAndEditTools(server, api);
 }
 
