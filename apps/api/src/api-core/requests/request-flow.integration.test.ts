@@ -193,7 +193,7 @@ const statusOf = async (taskId: string) =>
 const jobStatuses = async () =>
   (await query<{ kind: string; status: string }>("SELECT kind, status FROM jobs ORDER BY created_at, id")).rows;
 
-/** O pedido fecha para revisar, e nenhum passo ganha situacao: so o pedido tem. */
+/** A conversa fecha revisada (ela nasce com "Pular revisao" ligada), e nenhum passo ganha situacao: so ela tem. */
 async function situations(requestId: string): Promise<{ request: string | null; steps: Array<string | null> }> {
   const { rows } = await query<{ id: string; kind: string; situation: string | null }>(
     "SELECT id, kind, situation FROM tasks WHERE actor = 'agent' ORDER BY id",
@@ -204,43 +204,43 @@ async function situations(requestId: string): Promise<{ request: string | null; 
   };
 }
 
-test("situacao: o pedido por passos que conclui fica para revisar, e o passo, sem situacao", async () => {
+test("situacao: a conversa por passos que conclui fica revisada, e o passo, sem situacao", async () => {
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "meal", 12)] }));
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   expect(await situations(requestId)).toEqual({ request: null, steps: [] });
   await drain();
 
-  expect(await operations.view(requestId, actor)).toMatchObject({ status: "completed", situation: "to_review" });
-  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "completed", situation: "reviewed" });
+  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
 });
 
-test("situacao: o pedido que falha fica para revisar", async () => {
+test("situacao: a conversa que falha fica revisada", async () => {
   gateway.outputs.set("failure_explainer", { message: "Não consegui registrar o almoço." });
   const requestId = await operations.start({ userId: "user-1", text: "almocei arroz" }, actor);
   await drain();
 
-  expect(await operations.view(requestId, actor)).toMatchObject({ status: "failed", situation: "to_review" });
-  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "failed", situation: "reviewed" });
+  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
 });
 
-test("situacao: o pedido cancelado enquanto rodava fica interrompido e para revisar, e os passos, sem situacao", async () => {
+test("situacao: a conversa cancelada enquanto rodava fica interrompida e revisada, e os passos, sem situacao", async () => {
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "meal", 12)] }));
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   await jobs.tick();
   await jobs.idle();
 
-  expect(await operations.cancel(requestId, actor)).toMatchObject({ status: "interrupted", situation: "to_review" });
-  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
+  expect(await operations.cancel(requestId, actor)).toMatchObject({ status: "interrupted", situation: "reviewed" });
+  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
 });
 
-test("situacao: o pedido do Hermes que conclui fica para revisar", async () => {
+test("situacao: a conversa do Hermes que conclui fica revisada", async () => {
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   hermesReply = async () => ({ text: "Pronto.", trace });
   const hermesId = await operations.start({ userId: "user-1", text: "fallback: oi" }, actor);
   await drain();
 
-  expect(await operations.view(hermesId, actor)).toMatchObject({ status: "completed", situation: "to_review" });
-  expect(await situations(hermesId)).toEqual({ request: "to_review", steps: [] });
+  expect(await operations.view(hermesId, actor)).toMatchObject({ status: "completed", situation: "reviewed" });
+  expect(await situations(hermesId)).toEqual({ request: "reviewed", steps: [] });
 });
 
 test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento ligado e os nutrientes sao calculados depois", async () => {
@@ -819,8 +819,8 @@ test.each([["preparing"], ["queued"], ["starting"], ["waiting"]])("cancelar em %
   expect(view).toMatchObject({ status: "cancelled", errorCode: "cancelled" });
   expect(await historyOf(accepted.id)).toEqual([...new Set(["queued", status, "cancelled"])]);
   expect((await query("SELECT finished_at FROM tasks WHERE id = $1", [accepted.id])).rows[0]?.finished_at).not.toBeNull();
-  // O fim passa pelo mesmo fechamento: o pedido fica para revisar.
-  expect(await situations(accepted.id)).toEqual({ request: "to_review", steps: [] });
+  // O fim passa pelo mesmo fechamento: a conversa fica revisada.
+  expect(await situations(accepted.id)).toEqual({ request: "reviewed", steps: [] });
 });
 
 test("cancelar em running deixa interrupted, e os passos seguem: o queued vira cancelled e o running vira interrupted", async () => {
@@ -838,8 +838,8 @@ test("cancelar em running deixa interrupted, e os passos seguem: o queued vira c
   expect(await statusOf(runningStep)).toBe("interrupted");
   expect((await query("SELECT finished_at FROM tasks WHERE id IN ($1, $2)", [queuedStep, runningStep])).rows.every((row) => row.finished_at)).toBe(true);
   expect(await historyOf(requestId)).toEqual(["preparing", "running", "interrupted"]);
-  // O pedido interrompido fica para revisar; os passos, cancelado e interrompido, nao tem situacao.
-  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null, null] });
+  // A conversa interrompida fica revisada; os passos, cancelado e interrompido, nao tem situacao.
+  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null, null] });
 });
 
 test("a execucao que o Hermes devolve como cancelada ou interrompida deixa o pedido interrompido; o erro do executor deixa failed", async () => {
@@ -848,7 +848,7 @@ test("a execucao que o Hermes devolve como cancelada ou interrompida deixa o ped
   await drain();
   expect(await operations.view(stopped.id, actor)).toMatchObject({ status: "interrupted" });
   expect(await historyOf(stopped.id)).toEqual(["queued", "starting", "running", "interrupted"]);
-  expect(await situations(stopped.id)).toEqual({ request: "to_review", steps: [] });
+  expect(await situations(stopped.id)).toEqual({ request: "reviewed", steps: [] });
 
   hermesReply = async () => { throw new HermesRequestError("Hermes run failed"); };
   const broken = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "i2" }, actor);
@@ -867,7 +867,7 @@ test("o job abandonado por tentativas esgotadas deixa o pedido que rodava interr
 
   expect(await operations.view(running.id, actor)).toMatchObject({ status: "interrupted" });
   expect(await historyOf(running.id)).toEqual(["queued", "running", "interrupted"]);
-  expect(await situations(running.id)).toEqual({ request: "to_review", steps: [] });
+  expect(await situations(running.id)).toEqual({ request: "reviewed", steps: [] });
   expect(await operations.view(waiting.id, actor)).toMatchObject({ status: "failed" });
 });
 
@@ -974,7 +974,7 @@ test("chat: o status da tarefa e o do ultimo turno e volta ao inicio com uma men
   const first = await say("oi", undefined, "m1");
   await drain();
   expect(await historyOf(first)).toEqual(["preparing", "queued", "starting", "running", "completed"]);
-  expect(await situations(first)).toEqual({ request: "to_review", steps: [] });
+  expect(await situations(first)).toEqual({ request: "reviewed", steps: [] });
 
   await say("e agora?", first, "m2");
   expect(await statusOf(first)).toBe("preparing");
@@ -984,7 +984,28 @@ test("chat: o status da tarefa e o do ultimo turno e volta ao inicio com uma men
   expect(await historyOf(first)).toEqual([
     "preparing", "queued", "starting", "running", "completed", "preparing", "queued", "starting", "running", "completed",
   ]);
-  expect(await situations(first)).toEqual({ request: "to_review", steps: [] });
+  expect(await situations(first)).toEqual({ request: "reviewed", steps: [] });
+});
+
+test("chat: Pular revisao nasce ligada; desligada, o turno que termina deixa to_review e o seguinte, ligada de novo, reviewed", async () => {
+  route = undefined;
+  hermesReply = async () => ({ text: "ok", trace: hermesTrace });
+  const chat = await say("oi", undefined, "m1");
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true });
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
+
+  expect(await store.setSkipReview(chat, "user-1", false)).toEqual({ skipReview: false, situation: "to_review" });
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: false, situation: "to_review" });
+
+  await say("e agora?", chat, "m2");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", skipReview: false, situation: "to_review" });
+
+  await store.setSkipReview(chat, "user-1", true);
+  await say("mais uma", chat, "m3");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
 });
 
 test("chat: a mensagem enviada com o turno anterior rodando espera por ele, e conversas diferentes rodam juntas", async () => {
@@ -1076,7 +1097,7 @@ test("chat: o turno que falha deixa a conversa failed e a mensagem seguinte a re
   hermesReply = async () => { throw new HermesRequestError("caiu"); };
   const chat = await say("oi", undefined, "m1");
   await drain();
-  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", situation: "to_review", turns: [{ id: "m1", status: "failed" }] });
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", situation: "reviewed", turns: [{ id: "m1", status: "failed" }] });
 
   hermesReply = async () => ({ text: "voltei", trace: hermesTrace });
   await say("e agora?", chat, "m2");

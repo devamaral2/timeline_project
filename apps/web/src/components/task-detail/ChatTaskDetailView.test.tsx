@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { RequestDto, RequestTurnDto, TaskDto } from "@repo/contracts";
 import { hubOpenEvent } from "@/components/hub/hub-open";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { getRequest } from "@/lib/api/requests";
 import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { taskFixture } from "@/test/fake-api/tasks";
 
@@ -137,7 +138,6 @@ test("informacoes: provedor com a marca, criada, atualizada, projeto e tags", as
   expect(within(info).getByText("hoje, 08:04")).toBeInTheDocument();
   expect(within(info).getByText("diario")).toBeInTheDocument();
   expect(within(info).getByText("#treino")).toBeInTheDocument();
-  expect(within(info).queryByRole("switch")).not.toBeInTheDocument();
 });
 
 test("a conversa com o Hermes mostra a marca do OpenRouter e o robo ao lado", async () => {
@@ -162,4 +162,63 @@ test("o modo modelo mostra o provedor escolhido", async () => {
 test("a conversa de um turno so", async () => {
   view(seed({}, { turns: [turn({ id: "t1", text: "Oi" })] }));
   expect(await screen.findByText("1 turno")).toBeInTheDocument();
+});
+
+test("Pular revisao: a linha das informacoes vem ligada, com a dica de que cada turno termina revisado", async () => {
+  view(seed({}, {}));
+  const info = await screen.findByRole("region", { name: "Informações" });
+
+  expect(within(info).getByRole("switch", { name: "Pular revisão" })).toBeChecked();
+  expect(within(info).getByText("Cada turno termina revisado.")).toBeInTheDocument();
+});
+
+test("Pular revisao: desligar poe a situacao em para revisar na hora e grava na API; ligar de novo so liga a opcao", async () => {
+  view(seed({}, { skipReview: true }));
+  const chave = await screen.findByRole("switch", { name: "Pular revisão" });
+
+  fireEvent.click(chave);
+
+  expect(chave).not.toBeChecked();
+  expect(screen.getByText("Cada turno termina para revisar.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Para revisar. Mudar situação" })).toBeInTheDocument();
+  await waitFor(async () => expect(await getRequest("chat-1")).toMatchObject({ skipReview: false, situation: "to_review" }));
+
+  fireEvent.click(chave);
+
+  expect(chave).toBeChecked();
+  expect(screen.getByText("Cada turno termina revisado.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Para revisar. Mudar situação" })).toBeInTheDocument();
+  await waitFor(async () => expect(await getRequest("chat-1")).toMatchObject({ skipReview: true, situation: "to_review" }));
+});
+
+test("Pular revisao: com o turno rodando desligar so muda a opcao, e o fim do turno e que decide a situacao", async () => {
+  view(seed({ status: "running" }, { status: "running", situation: undefined, turns: [turn({ id: "t1", status: "running", finishedAt: undefined })] }));
+  const chave = await screen.findByRole("switch", { name: "Pular revisão" });
+
+  fireEvent.click(chave);
+
+  expect(chave).not.toBeChecked();
+  expect(screen.queryByRole("button", { name: /Mudar situação/ })).not.toBeInTheDocument();
+  await waitFor(async () => expect(await getRequest("chat-1")).toMatchObject({ skipReview: false, status: "running" }));
+  expect((await getRequest("chat-1")).situation).toBeUndefined();
+});
+
+test("Pular revisao: a gravacao que falha volta a chave e a situacao e avisa", async () => {
+  view(seed({}, { skipReview: true }));
+  const chave = await screen.findByRole("switch", { name: "Pular revisão" });
+  api.failNext("PUT", "/api/requests/chat-1/skip-review", 500);
+
+  fireEvent.click(chave);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível mudar a opção. Tente novamente.");
+  expect(chave).toBeChecked();
+  expect(screen.getByRole("button", { name: "Revisada. Mudar situação" })).toBeInTheDocument();
+});
+
+test("Pular revisao: a conversa que o servidor devolve com a opcao desligada vem desligada", async () => {
+  view(seed({}, { skipReview: false, situation: "to_review" }));
+  const chave = await screen.findByRole("switch", { name: "Pular revisão" });
+
+  expect(chave).not.toBeChecked();
+  expect(screen.getByText("Cada turno termina para revisar.")).toBeInTheDocument();
 });

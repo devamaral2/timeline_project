@@ -116,9 +116,19 @@ export const REVIEW_SITUATION_ON_CLOSE = "to_review" as const satisfies Situatio
  * Quem nunca tem situacao (o passo e a execucao agendada) e quem a aceita (um pedido de agente num status final): a regra
  * mora nos contratos, onde o esquema do cartao e a gaveta de execucao do web a alcancam.
  */
-/** A situacao que o fechamento de um pedido deixa nele: nenhuma nos tipos que nunca tem (passo, agendada, conteudo guardado). */
-export function situationOnClose(kind: string): Situation | undefined {
-  return (KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind) ? undefined : REVIEW_SITUATION_ON_CLOSE;
+/**
+ * A conversa de chat nasce com "Pular revisao" ligada (ADR 0026): cada turno que termina deixa a situacao `reviewed`, e
+ * a conversa vai para Finalizadas. Desligada, o turno deixa `to_review`, como todo outro pedido.
+ */
+export const REVIEW_SITUATION_WHEN_SKIPPED = "reviewed" as const satisfies Situation;
+
+/**
+ * A situacao que o fechamento de um pedido deixa nele: nenhuma nos tipos que nunca tem (passo, agendada, conteudo
+ * guardado). So a conversa de chat pula a revisao, e `skipReview` ausente vale ligado.
+ */
+export function situationOnClose(kind: string, skipReview?: boolean): Situation | undefined {
+  if ((KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind)) return undefined;
+  return kind === "chat" && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
 }
 
 export { acceptsSituation, KINDS_WITHOUT_SITUATION } from "@repo/contracts";

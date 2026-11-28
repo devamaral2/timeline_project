@@ -467,6 +467,7 @@ export const requestSchema = z.object({
   trace: agentTraceSchema.optional(),
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
+  skipReview: z.boolean().optional(),
   turns: z.array(requestTurnSchema).optional(),
 }).strict();
 

@@ -76,7 +76,9 @@ test("numa conversa o modelo recebe o id dela, para pedir a troca de projeto; nu
   const [chat, request] = (agent?.chat.mock.calls ?? []).map(([input]) => input.context);
   expect(chat).toContain("01CHAT");
   expect(chat).toContain("set_conversation_project");
+  expect(chat).toContain("send_conversation_to_review");
   expect(request).not.toContain("set_conversation_project");
+  expect(request).not.toContain("send_conversation_to_review");
 });
 
 test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {

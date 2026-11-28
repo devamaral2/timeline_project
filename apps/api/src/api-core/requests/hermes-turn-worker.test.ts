@@ -65,6 +65,7 @@ test("numa conversa o Hermes recebe o id dela como contexto, fora do texto da pe
   const [chat, request] = (hermes?.chat.mock.calls ?? []).map(([input]) => input);
   expect(chat).toMatchObject({ text: "coloque no projeto Casa", context: expect.stringContaining("01CHAT") });
   expect(chat?.context).toContain("set_conversation_project");
+  expect(chat?.context).toContain("send_conversation_to_review");
   expect(request?.context).toBeUndefined();
 });
 

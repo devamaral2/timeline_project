@@ -125,6 +125,18 @@ export interface RequestDto {
    */
   turns?: RequestTurnDto[];
   turnId?: string;
+  /**
+   * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, cada turno que termina deixa a
+   * situacao `reviewed` e a conversa vai para Finalizadas; desligada, deixa `to_review`. Ausente nos demais pedidos.
+   */
+  skipReview?: boolean;
+}
+
+/** `PUT /api/requests/:requestId/skip-review`: a opcao que ficou, a situacao da conversa (se ela ja terminou o turno) e a frase pronta. */
+export interface ConversationReviewDto {
+  skipReview: boolean;
+  situation?: TaskSituation;
+  message: string;
 }
 
 /** `POST /api/requests`. Responde `202 { requestId }`. */

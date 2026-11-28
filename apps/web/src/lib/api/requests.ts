@@ -1,4 +1,5 @@
 import type {
+  ConversationReviewDto,
   ModelOptionsDto,
   RequestDto,
   StartEditRequestInput,
@@ -21,6 +22,7 @@ export const requestsRoutes = {
   getRequest: "GET /api/requests/{requestId}",
   listRequests: "GET /api/requests",
   cancelRequest: "POST /api/requests/{requestId}/cancel",
+  setConversationSkipReview: "PUT /api/requests/{requestId}/skip-review",
 } as const;
 
 /**
@@ -126,6 +128,14 @@ export function getRequest(requestId: string): Promise<RequestDto> {
 /** Os pedidos do usuário, do mais novo para o mais antigo, sem o rastro. A API aceita de 1 a 50; padrão 20. */
 export function listRequests(limit?: number): Promise<RequestDto[]> {
   return apiRequest<RequestDto[]>("GET", "/api/requests", { query: { limit } });
+}
+
+/**
+ * Liga ou desliga "Pular revisão" da conversa de chat. Desligar com o turno terminado põe a situação em `to_review` na
+ * hora (a resposta traz a situação que ficou); com o turno em andamento muda só a opção.
+ */
+export function setConversationSkipReview(requestId: string, skipReview: boolean): Promise<ConversationReviewDto> {
+  return apiRequest<ConversationReviewDto>("PUT", `/api/requests/${encodeURIComponent(requestId)}/skip-review`, { body: { skipReview } });
 }
 
 /**

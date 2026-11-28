@@ -83,6 +83,7 @@ describe("MCP over HTTP", () => {
       "list_recurrences",
       "list_tracked_tasks",
       "search_places",
+      "send_conversation_to_review",
       "set_conversation_project",
       "update_artifact",
       "update_recurrence",
@@ -222,6 +223,34 @@ describe("MCP over HTTP", () => {
     const client = await connect();
 
     const result = await client.callTool({ name: "set_conversation_project", arguments: { conversationId: "x", project: "Casa" } });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("API 404");
+    await client.close();
+  });
+
+  test("send_conversation_to_review turns Pular revisão off on the conversation and returns the API's sentence", async () => {
+    const answer = { skipReview: false, situation: "to_review", message: "A conversa está para revisão: a opção Pular revisão ficou desligada." };
+    fetchApi.mockResolvedValue(new Response(JSON.stringify(answer), { status: 200 }));
+    const client = await connect();
+
+    const result = await client.callTool({ name: "send_conversation_to_review", arguments: { conversationId: "c/1" } });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.content).toEqual([{ type: "text", text: JSON.stringify(answer) }]);
+    const [url, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://api.test:3001/api/requests/c%2F1/skip-review");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body as string)).toEqual({ skipReview: false });
+    expect((init.headers as Record<string, string>)["x-auth-user-id"]).toBe("owner-1");
+    await client.close();
+  });
+
+  test("send_conversation_to_review hands an unknown conversation back to the model as a tool error", async () => {
+    fetchApi.mockResolvedValue(new Response(JSON.stringify({ message: "Conversation not found: x" }), { status: 404 }));
+    const client = await connect();
+
+    const result = await client.callTool({ name: "send_conversation_to_review", arguments: { conversationId: "x" } });
 
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toContain("API 404");

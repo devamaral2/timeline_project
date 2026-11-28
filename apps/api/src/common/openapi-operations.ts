@@ -34,6 +34,9 @@ import { editRequestBody } from "../features/request-agent-file-edit/request-age
 import {
   conversationProjectResultSchema, setConversationProjectBody,
 } from "../features/set-conversation-project/set-conversation-project.route";
+import {
+  conversationReviewResultSchema, setConversationReviewBody,
+} from "../features/set-conversation-review/set-conversation-review.route";
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
@@ -94,6 +97,8 @@ export const documentedSchemas = {
   StartVoiceRequestInput: startVoiceRequestBody,
   SetConversationProjectInput: setConversationProjectBody,
   ConversationProjectResult: conversationProjectResultSchema,
+  SetConversationReviewInput: setConversationReviewBody,
+  ConversationReviewResult: conversationReviewResultSchema,
   StartedRequest: z.object({ requestId: z.string() }),
   AgentFileList: z.object({ files: z.array(agentFileSchema) }),
   AgentFileText: z.object({ path: z.string(), text: z.string() }),
@@ -464,6 +469,15 @@ export const documentedOperations: Record<string, OperationDoc> = {
       "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda.",
     body: "SetConversationProjectInput",
     success: { status: 200, description: "`moved: true` com o projeto que ficou, ou `moved: false` com os projetos que existem. `message` é a frase pronta.", schema: "ConversationProjectResult" },
+    errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
+  },
+  "PUT /api/requests/{requestId}/skip-review": {
+    tag: "Pedidos ao agente",
+    summary: "Liga ou desliga \"Pular revisão\" da conversa",
+    description:
+      "A conversa de chat nasce com \"Pular revisão\" ligada: cada turno que termina deixa a situação `reviewed` e a conversa vai para Finalizadas. `skipReview: false` (a chave no detalhe, ou a pessoa pedindo no chat \"manda esta conversa para revisão\") desliga a opção e, se a conversa já terminou o turno, põe a situação em `to_review` na hora; com um turno em andamento só a opção muda, e o fim do turno grava `to_review`. `true` só liga a opção. Vale a última gravação.",
+    body: "SetConversationReviewInput",
+    success: { status: 200, description: "A opção que ficou, a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationReviewResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
   },
   "POST /api/requests/{requestId}/cancel": {
