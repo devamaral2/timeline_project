@@ -77,15 +77,18 @@ describe("o que o MCP manda passa na API", () => {
     }
   });
 
+  /** Notícias e resumo de e-mail só saem do MCP em fichas: o texto precisa de um título `## Grupo`. */
+  const textOf = (type: string, text: string) => (type === "news" || type === "email_summary" ? `## Grupo\n${text}` : text);
+
   test.each(["text", "news", "email_summary", "youtube_transcript"])("create_artifact com o tipo %s", async (type) => {
-    const { body } = await mcp().call("create_artifact", { type, body: "texto", name: "Resumo", tags: ["a"], idempotencyKey: key });
+    const { body } = await mcp().call("create_artifact", { type, body: textOf(type, "texto"), name: "Resumo", tags: ["a"], idempotencyKey: key });
     expect(body.type).toBe(type);
     expect(() => assertArtifactRequest(body, true)).not.toThrow();
     expect(createArtifactRequestSchema.safeParse(body).success).toBe(true);
   });
 
   test.each(["text", "news", "email_summary", "youtube_transcript"])("update_artifact de um artefato %s, com e sem o texto novo", async (type) => {
-    for (const extra of [{ name: "Outro" }, { body: "novo texto", tags: ["b"] }]) {
+    for (const extra of [{ name: "Outro" }, { body: textOf(type, "novo texto"), tags: ["b"] }]) {
       const { body } = await mcp(type).call("update_artifact", { artifactId: "a1", expectedRevision: 3, ...extra });
       expect(() => assertArtifactRequest(body as never, false)).not.toThrow();
       expect(() => assertExpectedRevision(body)).not.toThrow();
