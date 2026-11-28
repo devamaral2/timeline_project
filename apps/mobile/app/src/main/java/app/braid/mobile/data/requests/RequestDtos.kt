@@ -64,14 +64,22 @@ data class RequestDto(
     val turns: List<RequestTurnDto> = emptyList(),
 )
 
-/** `requestTurnSchema`: do turno, o detalhe da conversa lê só a mensagem da pessoa e quando ele começou e terminou. */
+/** `requestTurnSchema`: um turno da conversa, com o que ele fez; o topo do pedido espelha o último. */
 @Serializable
 data class RequestTurnDto(
     val id: String,
+    val route: String = "steps",
+    val status: String = "completed",
     val text: String,
     val createdAt: String,
     /** Quando o turno terminou; ausente enquanto ele está aberto. */
     val finishedAt: String? = null,
+    val steps: List<RequestStepDto> = emptyList(),
+    val entities: List<RequestEntityDto> = emptyList(),
+    val message: String? = null,
+    val errorCode: String? = null,
+    val progress: String? = null,
+    val trace: RequestTraceDto? = null,
 )
 
 @Serializable
@@ -252,7 +260,7 @@ fun RequestDto.toDomain(): AgentRequest =
         model = model?.toDomain(),
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
-        turns = turns.map { RequestTurn(it.id, it.text, instantOf(it.createdAt), it.finishedAt?.let(::instantOrNull)) },
+        turns = turns.map { it.toDomain() },
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
@@ -297,6 +305,22 @@ private fun RequestTraceDto.toDomain() =
         durationMs = durationMs,
         fields = fields.map { TraceField(it.label, it.value) },
         entries = entries.mapNotNull { it.toDomain() },
+    )
+
+private fun RequestTurnDto.toDomain() =
+    RequestTurn(
+        id = id,
+        text = text,
+        createdAt = instantOf(createdAt),
+        finishedAt = finishedAt?.let(::instantOrNull),
+        route = RequestRoute.fromCode(route),
+        status = TaskStatus.fromCode(status),
+        steps = steps.map { RequestStep(it.id, it.agent, it.label, TaskStatus.fromCode(it.status), it.result?.toDomain()) },
+        entities = entities.map { it.toDomain() },
+        message = message,
+        errorCode = errorCode,
+        progress = progress,
+        trace = trace?.toDomain(),
     )
 
 private fun RequestEntityDto.toDomain() =

@@ -177,12 +177,23 @@ data class AgentRequest(
     val turns: List<RequestTurn> = emptyList(),
 )
 
-/** Um turno da conversa: a mensagem da pessoa e quando ele começou e terminou (ainda aberto: [finishedAt] nulo). */
+/**
+ * Um turno da conversa: a mensagem da pessoa, quando ele começou e terminou (ainda aberto: [finishedAt] nulo) e o que ele
+ * fez, na forma do pedido (`requestTurnSchema`): o chat monta a conversa carregada com isso.
+ */
 data class RequestTurn(
     val id: String,
     val text: String,
     val createdAt: Instant,
     val finishedAt: Instant?,
+    val route: RequestRoute = RequestRoute.Steps,
+    val status: TaskStatus = TaskStatus.Completed,
+    val steps: List<RequestStep> = emptyList(),
+    val entities: List<RequestEntity> = emptyList(),
+    val message: String? = null,
+    val errorCode: String? = null,
+    val progress: String? = null,
+    val trace: AgentTrace? = null,
 )
 
 /** O primeiro pedido da sessão, que a seção "Sessão" mostra e abre. */

@@ -224,6 +224,7 @@ fun ChatScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = bottom),
         ) {
             ChatHeader(state, onNewConversation)
+            state.conversation?.let { ConversationLink(it, links, onClose) }
             OtherConversations(state.others, links, onClose)
             if (state.isConversation) ChatPanes(state, onPane)
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -286,7 +287,7 @@ private fun ChatHeader(
             SvgIcon(BraidIcons.plus, size = 20.dp, color = scheme.onSurfaceVariant, strokeWidth = 2f)
         }
         Text(
-            text = (state.agentMode?.title ?: "Assistente").uppercase(),
+            text = state.responderName.uppercase(),
             modifier = Modifier.semantics { heading() },
             color = scheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,

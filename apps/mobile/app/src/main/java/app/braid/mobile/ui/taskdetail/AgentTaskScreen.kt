@@ -98,7 +98,7 @@ fun AgentTaskPage(
     onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
-    onOpenChat: () -> Unit = {},
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
     viewModel: AgentTaskViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,7 +136,7 @@ fun AgentTaskScreen(
     onRefresh: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
-    onOpenChat: () -> Unit,
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
@@ -187,7 +187,7 @@ private fun Body(
     content: AgentTaskUiState.Content,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
-    onOpenChat: () -> Unit,
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
     val request = content.request
@@ -196,7 +196,7 @@ private fun Body(
     Header(content.task, request, content.situationError, onSituationPick)
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
-        ChatConversationSection(request, content.now, onOpenChat)
+        ChatConversationSection(request, content.now) { onOpenChat(content.task.card.id, content.task.card.hermes) }
         ChatInfoSection(content.task, request, content.now)
         return
     }
