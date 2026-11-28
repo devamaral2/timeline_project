@@ -8,7 +8,9 @@ import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.support.Fixtures
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** `TaskCardDto.model` do contrato: o cartão de agente traz a escolha do pedido, e a linha só desenha o provedor com ela. */
@@ -28,6 +30,13 @@ class TaskCardModelTest {
         )
         assertEquals(ModelProvider.OpenAi, cards.getValue("model-openai").model?.provider)
         assertEquals(ModelProvider.OpenRouter, cards.getValue("model-openrouter").model?.provider)
+    }
+
+    @Test
+    fun `a chat card with the Hermes carries the flag and a chat card without it does not`() {
+        assertTrue(cards.getValue("chat-hermes").hermes)
+        assertFalse(cards.getValue("chat-model").hermes)
+        assertFalse(cards.getValue("model-none").hermes)
     }
 
     @Test

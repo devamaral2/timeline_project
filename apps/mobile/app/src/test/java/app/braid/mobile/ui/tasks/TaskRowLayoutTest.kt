@@ -10,6 +10,7 @@ import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,7 @@ class TaskRowLayoutTest {
         tags: List<String> = emptyList(),
         project: Project = Project.Personal,
         model: ModelSelection? = null,
+        hermes: Boolean = false,
         withTimes: Boolean = false,
     ) = TaskCard(
         id = "task",
@@ -47,6 +49,7 @@ class TaskRowLayoutTest {
         priority = priority,
         project = project,
         model = model,
+        hermes = hermes,
     )
 
     private fun agentCard(
@@ -54,15 +57,18 @@ class TaskRowLayoutTest {
         priority: TaskPriority = TaskPriority.Medium,
         project: Project = Project.Personal,
         model: ModelSelection? = null,
+        kind: TaskKind = TaskKind.Request,
+        hermes: Boolean = false,
         withTimes: Boolean = false,
     ) = card(
         withTimes = withTimes,
         actor = TaskActor.Agent,
-        kind = TaskKind.Request,
+        kind = kind,
         status = status,
         priority = priority,
         project = project,
         model = model,
+        hermes = hermes,
     )
 
     private val chosenModel = ModelSelection(ModelProvider.Anthropic, "um-modelo", ModelEffort.High)
@@ -117,6 +123,22 @@ class TaskRowLayoutTest {
         val layout = taskRowLayout(agentCard(status = TaskStatus.Queued), now)
 
         assertNull(layout.marks.provider)
+    }
+
+    @Test
+    fun `a conversation with the Hermes shows the OpenRouter mark and the robot beside it`() {
+        val layout = taskRowLayout(agentCard(kind = TaskKind.Chat, hermes = true), now)
+
+        assertEquals(ModelProvider.OpenRouter, layout.marks.provider)
+        assertTrue(layout.marks.hermes)
+    }
+
+    @Test
+    fun `a conversation without the Hermes has no robot, with the provider of the model mode`() {
+        val layout = taskRowLayout(agentCard(kind = TaskKind.Chat, model = chosenModel), now)
+
+        assertEquals(ModelProvider.Anthropic, layout.marks.provider)
+        assertFalse(layout.marks.hermes)
     }
 
     @Test

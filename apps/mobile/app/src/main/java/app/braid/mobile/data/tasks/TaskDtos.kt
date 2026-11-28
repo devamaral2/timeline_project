@@ -51,6 +51,8 @@ data class TaskCardDto(
     val createdAt: String,
     val updatedAt: String,
     val model: ModelSelectionDto? = null,
+    /** `hermes: true` do contrato: só a conversa com o Hermes (tarefa `chat`) o traz. */
+    val hermes: Boolean = false,
 )
 
 @Serializable
@@ -105,6 +107,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
         model = model?.toDomain(),
+        hermes = hermes,
     )
 
 fun TaskRecurrenceDto.toDomain() =

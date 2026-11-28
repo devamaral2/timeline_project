@@ -52,11 +52,13 @@ sealed interface TaskRowAside {
 /**
  * A ponta direita da linha do tipo: a marca do projeto sozinha (o nome de [project] só serve de descrição para o leitor
  * de tela) e, à esquerda dela, a prioridade na tarefa de pessoa ou o provedor na de agente cujo cartão traz a escolha
- * do pedido. A tarefa de agente não mostra prioridade.
+ * do pedido (a conversa com o Hermes é do OpenRouter e leva o robô ao lado). A tarefa de agente não mostra prioridade.
  */
 data class TaskRowMarks(
     val priority: TaskPriority?,
     val provider: ModelProvider?,
+    /** Na conversa com o Hermes: o robô, colado à marca do provedor (que é a do OpenRouter, por onde o Hermes roda). */
+    val hermes: Boolean,
     val project: Project,
 )
 
@@ -73,7 +75,8 @@ fun taskRowLayout(
         marks =
             TaskRowMarks(
                 priority = card.priority.takeIf { !isAgent },
-                provider = if (isAgent) card.model?.provider else null,
+                provider = if (!isAgent) null else if (card.hermes) ModelProvider.OpenRouter else card.model?.provider,
+                hermes = isAgent && card.hermes,
                 project = card.project,
             ),
         meta =

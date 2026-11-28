@@ -173,6 +173,16 @@ data class AgentRequest(
     val project: Project = Project.Personal,
     /** A situação do pedido que terminou, que o usuário muda; ausente enquanto o pedido está aberto. */
     val situation: TaskSituation? = null,
+    /** Só na conversa (`chat`): os turnos em ordem; `text`, `status` e o resto espelham o último. */
+    val turns: List<RequestTurn> = emptyList(),
+)
+
+/** Um turno da conversa: a mensagem da pessoa e quando ele começou e terminou (ainda aberto: [finishedAt] nulo). */
+data class RequestTurn(
+    val id: String,
+    val text: String,
+    val createdAt: Instant,
+    val finishedAt: Instant?,
 )
 
 /** O primeiro pedido da sessão, que a seção "Sessão" mostra e abre. */
