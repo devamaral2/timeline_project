@@ -48,6 +48,9 @@ const ruleCards = [
     ...SITUATIONS.map((situation) => card({ id: `agent-${status}-${situation}`, name: `Agente ${status}, ${situation}`, actor: "agent", kind: "request", status, situation })),
   ]),
   ...agentTaskStatusSchema.options.map((status) => card({ id: `cron-${status}`, name: `Agendada ${status}`, actor: "agent", kind: "cron", status })),
+  // A conversa de chat terminada vai pela situação: "Pular revisão" ligada deixa `reviewed` (Finalizadas), desligada `to_review` (Para agora).
+  ...SITUATIONS.map((situation) => card({ id: `chat-completed-${situation}`, name: `Conversa, ${situation}`, actor: "agent", kind: "chat", status: "completed", situation })),
+  card({ id: "chat-running", name: "Conversa rodando", actor: "agent", kind: "chat", status: "running" }),
   // O conteúdo guardado (ADR 0021) não tem situação: terminado cai em Finalizadas; esperando a transcrição ou rodando, na execução.
   ...agentTaskStatusSchema.options.map((status) => card({ id: `saved-${status}`, name: `Guardado ${status}`, actor: "agent", kind: "save_content", status })),
   ...agentTaskStatusSchema.options.map((status) => card({ id: `video-${status}`, name: `Vídeo ${status}`, actor: "agent", kind: "save_content_with_transcription", status })),

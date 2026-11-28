@@ -175,6 +175,11 @@ data class AgentRequest(
     val situation: TaskSituation? = null,
     /** Só na conversa (`chat`): os turnos em ordem; `text`, `status` e o resto espelham o último. */
     val turns: List<RequestTurn> = emptyList(),
+    /**
+     * Só na conversa (`chat`): "Pular revisão", que nasce ligada. Ligada, cada turno que termina deixa a situação `reviewed`
+     * (Finalizadas); desligada, `to_review` (Para agora). Ausente no contrato vale ligada (conversas antigas, outros pedidos).
+     */
+    val skipReview: Boolean = true,
 )
 
 /**
@@ -238,6 +243,15 @@ interface AgentRequestRepository {
         entityId: String,
         selection: ModelSelection?,
     ): String
+
+    /**
+     * Liga ou desliga "Pular revisão" da conversa (`PUT /api/requests/{id}/skip-review`). Desligar com o turno terminado põe a
+     * situação em `to_review` no servidor; quem chama já mostrou isso e desfaz se a chamada falhar.
+     */
+    suspend fun setSkipReview(
+        id: String,
+        skipReview: Boolean,
+    )
 
     /** Cancela o que o agente não terminou e devolve o pedido. O pedido de alimento (409) sobe como [FoodRequestCancelException]. */
     suspend fun cancel(id: String): AgentRequest

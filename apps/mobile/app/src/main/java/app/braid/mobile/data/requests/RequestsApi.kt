@@ -3,6 +3,7 @@ package app.braid.mobile.data.requests
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface RequestsApi {
@@ -42,6 +43,13 @@ interface RequestsApi {
     /** Sem parâmetros: os 20 mais novos, do mais novo para o mais antigo. */
     @GET("api/requests")
     suspend fun recent(): List<RequestDto>
+
+    /** "Pular revisão" da conversa; 404 quando o pedido não é uma conversa do usuário. */
+    @PUT("api/requests/{id}/skip-review")
+    suspend fun setSkipReview(
+        @Path("id") id: String,
+        @Body body: SkipReviewBody,
+    ): ConversationReviewDto
 
     /** Responde o pedido (já cancelado ou no estado final em que estava); 409 é o pedido de alimento. */
     @POST("api/requests/{id}/cancel")

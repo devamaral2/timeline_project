@@ -15,6 +15,7 @@
   "steps": [],
   "entities": [],
   "turnId": "m2",
+  "skipReview": true,
   "turns": [
     {
       "id": "m1",

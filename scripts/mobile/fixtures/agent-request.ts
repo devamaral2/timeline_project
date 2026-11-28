@@ -86,6 +86,7 @@ const conversation = request({
   title: "Treinos da semana",
   text: "e o de quinta?",
   turnId: "m2",
+  skipReview: true,
   steps: [],
   entities: [],
   turns: [
@@ -97,11 +98,11 @@ const conversation = request({
   ],
 });
 
-/** A conversa terminada: os dois turnos fechados, o topo no último e a situação com que ela nasce. */
+/** A conversa terminada com "Pular revisão" ligada (a opção nasce ligada): os dois turnos fechados, o topo no último e a situação `reviewed`. */
 const conversationDone = request({
   ...conversation,
   status: "completed",
-  situation: "to_review",
+  situation: "reviewed",
   updatedAt: "2026-09-14T15:04:00.000Z",
   turns: [
     conversation.turns?.[0],
@@ -118,10 +119,11 @@ const conversationHermes = request({
   kind: "chat",
   route: "hermes",
   status: "completed",
-  situation: "to_review",
+  situation: "reviewed",
   title: "Ideias para o fim de semana",
   text: "o que fazer no sábado?",
   turnId: "h1",
+  skipReview: true,
   turns: [
     { id: "h1", route: "hermes", status: "completed", text: "o que fazer no sábado?", createdAt: "2026-09-14T14:48:00.000Z", finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Uma trilha curta." },
   ],
@@ -228,6 +230,18 @@ export function agentRequestFixtures(): Record<string, unknown> {
     }),
     /** A resposta de `POST /api/requests` que continua a conversa: o id é o da própria tarefa. */
     "chat-open-accepted": { requestId: "chat-1" },
+    /** A conversa terminada com "Pular revisão" desligada: cada turno termina para revisar. */
+    "request-chat-skip-off": request({ ...conversationDone, skipReview: false, situation: "to_review" }),
+    /** O turno rodando com a opção desligada: a situação só nasce quando ele termina. */
+    "request-chat-running-skip-off": request({ ...conversationRunning, skipReview: false }),
+    /** As respostas de `PUT /api/requests/{id}/skip-review` (`ConversationReviewDto`): desligar põe a conversa terminada para revisar. */
+    "chat-skip-review-off": {
+      skipReview: false,
+      situation: "to_review",
+      message: "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+    },
+    "chat-skip-review-off-running": { skipReview: false, message: "A conversa está para revisão: a opção Pular revisão ficou desligada." },
+    "chat-skip-review-on": { skipReview: true, message: "A revisão desta conversa passa a ser pulada: cada turno termina revisado." },
     /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `momentOfDay`). */
     "chat-conversation-text": {
       now: CHAT_NOW,
