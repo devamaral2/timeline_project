@@ -31,6 +31,9 @@ import {
 import { z } from "zod";
 import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "../domain";
 import { editRequestBody } from "../features/request-agent-file-edit/request-agent-file-edit.route";
+import {
+  conversationProjectResultSchema, setConversationProjectBody,
+} from "../features/set-conversation-project/set-conversation-project.route";
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
@@ -89,6 +92,8 @@ export const documentedSchemas = {
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   StartVoiceRequestInput: startVoiceRequestBody,
+  SetConversationProjectInput: setConversationProjectBody,
+  ConversationProjectResult: conversationProjectResultSchema,
   StartedRequest: z.object({ requestId: z.string() }),
   AgentFileList: z.object({ files: z.array(agentFileSchema) }),
   AgentFileText: z.object({ path: z.string(), text: z.string() }),
@@ -451,6 +456,15 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Os passos com o estado de cada um, o que o pedido criou ou alterou e, no fim, a resposta.",
     success: { status: 200, description: "O pedido como está agora.", schema: "Request" },
     errors: { 404: "Pedido não encontrado." },
+  },
+  "PUT /api/requests/{requestId}/project": {
+    tag: "Pedidos ao agente",
+    summary: "Põe a conversa num projeto",
+    description:
+      "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda.",
+    body: "SetConversationProjectInput",
+    success: { status: 200, description: "`moved: true` com o projeto que ficou, ou `moved: false` com os projetos que existem. `message` é a frase pronta.", schema: "ConversationProjectResult" },
+    errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
   },
   "POST /api/requests/{requestId}/cancel": {
     tag: "Pedidos ao agente",

@@ -3,6 +3,7 @@ import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
 import { canTransitionAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
+import type { ProjectRef } from "../../../domain";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
 import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
@@ -97,6 +98,13 @@ export class InMemoryRequestStore implements RequestStore {
   }
 
   async startNextTurn(): Promise<void> {}
+
+  async setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean> {
+    const request = this.requests.get(requestId);
+    if (request?.userId !== userId || request.kind !== "chat") return false;
+    this.requests.set(requestId, { ...request, project: { ...project } });
+    return true;
+  }
 
   async sessionTurns(userId: string, sessionId: string, limit: number): Promise<RequestRecord[]> {
     return [...this.requests.values()]

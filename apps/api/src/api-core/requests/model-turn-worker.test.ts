@@ -66,6 +66,19 @@ test("o primeiro pedido de uma sessao vai sem historico", async () => {
   expect(agent?.chat).toHaveBeenCalledWith(expect.objectContaining({ text: "oi", history: [] }));
 });
 
+test("numa conversa o modelo recebe o id dela, para pedir a troca de projeto; num pedido antigo, nao", async () => {
+  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  store.seed({ id: "01CHAT", prompt: "coloque no projeto Casa", kind: "chat", route: "model", status: "queued", model: SELECTION, turnId: "t1" });
+
+  await run("01CHAT");
+  await run();
+
+  const [chat, request] = (agent?.chat.mock.calls ?? []).map(([input]) => input.context);
+  expect(chat).toContain("01CHAT");
+  expect(chat).toContain("set_conversation_project");
+  expect(request).not.toContain("set_conversation_project");
+});
+
 test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {
   const { store, run } = setup();
   await run();
