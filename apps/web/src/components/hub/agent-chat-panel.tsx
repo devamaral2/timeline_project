@@ -34,6 +34,7 @@ import type { FreeWindow } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
+import { OtherConversations } from "./other-conversations";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import { HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, parseCommand } from "./hub-commands";
@@ -340,7 +341,7 @@ export function AgentChatPanel({
           type="button"
           className={`${styles.chatIconButton} ${styles.chatNew}`}
           onClick={chat.startNewConversation}
-          disabled={view === "home" || Boolean(chat.pending)}
+          disabled={view === "home"}
           aria-label="Nova conversa"
         >
           <Plus aria-hidden />
@@ -359,6 +360,12 @@ export function AgentChatPanel({
           ) : null}
         </div>
       </div>
+
+      <OtherConversations
+        conversations={chat.others}
+        href={entityHref ? (id) => entityHref({ kind: "task", id, change: "updated" }) : undefined}
+        onOpen={onClose}
+      />
 
       {view === "conversation" ? (
         <fieldset className={styles.chatPanes} aria-label="Vista do chat">
