@@ -1,6 +1,6 @@
 import type { AgentTraceDto, ModelSelection } from "@repo/contracts";
 import { ulid } from "ulid";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { getJobsEnv } from "../../config/env";
 import { Artifact, ProjectNotFoundError, type FoodData } from "../../domain";
 import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
@@ -23,6 +23,7 @@ import { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import type { ParsedTaskCommand } from "../tasks/gateways/task-command-parsing.gateway";
+import { ChatTitleWorker } from "./chat-title-worker";
 import { HermesTurnWorker } from "./hermes-turn-worker";
 import { ModelTurnWorker } from "./model-turn-worker";
 import { RequestAgentRunner } from "./request-agent-runner";
@@ -74,6 +75,8 @@ let command: ParsedTaskCommand;
 const gateway = new ScriptedStructuredGateway();
 const foodParsing = new ScriptedFoodParsing();
 const actor = { userId: "user-1" };
+/** As chamadas ao modelo dos agentes do pedido: o titulo da conversa e outra chamada, depois do primeiro turno. */
+const agentCalls = () => gateway.calls.filter((call) => call.schemaName !== "chat_title");
 
 // Hoje: os candidatos de edicao sao as tarefas de ontem, hoje e amanha.
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -123,6 +126,7 @@ beforeAll(async () => {
     voice: new VoiceTaskWorker({
       store, parsing: { parseCommand: async () => command }, createTask, batchWriter,
     }),
+    title: new ChatTitleWorker({ store, runner }),
     food: new GenerateFoodUseCase(artifacts, foodParsing),
   });
   operations.startHandlers();
@@ -144,6 +148,8 @@ beforeEach(async () => {
   await ctx.reset();
   await query("DELETE FROM status_log");
   gateway.outputs.clear();
+  // O titulo que o agente da a toda conversa; os testes do titulo trocam ou tiram.
+  gateway.outputs.set("chat_title", { title: "Título do agente" });
   gateway.reasonings.clear();
   gateway.calls.length = 0;
   gateway.failure = undefined;
@@ -253,7 +259,7 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
   expect((await jobStatuses()).every((job) => job.status === "succeeded")).toBe(true);
 
   const view = await operations.view(requestId, actor);
-  expect(view).toMatchObject({ status: "completed", title: "comendo 300g de arroz, depois vou nadar", text: "comendo 300g de arroz, depois vou nadar" });
+  expect(view).toMatchObject({ status: "completed", title: "Título do agente", text: "comendo 300g de arroz, depois vou nadar" });
   expect(view.message).toBeUndefined();
   expect(view.steps.map((step) => [step.agent, step.label, step.status])).toEqual([
     ["entity", "Criando e atualizando registros", "completed"],
@@ -310,7 +316,7 @@ test("a nota que o agente liga a tarefa nova nasce ligada, no mesmo lote, sem ou
     artifactLinks: [{ artifactId: agenda?.id, relation: "creates", fromRecurrence: false }],
   });
   // Uma chamada ao modelo, e so ela: a do agente de escrita.
-  expect(gateway.calls.map((call) => call.schemaName)).toEqual(["entity"]);
+  expect(agentCalls().map((call) => call.schemaName)).toEqual(["entity"]);
 });
 
 test("edicao: o agente de escrita recebe os candidatos do servidor e muda so o que o pedido cita; a continuacao e o segundo turno da conversa", async () => {
@@ -334,7 +340,7 @@ test("edicao: o agente de escrita recebe os candidatos do servidor e muda so o q
   expect(view.sessionId).toBeUndefined();
   expect(await tasks.findById(meeting?.id as string)).toMatchObject({ estimatedFinishAt: new Date(iso(14)), revision: 2 });
   // O agente recebeu a reuniao entre os candidatos que o servidor listou; o JEV nao escolheu nenhum.
-  expect(gateway.calls.at(-1)?.user).toContain(meeting?.id as string);
+  expect(agentCalls().at(-1)?.user).toContain(meeting?.id as string);
   const routing = view.trace?.entries.find((entry) => entry.kind === "routing");
   expect(routing?.fields).toContainEqual({ label: "Candidatos de edição", value: "1" });
   expect(routing?.fields).toContainEqual({ label: "Destino", value: "criar ou atualizar registros" });
@@ -353,7 +359,7 @@ test("consulta: as linhas ficam no passo e so enxergam as tarefas de pessoa do u
   const view = await operations.view(requestId, actor);
   expect(view.status).toBe("completed");
   expect(view.steps).toMatchObject([{ agent: "query", status: "completed", result: { columns: ["name"], rows: [["Reunião"]], truncated: false } }]);
-  expect(gateway.calls.at(-1)?.user).toContain("Esquema:");
+  expect(agentCalls().at(-1)?.user).toContain("Esquema:");
 });
 
 test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLite, e a resposta fica no pedido", async () => {
@@ -401,7 +407,7 @@ test("configuracao do app vai ao modo modelo, com o modelo padrao do ambiente; s
     route: "model", status: "completed", message: "Modelo: qual modelo você está usando?", steps: [], model: configModel,
   });
   expect(selections).toEqual([configModel]);
-  expect(gateway.calls).toEqual([]);
+  expect(agentCalls()).toEqual([]);
 
   // Sem o modo modelo para este usuario, quem atende e o Hermes.
   configModel = undefined;
@@ -424,7 +430,7 @@ test("tarefa de agente e `fallback:` vao ao Hermes, na sessao da conversa", asyn
   await drain();
   const view = await operations.view(first, actor);
   expect(view).toMatchObject({ route: "hermes", status: "completed", message: "Hermes: me conta uma piada", steps: [] });
-  expect(gateway.calls).toEqual([]);
+  expect(agentCalls()).toEqual([]);
 
   // `fallback:` pula o JEV e vai direto, sem o prefixo, na mesma sessao do Hermes.
   const second = await operations.start({ userId: "user-1", text: "fallback: e outra", sessionId: first }, actor);
@@ -562,7 +568,7 @@ test("cancelar: os jobs vivos param, o pedido que rodava fica interrompido, o pa
 
   expect((await jobStatuses()).filter((job) => job.kind === "request-step").map((job) => job.status)).toEqual(["cancelled"]);
   expect((await query("SELECT 1 FROM tasks WHERE actor = 'human'")).rows).toHaveLength(0);
-  expect(gateway.calls).toHaveLength(0);
+  expect(agentCalls()).toHaveLength(0);
   expect(await operations.view(requestId, actor)).toMatchObject({ status: "interrupted", entities: [] });
 });
 
@@ -925,7 +931,7 @@ test("chat: duas mensagens da mesma conversa sao dois turnos de uma tarefa so, c
   const view = await operations.view(first, actor);
   // A conversa espelha o ultimo turno e traz todos, em ordem.
   expect(view).toMatchObject({
-    kind: "chat", status: "completed", title: "me conta uma piada", turnId: "m2", text: "e outra", message: "Hermes: e outra",
+    kind: "chat", status: "completed", title: "Título do agente", turnId: "m2", text: "e outra", message: "Hermes: e outra",
     turns: [
       { id: "m1", route: "hermes", status: "completed", text: "me conta uma piada", message: "Hermes: me conta uma piada" },
       { id: "m2", route: "hermes", status: "completed", text: "e outra", message: "Hermes: e outra" },
@@ -1203,4 +1209,54 @@ test("chat: a rota e da conversa; uma mensagem de outra rota abre outra conversa
   expect((await operations.view(agenda, actor)).turns).toHaveLength(1);
   // A mensagem da rota por passos continua a conversa da rota por passos.
   expect(await say("e mais", back)).toBe(back);
+});
+
+// ---- O titulo da conversa (spec 135, ticket 129): o agente reescreve o titulo quando o primeiro turno termina. ----
+
+const titleCalls = () => gateway.calls.filter((call) => call.schemaName === "chat_title");
+
+test("titulo: ao fim do primeiro turno o agente troca o provisorio, igual nas tres rotas, e os turnos seguintes nao mexem", async () => {
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
+  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Reunião", "common", 12)] }));
+
+  const titles: Array<[DispatchRoute | undefined, string]> = [["write", "Reunião de meio-dia"], [undefined, "Piada"], ["config", "Modelo em uso"]];
+  for (const [which, title] of titles) {
+    route = which;
+    gateway.outputs.set("chat_title", { title });
+    const text = `Monte isto com muitas palavras na rota ${which ?? "hermes"}`;
+    const chat = await say(text, undefined, `t-${title}`);
+    // Enquanto o turno nao termina o titulo e o provisorio.
+    expect(await operations.view(chat, actor)).toMatchObject({ title: text });
+    await drain();
+    expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title });
+
+    gateway.outputs.set("chat_title", { title: "Outro nome" });
+    await say("e depois?", chat, `u-${title}`);
+    await drain();
+    expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title });
+  }
+  expect(titleCalls()).toHaveLength(3);
+  // O titulo usa o modelo do servidor: a escolha do usuario para a conversa nao vai nele.
+  expect(titleCalls().every((call) => call.model === undefined)).toBe(true);
+});
+
+test("titulo: o job que falha deixa o titulo provisorio e a conversa segue normal", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  gateway.outputs.delete("chat_title");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  const chat = await say("Monte meus treinos da semana", undefined, "m1");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Monte meus treinos da semana", message: "Hermes: Monte meus treinos da semana" });
+  expect((await jobStatuses()).filter((job) => job.kind === "chat-title")).toMatchObject([{ status: "failed" }]);
+
+  // A conversa continua: o proximo turno roda e nao pede titulo de novo.
+  await say("e agora?", chat, "m2");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Monte meus treinos da semana", message: "Hermes: e agora?" });
+  expect(titleCalls()).toHaveLength(1);
+  warn.mockRestore();
 });

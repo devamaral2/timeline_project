@@ -51,7 +51,10 @@ All optional; the API validates them at boot (`apps/api/src/config/env.ts`).
    and the turns of one never overlap. A message that arrives while a turn is
    open does not enqueue its job yet: the store enqueues it when that turn
    ends or is cancelled, because the steps route keeps working after its
-   first job has ended.
+   first job has ended. The `chat-title` job, enqueued when the first turn of
+   a conversation ends, has no key and no task: it never waits for a turn and
+   cancelling the conversation does not cancel it. If it fails the conversation
+   keeps its provisional title.
 4. **Lease.** While the handler runs, a heartbeat renews `lease_until` every
    third of `AI_JOBS_LEASE_MS`. If the heartbeat finds the lease gone (expired,
    or the job is no longer `running`), the handler is aborted.

@@ -272,6 +272,13 @@ export class InMemoryRequestStore implements RequestStore {
     await this.finish(input.requestId, "completed", {});
   }
 
+  async retitle(requestId: string, from: string, to: string): Promise<boolean> {
+    const request = this.requests.get(requestId);
+    if (!request || request.title !== from) return false;
+    request.title = to;
+    return true;
+  }
+
   async cancel(requestId: string): Promise<string[]> {
     const request = this.requests.get(requestId);
     if (!request || !isOpenAgentStatus(request.status)) return [];

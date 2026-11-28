@@ -34,6 +34,8 @@ export const REQUEST_JOBS = {
   hermes: "hermes-turn",
   model: "model-turn",
   voice: "voice-task",
+  /** O titulo da conversa, depois do primeiro turno: igual nas tres rotas. */
+  chatTitle: "chat-title",
 } as const;
 export type RequestJobKind = (typeof REQUEST_JOBS)[keyof typeof REQUEST_JOBS];
 

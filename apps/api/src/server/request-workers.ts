@@ -14,6 +14,7 @@ import { providerKeys } from "../api-core/requests/model-catalog";
 import { configModelFor, modelAgendaOwner } from "../api-core/requests/model-config";
 import { modelSystemPrompt } from "../api-core/requests/model-prompt";
 import { ModelTurnWorker } from "../api-core/requests/model-turn-worker";
+import { ChatTitleWorker } from "../api-core/requests/chat-title-worker";
 import { HermesTurnWorker } from "../api-core/requests/hermes-turn-worker";
 import { JevClient } from "../api-core/requests/jev.client";
 import { RouterArtifactsReconciler } from "../api-core/requests/jev-router-artifacts";
@@ -181,6 +182,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     // Sem nenhuma chave de provedor nao ha agente: a rota responde 404 e um pedido antigo termina com o aviso.
     model: new ModelTurnWorker(store, modelAgent(env)),
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),
+    title: new ChatTitleWorker({ store, runner }),
     food: deps.food,
   });
 }
