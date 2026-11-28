@@ -24,7 +24,7 @@ All optional; the API validates them at boot (`apps/api/src/config/env.ts`).
 | Variable | Default | Range | Meaning |
 | --- | --- | --- | --- |
 | `AI_JOBS_POLL_MS` | 500 | 50 to 60000 | How often the worker looks at the queue. |
-| `AI_JOBS_CONCURRENCY` | 4 | 1 to 64 | Jobs running at once in one API instance. |
+| `AI_JOBS_CONCURRENCY` | 8 | 1 to 64 | Jobs running at once in one API instance. |
 | `AI_JOBS_LEASE_MS` | 60000 | 3000 to 3600000 | How long a claimed job stays reserved without a heartbeat. |
 | `AI_JOBS_MAX_ATTEMPTS` | 4 | 1 to 20 | Attempts before the job fails for good. A worker that died counts as one. |
 
