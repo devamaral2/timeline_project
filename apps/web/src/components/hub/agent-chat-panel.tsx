@@ -22,7 +22,7 @@ import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
-import { modelFooter } from "@/lib/agent-chat/model-selection";
+import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ModelOptionsDto, RequestScreenContext } from "@repo/contracts";
@@ -34,6 +34,7 @@ import type { FreeWindow } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
+import { ConversationLink } from "./conversation-link";
 import { OtherConversations } from "./other-conversations";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
@@ -42,6 +43,13 @@ import styles from "@/components/shell/shell.module.css";
 
 /** O nome no topo do chat enquanto as mensagens vão a um agente de modo (`/hermes`, `/modelo`). */
 const AGENT_NAMES = { hermes: "Hermes", model: "Modelo" } as const;
+
+/** Quem responde na conversa: o assistente da agenda, o Hermes ou o modelo (pelo nome, numa conversa que fixou um). */
+function responderName(chat: ReturnType<typeof useAgentChat>): string {
+  if (!chat.agentMode) return "Assistente";
+  if (chat.agentMode === "model" && chat.conversation?.model) return modelName(chat.model.options, chat.conversation.model);
+  return AGENT_NAMES[chat.agentMode];
+}
 
 /** Quanto a voz precisa ficar parada para o que foi dito seguir para a IA. */
 const SILENCE_SEND_MS = 1800;
@@ -346,7 +354,7 @@ export function AgentChatPanel({
         >
           <Plus aria-hidden />
         </button>
-        <h2 className={styles.chatLive}>{chat.agentMode ? AGENT_NAMES[chat.agentMode] : "Assistente"}</h2>
+        <h2 className={styles.chatLive}>{responderName(chat)}</h2>
         <div className={styles.chatHeaderActions}>
           {onToggleExpanded ? (
             <button type="button" className={styles.chatIconButton} data-chat-control onClick={onToggleExpanded} aria-label={expanded ? "Recolher para o painel" : "Expandir para tela inteira"}>
@@ -360,6 +368,14 @@ export function AgentChatPanel({
           ) : null}
         </div>
       </div>
+
+      {chat.conversation ? (
+        <ConversationLink
+          title={chat.conversation.title}
+          href={entityHref ? entityHref({ kind: "task", id: chat.conversation.id, change: "updated" }) : undefined}
+          onOpen={onClose}
+        />
+      ) : null}
 
       <OtherConversations
         conversations={chat.others}
@@ -518,6 +534,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
   if (message.role === "user") {
     return (
       <li className={styles.chatBubble} data-role="user">
+        {message.at ? <span className={styles.chatBubbleMeta}>{formatTime(message.at)} · você</span> : null}
         <p>{message.text}</p>
       </li>
     );

@@ -3,6 +3,8 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { requestHubOpen } from "@/components/hub/hub-open";
 import { AppShell } from "./app-shell";
 
+const { openConversation } = vi.hoisted(() => ({ openConversation: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/mockups/tarefas",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -20,7 +22,7 @@ vi.mock("@/components/hub/agent-chat-panel", () => ({
     </div>
   ),
   agentEntityHref: () => "#",
-  useAgendaChat: () => ({ chat: { ready: true, startNewConversation: () => {} }, signedOut: true }),
+  useAgendaChat: () => ({ chat: { ready: true, startNewConversation: () => {}, openConversation }, signedOut: true }),
 }));
 
 beforeAll(() => {
@@ -109,6 +111,16 @@ test("a free window from the agenda opens the chat listening too", () => {
   expect(hubDialog().hasAttribute("open")).toBe(true);
   expect(chatField()).toHaveFocus();
   expect(chatField().dataset.listen).toBe("true");
+});
+
+test("continuing a chat task from its detail opens the panel with that conversation loaded", () => {
+  openConversation.mockReset();
+  render(<AppShell>conteúdo</AppShell>);
+
+  act(() => requestHubOpen({ conversation: { id: "chat-1", hermes: true } }));
+
+  expect(hubDialog().hasAttribute("open")).toBe(true);
+  expect(openConversation).toHaveBeenCalledWith("chat-1", { hermes: true });
 });
 
 test("closing the chat ends the listening request: the next opening asks again", async () => {

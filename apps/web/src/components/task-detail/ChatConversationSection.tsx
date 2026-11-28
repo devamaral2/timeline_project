@@ -11,17 +11,17 @@ import styles from "./chat-task-detail.module.css";
 /**
  * A seção "Conversa" do detalhe da tarefa `chat`: a contagem de turnos e uma prévia em faixa de largura inteira com o
  * primeiro pedido e, embaixo, "Continuar de onde parou" com a hora da última mensagem. Com um turno rodando, o passo em
- * curso aparece entre os dois. A conversa em si não se desenha aqui: a faixa inteira é o atalho para o chat (o
- * ticket seguinte carrega a conversa nele; por ora ele abre o chat).
+ * curso aparece entre os dois. A conversa em si não se desenha aqui: a faixa inteira é o atalho que abre o chat com
+ * a conversa carregada (`hermes` diz se ela é do Hermes, para o chat abrir no modo dela).
  */
-export function ChatConversationSection({ request }: { request: RequestDto }) {
+export function ChatConversationSection({ request, hermes = false }: { request: RequestDto; hermes?: boolean }) {
   const now = useNow() ?? new Date(request.updatedAt);
   const conversation = chatConversationOf(request);
   const count = `${conversation.turnCount} ${conversation.turnCount === 1 ? "turno" : "turnos"}`;
 
   return (
     <DetailSection title="Conversa" count={count} labelId="chat-conversation">
-      <button type="button" className={styles.preview} aria-label="Continuar a conversa de onde parou" onClick={() => requestHubOpen()}>
+      <button type="button" className={styles.preview} aria-label="Continuar a conversa de onde parou" onClick={() => requestHubOpen({ conversation: { id: request.id, hermes } })}>
         <span className={styles.first}>
           <span className={styles.firstMeta}>primeiro pedido · {momentOfDay(conversation.firstAt, now)}</span>
           <span className={styles.firstText}>{conversation.firstText}</span>

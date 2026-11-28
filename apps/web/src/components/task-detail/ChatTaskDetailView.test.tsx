@@ -83,13 +83,23 @@ test("a conversa terminada: topo com situacao e status, previa e informacoes, se
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
 
-test("a previa e um atalho para o chat", async () => {
+test("a previa abre o chat com a conversa desta tarefa carregada", async () => {
   const opened = vi.fn();
   window.addEventListener(hubOpenEvent, opened);
   view(seed({}, {}));
   fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
   window.removeEventListener(hubOpenEvent, opened);
   expect(opened).toHaveBeenCalledTimes(1);
+  expect((opened.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ conversation: { id: "chat-1", hermes: false } });
+});
+
+test("a conversa do Hermes pede o chat no modo dele", async () => {
+  const opened = vi.fn();
+  window.addEventListener(hubOpenEvent, opened);
+  view(seed({ hermes: true }, {}, "on"));
+  fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
+  window.removeEventListener(hubOpenEvent, opened);
+  expect((opened.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ conversation: { id: "chat-1", hermes: true } });
 });
 
 test("o turno rodando: sem controle de situacao, com o passo em curso e 'agora' na previa", async () => {

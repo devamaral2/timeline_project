@@ -1,7 +1,7 @@
 "use client";
 
 import { isCancelledAgentStatus, isInterruptedAgentStatus, isSuccessAgentStatus } from "@repo/contracts";
-import type { AgentTaskStatus, AgentTraceDto, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestScreenContext } from "@repo/contracts";
+import type { AgentTaskStatus, AgentTraceDto, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestScreenContext, RequestTurnDto } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -33,7 +33,8 @@ export interface AgentChatEntityRef {
 export type AgentTraceView = Omit<AgentTraceDto, "route">;
 
 export type AgentChatMessage =
-  | { id: string; role: "user"; text: string; failed?: boolean }
+  /** `at` e a hora em que a mensagem foi enviada (ISO): a conversa a mostra na faixa da pessoa. */
+  | { id: string; role: "user"; text: string; failed?: boolean; at?: string }
   /** `model` e a escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodape da resposta. */
   | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; model?: ModelSelection }
   /**
@@ -77,6 +78,16 @@ export interface AgentChatOther {
   id: string;
   title: string;
   status: AgentTaskStatus;
+}
+
+/**
+ * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: o link "Ver tarefa" do topo a usa, e `model` e o que a
+ * conversa fixou no modo modelo (o nome dele e o titulo do chat).
+ */
+export interface AgentChatConversation {
+  id: string;
+  title: string;
+  model?: ModelSelection;
 }
 
 /** Por que um pedido falhou; cada codigo tem seu texto em `ERROR_TEXTS`. */
@@ -123,6 +134,48 @@ function pendingLabelOf(agent: ChatAgent, selection: ModelSelection | undefined,
 /** O que o modo modelo diz ao entrar: o nome do modelo e o do provedor, e como voltar. */
 function modelEnterText(options: ModelOptionsDto, selection: ModelSelection): string {
   return `Agora você está falando com ${modelName(options, selection)} (${providerName(options, selection.provider)}). Escreva /app para voltar ao assistente da agenda.`;
+}
+
+const nowIso = () => new Date().toISOString();
+
+/**
+ * Os turnos de uma conversa como o chat os le: `turns` em ordem (o topo espelha o ultimo) ou, num pedido sem eles, o
+ * proprio pedido como um turno so.
+ */
+function turnsOf(view: RequestDto): RequestTurnDto[] {
+  if (view.turns && view.turns.length > 0) return view.turns;
+  return [{
+    id: view.turnId ?? view.id,
+    route: view.route,
+    status: view.status,
+    text: view.text ?? view.title,
+    createdAt: view.createdAt,
+    ...(isOpenRequest(view.status) ? {} : { finishedAt: view.updatedAt }),
+    steps: view.steps,
+    entities: view.entities,
+    ...(view.message ? { message: view.message } : {}),
+    ...(view.errorCode ? { errorCode: view.errorCode } : {}),
+    ...(view.progress ? { progress: view.progress } : {}),
+    ...(view.trace ? { trace: view.trace } : {}),
+  }];
+}
+
+/** O turno como um pedido: a identidade da conversa com o que o turno fez (o que `ProcessAnswer` e `applyView` leem). */
+function turnView(conversation: RequestDto, turn: RequestTurnDto): RequestDto {
+  const { turns: _turns, message: _message, errorCode: _errorCode, progress: _progress, trace: _trace, text: _text, ...base } = conversation;
+  return {
+    ...base,
+    turnId: turn.id,
+    route: turn.route,
+    status: turn.status,
+    text: turn.text,
+    steps: turn.steps,
+    entities: turn.entities,
+    ...(turn.message ? { message: turn.message } : {}),
+    ...(turn.errorCode ? { errorCode: turn.errorCode } : {}),
+    ...(turn.progress ? { progress: turn.progress } : {}),
+    ...(turn.trace ? { trace: turn.trace } : {}),
+  };
 }
 
 /** A rota do pedido e a de um agente de modo: o pedido nao tem passos gravados e a resposta vem inteira. */
@@ -237,6 +290,11 @@ export function useAgentChat({
   /** As conversas deixadas que o chat ainda acompanha, so para atualizar a agenda e alimentar a faixa "Em andamento". */
   const backgroundRef = useRef(new Set<string>());
   const [others, setOthers] = useState<AgentChatOther[]>([]);
+  /** A conversa que o chat abriu pelo detalhe da tarefa; `null` na conversa que nasceu aqui. */
+  const [conversation, setConversation] = useState<AgentChatConversation | null>(null);
+  const conversationRef = useRef<AgentChatConversation | null>(null);
+  /** Uma conversa aberta pelo detalhe esta na tela: os pedidos abertos de outros lugares nao entram nela ao recuperar. */
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     onEntitiesChangedRef.current = onEntitiesChanged;
@@ -262,6 +320,12 @@ export function useAgentChat({
     },
     [commitTraces],
   );
+
+  const commitConversation = useCallback((next: AgentChatConversation | null) => {
+    conversationRef.current = next;
+    loadedRef.current = next !== null;
+    setConversation(next);
+  }, []);
 
   const commitPending = useCallback((next: AgentChatPending | null) => {
     pendingRef.current = next;
@@ -321,10 +385,10 @@ export function useAgentChat({
   );
 
   /**
-   * Comecar de novo e estado local e nunca trava: limpa a tela, a sessao e volta ao assistente da agenda. A conversa
-   * que estava rodando nao e cancelada: o turno dela segue no servidor e o chat o acompanha por tras.
+   * Deixa a conversa da tela: limpa a tela, a sessao e volta ao assistente da agenda. A conversa que estava rodando nao
+   * e cancelada: o turno dela segue no servidor e o chat o acompanha por tras.
    */
-  const startNewConversation = useCallback(() => {
+  const leaveScreen = useCallback(() => {
     const leaving = new Map<string, string>();
     if (pendingRef.current || followingRef.current.size > 0) {
       const textOf = (id: string | undefined) => {
@@ -332,7 +396,8 @@ export function useAgentChat({
         return found?.role === "user" ? found.text : "";
       };
       const firstUser = messagesRef.current.find((message) => message.role === "user");
-      const title = firstUser?.role === "user" ? firstUser.text : "";
+      const opened = conversationRef.current;
+      const title = opened && opened.id === sessionRef.current ? opened.title : firstUser?.role === "user" ? firstUser.text : "";
       if (sessionRef.current) leaving.set(sessionRef.current, title);
       const accepted = pendingRef.current?.requestId;
       if (accepted) leaving.set(accepted, title);
@@ -343,8 +408,7 @@ export function useAgentChat({
     deferredRef.current = [];
     commitAgentMode(null);
     commitPending(null);
-    // O seletor continua no campo; as opcoes sao lidas de novo, por tras, para a conversa nova.
-    void loadModelOptions(true).catch(() => undefined);
+    commitConversation(null);
     followingRef.current.clear();
     sessionRef.current = undefined;
     messagesRef.current = [];
@@ -352,7 +416,13 @@ export function useAgentChat({
     tracesRef.current = [];
     setTraces([]);
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
-  }, [commitAgentMode, commitPending, watchInBackground]);
+  }, [commitAgentMode, commitConversation, commitPending, watchInBackground]);
+
+  /** Comecar de novo e estado local e nunca trava. O seletor continua no campo; as opcoes sao lidas de novo, por tras. */
+  const startNewConversation = useCallback(() => {
+    leaveScreen();
+    void loadModelOptions(true).catch(() => undefined);
+  }, [leaveScreen]);
 
   const fail = useCallback(
     /** `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado). */
@@ -690,17 +760,17 @@ export function useAgentChat({
       // `/hermes` sozinho so liga o modo; `/app` o desliga. Nenhum dos dois vai ao servidor.
       if (command?.kind === "leave" && agentModeRef.current) {
         commitAgentMode(null);
-        commitMessages((current) => [...current, { id, role: "user", text: trimmed }, notice(LEAVE_TEXT)]);
+        commitMessages((current) => [...current, { id, role: "user", text: trimmed, at: nowIso() }, notice(LEAVE_TEXT)]);
         return true;
       }
       if (command?.kind === "agent" && command.agent === "hermes" && command.text === null) {
         commitAgentMode("hermes");
-        commitMessages((current) => [...current, { id, role: "user", text: trimmed }, notice(HERMES_ENTER_TEXT)]);
+        commitMessages((current) => [...current, { id, role: "user", text: trimmed, at: nowIso() }, notice(HERMES_ENTER_TEXT)]);
         return true;
       }
       if (command?.kind === "agent" && command.agent === "hermes") commitAgentMode("hermes");
 
-      commitMessages((current) => [...current, { id, role: "user", text: trimmed }]);
+      commitMessages((current) => [...current, { id, role: "user", text: trimmed, at: nowIso() }]);
       followingRef.current.add(id);
       commitPending({ id });
       const agent = agentModeRef.current;
@@ -757,6 +827,102 @@ export function useAgentChat({
   }, [fail, finishRequest]);
 
   /**
+   * Abre no chat uma conversa que ja existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): le os turnos e
+   * os mostra em ordem, no modo e no modelo que a conversa fixou, de modo que a proxima mensagem e mais um turno dela.
+   * Um turno em andamento e acompanhado como um recem-enviado. A conversa que estava na tela, se roda, segue por tras.
+   * `hermes` diz se a conversa e do Hermes (o cartao da tarefa sabe; a rota do turno nao distingue o fallback do
+   * assistente da agenda). Sem a conversa, o chat avisa e fica como estava.
+   */
+  const openConversation = useCallback(
+    async (id: string, hint: { hermes?: boolean } = {}): Promise<void> => {
+      if (!userId) return;
+      if (sessionRef.current === id) {
+        // Ja esta na tela: so garante o link da tarefa no topo.
+        if (!conversationRef.current) {
+          const first = messagesRef.current.find((message) => message.role === "user");
+          commitConversation({ id, title: first?.role === "user" ? first.text : "" });
+        }
+        return;
+      }
+      const epoch = epochRef.current;
+      // A lista de pedidos abertos, lida ao abrir o painel, nao pode trazer esta conversa de novo.
+      knownRequestsRef.current.add(id);
+      let view: RequestDto;
+      try {
+        view = await getRequest(id);
+      } catch (error) {
+        knownRequestsRef.current.delete(id);
+        if (disposedRef.current || epochRef.current !== epoch) return;
+        const code = error instanceof ApiError && error.status === 401 ? "session_expired" : "connection_failed";
+        commitMessages((current) => [
+          ...current,
+          { id: `open-${id}-error`, role: "error", text: ERROR_TEXTS[code], retryText: "", messageId: id, reuseMessageId: false },
+        ]);
+        return;
+      }
+      if (disposedRef.current || epochRef.current !== epoch) return;
+
+      leaveScreen();
+      // A conversa que o chat acompanhava por tras passa a ser a da tela.
+      backgroundRef.current.delete(id);
+      setOthers((current) => current.filter((other) => other.id !== id));
+      knownRequestsRef.current.add(id);
+      sessionRef.current = id;
+
+      const turns = turnsOf(view);
+      const first = turns[0];
+      const mode = first ? agentOf(first.route) : null;
+      commitAgentMode(mode === "hermes" && hint.hermes === false ? null : mode);
+      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}) });
+
+      const opened: AgentChatMessage[] = [];
+      const last = turns.length - 1;
+      turns.forEach((turn, index) => {
+        const as = turnView(view, turn);
+        const agent = agentOf(turn.route);
+        const running = isOpenRequest(turn.status);
+        const success = isSuccessAgentStatus(turn.status);
+        const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
+        const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
+        opened.push({ id: turn.id, role: "user", text: turn.text, at: turn.createdAt, ...(failed ? { failed: true } : {}) });
+        if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
+        if (success && agent) {
+          opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
+        }
+        if (code) {
+          const notice = agent && code === "unavailable" ? turn.message : undefined;
+          opened.push({
+            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.text, messageId: turn.id, reuseMessageId: false,
+          });
+        }
+      });
+      messagesRef.current = opened;
+      setMessages(opened);
+      commitTraces(() =>
+        turns.map((turn) => ({
+          id: turn.id,
+          request: turn.text,
+          route: agentOf(turn.route) ?? "steps",
+          running: isOpenRequest(turn.status),
+          trace: turn.trace ?? null,
+        })));
+
+      // Um turno em andamento (o ultimo) segue como um recem-enviado: o passo vai na linha de status.
+      const tail = turns[last];
+      if (tail && isOpenRequest(tail.status)) {
+        const tailView = turnView(view, tail);
+        const agent = agentOf(tail.route);
+        followingRef.current.add(tail.id);
+        const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : "Realizando processos";
+        commitPending({ id: tail.id, label, requestId: id });
+        applyView(tail.id, tailView);
+        void followRequest(tail.id, id);
+      }
+    },
+    [applyView, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces, followRequest, leaveScreen, userId],
+  );
+
+  /**
    * Ao abrir o chat: lê a lista de pedidos e volta a acompanhar os que ainda estão na fila, executando ou
    * aguardando (rota por passos, Hermes ou modelo), como um pedido recém-enviado. Não repete o que a conversa já mostra
    * ou enviou, nem o que já terminou. Um envio feito enquanto a lista é lida espera o fim dela: assim o pedido
@@ -775,7 +941,8 @@ export function useAgentChat({
     recoveringRef.current = false;
     if (disposedRef.current) return;
 
-    if (open.length > 0) {
+    // Uma conversa aberta pelo detalhe e a unica da tela: o que roda em outro lugar fica na faixa "Em andamento".
+    if (open.length > 0 && !loadedRef.current) {
       const restored: AgentChatMessage[] = [];
       for (const request of open) {
         knownRequestsRef.current.add(request.id);
@@ -813,6 +980,9 @@ export function useAgentChat({
     traces,
     /** As outras conversas com turno rodando (as que o "+" deixou): a faixa "Em andamento" do chat. */
     others,
+    /** A conversa aberta pelo detalhe da tarefa (o link "Ver tarefa" do topo), ou `null`. */
+    conversation,
+    openConversation,
     ready: Boolean(userId),
     recover,
     /** O agente que recebe as mensagens (`/hermes`, ou o modelo com `/modelo`, `/claude`...), ou `null` no assistente da agenda (`/app`). */

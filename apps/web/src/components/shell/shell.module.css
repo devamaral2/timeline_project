@@ -509,7 +509,8 @@
 .chatLog { list-style: none; margin: 0 0 8px; padding: 20px 0 0; display: flex; flex-direction: column; gap: 18px; min-width: 0; font-size: 15px; line-height: 24px; }
 .chatBubble { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .chatBubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chatBubble[data-role="user"] { padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--background); line-height: 22px; }
+.chatBubble[data-role="user"] { display: flex; flex-direction: column; gap: 6px; margin: 0 -12px; padding: 14px 12px; background: var(--soft); line-height: 22px; }
+.chatBubbleMeta { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--faint); }
 .chatBubble[data-role="error"] { padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent); border-radius: var(--radius-xs); color: var(--destructive); font-size: 13px; line-height: 20px; }
 .chatBubble[data-role="error"] button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .chatBubble[data-role="error"] svg { width: 14px; height: 14px; }
@@ -565,7 +566,7 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
    encosta logo acima dele. */
 .sectionMenu.sectionMenu[data-hub-view][data-keyboard] { inset: var(--vv-top, 0px) 0 var(--vv-bottom, 0px); padding-bottom: 12px; }
 .sectionMenu[data-hub-view] .sheetHandle { display: none; }
-.sectionMenu[data-hub-view="chat"] .chatField form, .sectionMenu[data-hub-view="chat"] .chatBubble[data-role="user"] { background: var(--card); }
+.sectionMenu[data-hub-view="chat"] .chatField form { background: var(--card); }
 .sectionMenu[data-hub-view="chat"] [data-chat-control] { display: none; }
 .sectionMenu[data-hub-view="chat"] .assistantWelcome h2 { font-size: 38px; line-height: 42px; }
 .shell:has(.sectionMenu[open]) .bottomFade { display: none; }
