@@ -657,3 +657,62 @@ test("a API recusar o link de vídeo mostra o aviso e a ação de tentar de novo
   await waitFor(() => expect(within(log).getByText("Esse link não é de um vídeo do YouTube.")).toBeInTheDocument());
   expect(within(log).getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
 });
+
+test("o + fica ativo com um turno rodando e abre uma conversa vazia em que se envia na hora", async () => {
+  render(<Harness />);
+  ask("marque um treino");
+  await waitFor(() => expect(requestPosts()).toHaveLength(1));
+
+  const plus = screen.getByRole("button", { name: "Nova conversa" });
+  expect(plus).toBeEnabled();
+  fireEvent.click(plus);
+
+  expect(screen.getByRole("heading", { name: "O que vamos fazer?" })).toBeInTheDocument();
+  expect(screen.queryByText("marque um treino", { selector: "p" })).not.toBeInTheDocument();
+  ask("compras do mês");
+  await waitFor(() => expect(requestPosts()).toHaveLength(2));
+  expect(requestPosts()[1]?.body).not.toHaveProperty("sessionId");
+});
+
+test("a faixa Em andamento lista as outras conversas com turno rodando, com titulo e status, e some sem nenhuma", async () => {
+  render(<Harness entityHref={(entity) => `/user-1/tarefas/${entity.id}`} />);
+  expect(screen.queryByRole("region", { name: "Outras conversas em andamento" })).not.toBeInTheDocument();
+
+  ask("voos para março");
+  await waitFor(() => expect(requestPosts()).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+  ask("compras do mês");
+  await waitFor(() => expect(requestPosts()).toHaveLength(2));
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+  const [first, second] = [...requests().keys()];
+  advanceRequest(api, first as string, { status: "running" });
+
+  const strip = await screen.findByRole("region", { name: "Outras conversas em andamento" });
+  await waitFor(() => expect(within(strip).getAllByRole("link")).toHaveLength(2));
+  const [voos, compras] = within(strip).getAllByRole("link");
+  expect(voos).toHaveTextContent("voos para março");
+  expect(voos).toHaveTextContent("Trabalhando");
+  expect(voos).toHaveAttribute("href", `/user-1/tarefas/${first}`);
+  expect(compras).toHaveTextContent("compras do mês");
+  expect(compras).toHaveTextContent("Na fila");
+  expect(compras).toHaveAttribute("href", `/user-1/tarefas/${second}`);
+
+  advanceRequest(api, first as string, { status: "completed" });
+  advanceRequest(api, second as string, { status: "completed" });
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Outras conversas em andamento" })).not.toBeInTheDocument());
+});
+
+test("a faixa tambem aparece na conversa nova depois da primeira mensagem, e a resposta da anterior nao entra nela", async () => {
+  render(<Harness />);
+  ask("voos para março");
+  await waitFor(() => expect(requestPosts()).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+  ask("compras do mês");
+  await answer(2, { status: "running" });
+
+  const strip = await screen.findByRole("region", { name: "Outras conversas em andamento" });
+  expect(within(strip).getByText("voos para março")).toBeInTheDocument();
+  advanceRequest(api, [...requests().keys()][0] as string, { status: "completed", message: "Voos achados." });
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Outras conversas em andamento" })).not.toBeInTheDocument());
+  expect(within(screen.getByRole("log")).queryByText("Voos achados.")).not.toBeInTheDocument();
+});

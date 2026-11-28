@@ -21,6 +21,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     messages: [],
     pending: null,
     traces: [],
+    others: [],
     ready: true,
     recover: async () => {},
     agentMode: null,
