@@ -5,6 +5,10 @@ date: 2026-11-28
 
 # A conversa do assistente é uma tarefa de agente `chat`, e cada mensagem é um turno dela
 
+Altera o item 5 da [ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md) (a sessão deixa de ser a relação `follow_up`
+para a conversa nova, que é uma tarefa `chat`) e o status final que não volta a abrir da
+[ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (a tarefa `chat` é a exceção, itens 4 e 5 abaixo).
+
 ## Contexto
 
 Cada mensagem do chat virava uma tarefa de agente `request`, e a conversa era uma corrente dessas tarefas ligadas por
@@ -30,6 +34,11 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
    há outro turno esperando, ele começa na mesma transação (`startNextTurn`): a tarefa volta ao status inicial da rota
    dele (`preparing` na rota por passos, `queued` nas outras), sem situação nem fim. É a única volta que a tabela de
    transições não tem (`CHAT_REOPENABLE_AGENT_STATUSES`), e só a conversa a faz.
+   **Desvio da spec.** A spec diz que uma mensagem nova põe a conversa de volta em `queued`, em todas as rotas. Aqui ela
+   volta ao status inicial da rota (`preparing` na rota por passos, `queued` no Hermes e no modelo), o mesmo que o primeiro
+   turno teve (`startStatusOf`). Na rota por passos o turno novo ainda não tem destino, e `preparing` é o status que a ADR 0023
+   dá a esse momento (o agente de roteamento decide); `queued` diria que ele já foi roteado. Assim o status de cada turno
+   é o de um pedido novo na mesma rota, e a lista e o chat leem uma regra só.
 5. **Um turno por vez dentro da conversa, várias conversas em paralelo.** Os jobs que começam um turno (`request-dispatch`,
    `hermes-turn`, `model-turn`) levam `concurrency_key = <id da conversa>` e `dedupe_key = <turnId>`. Mas o turno da rota
    por passos continua depois do job (passos e finalização), então a chave sozinha não o serializa: a mensagem que chega
