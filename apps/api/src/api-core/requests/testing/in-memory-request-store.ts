@@ -1,9 +1,9 @@
 import type { TokenUsage } from "../../agent/gateways/structured-completion.gateway";
 import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
-import { canTransitionAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
+import { canTransitionAgentStatus, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
-import type { ProjectRef } from "../../../domain";
+import type { ProjectRef, Situation } from "../../../domain";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
 import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
@@ -104,6 +104,14 @@ export class InMemoryRequestStore implements RequestStore {
     if (request?.userId !== userId || request.kind !== "chat") return false;
     this.requests.set(requestId, { ...request, project: { ...project } });
     return true;
+  }
+
+  async setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined> {
+    const request = this.requests.get(requestId);
+    if (request?.userId !== userId || request.kind !== "chat") return undefined;
+    request.skipReview = skipReview;
+    if (!skipReview && isFinalAgentStatus(request.status)) request.situation = "to_review";
+    return { skipReview, ...(request.situation ? { situation: request.situation } : {}) };
   }
 
   async sessionTurns(userId: string, sessionId: string, limit: number): Promise<RequestRecord[]> {
@@ -263,7 +271,7 @@ export class InMemoryRequestStore implements RequestStore {
     const request = this.requests.get(requestId);
     if (!request || !canTransitionAgentStatus(request.status, status)) return;
     request.status = status;
-    request.situation = situationOnClose(request.kind);
+    request.situation = situationOnClose(request.kind, request.skipReview);
     request.finishedAt = this.clock();
     request.updatedAt = this.clock();
     if (outcome.failedSteps?.length) request.failedSteps = outcome.failedSteps;
@@ -291,7 +299,7 @@ export class InMemoryRequestStore implements RequestStore {
     const request = this.requests.get(requestId);
     if (!request || !isOpenAgentStatus(request.status)) return [];
     request.status = stoppedStatusOf(request.status);
-    request.situation = situationOnClose(request.kind);
+    request.situation = situationOnClose(request.kind, request.skipReview);
     request.errorCode = "cancelled";
     request.finishedAt = this.clock();
     const steps = this.stepRecords.filter((step) => step.requestId === requestId);

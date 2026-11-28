@@ -65,6 +65,7 @@ export function toRequestDto(
     ...(request.situation ? { situation: request.situation } : {}),
     ...(request.sessionId ? { sessionId: request.sessionId } : {}),
     ...(request.turnId ? { turnId: request.turnId } : {}),
+    ...(request.kind === "chat" ? { skipReview: request.skipReview !== false } : {}),
     createdAt: request.createdAt.toISOString(),
     updatedAt: request.updatedAt.toISOString(),
     text: request.prompt,

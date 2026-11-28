@@ -35,7 +35,7 @@ import type { EntryKind, EntryRole, ProjectRef, Situation } from "../../../domai
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { taskArtifactRelation, taskEntries, tasks, taskTaskRelation, type TaskEntryRow } from "../database/tables";
 import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
-import { agentStatusesBefore, CHAT_REOPENABLE_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, startStatusOf } from "../../../domain/agent-status";
+import { agentStatusesBefore, CHAT_REOPENABLE_AGENT_STATUSES, FINAL_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE, startStatusOf } from "../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../domain/sets";
 import { sqlList } from "../database/schema/sets";
 import { IN_PROGRESS, ON_CLOSE_SITUATION, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, before } from "./agent-status-sql";
@@ -104,6 +104,7 @@ const kindRow = rowDecoder({ kind: tasks.columns.kind, userId: tasks.columns.use
 const acceptedRow = rowDecoder({ response: c.json<{ requestId?: unknown }>().nullable() });
 const ownerRow = rowDecoder({ userId: tasks.columns.userId });
 const idRow = rowDecoder({ id: c.text });
+const situationRow = rowDecoder({ situation: tasks.columns.situation });
 const nameRow = rowDecoder({ name: tasks.columns.name });
 
 /** A chave de idempotencia do reenvio da mesma mensagem (`idempotency_keys.scope`). */
@@ -262,6 +263,22 @@ export class SqliteRequestStore implements RequestStore {
         AND EXISTS (SELECT 1 FROM projects WHERE id = ${project.id} AND user_id = ${userId})
       RETURNING id`);
     return moved.rows.length > 0;
+  }
+
+  async setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined> {
+    // Uma gravacao so: a opcao e, ao desligar numa conversa que ja terminou, a situacao `to_review` (o check do banco so
+    // deixa situacao em status final).
+    const situation = skipReview
+      ? sql`situation`
+      : sql`CASE WHEN status IN (${sqlList(FINAL_AGENT_STATUSES)}) THEN ${REVIEW_SITUATION_ON_CLOSE} ELSE situation END`;
+    const changed = await this.database.execute(sql`
+      UPDATE tasks SET situation = ${situation}, revision = revision + 1, updated_at = ${NOW},
+        data = ${jsonMerge(sql.raw("data"), { skipReview })}
+      WHERE id = ${requestId} AND user_id = ${userId} AND actor = 'agent' AND kind = 'chat' AND deleted_at IS NULL
+      RETURNING situation`, situationRow);
+    const [row] = changed.rows;
+    if (!row) return undefined;
+    return { skipReview, ...(row.situation ? { situation: row.situation as Situation } : {}) };
   }
 
   /** Os turnos da conversa, do mais antigo para o mais novo: `closed` e se ja tem a entrada de fim. Vazio fora de uma conversa. */
@@ -857,6 +874,8 @@ function turnsOf(entries: readonly EntryRow[]): TurnEntries[] {
 type RequestData = {
   route?: RequestRoute; context?: RequestScreenContext; target?: RequestTarget; forceFallback?: boolean; model?: ModelSelection;
   dispatch?: DispatchRecord; failedSteps?: FailedStep[]; errorCode?: RequestErrorCode;
+  /** So na conversa: "Pular revisao"; ausente vale ligada. */
+  skipReview?: boolean;
 };
 
 /**
@@ -866,6 +885,7 @@ type RequestData = {
  */
 function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wanted?: string): RequestRecord {
   let data = (row.data ?? {}) as RequestData;
+  const skipReview = data.skipReview !== false;
   let entries = allEntries;
   let status = row.status as RequestRecord["status"];
   let finishedAt: Date | null = row.finishedAt;
@@ -920,6 +940,7 @@ function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wante
     title: row.name,
     project: { id: row.projectId, name: row.projectName, personal: row.projectPersonal },
     ...(situation ? { situation: situation as Situation } : {}),
+    ...(row.kind === "chat" ? { skipReview } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
     ...(chat ?? {}),
     ...(data.context ? { context: data.context } : {}),

@@ -305,6 +305,20 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/project`, { project })),
   );
 
+  server.registerTool(
+    "send_conversation_to_review",
+    {
+      description:
+        "Send the CURRENT chat conversation to review, when the owner asks for it ('manda esta conversa para revisão'). Every conversation starts with 'Pular revisão' on, so each turn ends already reviewed and the conversation goes to Finalizadas. This turns the option off and puts the conversation 'to review' right away, so it stays in 'Para agora' until the owner marks it. Pass the conversation id you were given in this chat. Tell the owner in one sentence that you did it (the 'message' field already says it). Never call it on your own initiative.",
+      inputSchema: {
+        conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context."),
+      },
+      annotations: EDIT,
+    },
+    ({ conversationId }) =>
+      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/skip-review`, { skipReview: false })),
+  );
+
   registerReadAndEditTools(server, api);
 }
 
