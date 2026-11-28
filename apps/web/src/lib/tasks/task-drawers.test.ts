@@ -156,3 +156,10 @@ test("o resumo conta as tarefas para agora", () => {
   expect(toNowLabel(1)).toBe("1 tarefa para agora");
   expect(toNowLabel(5)).toBe("5 tarefas para agora");
 });
+
+test("a conversa do chat cai na gaveta pela situacao do ultimo turno, como o pedido de agente", () => {
+  const chat = (id: string, status: string, extra: Record<string, unknown> = {}) => card({ id, actor: "agent", kind: "chat", status, ...extra });
+  for (const status of ["preparing", "queued", "running"]) expect(drawerOf(chat("c", status)), status).toBe(drawerOf(agent("r", status)));
+  expect(drawerOf(chat("c", "completed", { situation: "to_review" }))).toBe(drawerOf(agent("r", "completed", { situation: "to_review" })));
+  expect(drawerOf(chat("c", "completed", { situation: "reviewed" }))).toBe(drawerOf(agent("r", "completed", { situation: "reviewed" })));
+});

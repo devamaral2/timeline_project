@@ -432,7 +432,9 @@ export function useAgentChat({
         fail(id, startFailureCode(error));
         return;
       }
-      sessionRef.current ??= requestId;
+      // A resposta é o id da conversa (uma tarefa `chat`), o mesmo em toda mensagem: ele é a sessão. Uma sessão que
+      // não era conversa (um pedido do Hermes ou do modelo, só de leitura aqui) passa a ser esta.
+      sessionRef.current = requestId;
       knownRequestsRef.current.add(requestId);
 
       const processId = `${id}-process`;

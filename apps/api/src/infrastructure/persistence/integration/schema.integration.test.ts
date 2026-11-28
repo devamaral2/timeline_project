@@ -155,6 +155,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       for (const kind of ["common", "meal", "sleep", "training"]) await task({ kind });
 
       await expect(task({ kind: "request" })).rejects.toThrow(/tasks_kind_matches_actor/);
+      await expect(task({ kind: "chat" })).rejects.toThrow(/tasks_kind_matches_actor/);
       await expect(task({ kind: "step" })).rejects.toThrow(/tasks_kind_matches_actor/);
       await expect(task({ kind: "save_content" })).rejects.toThrow(/tasks_kind_matches_actor/);
     });
@@ -162,6 +163,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("agente aceita os tipos de agente e recusa tipo de pessoa", async () => {
       for (const kind of [
         "request",
+        "chat",
         "search_request",
         "build_request",
         "inquiry_request",

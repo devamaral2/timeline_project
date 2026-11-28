@@ -44,7 +44,14 @@ All optional; the API validates them at boot (`apps/api/src/config/env.ts`).
    `lease_until`.
 3. **One at a time per key.** A job with a `concurrency_key` is only claimed
    when no other job with the same key is running or has been queued for
-   longer. This is what keeps the finalization of one request in order.
+   longer. This is what keeps the finalization of one request in order, and
+   the turns of one chat conversation (ADR 0026): the job that starts a turn
+   (`request-dispatch`, `hermes-turn`, `model-turn`) carries the conversation
+   id as key, so two conversations run together (up to `AI_JOBS_CONCURRENCY`)
+   and the turns of one never overlap. A message that arrives while a turn is
+   open does not enqueue its job yet: the store enqueues it when that turn
+   ends or is cancelled, because the steps route keeps working after its
+   first job has ended.
 4. **Lease.** While the handler runs, a heartbeat renews `lease_until` every
    third of `AI_JOBS_LEASE_MS`. If the heartbeat finds the lease gone (expired,
    or the job is no longer `running`), the handler is aborted.

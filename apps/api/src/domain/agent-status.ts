@@ -83,6 +83,17 @@ export function agentStatusesBefore(to: AgentTaskStatus): AgentTaskStatus[] {
 }
 
 /**
+ * De onde uma conversa (`chat`) volta a andar quando chega uma mensagem nova: do fim de qualquer turno. E a unica
+ * volta que a tabela de transicoes nao tem, e so a conversa a faz; `rolled_back` nao reabre.
+ */
+export const CHAT_REOPENABLE_AGENT_STATUSES = ["completed", "interrupted", "failed", "cancelled"] as const satisfies readonly AgentTaskStatus[];
+
+/** O status com que o turno novo de uma conversa comeca, o mesmo de um pedido novo na rota dele. */
+export function startStatusOf(route: string): "preparing" | "queued" {
+  return route === "steps" ? "preparing" : "queued";
+}
+
+/**
  * A politica de parar um pedido ou passo, num lugar so: o que estava `running` deixa `interrupted` (pode haver trabalho
  * pela metade), o que ainda nao comecou deixa `cancelled`. O SQL do SQLite e o store em memoria leem estas constantes.
  */

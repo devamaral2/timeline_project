@@ -22,6 +22,9 @@ enum class TaskKind(
     Sleep("sleep"),
     Training("training"),
     Request("request"),
+
+    /** A conversa do assistente: uma tarefa que cresce a cada turno (a lista a mostra como uma linha de agente). */
+    Chat("chat"),
     SaveContent("save_content"),
     SaveContentWithTranscription("save_content_with_transcription"),
     SearchRequest("search_request"),

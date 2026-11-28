@@ -8,7 +8,7 @@ import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
 import type { TokenUsage } from "../agent/gateways/structured-completion.gateway";
 import type { EditCandidate } from "./request-candidates";
 import { loadAgentDefinition, renderAgentPrompt } from "./request-config";
-import type { EditTarget, RequestStore } from "./request-store";
+import type { EditTarget, Exchange, RequestStore } from "./request-store";
 
 /** Quanto do raciocinio de uma chamada fica guardado. */
 const MAX_THOUGHT_CHARS = 12_000;
@@ -144,6 +144,7 @@ export function describeEntityRequest(
   context: RequestScreenContext | undefined,
   candidates: readonly EditCandidate[],
   lookup?: Pick<RequestQueryResult, "columns" | "rows">,
+  history: readonly Exchange[] = [],
 ): string {
   // Os horarios vao no fuso do usuario, como o agente os devolve: em UTC ele erra a conta de "as 21h".
   const local = (instant: string) => isoNow(new Date(instant));
@@ -155,6 +156,10 @@ export function describeEntityRequest(
       ...(estimatedFinishAt ? { estimatedFinishAt: local(estimatedFinishAt) } : {}),
     }));
   return [
+    ...(history.length > 0
+      ? ["Conversa até aqui (do mais antigo para o mais novo; o pedido abaixo é a mensagem seguinte):",
+        ...history.flatMap((exchange) => [`Usuário: ${exchange.prompt}`, `Assistente: ${exchange.answer}`]), ""]
+      : []),
     describeRequest(prompt, undefined, context),
     "",
     "Candidatos (JSON):",

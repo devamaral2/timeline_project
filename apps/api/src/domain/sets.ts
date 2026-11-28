@@ -9,8 +9,10 @@ export const ACTORS = ["human", "agent"] as const;
 
 export const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
 export const AGENT_KINDS = [
-  // So o pedido do chat e da voz; a pagina guardada e o video a transcrever tem tipo proprio.
+  // O pedido da edicao por IA, da voz e de uma tarefa de agente; a pagina guardada e o video a transcrever tem tipo proprio.
   "request",
+  // A conversa do assistente: uma tarefa que cresce a cada turno (ADR 0026).
+  "chat",
   "save_content",
   "save_content_with_transcription",
   "search_request",

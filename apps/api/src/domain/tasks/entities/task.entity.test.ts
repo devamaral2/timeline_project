@@ -142,7 +142,7 @@ describe("Task.create", () => {
     });
 
     test("a agent task accepts every agent kind and status, with or without dates", () => {
-      const kinds = ["request", "search_request", "build_request", "inquiry_request", "review_request", "cron", "step", "save_content", "save_content_with_transcription"] as const;
+      const kinds = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request", "cron", "step", "save_content", "save_content_with_transcription"] as const;
       for (const kind of kinds) {
         expect(Task.create(props({ actor: "agent", kind, status: "queued", startedAt: undefined })).kind).toBe(kind);
       }

@@ -34,16 +34,16 @@ export class ModelTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "model" || !isTurnAgentStatus(request.status)) return;
-    await this.store.markStarting(request.id);
+    await this.store.markStarting(request.id, request.turnId);
     if (!this.agent || !request.model) {
-      await this.store.finish(request.id, "failed", { errorCode: "unavailable", message: MODEL_OFF_MESSAGE });
+      await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: MODEL_OFF_MESSAGE });
       return;
     }
     const agent = this.agent;
     const selection = request.model;
     const history = await this.historyOf(request);
     const now = this.clock();
-    await this.store.markRunning(request.id);
+    await this.store.markRunning(request.id, request.turnId);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;
@@ -65,20 +65,30 @@ export class ModelTurnWorker {
         },
       });
       await writes;
-      await this.store.finish(request.id, "completed", { message: reply.text, trace: reply.trace });
+      await this.store.finish(request.id, "completed", { turnId: request.turnId, message: reply.text, trace: reply.trace });
     } catch (error) {
       await writes;
       // Cancelado ou ainda com tentativa na fila: quem decide o fim do pedido nao e esta execucao.
       if (context.signal.aborted || isRetryableJobError(error)) throw error;
       await this.store.finish(request.id, "failed", {
-        errorCode: requestErrorCode(jobErrorCode(error)), ...(latest ? { trace: latest } : {}),
+        turnId: request.turnId, errorCode: requestErrorCode(jobErrorCode(error)), ...(latest ? { trace: latest } : {}),
       });
       throw error;
     }
   }
 
-  /** As trocas que vieram antes deste pedido na sessao, so as que tiveram resposta. */
+  /**
+   * As trocas que vieram antes deste pedido, so as que tiveram resposta: numa conversa, as dos turnos anteriores da
+   * propria tarefa; num pedido antigo, as da sessao ligada por `follow_up`.
+   */
   private async historyOf(request: RequestRecord): Promise<ModelHistoryMessage[]> {
+    if (request.kind === "chat") {
+      const exchanges = await this.store.priorExchanges(request, MAX_HISTORY_TURNS);
+      return exchanges.flatMap((exchange): ModelHistoryMessage[] => [
+        { role: "user", text: exchange.prompt },
+        { role: "assistant", text: exchange.answer },
+      ]);
+    }
     const sessionId = request.sessionId;
     if (!sessionId) return [];
     const turns = await this.store.sessionTurns(request.userId, sessionId, MAX_HISTORY_TURNS + 1);

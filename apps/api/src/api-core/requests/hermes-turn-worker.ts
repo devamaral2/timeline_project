@@ -30,13 +30,13 @@ export class HermesTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "hermes" || !isTurnAgentStatus(request.status)) return;
-    await this.store.markStarting(request.id);
+    await this.store.markStarting(request.id, request.turnId);
     if (!this.hermes) {
-      await this.store.finish(request.id, "failed", { errorCode: "unavailable", message: HERMES_OFF_MESSAGE });
+      await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: HERMES_OFF_MESSAGE });
       return;
     }
     const hermes = this.hermes;
-    await this.store.markRunning(request.id);
+    await this.store.markRunning(request.id, request.turnId);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;
@@ -56,14 +56,14 @@ export class HermesTurnWorker {
         },
       });
       await writes;
-      await this.store.finish(request.id, "completed", { message: reply.text, trace: reply.trace });
+      await this.store.finish(request.id, "completed", { turnId: request.turnId, message: reply.text, trace: reply.trace });
     } catch (error) {
       await writes;
       // Cancelado ou ainda com tentativa na fila: quem decide o fim do pedido nao e esta execucao.
       if (context.signal.aborted || isRetryableJobError(error)) throw error;
       // O Hermes devolveu a execucao como cancelada ou interrompida: o pedido nao falhou, foi interrompido.
       await this.store.finish(request.id, error instanceof HermesRunInterruptedError ? "interrupted" : "failed", {
-        errorCode: requestErrorCode(jobErrorCode(error)), ...(latest ? { trace: latest } : {}),
+        turnId: request.turnId, errorCode: requestErrorCode(jobErrorCode(error)), ...(latest ? { trace: latest } : {}),
       });
       throw error;
     }

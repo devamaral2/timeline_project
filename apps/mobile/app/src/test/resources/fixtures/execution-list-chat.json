@@ -1,0 +1,91 @@
+[
+  {
+    "id": "chat-old",
+    "actor": "agent",
+    "kind": "chat",
+    "status": "running",
+    "priority": "medium",
+    "name": "E-mails da manhã",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true
+    },
+    "startedAt": "2026-09-14T14:20:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-14T14:00:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z"
+  },
+  {
+    "id": "chat-new",
+    "actor": "agent",
+    "kind": "chat",
+    "status": "queued",
+    "priority": "medium",
+    "name": "Treinos da semana",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true
+    },
+    "startedAt": "2026-09-14T14:45:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-14T14:00:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z"
+  },
+  {
+    "id": "chat-done",
+    "actor": "agent",
+    "kind": "chat",
+    "status": "completed",
+    "priority": "medium",
+    "name": "Viagem de maio",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true
+    },
+    "situation": "to_review",
+    "startedAt": "2026-09-14T14:30:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-14T14:00:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z"
+  },
+  {
+    "id": "run-mixed",
+    "actor": "agent",
+    "kind": "request",
+    "status": "starting",
+    "priority": "medium",
+    "name": "Resumir a semana",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true
+    },
+    "startedAt": "2026-09-14T14:10:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-14T14:00:00.000Z",
+    "updatedAt": "2026-09-14T14:00:00.000Z"
+  }
+]

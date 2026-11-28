@@ -5,12 +5,14 @@ export type HumanTaskKind = "common" | "meal" | "sleep" | "training";
 
 /**
  * Um pedido ao agente, ou uma execucao agendada (`cron`). `request` e so o
- * pedido do chat e da voz; `save_content` e a pagina de texto guardada pela
- * extensao; `save_content_with_transcription` e o video do YouTube guardado
+ * pedido da edicao por IA, da voz e do pedido de uma tarefa de agente; `chat` e a
+ * conversa do assistente, uma tarefa que cresce a cada turno (ADR 0026);
+ * `save_content` e a pagina de texto guardada pela extensao; `save_content_with_transcription` e o video do YouTube guardado
  * para transcrever.
  */
 export type AgentRequestKind =
   | "request"
+  | "chat"
   | "save_content"
   | "save_content_with_transcription"
   | "search_request"

@@ -37,6 +37,9 @@ function allowedOf(candidates: readonly EditCandidate[]): Allowed {
   return { tasks: ids("task"), artifacts: ids("artifact"), series: ids("recurrence") };
 }
 
+/** Quantas trocas anteriores da conversa o agente de escrita le. */
+const MAX_HISTORY_EXCHANGES = 10;
+
 const key = (ref: StagedRef) => `${ref.kind}:${ref.id}`;
 
 /**
@@ -66,7 +69,7 @@ export class RequestEntityWorker {
     const { store } = this.deps;
     await runStep(store, payload, signal, async ({ request, step, timings }) => {
       const session = new AgentChangeSession(
-        request.userId, this.deps.repositories, this.deps.createTask, () => request.createdAt,
+        request.userId, this.deps.repositories, this.deps.createTask, () => request.turnAt ?? request.createdAt,
       );
       const started = performance.now();
       const { output, allowed, lookedUp } = await this.gather(request, step, signal);
@@ -96,9 +99,11 @@ export class RequestEntityWorker {
   ): Promise<{ output: EntityOutput; allowed: Allowed; lookedUp: boolean }> {
     const candidates: readonly EditCandidate[] = step.input?.candidates ?? [];
     const allowed = allowedOf(candidates);
+    // Numa conversa, o agente le o que veio antes: "e a retro?" so faz sentido com a mensagem anterior.
+    const history = await this.deps.store.priorExchanges(request, MAX_HISTORY_EXCHANGES);
     const ask = (lookup?: Lookup) => this.deps.runner.run({
-      agent: ENTITY_AGENT, now: request.createdAt, schema: entityOutput, signal, stepId: step.id, model: request.model,
-      user: describeEntityRequest(request.prompt, request.context, candidates, lookup),
+      agent: ENTITY_AGENT, now: request.turnAt ?? request.createdAt, schema: entityOutput, signal, stepId: step.id, model: request.model,
+      user: describeEntityRequest(request.prompt, request.context, candidates, lookup, history),
     });
 
     let { value } = await ask();

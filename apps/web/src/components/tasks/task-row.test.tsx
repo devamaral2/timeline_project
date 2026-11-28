@@ -169,6 +169,19 @@ describe("TaskRow", () => {
     expect(lead?.querySelector("button, a")).toBeNull();
   });
 
+  it("mostra a conversa do chat como uma linha de agente com o ícone e o código chat, e o status do último turno", () => {
+    const card = cardOf({
+      id: "ev-chat", actor: "agent", kind: "chat", status: "queued", name: "Treinos da semana", startedAt: "2026-09-14T09:48:00-03:00",
+    });
+
+    const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
+
+    expect(screen.getByText("Treinos da semana")).toBeInTheDocument();
+    expect(screen.getByText("chat")).toBeInTheDocument();
+    expect(container.querySelector('[data-kind="chat"][data-actor="agent"] svg')).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Na fila")).toBeInTheDocument();
+  });
+
   it.each([
     ["preparing", "Preparando", "Agente, preparando"],
     ["queued", "Na fila", "Agente, na fila"],

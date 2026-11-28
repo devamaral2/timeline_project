@@ -60,7 +60,7 @@ export class RequestTargetEditWorker {
       const target = step.input?.target;
       if (!target) throw new StepFailure("target_missing");
       const session = new AgentChangeSession(
-        request.userId, this.deps.repositories, this.deps.createTask, () => request.createdAt,
+        request.userId, this.deps.repositories, this.deps.createTask, () => request.turnAt ?? request.createdAt,
       );
       const started = performance.now();
       let entities: NewEntity[];
