@@ -119,6 +119,8 @@ fun ChatOverlay(
         onChoose = { chat.send(it) },
         onRetry = chat::retry,
         onNewConversation = chat::startNewConversation,
+        onOpenOther = chat::openOther,
+        onConversationModel = chat::showConversationModel,
         onCancel = chat::cancel,
         onPane = chat::setPane,
         onClearWindow = chat::clearFreeWindow,
@@ -152,6 +154,10 @@ fun ChatScreen(
     onRetry: (String) -> Unit,
     onCancel: () -> Unit,
     onNewConversation: () -> Unit,
+    /** Tocar numa linha da faixa "Em andamento": abre a conversa no chat. */
+    onOpenOther: (String) -> Unit,
+    /** `/model` numa conversa que já começou: o chat diz qual é o modelo dela. */
+    onConversationModel: () -> Unit,
     onPane: (ChatPane) -> Unit,
     onClearWindow: () -> Unit,
     onClose: () -> Unit,
@@ -200,6 +206,12 @@ fun ChatScreen(
             prompt = ""
             return
         }
+        // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
+        if (state.conversationModel != null && isModelCommand(shown)) {
+            prompt = ""
+            onConversationModel()
+            return
+        }
         // `/model` abre a folha da escolha do modelo, que o campo não mostra; não vira mensagem.
         if (showPicker && isModelCommand(shown)) {
             prompt = ""
@@ -225,7 +237,7 @@ fun ChatScreen(
         ) {
             ChatHeader(state, onNewConversation)
             state.conversation?.let { ConversationLink(it, links, onClose) }
-            OtherConversations(state.others, links, onClose)
+            OtherConversations(state.others, onOpen = onOpenOther)
             if (state.isConversation) ChatPanes(state, onPane)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {

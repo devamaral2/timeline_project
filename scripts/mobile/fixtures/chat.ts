@@ -162,12 +162,20 @@ const modelOptions = modelOptionsSchema.parse({
 const hermesOff = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", message: "O Hermes está desligado nesta API." });
 const hermesFailed = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", text: "Oi", message: "O Hermes não respondeu a tempo." });
 
+// A lista de pedidos abertos do servidor: as conversas (`chat`) com turno aberto vao para a faixa "Em andamento"; o pedido de
+// voz e o que terminou ficam de fora.
 const listed = [
-  request({ id: "R00000000000000000000000C3", status: "running", title: "Criar nota de compras", text: "Criar nota de compras", steps: [{ id: "c1", agent: "note", label: "Criando a nota", status: "running" }] }),
-  request({ id: "R00000000000000000000000C2", route: "hermes", status: "running", title: "Resumir meu e-mail", text: "Resumir meu e-mail" }),
-  request({ id: "R00000000000000000000000C1", status: "completed", title: "Já terminou", text: "Já terminou" }),
+  request({ id: "R00000000000000000000000C3", kind: "chat", status: "running", title: "Criar nota de compras", text: "Criar nota de compras", steps: [{ id: "c1", agent: "note", label: "Criando a nota", status: "running" }] }),
+  request({ id: "R00000000000000000000000C2", kind: "chat", route: "hermes", status: "running", title: "Resumir meu e-mail", text: "Resumir meu e-mail" }),
+  request({ id: "R00000000000000000000000C1", kind: "chat", status: "completed", title: "Já terminou", text: "Já terminou" }),
   request({ id: "R00000000000000000000000C0", route: "voice", status: "running", title: "Voz aberta" }),
-  request({ id: "R00000000000000000000000B9", route: "steps", status: "waiting", title: "Sem texto" }),
+  request({ id: "R00000000000000000000000B9", kind: "chat", route: "steps", status: "waiting", title: "Sem texto" }),
+];
+
+/** A conversa que esta tela enviou (`FIRST`) e outra de fora, as duas abertas: so a de fora vai para a faixa. */
+const listedWithFirst = [
+  request({ id: FIRST, kind: "chat", status: "running", title: "Criar a reunião de sexta", text: "Criar a reunião de sexta" }),
+  request({ id: "R00000000000000000000000C3", kind: "chat", status: "running", title: "Criar nota de compras", text: "Criar nota de compras" }),
 ];
 
 const CHOICE_TEXTS = [
@@ -357,6 +365,7 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,
     "chat-request-list": listed,
+    "chat-request-list-with-first": listedWithFirst,
     "chat-functions": {
       answerChoices: CHOICE_TEXTS.map((text) => ({ args: [text], result: answerChoices(text) })),
       choiceLabel: CHOICE_LABELS.map((text) => ({ args: [text], result: choiceLabel(text) })),

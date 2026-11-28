@@ -40,13 +40,12 @@ import app.braid.mobile.ui.tasks.agentToneColor
 /**
  * A faixa "Em andamento" do topo do chat (canvas "Assistente com nova conversa", `other-conversations.tsx` do web): as
  * outras conversas que ainda têm turno rodando, cada uma com o título e o status do turno ("Trabalhando", "Na fila"). Tocar
- * numa linha fecha o chat e abre a tarefa da conversa. Sem nenhuma, não é desenhada.
+ * numa linha abre a conversa no chat (o mesmo caminho do "Continuar de onde parou" do detalhe). Sem nenhuma, não é desenhada.
  */
 @Composable
 fun OtherConversations(
     conversations: List<ChatOther>,
-    links: ChatEntityLinks,
-    onClose: () -> Unit,
+    onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (conversations.isEmpty()) return
@@ -80,7 +79,7 @@ fun OtherConversations(
                 Text(text = conversations.size.toString(), color = faint, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp)
             }
             for (conversation in conversations) {
-                OtherConversationRow(conversation, links, onClose)
+                OtherConversationRow(conversation, onOpen)
             }
         }
     }
@@ -89,28 +88,18 @@ fun OtherConversations(
 @Composable
 private fun OtherConversationRow(
     conversation: ChatOther,
-    links: ChatEntityLinks,
-    onClose: () -> Unit,
+    onOpen: (String) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val tone = agentToneColor(remember(conversation.status) { agentStatusIcon(conversation.status) }.tone)
-    val open = links.openTask
     Column {
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 44.dp)
-                .then(
-                    if (open != null) {
-                        Modifier.clickable(role = Role.Button, onClickLabel = "Abrir a conversa") {
-                            onClose()
-                            open(conversation.id)
-                        }
-                    } else {
-                        Modifier
-                    },
-                ).padding(horizontal = 14.dp),
+                .clickable(role = Role.Button, onClickLabel = "Abrir a conversa") { onOpen(conversation.id) }
+                .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
