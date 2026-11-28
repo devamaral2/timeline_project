@@ -2,6 +2,7 @@ import type { AgentTraceDto } from "@repo/contracts";
 import { isTurnAgentStatus } from "../../domain/agent-status";
 import { hermesSessionId, HermesRunInterruptedError, type HermesChat } from "../../infrastructure/hermes/hermes.client";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
+import { conversationNote } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
 import type { RequestStore } from "./request-store";
 import type { RequestProgress } from "./request-view";
@@ -46,6 +47,7 @@ export class HermesTurnWorker {
     try {
       const reply = await hermes.chat({
         text: request.prompt,
+        ...(request.kind === "chat" ? { context: conversationNote(request.id) } : {}),
         sessionId: hermesSessionId(request.userId, request.kind === "chat" ? request.id : request.sessionId ?? request.id),
         signal: context.signal,
         onTrace: (trace) => {
