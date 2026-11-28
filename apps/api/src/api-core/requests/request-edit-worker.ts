@@ -32,7 +32,7 @@ export class RequestEditWorker {
     const { store, runner, places } = this.deps;
     await runStep(store, payload, signal, async ({ request, step, timings }) => {
       const session = new AgentChangeSession(
-        request.userId, this.deps.repositories, this.deps.createTask, () => request.createdAt,
+        request.userId, this.deps.repositories, this.deps.createTask, () => request.turnAt ?? request.createdAt,
       );
       const started = performance.now();
       if (agent === "task-edit") {

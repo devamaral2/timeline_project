@@ -41,6 +41,7 @@ export class RequestFinalizer {
     const failedSteps = failed.map((step) => ({ agent: step.agent, errorCode: step.errorCode ?? "internal" }));
     const explained = failed.length > 0 ? await this.explain(request, steps) : undefined;
     await store.finish(request.id, failed.length === steps.length ? "failed" : "completed", {
+      turnId: request.turnId,
       failedSteps,
       ...(explained ? { message: explained.message } : {}),
       ...(explained?.reasoning ? { thought: explained.reasoning } : {}),
@@ -57,7 +58,7 @@ export class RequestFinalizer {
     const line = (step: StepRecord) => `- ${stepLabel(step.agent)}${step.errorCode ? ` (código: ${step.errorCode})` : ""}`;
     try {
       const { value, reasoning } = await runner.run({
-        agent: "failure-explainer", now: request.createdAt, schema: failureExplanationOutput, model: request.model,
+        agent: "failure-explainer", now: request.turnAt ?? request.createdAt, schema: failureExplanationOutput, model: request.model,
         user: [
           "Pedido:", request.prompt, "",
           "Passos que falharam:", ...steps.filter((step) => step.status === "failed").map(line), "",

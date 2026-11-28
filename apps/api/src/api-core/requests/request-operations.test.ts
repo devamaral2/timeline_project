@@ -323,6 +323,28 @@ describe("acompanhar e cancelar", () => {
     expect(store.stepRecords.find((step) => step.id === "s1")).not.toHaveProperty("situation");
   });
 
+  test("cancelar entrega o turno que esperava depois de cancelar os jobs, nunca antes", async () => {
+    const { store, jobs, operations } = setup();
+    store.seed({ id: "c1", prompt: "x", kind: "chat" });
+    const order: string[] = [];
+    jobs.cancelOfTasks.mockImplementation(async () => { order.push("jobs"); });
+    vi.spyOn(store, "startNextTurn").mockImplementation(async () => { order.push("next"); });
+
+    await operations.cancel("c1", actor);
+
+    expect(order).toEqual(["jobs", "next"]);
+  });
+
+  test("a mensagem do chat abre a conversa: o pedido e o do chat, na rota por passos", async () => {
+    const { store, operations } = setup();
+    const id = await operations.start({ userId: "user-1", text: "oi", clientMessageId: "m1" }, actor);
+
+    expect(store.require(id)).toMatchObject({ kind: "chat", route: "steps", status: "preparing", prompt: "oi" });
+    // Edicao, voz e Hermes seguem sendo `request`.
+    const hermes = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
+    expect(store.require(hermes.id).kind).toBe("request");
+  });
+
   test("o pedido que calcula um alimento nao se cancela por aqui", async () => {
     const { store, jobs, operations } = setup();
     store.seed({ id: "b1", prompt: "banana", route: "food", kind: "build_request", status: "queued" });

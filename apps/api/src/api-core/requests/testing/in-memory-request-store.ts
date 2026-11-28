@@ -8,7 +8,7 @@ import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
 import type {
   DispatchRecord, EntitySummary, LinkRecord, NewEntity, NewRequest, NewStep, RequestEntityRecord,
-  RequestOutcome, RequestRecord, RequestStore, StepRecord, StepThought,
+  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, Exchange,
 } from "../request-store";
 
 /**
@@ -30,7 +30,7 @@ export class InMemoryRequestStore implements RequestStore {
     private readonly entitySource: { tasks: Task[]; artifacts: Artifact[] } = { tasks: [], artifacts: [] },
   ) {}
 
-  async start(input: NewRequest): Promise<{ requestId: string; created: boolean }> {
+  async start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     const key = input.clientMessageId ? `${input.userId}:${input.clientMessageId}` : undefined;
     const existing = key ? this.accepted.get(key) : undefined;
     if (existing) return { requestId: existing, created: false };
@@ -38,7 +38,7 @@ export class InMemoryRequestStore implements RequestStore {
     const id = newOrderedId();
     if (key) this.accepted.set(key, id);
     this.requests.set(id, {
-      id, userId: input.userId, kind: "request", route: input.route, status: input.route === "steps" ? "preparing" : "queued",
+      id, userId: input.userId, kind: input.kind ?? "request", route: input.route, status: input.route === "steps" ? "preparing" : "queued",
       title: requestTitleOf(input.text), project: personalProjectOf(input.userId), prompt: input.text,
       ...(input.context ? { context: input.context } : {}),
       ...(input.target ? { target: input.target } : {}),
@@ -79,6 +79,24 @@ export class InMemoryRequestStore implements RequestStore {
       .sort((left, right) => right.id.localeCompare(left.id))
       .slice(0, limit);
   }
+
+  /** A conversa em memoria tem um turno so: o pedido. Os turnos de verdade sao do SQLite. */
+  async turns(requestId: string): Promise<RequestTurn[]> {
+    const request = this.requests.get(requestId);
+    if (request?.kind !== "chat") return [];
+    return [{
+      record: { ...request, turnId: request.turnId ?? requestId },
+      steps: this.stepRecords.filter((step) => step.requestId === requestId),
+      entities: await this.entities(requestId),
+    }];
+  }
+
+  readonly exchanges: Exchange[] = [];
+  async priorExchanges(): Promise<Exchange[]> {
+    return this.exchanges;
+  }
+
+  async startNextTurn(): Promise<void> {}
 
   async sessionTurns(userId: string, sessionId: string, limit: number): Promise<RequestRecord[]> {
     return [...this.requests.values()]

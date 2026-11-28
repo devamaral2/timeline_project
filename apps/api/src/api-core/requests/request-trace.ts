@@ -96,7 +96,7 @@ function requestEntry(request: RequestRecord): AgentTraceEntryDto {
   if (request.context?.entityId) fields.push({ label: "Registro aberto", value: request.context.entityId });
   return {
     id: `${request.id}-request`, kind: "request", label: "Pedido", summary: firstLine(request.prompt), status: "done",
-    startedAt: request.createdAt.toISOString(),
+    startedAt: (request.turnAt ?? request.createdAt).toISOString(),
     ...(fields.length > 0 ? { fields } : {}),
     sections: [{ title: "Mensagem", text: clip(request.prompt) }],
     raw: { prompt: clip(request.prompt), context: request.context ?? null },
@@ -106,7 +106,7 @@ function requestEntry(request: RequestRecord): AgentTraceEntryDto {
 function routingEntry(request: RequestRecord, steps: readonly StepRecord[]): AgentTraceEntryDto | undefined {
   const base = {
     id: `${request.id}-routing`, kind: "routing" as const, label: "Roteamento do pedido",
-    startedAt: request.createdAt.toISOString(),
+    startedAt: (request.turnAt ?? request.createdAt).toISOString(),
   };
   const dispatch: DispatchRecord | undefined = request.dispatch;
   if (!dispatch) {
@@ -298,7 +298,7 @@ export function toRequestTrace(
     ...steps.flatMap((step) => [stepEntry(step, entities), ...thoughtEntries(step)]),
     ...(answer ? [answer] : []),
   ];
-  const durationMs = elapsed(request.createdAt, request.finishedAt);
+  const durationMs = elapsed(request.turnAt ?? request.createdAt, request.finishedAt);
   const fields: AgentTraceField[] = [];
   if (request.dispatch?.model) fields.push({ label: "Roteador", value: request.dispatch.model });
   fields.push({ label: "Agentes", value: String(steps.length) });
@@ -310,7 +310,7 @@ export function toRequestTrace(
   return {
     route: "steps",
     status: isSuccessAgentStatus(request.status) ? "done" : isFinalAgentStatus(request.status) ? "failed" : "running",
-    startedAt: request.createdAt.toISOString(),
+    startedAt: (request.turnAt ?? request.createdAt).toISOString(),
     ...(durationMs !== undefined ? { durationMs } : {}),
     fields,
     entries,

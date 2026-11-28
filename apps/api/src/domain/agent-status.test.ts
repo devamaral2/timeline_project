@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { AGENT_STATUSES, HUMAN_STATUSES, SITUATIONS } from "./sets";
 import {
+  CHAT_REOPENABLE_AGENT_STATUSES,
   FINAL_AGENT_STATUSES,
   IN_PROGRESS_AGENT_STATUSES,
   OPEN_AGENT_STATUSES,
@@ -15,6 +16,7 @@ import {
   acceptsSituation,
   REVIEW_SITUATION_ON_CLOSE,
   situationOnClose,
+  startStatusOf,
 } from "./agent-status";
 
 describe("conjunto de status de agente", () => {
@@ -157,5 +159,21 @@ describe("situacao da tarefa de agente", () => {
     expect(acceptsSituation({ actor: "agent", kind: "save_content_with_transcription", status: "failed" })).toBe(false);
     expect(acceptsSituation({ actor: "human", kind: "common", status: "done" })).toBe(false);
     expect(acceptsSituation({ actor: "human", kind: "common", status: undefined })).toBe(false);
+  });
+
+  test("a conversa de chat volta a andar do fim de qualquer turno, e a tabela de transicoes nao ganha essa volta", () => {
+    expect([...CHAT_REOPENABLE_AGENT_STATUSES].sort()).toEqual(["cancelled", "completed", "failed", "interrupted"]);
+    for (const status of CHAT_REOPENABLE_AGENT_STATUSES) {
+      expect(FINAL_AGENT_STATUSES).toContain(status);
+      // Um pedido que nao e conversa nunca reabre: so a conversa faz esta volta, por fora da tabela.
+      expect(canTransitionAgentStatus(status, "queued")).toBe(false);
+      expect(canTransitionAgentStatus(status, "preparing")).toBe(false);
+    }
+    expect(CHAT_REOPENABLE_AGENT_STATUSES).not.toContain("rolled_back");
+  });
+
+  test("o turno novo comeca no status inicial da rota dele", () => {
+    expect(startStatusOf("steps")).toBe("preparing");
+    for (const route of ["hermes", "model", "voice", "food"]) expect(startStatusOf(route)).toBe("queued");
   });
 });

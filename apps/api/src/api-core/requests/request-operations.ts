@@ -1,10 +1,10 @@
 import type {
-  RequestDto, StartModelRequestInput, StartEditRequestInput, StartHermesRequestInput, StartRequestInput,
+  RequestDto, RequestTurnDto, StartModelRequestInput, StartEditRequestInput, StartHermesRequestInput, StartRequestInput,
   StartVoiceRequestInput,
 } from "@repo/contracts";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { FoodGenerationPayload } from "../../domain/ports";
-import { isInProgressAgentStatus } from "../../domain/agent-status";
+import { isInProgressAgentStatus, isOpenAgentStatus } from "../../domain/agent-status";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, type JobsService } from "../../infrastructure/jobs/jobs.service";
 import { FOOD_GENERATION_JOB } from "../../infrastructure/persistence/artifacts/repositories/food-generation";
@@ -24,7 +24,7 @@ import type { StepPayload } from "./request-step-common";
 import {
   ENTITY_AGENT, ENTITY_EDIT_AGENTS, isAgent, parseFallbackCommand, REQUEST_JOBS, STEP_AGENTS, TARGET_EDIT_AGENTS,
 } from "./request-steps";
-import type { RequestRecord, RequestStore } from "./request-store";
+import type { RequestRecord, RequestStore, RequestTurn } from "./request-store";
 import type { RequestTargetEditWorker } from "./request-target-edit-worker";
 import { toRequestDto, type RequestProgress } from "./request-view";
 import type { VoiceTaskWorker } from "./voice-task-worker";
@@ -125,8 +125,8 @@ export class RequestOperations {
   /** O job que conduz o pedido morreu: o pedido nunca fica aberto sem ninguem trabalhando nele. */
   private failRequest(message?: string): JobFailureHandler {
     return async (raw, _context, error) => {
-      const { requestId } = raw as { requestId: string };
-      const outcome = { errorCode: requestErrorCode(jobErrorCode(error)), ...(message ? { message } : {}) };
+      const { requestId, turnId } = raw as { requestId: string; turnId?: string };
+      const outcome = { ...(turnId ? { turnId } : {}), errorCode: requestErrorCode(jobErrorCode(error)), ...(message ? { message } : {}) };
       // O worker morreu com o job e as tentativas acabaram: o pedido foi interrompido. So quem estava `running` se
       // interrompe; um pedido que ainda nao tinha comecado cai no `failed`, para nunca ficar aberto sem ninguem.
       if (error instanceof WorkerAttemptsExhaustedError) await this.store.finish(requestId, "interrupted", outcome);
@@ -135,7 +135,9 @@ export class RequestOperations {
   }
 
   /**
-   * `POST /api/requests`: o JEV de entrada decide o destino do pedido (consulta, escrita, modo modelo ou Hermes).
+   * `POST /api/requests`: a mensagem do chat. Sem `sessionId` nasce a conversa (uma tarefa `chat`) e o primeiro turno;
+   * com o id de uma conversa, acrescenta um turno a ela: a resposta e o id da conversa, o mesmo em toda mensagem, e o
+   * turno e o `clientMessageId`. O JEV de entrada decide o destino do turno (consulta, escrita, modo modelo ou Hermes).
    * Quem confere se o provedor e o modelo escolhidos valem neste ambiente e a rota, antes daqui.
    */
   async start(input: StartRequestInput, actor: AuthenticatedUser): Promise<string> {
@@ -144,7 +146,7 @@ export class RequestOperations {
     // `fallback: <pedido>`: o pedido guarda so o pedido e o despacho pula o JEV, direto ao Hermes.
     const forced = parseFallbackCommand(input.text);
     const { requestId } = await this.store.start({
-      userId: input.userId, route: "steps", text: forced ?? input.text, context: input.context,
+      kind: "chat", userId: input.userId, route: "steps", text: forced ?? input.text, context: input.context,
       sessionId: input.sessionId, clientMessageId: input.clientMessageId, job: REQUEST_JOBS.dispatch,
       ...(forced ? { forceFallback: true } : {}),
       // A escolha do usuario fica no pedido: os agentes dos passos rodam com ela.
@@ -228,10 +230,16 @@ export class RequestOperations {
     if (request.route === "food") throw new ConflictError("Delete the food artifact to stop its generation");
     const taskIds = await this.store.cancel(request.id);
     await this.jobs.cancelOfTasks(taskIds, request.userId);
+    // Numa conversa, o turno que esperava atras do cancelado comeca so agora: o job dele nao e cancelado junto.
+    await this.store.startNextTurn(request.id);
     return this.view(id, actor);
   }
 
   private async toDto(request: RequestRecord, detailed: boolean): Promise<RequestDto> {
+    if (request.kind === "chat" && detailed) {
+      const turns = await this.store.turns(request.id);
+      if (turns.length > 0) return this.chatDto(turns);
+    }
     const live = detailed && (request.route === "hermes" || request.route === "model")
       && isInProgressAgentStatus(request.status);
     const [steps, entities, progress] = await Promise.all([
@@ -242,6 +250,22 @@ export class RequestOperations {
     return toRequestDto(request, steps, entities, {
       progress: (progress ?? undefined) as RequestProgress | undefined, withTrace: detailed,
     });
+  }
+
+  /**
+   * A conversa: cada turno e um `RequestDto` do turno (o registro, os passos e o que eles tocaram) e a conversa espelha o
+   * ultimo. O progresso do job vivo e do turno em andamento, o mais antigo aberto.
+   */
+  private async chatDto(turns: readonly RequestTurn[]): Promise<RequestDto> {
+    const active = turns.find((turn) => isOpenAgentStatus(turn.record.status));
+    const progress = active && ["hermes", "model"].includes(active.record.route)
+      ? await this.jobs.progressOfTask(active.record.id)
+      : undefined;
+    const dtos = turns.map((turn) => toRequestDto(turn.record, turn.steps, turn.entities, {
+      ...(turn === active && progress ? { progress: progress as RequestProgress } : {}), withTrace: true,
+    }));
+    const last = dtos.at(-1) as RequestDto;
+    return { ...last, turns: dtos.map((dto, index) => turnOf(dto, turns[index] as RequestTurn)) };
   }
 
   /** Pedido de outro usuario recebe o mesmo 404 de um id que nao existe. */
@@ -262,4 +286,23 @@ export class RequestOperations {
     if (!first || first.userId !== actor.userId) throw new NotFoundError("Session not found");
     if (first.sessionId) throw new BadRequestError("sessionId must be the first request of the session");
   }
+}
+
+/** O que a conversa mostra de um turno: o `RequestDto` dele sem a identidade da tarefa, que e a da conversa. */
+function turnOf(dto: RequestDto, turn: RequestTurn): RequestTurnDto {
+  const { record } = turn;
+  return {
+    id: record.turnId ?? record.id,
+    route: dto.route,
+    status: dto.status,
+    text: record.prompt,
+    createdAt: (record.turnAt ?? record.createdAt).toISOString(),
+    ...(record.finishedAt ? { finishedAt: record.finishedAt.toISOString() } : {}),
+    steps: dto.steps,
+    entities: dto.entities,
+    ...(dto.message ? { message: dto.message } : {}),
+    ...(dto.errorCode ? { errorCode: dto.errorCode } : {}),
+    ...(dto.progress ? { progress: dto.progress } : {}),
+    ...(dto.trace ? { trace: dto.trace } : {}),
+  };
 }

@@ -15,6 +15,7 @@ import { finalizeConcurrencyKey, REQUEST_JOBS, type RequestAgent } from "../../.
 import type {
   DispatchRecord,
   EntitySummary,
+  Exchange,
   FailedStep,
   LinkRecord,
   NewEntity,
@@ -25,6 +26,7 @@ import type {
   RequestRecord,
   RequestStore,
   RequestTarget,
+  RequestTurn,
   StepInput,
   StepRecord,
   StepThought,
@@ -33,7 +35,7 @@ import type { EntryKind, EntryRole, Situation } from "../../../domain";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { taskArtifactRelation, taskEntries, tasks, taskTaskRelation, type TaskEntryRow } from "../database/tables";
 import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
-import { agentStatusesBefore, OPEN_AGENT_STATUSES } from "../../../domain/agent-status";
+import { agentStatusesBefore, CHAT_REOPENABLE_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, startStatusOf } from "../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../domain/sets";
 import { sqlList } from "../database/schema/sets";
 import { IN_PROGRESS, ON_CLOSE_SITUATION, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, before } from "./agent-status-sql";
@@ -95,6 +97,10 @@ const finalizedRow = rowDecoder({
   data: c.json<{ entity: { kind: string; id: string }; links?: LinkRecord[] }>(),
 });
 
+/** Um turno da conversa, lido das entradas: `closed` quando ele ja tem a entrada de fim (`result` com `type: "turn"`). */
+const turnMarkRow = rowDecoder({ id: c.text, closed: c.boolean, route: c.text.nullable(), job: c.text.nullable() });
+const closedRow = rowDecoder({ id: c.text, data: tasks.columns.data, status: tasks.columns.status });
+const kindRow = rowDecoder({ kind: tasks.columns.kind, userId: tasks.columns.userId, status: tasks.columns.status });
 const acceptedRow = rowDecoder({ response: c.json<{ requestId?: unknown }>().nullable() });
 const ownerRow = rowDecoder({ userId: tasks.columns.userId });
 const idRow = rowDecoder({ id: c.text });
@@ -105,6 +111,7 @@ export const REQUEST_IDEMPOTENCY_SCOPE = "request";
 const TITLE_CHARS = 80;
 const TEXT_PREVIEW_CHARS = 200;
 
+const ACTION = { create: "criou", update: "atualizou", delete: "apagou" } as const;
 const TASK_RELATION = { create: "generates", update: "updates", delete: "deletes" } as const;
 const ARTIFACT_RELATION = { create: "creates", update: "updates", delete: "deletes" } as const;
 const OPERATION: Record<string, RequestEntityRecord["operation"]> = {
@@ -132,9 +139,16 @@ export class SqliteRequestStore implements RequestStore {
     return this.database.transaction((own) => run(own));
   }
 
-  async start(input: NewRequest): Promise<{ requestId: string; created: boolean }> {
+  async start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     return this.inTransaction(undefined, async (tx) => {
-      const requestId = newOrderedId();
+      const chat = input.kind === "chat";
+      // Uma conversa do usuario continua com a mensagem nova; qualquer outra `sessionId` (um pedido antigo, so de leitura)
+      // abre uma conversa nova, que herda o projeto dela.
+      const continued = chat && input.sessionId
+        ? await tx.get(sql`
+          SELECT id FROM tasks WHERE id = ${input.sessionId} AND user_id = ${input.userId} AND kind = 'chat' AND deleted_at IS NULL`, idRow)
+        : undefined;
+      const requestId = continued?.id ?? newOrderedId();
       // A protecao contra reenviar a mesma mensagem nao pode depender de um job, que e apagado: mora aqui.
       if (input.clientMessageId) {
         const hash = createHash("sha256").update(`${input.route}\n${input.text}`).digest("hex");
@@ -149,42 +163,129 @@ export class SqliteRequestStore implements RequestStore {
             WHERE user_id = ${input.userId} AND scope = ${REQUEST_IDEMPOTENCY_SCOPE} AND key = ${input.clientMessageId}`, acceptedRow);
           const accepted = existing?.response?.requestId;
           if (typeof accepted !== "string") throw new Error("Idempotency key without an accepted request");
-          return { requestId: accepted, created: false };
+          return { requestId: accepted, ...(chat ? { turnId: input.clientMessageId } : {}), created: false };
         }
       }
 
-      await insertAgentTask(tx, {
-        id: requestId,
-        userId: input.userId,
-        kind: "request",
-        // O pedido que passa pelo agente de roteamento (e a edicao por alvo) nasce `preparing`: ainda nao tem destino.
-        status: input.route === "steps" ? "preparing" : "queued",
-        name: requestTitleOf(input.text),
-        data: {
-          route: input.route,
-          ...(input.context ? { context: input.context } : {}),
-          ...(input.target ? { target: input.target } : {}),
-          ...(input.forceFallback ? { forceFallback: true } : {}),
-          ...(input.model ? { model: input.model } : {}),
-          ...(input.clientMessageId ? { clientMessageId: input.clientMessageId } : {}),
-        },
-        project: {
-          ...(input.projectId ? { projectId: input.projectId } : {}),
-          ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-          // So a tarefa tem projeto: o alvo que e artefato nao decide nada.
-          ...(input.target?.entityType === "task" ? { targetTaskId: input.target.entityId } : {}),
-        },
-      });
-      await this.append(tx, requestId, { kind: "message", role: "user", content: input.text });
-      if (input.sessionId) {
-        await tx.execute(taskTaskRelation.insert({ fromTaskId: input.sessionId, toTaskId: requestId, relation: "follow_up" }));
+      if (!chat) {
+        await insertAgentTask(tx, {
+          id: requestId,
+          userId: input.userId,
+          kind: "request",
+          // O pedido que passa pelo agente de roteamento (e a edicao por alvo) nasce `preparing`: ainda nao tem destino.
+          status: startStatusOf(input.route),
+          name: requestTitleOf(input.text),
+          data: {
+            route: input.route,
+            ...(input.context ? { context: input.context } : {}),
+            ...(input.target ? { target: input.target } : {}),
+            ...(input.forceFallback ? { forceFallback: true } : {}),
+            ...(input.model ? { model: input.model } : {}),
+            ...(input.clientMessageId ? { clientMessageId: input.clientMessageId } : {}),
+          },
+          project: {
+            ...(input.projectId ? { projectId: input.projectId } : {}),
+            ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+            // So a tarefa tem projeto: o alvo que e artefato nao decide nada.
+            ...(input.target?.entityType === "task" ? { targetTaskId: input.target.entityId } : {}),
+          },
+        });
+        await this.append(tx, requestId, { kind: "message", role: "user", content: input.text });
+        if (input.sessionId) {
+          await tx.execute(taskTaskRelation.insert({ fromTaskId: input.sessionId, toTaskId: requestId, relation: "follow_up" }));
+        }
+        await enqueueJobInTransaction(tx, {
+          kind: input.job, userId: input.userId, actorId: input.userId, taskId: requestId,
+          payload: { requestId }, dedupeKey: requestId,
+        });
+        return { requestId, created: true };
       }
-      await enqueueJobInTransaction(tx, {
-        kind: input.job, userId: input.userId, actorId: input.userId, taskId: requestId,
-        payload: { requestId }, dedupeKey: requestId,
-      });
-      return { requestId, created: true };
+
+      // A conversa: a primeira mensagem a cria, as seguintes acrescentam um turno. O turno e a mensagem dele; a rota, o
+      // job que o comeca, a tela e o `fallback:` ficam na entrada, porque cada turno tem os seus. O modelo e da conversa
+      // inteira: o do primeiro turno vale.
+      const turnId = input.clientMessageId ?? newOrderedId();
+      if (!continued) {
+        await insertAgentTask(tx, {
+          id: requestId,
+          userId: input.userId,
+          kind: "chat",
+          status: startStatusOf(input.route),
+          name: requestTitleOf(input.text),
+          data: { route: input.route, ...(input.model ? { model: input.model } : {}) },
+          project: {
+            ...(input.projectId ? { projectId: input.projectId } : {}),
+            ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+          },
+        });
+      }
+      await this.append(tx, requestId, {
+        kind: "message", role: "user", content: input.text,
+        data: {
+          route: input.route, job: input.job,
+          ...(input.context ? { context: input.context } : {}),
+          ...(input.forceFallback ? { forceFallback: true } : {}),
+        },
+      }, turnId);
+      if (continued) await this.startNextTurnIn(tx, requestId);
+      else await this.enqueueTurn(tx, requestId, input.userId, turnId, input.job);
+      return { requestId, turnId, created: true };
     });
+  }
+
+  /**
+   * O job que comeca um turno. Numa conversa cada turno tem o seu (`dedupeKey` e o turno) e todos levam o id da conversa
+   * como `concurrency_key`: dois jobs de turno da mesma conversa nunca rodam juntos, e conversas diferentes sim.
+   */
+  private async enqueueTurn(tx: Tx, requestId: string, userId: string, turnId: string, kind: string, dedupe = ""): Promise<void> {
+    await enqueueJobInTransaction(tx, {
+      kind, userId, actorId: userId, taskId: requestId,
+      payload: { requestId, turnId }, dedupeKey: `${dedupe}${turnId}`, concurrencyKey: requestId,
+    });
+  }
+
+  async startNextTurn(requestId: string): Promise<void> {
+    await this.inTransaction(undefined, (tx) => this.startNextTurnIn(tx, requestId));
+  }
+
+  /** Os turnos da conversa, do mais antigo para o mais novo: `closed` e se ja tem a entrada de fim. Vazio fora de uma conversa. */
+  private async turnMarks(executor: Pick<SqlExecutor, "all">, requestId: string) {
+    return executor.all(sql`
+      SELECT m.data->>'turnId' AS id, m.data->>'route' AS route, m.data->>'job' AS job,
+        EXISTS (
+          SELECT 1 FROM task_entries r
+          WHERE r.task_id = m.task_id AND r.kind = 'result' AND r.data->>'type' = 'turn' AND r.data->>'turnId' = m.data->>'turnId'
+        ) AS closed
+      FROM task_entries m
+      WHERE m.task_id = ${requestId} AND m.kind = 'message' AND m.role = 'user' AND m.data->>'turnId' IS NOT NULL
+      ORDER BY m.id`, turnMarkRow);
+  }
+
+  /** O turno em andamento: o mais antigo aberto ou, sem nenhum, o ultimo. Nada fora de uma conversa. */
+  private async currentTurnId(executor: Pick<SqlExecutor, "all">, requestId: string): Promise<string | undefined> {
+    const marks = await this.turnMarks(executor, requestId);
+    return (marks.find((mark) => !mark.closed) ?? marks.at(-1))?.id;
+  }
+
+  /**
+   * A conversa parada com um turno esperando: volta a andar com o status inicial da rota do turno (sem situacao nem fim),
+   * limpa o que o turno anterior deixou na tarefa e enfileira o job do turno. Nada acontece com a conversa que
+   * tem um turno em andamento, ou nenhum esperando.
+   */
+  private async startNextTurnIn(tx: Tx, requestId: string): Promise<void> {
+    const task = await tx.get(sql`
+      SELECT kind, user_id AS "userId", status FROM tasks WHERE id = ${requestId} AND actor = 'agent' AND kind = 'chat'`, kindRow);
+    if (!task || !isFinalAgentStatus(task.status)) return;
+    const next = (await this.turnMarks(tx, requestId)).find((mark) => !mark.closed);
+    if (!next?.job) return;
+    const route = next.route ?? "steps";
+    const reopened = await tx.execute(sql`
+      UPDATE tasks SET status = ${startStatusOf(route)}, situation = NULL, finished_at = NULL, updated_at = ${NOW},
+        data = ${jsonMerge(sql.raw("data"), { route, dispatch: null, errorCode: null, failedSteps: null })}
+      WHERE id = ${requestId} AND status IN (${sqlList(CHAT_REOPENABLE_AGENT_STATUSES)})
+      RETURNING id`);
+    if (reopened.rows.length === 0) return;
+    await this.enqueueTurn(tx, requestId, task.userId, next.id, next.job);
   }
 
   async find(id: string): Promise<RequestRecord | undefined> {
@@ -205,28 +306,69 @@ export class SqliteRequestStore implements RequestStore {
     return (await this.hydrate(rows)).reverse();
   }
 
+  async turns(requestId: string): Promise<RequestTurn[]> {
+    const [row] = await this.database.all(sql`${REQUEST_SELECT} WHERE e.id = ${requestId} AND e.kind = 'chat' AND ${REQUEST_FILTER}`, requestRow);
+    if (!row) return [];
+    const entries = (await this.entriesOf([row.id])).get(row.id) ?? [];
+    return Promise.all(turnsOf(entries).map(async (turn) => ({
+      record: toRequestRecord(row, entries, turn.id),
+      steps: await this.steps(requestId, turn.id),
+      entities: await this.entities(requestId, turn.id),
+    })));
+  }
+
+  async priorExchanges(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<Exchange[]> {
+    if (request.kind !== "chat" || !request.turnId) return [];
+    const [row] = await this.database.all(sql`
+      ${REQUEST_SELECT} WHERE e.id = ${request.id} AND e.user_id = ${request.userId} AND e.kind = 'chat' AND ${REQUEST_FILTER}`, requestRow);
+    if (!row) return [];
+    const turns = turnsOf((await this.entriesOf([row.id])).get(row.id) ?? []);
+    const before = turns.slice(0, Math.max(0, turns.findIndex((turn) => turn.id === request.turnId))).slice(-limit);
+    const exchanges: Exchange[] = [];
+    for (const turn of before) {
+      if (!turn.closed || !turn.message.content) continue;
+      const said = turn.entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content;
+      // Quem age pela rota por passos nao escreve resposta: o que ele fez e o que o turno tocou.
+      const done = said ? undefined : await this.entities(request.id, turn.id);
+      const answer = said ?? (done && done.length > 0 && turn.closed.data.status === "completed"
+        ? `Registros: ${done.map((entity) => `${ACTION[entity.operation]} "${entity.summary.name}"`).join(", ")}`
+        : undefined);
+      if (answer) exchanges.push({ prompt: turn.message.content, answer });
+    }
+    return exchanges;
+  }
+
   private async hydrate(rows: readonly RequestRow[]): Promise<RequestRecord[]> {
     const entries = await this.entriesOf(rows.map((row) => row.id));
     return rows.map((row) => toRequestRecord(row, entries.get(row.id) ?? []));
   }
 
-  async steps(requestId: string): Promise<StepRecord[]> {
+  async steps(requestId: string, turnId?: string): Promise<StepRecord[]> {
+    // Numa conversa os passos sao do turno; um pedido comum nao tem turno e le todos.
+    const turn = turnId ?? await this.currentTurnId(this.database, requestId);
     const rows = await this.database.all(sql`
       SELECT s.id AS id, s.status AS status, s.name AS name, s.data AS data, s.started_at AS "startedAt", s.finished_at AS "finishedAt"
       FROM task_task_relation r JOIN tasks s ON s.id = r.to_task_id
       WHERE r.from_task_id = ${requestId} AND r.relation = 'step' AND s.kind = 'step'
+        ${turn ? sql`AND s.data->>'turnId' = ${turn}` : sql``}
       ORDER BY s.id`, stepRow);
     const entries = await this.entriesOf(rows.map((row) => row.id));
     return rows.map((row) => toStepRecord(requestId, row, entries.get(row.id) ?? []));
   }
 
-  async entities(requestId: string): Promise<RequestEntityRecord[]> {
+  async entities(requestId: string, turnId?: string): Promise<RequestEntityRecord[]> {
     // As relacoes partem dos passos; na voz e no alimento, do proprio pedido. A tarefa que um passo tocou tambem
-    // ganha a relacao do pedido: com o mesmo instante, o passo vem antes e vale (`step DESC`).
-    const sources = sql`WITH sources AS (
-      SELECT ${requestId} AS id, 0 AS step
-      UNION ALL
-      SELECT to_task_id, 1 FROM task_task_relation WHERE from_task_id = ${requestId} AND relation = 'step')`;
+    // ganha a relacao do pedido: com o mesmo instante, o passo vem antes e vale (`step DESC`). Numa conversa so contam
+    // os passos do turno: as relacoes do proprio pedido misturariam os turnos.
+    const turn = turnId ?? await this.currentTurnId(this.database, requestId);
+    const sources = turn
+      ? sql`WITH sources AS (
+        SELECT r.to_task_id AS id, 1 AS step FROM task_task_relation r JOIN tasks s ON s.id = r.to_task_id
+        WHERE r.from_task_id = ${requestId} AND r.relation = 'step' AND s.data->>'turnId' = ${turn})`
+      : sql`WITH sources AS (
+        SELECT ${requestId} AS id, 0 AS step
+        UNION ALL
+        SELECT to_task_id, 1 FROM task_task_relation WHERE from_task_id = ${requestId} AND relation = 'step')`;
     const [touched, finalized] = await Promise.all([
       this.database.all(sql`
         ${sources}
@@ -281,51 +423,71 @@ export class SqliteRequestStore implements RequestStore {
     return [...records.values()];
   }
 
-  async markStarting(requestId: string): Promise<void> {
-    await this.database.execute(sql`
-      UPDATE tasks SET status = 'starting', updated_at = ${NOW}
-      WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${before("starting")}`);
+  async markStarting(requestId: string, turnId?: string): Promise<void> {
+    await this.inTransaction(undefined, async (tx) => {
+      if (!(await this.isTurnOf(tx, requestId, turnId))) return;
+      await tx.execute(sql`
+        UPDATE tasks SET status = 'starting', updated_at = ${NOW}
+        WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${before("starting")}`);
+    });
   }
 
-  async markRunning(requestId: string): Promise<void> {
-    await this.database.execute(sql`
-      UPDATE tasks SET status = 'running', updated_at = ${NOW}
-      WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${before("running")}`);
+  async markRunning(requestId: string, turnId?: string): Promise<void> {
+    await this.inTransaction(undefined, async (tx) => {
+      if (!(await this.isTurnOf(tx, requestId, turnId))) return;
+      await tx.execute(sql`
+        UPDATE tasks SET status = 'running', updated_at = ${NOW}
+        WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${before("running")}`);
+    });
   }
 
-  async beginSteps(requestId: string, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
+  /**
+   * Quem escreve no pedido em nome de um turno (`turnId`) so o faz enquanto ele e o turno em andamento da conversa: o
+   * worker de um turno cancelado, que acorda depois, nao mexe no turno seguinte. Sem `turnId`, sempre.
+   */
+  private async isTurnOf(executor: Pick<SqlExecutor, "all">, requestId: string, turnId: string | undefined): Promise<boolean> {
+    if (!turnId) return true;
+    return (await this.turnMarks(executor, requestId)).find((mark) => !mark.closed)?.id === turnId;
+  }
+
+  async beginSteps(requestId: string, steps: readonly NewStep[], dispatch?: DispatchRecord, turnId?: string): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       // Qualquer pedido aberto se desdobra: o status so vira `running` (o que ja roda segue rodando).
       const userId = await this.lockRequest(tx, requestId, OPEN_AGENT_STATUSES);
-      if (!userId) return;
-      await this.insertSteps(tx, requestId, userId, steps);
-      await this.recordDispatch(tx, requestId, { status: "running" }, dispatch, steps.length);
+      if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
+      const turn = await this.currentTurnId(tx, requestId);
+      await this.insertSteps(tx, requestId, userId, steps, turn);
+      await this.recordDispatch(tx, requestId, { status: "running" }, dispatch, steps.length, turn);
     });
   }
 
-  async handToHermes(requestId: string, dispatch: DispatchRecord): Promise<void> {
+  async handToHermes(requestId: string, dispatch: DispatchRecord, turnId?: string): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       const userId = await this.lockRequest(tx, requestId, agentStatusesBefore("queued"));
-      if (!userId) return;
+      if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
+      const turn = await this.currentTurnId(tx, requestId);
       // `queued`: quem o passa a `starting` e a `running` e o job do Hermes, como num pedido que nasce na rota dele.
-      await this.recordDispatch(tx, requestId, { status: "queued", route: "hermes" }, dispatch, 0);
-      await enqueueJobInTransaction(tx, {
-        kind: REQUEST_JOBS.hermes, userId, actorId: userId, taskId: requestId,
-        payload: { requestId }, dedupeKey: `hermes:${requestId}`,
-      });
+      await this.recordDispatch(tx, requestId, { status: "queued", route: "hermes" }, dispatch, 0, turn);
+      await this.enqueueHandOff(tx, requestId, userId, turn, REQUEST_JOBS.hermes);
     });
   }
 
-  async handToModel(requestId: string, dispatch: DispatchRecord, model: ModelSelection): Promise<void> {
+  async handToModel(requestId: string, dispatch: DispatchRecord, model: ModelSelection, turnId?: string): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       const userId = await this.lockRequest(tx, requestId, agentStatusesBefore("queued"));
-      if (!userId) return;
+      if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
+      const turn = await this.currentTurnId(tx, requestId);
       // `queued`: quem o passa a `starting` e a `running` e o job do modelo, como num pedido que nasce na rota dele.
-      await this.recordDispatch(tx, requestId, { status: "queued", route: "model", model }, dispatch, 0);
-      await enqueueJobInTransaction(tx, {
-        kind: REQUEST_JOBS.model, userId, actorId: userId, taskId: requestId,
-        payload: { requestId }, dedupeKey: `model:${requestId}`,
-      });
+      await this.recordDispatch(tx, requestId, { status: "queued", route: "model", model }, dispatch, 0, turn);
+      await this.enqueueHandOff(tx, requestId, userId, turn, REQUEST_JOBS.model);
+    });
+  }
+
+  /** O job do Hermes ou do modelo que o despacho entrega: o do turno numa conversa, o do pedido nos demais. */
+  private async enqueueHandOff(tx: Tx, requestId: string, userId: string, turn: string | undefined, kind: string): Promise<void> {
+    if (turn) return this.enqueueTurn(tx, requestId, userId, turn, kind, `${kind}:`);
+    await enqueueJobInTransaction(tx, {
+      kind, userId, actorId: userId, taskId: requestId, payload: { requestId }, dedupeKey: `${kind === REQUEST_JOBS.hermes ? "hermes" : "model"}:${requestId}`,
     });
   }
 
@@ -336,6 +498,7 @@ export class SqliteRequestStore implements RequestStore {
     patch: { status?: "queued" | "running"; route?: "hermes" | "model"; model?: ModelSelection },
     dispatch: DispatchRecord | undefined,
     steps: number,
+    turn: string | undefined,
   ): Promise<void> {
     const { model, latencyMs, ...choices } = dispatch ?? {};
     const data = {
@@ -350,7 +513,7 @@ export class SqliteRequestStore implements RequestStore {
       await this.append(tx, requestId, {
         kind: "trace",
         data: { stage: "dispatch", ...(model ? { model } : {}), ...(latencyMs !== undefined ? { latencyMs } : {}), steps },
-      });
+      }, turn);
     }
   }
 
@@ -365,12 +528,12 @@ export class SqliteRequestStore implements RequestStore {
     return found?.userId;
   }
 
-  private async insertSteps(tx: Tx, requestId: string, userId: string, steps: readonly NewStep[]): Promise<void> {
+  private async insertSteps(tx: Tx, requestId: string, userId: string, steps: readonly NewStep[], turn: string | undefined): Promise<void> {
     for (const step of steps) {
       const input = step.input ?? {};
       await insertAgentTask(tx, {
         id: step.id, userId, kind: "step", status: "queued", name: stepLabel(step.agent),
-        data: { agent: step.agent, expected: step.expected },
+        data: { agent: step.agent, expected: step.expected, ...(turn ? { turnId: turn } : {}) },
         project: { requestId },
       });
       await tx.execute(taskTaskRelation.insert({ fromTaskId: requestId, toTaskId: step.id, relation: "step" }));
@@ -506,8 +669,20 @@ export class SqliteRequestStore implements RequestStore {
     });
   }
 
-  /** Encerra o pedido se ele ainda esta aberto. A resposta final e a ultima entrada. */
+  /**
+   * Encerra o pedido se ele ainda esta aberto. Numa conversa encerra o turno (o de `outcome.turnId`, ou o em andamento) e
+   * so ele: a tarefa recebe o status do fim dele, e se ha outro turno esperando, ele comeca na mesma transacao. A
+   * resposta final e a ultima entrada do turno; depois dela vem a marca do fim.
+   */
   private async closeRequest(tx: Tx, requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<boolean> {
+    const task = await tx.get(sql`
+      SELECT kind, user_id AS "userId", status FROM tasks WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step'`, kindRow);
+    if (!task) return false;
+    let turn: string | undefined;
+    if (task.kind === "chat") {
+      turn = (await this.turnMarks(tx, requestId)).find((mark) => !mark.closed)?.id;
+      if (!turn || (outcome.turnId && outcome.turnId !== turn)) return false;
+    }
     const patch = {
       ...(outcome.failedSteps?.length ? { failedSteps: outcome.failedSteps } : {}),
       ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}),
@@ -516,52 +691,80 @@ export class SqliteRequestStore implements RequestStore {
       UPDATE tasks SET status = ${status}, situation = ${ON_CLOSE_SITUATION}, finished_at = ${NOW}, updated_at = ${NOW},
         data = ${jsonMerge(sql.raw("data"), patch)}
       WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${before(status)}
-      RETURNING id`);
-    if (closed.rows.length === 0) return false;
+      RETURNING id, data, status`, closedRow);
+    const [now] = closed.rows;
+    if (!now) return false;
 
     if (outcome.trace) {
       // O rastro do Hermes carrega texto (o que ele pensou, o que mandou as ferramentas): cada item e um
       // pensamento. O trace guarda so os numeros e codigos do pedido inteiro.
       const { entries, ...header } = outcome.trace;
       for (const entry of entries) {
-        await this.append(tx, requestId, { kind: "thought", content: entry.summary ?? entry.label, data: { trace: entry } });
+        await this.append(tx, requestId, { kind: "thought", content: entry.summary ?? entry.label, data: { trace: entry } }, turn);
       }
-      await this.append(tx, requestId, { kind: "trace", data: { stage: "turn", ...header } });
+      await this.append(tx, requestId, { kind: "trace", data: { stage: "turn", ...header } }, turn);
     }
-    if (outcome.thought) await this.append(tx, requestId, { kind: "thought", content: outcome.thought });
-    if (outcome.message) await this.append(tx, requestId, { kind: "message", role: "agent", content: outcome.message });
+    if (outcome.thought) await this.append(tx, requestId, { kind: "thought", content: outcome.thought }, turn);
+    if (outcome.message) await this.append(tx, requestId, { kind: "message", role: "agent", content: outcome.message }, turn);
+    if (turn) {
+      await this.endTurn(tx, requestId, turn, now);
+      await this.startNextTurnIn(tx, requestId);
+    }
     return true;
+  }
+
+  /**
+   * A marca do fim do turno: o status, a rota e o que o despacho escolheu, para o turno continuar legivel depois que
+   * a tarefa seguir para o proximo (`tasks.data` guarda so o do turno em andamento).
+   */
+  private async endTurn(tx: Tx, requestId: string, turn: string, task: { status: string | null; data: unknown }): Promise<void> {
+    const { route, dispatch, errorCode, failedSteps } = (task.data ?? {}) as Record<string, unknown>;
+    await this.append(tx, requestId, {
+      kind: "result",
+      data: {
+        type: "turn", status: task.status,
+        ...(route ? { route } : {}), ...(dispatch ? { dispatch } : {}),
+        ...(errorCode ? { errorCode } : {}), ...(failedSteps ? { failedSteps } : {}),
+      },
+    }, turn);
   }
 
   async cancel(requestId: string): Promise<string[]> {
     return this.inTransaction(undefined, async (tx) => {
+      // Numa conversa so o turno em andamento: o resto espera por `startNextTurn`, depois dos jobs cancelados.
+      const [turn] = (await this.turnMarks(tx, requestId)).filter((mark) => !mark.closed);
       const cancelled = await tx.execute(sql`
         UPDATE tasks SET status = ${STOPPED_STATUS}, situation = ${ON_CLOSE_SITUATION}, finished_at = ${NOW}, updated_at = ${NOW},
           data = ${jsonMerge(sql.raw("data"), { errorCode: "cancelled" satisfies RequestErrorCode })}
         WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${OPEN_REQUEST}
-        RETURNING id`);
-      if (cancelled.rows.length === 0) return [];
+        RETURNING id, data, status`, closedRow);
+      const [now] = cancelled.rows;
+      if (!now) return [];
+      const ofTurn = turn ? sql`AND s.data->>'turnId' = ${turn.id}` : sql``;
       await tx.execute(sql`
         UPDATE tasks AS s SET status = ${STOPPED_STATUS_OF_STEP}, finished_at = ${NOW}, updated_at = ${NOW}
         FROM task_task_relation r
         WHERE r.from_task_id = ${requestId} AND r.relation = 'step' AND r.to_task_id = s.id
-          AND s.kind = 'step' AND s.status IN ${IN_PROGRESS}`);
+          AND s.kind = 'step' AND s.status IN ${IN_PROGRESS} ${ofTurn}`);
       const steps = await tx.all(sql`
-        SELECT to_task_id AS id FROM task_task_relation WHERE from_task_id = ${requestId} AND relation = 'step'`, idRow);
+        SELECT r.to_task_id AS id FROM task_task_relation r JOIN tasks s ON s.id = r.to_task_id
+        WHERE r.from_task_id = ${requestId} AND r.relation = 'step' ${ofTurn}`, idRow);
+      if (turn) await this.endTurn(tx, requestId, turn.id, now);
       return [requestId, ...steps.map((row) => row.id)];
     });
   }
 
-  /** Acrescenta uma entrada à tarefa, com o dono dela. Entradas nunca mudam e nao contam como revisao. */
+  /** Acrescenta uma entrada à tarefa, com o dono dela. Entradas nunca mudam e nao contam como revisao. Numa conversa levam o `turnId`. */
   private async append(
     executor: Executor,
     taskId: string,
     entry: { kind: EntryKind; role?: EntryRole; content?: string; data?: Row },
+    turnId?: string,
   ): Promise<void> {
     await executor.execute(sql`
       INSERT INTO task_entries (id, task_id, user_id, kind, role, content, data)
       SELECT ${newOrderedId()}, e.id, e.user_id, ${entry.kind}, ${entry.role ?? null}, ${entry.content ?? null},
-        ${sql.json(entry.data ?? {})}
+        ${sql.json({ ...(entry.data ?? {}), ...(turnId ? { turnId } : {}) })}
       FROM tasks e WHERE e.id = ${taskId}`);
   }
 
@@ -585,11 +788,72 @@ const REQUEST_SELECT = sql`
   JOIN projects p ON p.id = e.project_id
   LEFT JOIN task_task_relation s ON s.to_task_id = e.id AND s.relation = 'follow_up'`;
 
-function toRequestRecord(row: RequestRow, entries: readonly EntryRow[]): RequestRecord {
-  const data = (row.data ?? {}) as {
-    route?: RequestRoute; context?: RequestScreenContext; target?: RequestTarget; forceFallback?: boolean; model?: ModelSelection;
-    dispatch?: DispatchRecord; failedSteps?: FailedStep[]; errorCode?: RequestErrorCode;
-  };
+/** Um turno da conversa lido das entradas: a mensagem que o abriu, tudo o que o turno gravou depois e a marca do fim. */
+interface TurnEntries {
+  id: string;
+  message: EntryRow;
+  entries: EntryRow[];
+  closed?: EntryRow;
+}
+
+/** Agrupa as entradas de uma conversa por `turnId`, na ordem em que os turnos foram abertos. */
+function turnsOf(entries: readonly EntryRow[]): TurnEntries[] {
+  const turns = new Map<string, TurnEntries>();
+  for (const entry of entries) {
+    const id = entry.data.turnId;
+    if (typeof id !== "string") continue;
+    const turn = turns.get(id);
+    if (!turn) {
+      if (entry.kind === "message" && entry.role === "user") turns.set(id, { id, message: entry, entries: [entry] });
+      continue;
+    }
+    turn.entries.push(entry);
+    if (entry.kind === "result" && entry.data.type === "turn") turn.closed = entry;
+  }
+  return [...turns.values()];
+}
+
+type RequestData = {
+  route?: RequestRoute; context?: RequestScreenContext; target?: RequestTarget; forceFallback?: boolean; model?: ModelSelection;
+  dispatch?: DispatchRecord; failedSteps?: FailedStep[]; errorCode?: RequestErrorCode;
+};
+
+/**
+ * O registro de um pedido. Numa conversa, o do turno `wanted` ou, sem ele, o turno em andamento (o mais antigo aberto)
+ * ou o ultimo: o que e do turno (mensagem, resposta, rastro, status, erro, rota, despacho) vem das entradas dele e da
+ * marca do fim, ou da tarefa quando o turno e o em andamento; o resto (titulo, projeto, modelo, situacao) e da conversa.
+ */
+function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wanted?: string): RequestRecord {
+  let data = (row.data ?? {}) as RequestData;
+  let entries = allEntries;
+  let status = row.status as RequestRecord["status"];
+  let finishedAt: Date | null = row.finishedAt;
+  let situation = row.situation;
+  let chat: { turnId: string; turnAt: Date } | undefined;
+
+  if (row.kind === "chat") {
+    const turns = turnsOf(allEntries);
+    const active = turns.find((turn) => !turn.closed);
+    const turn = turns.find((candidate) => candidate.id === wanted) ?? active ?? turns.at(-1);
+    if (turn) {
+      const asked = turn.message.data as { route?: RequestRoute; context?: RequestScreenContext; forceFallback?: boolean };
+      const ended = turn.closed?.data as (RequestData & { status?: string }) | undefined;
+      const own: RequestData = turn === active ? data : { ...ended, route: ended?.route ?? asked.route };
+      data = {
+        ...own,
+        ...(data.model ? { model: data.model } : {}),
+        ...(asked.context ? { context: asked.context } : {}),
+        ...(asked.forceFallback ? { forceFallback: true } : {}),
+      };
+      entries = turn.entries;
+      // Um turno que espera atras de outro ainda nao comecou; o que terminou guarda o status do fim.
+      status = (ended?.status ?? (turn === active ? row.status : "queued")) as RequestRecord["status"];
+      finishedAt = turn.closed?.createdAt ?? null;
+      if (turn !== turns.at(-1)) situation = null;
+      chat = { turnId: turn.id, turnAt: turn.message.createdAt };
+    }
+  }
+
   const messages = entries.filter((entry) => entry.kind === "message");
   const thoughts = entries.filter((entry) => entry.kind === "thought");
   const traces = entries.filter((entry) => entry.kind === "trace");
@@ -611,11 +875,12 @@ function toRequestRecord(row: RequestRow, entries: readonly EntryRow[]): Request
     userId: row.userId,
     kind: row.kind as AgentRequestKind,
     route: data.route ?? "steps",
-    status: row.status as RequestRecord["status"],
+    status,
     title: row.name,
     project: { id: row.projectId, name: row.projectName, personal: row.projectPersonal },
-    ...(row.situation ? { situation: row.situation as Situation } : {}),
+    ...(situation ? { situation: situation as Situation } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
+    ...(chat ?? {}),
     ...(data.context ? { context: data.context } : {}),
     ...(data.target ? { target: data.target } : {}),
     ...(data.forceFallback ? { forceFallback: true } : {}),
@@ -623,7 +888,7 @@ function toRequestRecord(row: RequestRow, entries: readonly EntryRow[]): Request
     ...(data.model ? { model: data.model } : {}),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    ...(row.finishedAt ? { finishedAt: row.finishedAt } : {}),
+    ...(finishedAt ? { finishedAt } : {}),
     ...(data.dispatch
       ? { dispatch: { ...data.dispatch, ...(measured?.model ? { model: measured.model } : {}), ...(measured?.latencyMs !== undefined ? { latencyMs: measured.latencyMs } : {}) } }
       : {}),

@@ -43,11 +43,13 @@ export class RequestDispatcher {
     const request = await this.store.find(requestId);
     // So o pedido que ainda nao tem destino: uma nova tentativa depois da entrega nao despacha de novo.
     if (request?.status !== "preparing") return;
+    // Numa conversa, a hora e a da mensagem do turno, nao a da conversa.
+    const asked = request.turnAt ?? request.createdAt;
 
     // `fallback: <pedido>`: quem pediu ja escolheu o caminho; o JEV nem e consultado.
     if (request.forceFallback) {
       this.logger.log(`request=${requestId} fallback pedido pelo prefixo; JEV de entrada pulado, direto ao Hermes`);
-      await this.store.handToHermes(requestId, { answers: {}, uncertain: [], fallbackReason: "forced" });
+      await this.store.handToHermes(requestId, { answers: {}, uncertain: [], fallbackReason: "forced" }, request.turnId);
       return;
     }
 
@@ -56,14 +58,14 @@ export class RequestDispatcher {
       result = await this.jev.ask(dispatchConfig, {
         message: request.prompt,
         screen: request.context ?? null,
-        now: request.createdAt.toISOString(),
-        nowLocal: formatNow(request.createdAt),
+        now: asked.toISOString(),
+        nowLocal: formatNow(asked),
       }, dispatchConfig.questions, signal);
     } catch (error) {
       if (signal?.aborted) throw error;
       const reason = error instanceof JevUnavailableError ? `jev_${error.reason}` : "jev_error";
       this.logger.warn(`request=${requestId} JEV de entrada falhou (${reason}); indo ao Hermes`);
-      await this.store.handToHermes(requestId, { answers: {}, uncertain: [], fallbackReason: reason });
+      await this.store.handToHermes(requestId, { answers: {}, uncertain: [], fallbackReason: reason }, request.turnId);
       return;
     }
 
@@ -75,29 +77,29 @@ export class RequestDispatcher {
 
     const route = this.routeOf(result, record);
     if (!route) {
-      await this.toHermes(requestId, record, record.uncertain.length > 0 ? "uncertain" : undefined);
+      await this.toHermes(request, record, record.uncertain.length > 0 ? "uncertain" : undefined);
       return;
     }
     record.route = route;
     switch (route) {
       case "query":
-        await this.begin(requestId, record, { id: newOrderedId(), agent: "query", expected: "one" });
+        await this.begin(request, record, { id: newOrderedId(), agent: "query", expected: "one" });
         return;
       case "write": {
         const step: NewStep = { id: newOrderedId(), agent: ENTITY_AGENT, expected: "many" };
         await this.attachCandidates(request, step, record);
-        await this.begin(requestId, record, step);
+        await this.begin(request, record, step);
         return;
       }
       case "config": {
         const standard = await this.options.model?.(request.userId);
         const model = standard && (request.model ?? standard);
         if (!model) {
-          await this.toHermes(requestId, record, "model_unavailable");
+          await this.toHermes(request, record, "model_unavailable");
           return;
         }
         this.logDispatch(requestId, record, `modo modelo: ${model.provider} ${model.model}`);
-        await this.store.handToModel(requestId, record, model);
+        await this.store.handToModel(requestId, record, model, request.turnId);
         return;
       }
     }
@@ -124,7 +126,7 @@ export class RequestDispatcher {
     if (!this.options.candidates) return;
     try {
       const shortlist = await this.options.candidates.shortlist({
-        userId: request.userId, now: request.createdAt, kinds: CANDIDATE_KINDS,
+        userId: request.userId, now: request.turnAt ?? request.createdAt, kinds: CANDIDATE_KINDS,
       });
       record.candidates = { shortlisted: shortlist.length, selected: shortlist.length };
       if (shortlist.length > 0) step.input = { candidates: shortlist };
@@ -133,16 +135,16 @@ export class RequestDispatcher {
     }
   }
 
-  private async begin(requestId: string, record: DispatchRecord, step: NewStep): Promise<void> {
-    this.logDispatch(requestId, record, `passo: ${step.agent}`);
-    await this.store.beginSteps(requestId, [step], record);
+  private async begin(request: RequestRecord, record: DispatchRecord, step: NewStep): Promise<void> {
+    this.logDispatch(request.id, record, `passo: ${step.agent}`);
+    await this.store.beginSteps(request.id, [step], record, request.turnId);
   }
 
   /** O pedido passa para a rota do Hermes: como tarefa de agente ou, com `reason`, como fallback. */
-  private async toHermes(requestId: string, record: DispatchRecord, reason?: string): Promise<void> {
+  private async toHermes(request: RequestRecord, record: DispatchRecord, reason?: string): Promise<void> {
     if (reason) record.fallbackReason = reason;
-    this.logDispatch(requestId, record, reason ? `hermes (fallback: ${reason})` : "hermes: tarefa de agente");
-    await this.store.handToHermes(requestId, record);
+    this.logDispatch(request.id, record, reason ? `hermes (fallback: ${reason})` : "hermes: tarefa de agente");
+    await this.store.handToHermes(request.id, record, request.turnId);
   }
 
   /**
