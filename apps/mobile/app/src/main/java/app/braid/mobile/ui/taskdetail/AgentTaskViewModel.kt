@@ -20,6 +20,7 @@ import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechRecognizer
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.domain.task.TaskDetailRepository
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskNotFoundException
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation
@@ -91,6 +92,9 @@ sealed interface AgentTaskUiState {
         val pullNotice: String? = null,
     ) : AgentTaskUiState {
         val savingSituation: Boolean get() = situationSaves > 0
+
+        /** A conversa do assistente (tarefa `chat`): o detalhe é o da prévia da conversa, não o do pedido. */
+        val isChat: Boolean get() = task.card.kind == TaskKind.Chat
 
         /** O pedido que o rodapé mostra e cancela: o que o campo abriu, ou o da tarefa enquanto nenhum foi aberto. */
         val tracked: AgentRequest? get() = if (composer.followId != null) composer.followed else request

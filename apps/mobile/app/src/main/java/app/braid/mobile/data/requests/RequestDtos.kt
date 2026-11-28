@@ -17,6 +17,7 @@ import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestStep
+import app.braid.mobile.domain.request.RequestTurn
 import app.braid.mobile.domain.request.TraceEntry
 import app.braid.mobile.domain.request.TraceField
 import app.braid.mobile.domain.request.TraceKind
@@ -59,6 +60,18 @@ data class RequestDto(
     val trace: RequestTraceDto? = null,
     /** O provedor, o modelo e o esforço escolhidos para o pedido; ausente quando ele não levou escolha. */
     val model: ModelSelectionDto? = null,
+    /** Só na conversa (`kind: "chat"`): os turnos em ordem; o topo do pedido espelha o último. */
+    val turns: List<RequestTurnDto> = emptyList(),
+)
+
+/** `requestTurnSchema`: do turno, o detalhe da conversa lê só a mensagem da pessoa e quando ele começou e terminou. */
+@Serializable
+data class RequestTurnDto(
+    val id: String,
+    val text: String,
+    val createdAt: String,
+    /** Quando o turno terminou; ausente enquanto ele está aberto. */
+    val finishedAt: String? = null,
 )
 
 @Serializable
@@ -239,6 +252,7 @@ fun RequestDto.toDomain(): AgentRequest =
         model = model?.toDomain(),
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
+        turns = turns.map { RequestTurn(it.id, it.text, instantOf(it.createdAt), it.finishedAt?.let(::instantOrNull)) },
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)

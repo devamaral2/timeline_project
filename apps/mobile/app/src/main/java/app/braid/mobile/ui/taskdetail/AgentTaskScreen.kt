@@ -98,6 +98,7 @@ fun AgentTaskPage(
     onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenChat: () -> Unit = {},
     viewModel: AgentTaskViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,6 +118,7 @@ fun AgentTaskPage(
         onRefresh = viewModel::pull,
         onOpenTask = onOpenTask,
         onOpenArtifact = onOpenArtifact,
+        onOpenChat = onOpenChat,
         onDraftChange = viewModel::onDraftChange,
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
@@ -134,6 +136,7 @@ fun AgentTaskScreen(
     onRefresh: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenChat: () -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
@@ -168,11 +171,12 @@ fun AgentTaskScreen(
                         Message(state.message, alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onSituationPick)
+                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onOpenChat, onSituationPick)
                 }
             }
         }
-        if (state is AgentTaskUiState.Content) {
+        // A conversa continua no chat: o detalhe dela não tem o campo do agente no rodapé.
+        if (state is AgentTaskUiState.Content && !state.isChat) {
             RequestBar(state, voice, onDraftChange, onSend, onCancel, onToggleVoice)
         }
     }
@@ -183,12 +187,19 @@ private fun Body(
     content: AgentTaskUiState.Content,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenChat: () -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
     val request = content.request
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
     content.pullNotice?.let { Alert(it) }
     Header(content.task, request, content.situationError, onSituationPick)
+    if (content.isChat) {
+        // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
+        ChatConversationSection(request, content.now, onOpenChat)
+        ChatInfoSection(content.task, request, content.now)
+        return
+    }
     InfoSection(content.task, content.now)
     content.parent?.let {
         LinkedSection("Tarefa principal", "Carregando tarefa principal…", "A tarefa principal não carregou.", it, content.now, onOpenTask)

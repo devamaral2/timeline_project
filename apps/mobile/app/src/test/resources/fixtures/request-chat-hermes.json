@@ -1,0 +1,32 @@
+{
+  "id": "chat-hermes",
+  "kind": "chat",
+  "route": "hermes",
+  "status": "completed",
+  "title": "Ideias para o fim de semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true
+  },
+  "situation": "to_review",
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "o que fazer no sábado?",
+  "steps": [],
+  "entities": [],
+  "turnId": "h1",
+  "turns": [
+    {
+      "id": "h1",
+      "route": "hermes",
+      "status": "completed",
+      "text": "o que fazer no sábado?",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "finishedAt": "2026-09-14T14:49:00.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Uma trilha curta."
+    }
+  ]
+}
