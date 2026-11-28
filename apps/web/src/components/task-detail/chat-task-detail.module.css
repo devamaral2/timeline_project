@@ -38,3 +38,17 @@
 /* O robô do Hermes: o desenho em contorno, do tamanho da marca, ao lado dela. */
 .hermes { display: grid; place-items: center; width: 17px; height: 17px; font-size: 17px; color: var(--muted); }
 .tags { color: var(--muted); font-weight: 400; }
+
+/* A linha "Pular revisão": rótulo e dica à esquerda, a chave de 44 x 26 px na ponta. Sem fio embaixo: é a última. */
+.switchRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 6px 0; }
+.switchText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.switchText label { font-size: var(--font-size-sm); font-weight: 500; line-height: 20px; color: var(--ink); cursor: pointer; }
+.switchText span { font-size: var(--font-size-xs); line-height: 18px; color: var(--muted); }
+.switch { position: relative; flex: none; width: 44px; height: 26px; padding: 0; border: 0; border-radius: 999px; background: var(--input); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--primary); }
+.switch:disabled { cursor: progress; }
+.switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--primary-foreground); transition: transform var(--duration-slow) var(--ease-out); }
+.switch[aria-checked="true"] .knob { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) { .switch, .knob { transition: none; } }
+.reviewFailure { margin: 8px 0 0; font-size: var(--font-size-sm); line-height: 20px; color: var(--destructive); }

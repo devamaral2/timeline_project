@@ -54,6 +54,10 @@ const startHermesBody = z.object({
 
 const startModelBody = startHermesBody.extend({ model: modelSelectionSchema });
 
+/** `PUT /api/requests/:requestId/skip-review`: a opção "Pular revisão" da conversa; a API devolve a opção, a situação e a frase. */
+const skipReviewBody = z.object({ skipReview: z.boolean() }).strict();
+const skipReviewResult = z.object({ skipReview: z.boolean(), situation: z.enum(["to_review", "reviewed", "bookmarked"]).optional(), message: z.string() });
+
 const startVoiceBody = z.object({
   transcript: z.string().trim().min(1).max(1000),
   clientMessageId: clientMessageId.optional(),
@@ -132,6 +136,7 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
       { method: "GET", path: "/api/requests", output: listSchema, handle: list },
       { method: "GET", path: "/api/requests/:requestId", output: requestSchema, handle: read },
       { method: "POST", path: "/api/requests/:requestId/cancel", output: requestSchema, handle: cancel },
+      { method: "PUT", path: "/api/requests/:requestId/skip-review", input: skipReviewBody, output: skipReviewResult, handle: setSkipReview },
     ],
   };
 }
@@ -257,6 +262,8 @@ function accept(
     entities: [],
     model: fields.model,
     turnId: fields.turnId,
+    // A conversa nasce com "Pular revisão" ligada.
+    ...(fields.kind === "chat" ? { skipReview: true } : {}),
   }) as RequestDto;
   requests(store).set(id, request);
   owners(store).set(id, fields.owner);
@@ -375,6 +382,26 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 200, body: found };
 }
 
+/** Só a conversa. Desligar com o turno terminado põe `to_review` na hora; com o turno em andamento muda só a opção. */
+function setSkipReview(request: FakeRequest, store: FakeStore): FakeResult {
+  const current = requests(store).get(request.params.requestId ?? "");
+  if (current?.kind !== "chat") return { status: 404 };
+  const { skipReview } = request.body as z.infer<typeof skipReviewBody>;
+  const situation = !skipReview && !isOpenAgentStatus(current.status) ? "to_review" : current.situation;
+  const next = requestSchema.parse({ ...current, skipReview, ...(situation ? { situation } : {}), updatedAt: new Date().toISOString() }) as RequestDto;
+  requests(store).set(current.id, next);
+  return {
+    status: 200,
+    body: {
+      skipReview,
+      ...(next.situation ? { situation: next.situation } : {}),
+      message: skipReview
+        ? "A revisão desta conversa passa a ser pulada: cada turno termina revisado."
+        : "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+    },
+  };
+}
+
 function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   const id = request.params.requestId ?? "";
   const current = requests(store).get(id);
@@ -385,7 +412,8 @@ function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   const cancelled = requestSchema.parse({
     ...current,
     status: "cancelled",
-    situation: "to_review",
+    // Como a API: a conversa com "Pular revisão" ligada fecha revisada; o resto, para revisar.
+    situation: current.kind === "chat" && current.skipReview !== false ? "reviewed" : "to_review",
     errorCode: "cancelled",
     updatedAt: new Date().toISOString(),
   }) as RequestDto;
