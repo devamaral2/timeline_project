@@ -5,6 +5,8 @@ import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.support.Fixtures
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -20,5 +22,15 @@ class ChatRequestDtoTest {
         assertEquals(TaskStatus.Queued, request.status)
         assertEquals("e o de quinta?", request.text)
         assertEquals("Treinos da semana", request.title)
+    }
+
+    @Test
+    fun `skip review is read from the request, and missing means on`() {
+        fun read(name: String) = BraidJson.decodeFromString(RequestDto.serializer(), Fixtures.text(name)).toDomain()
+
+        assertTrue(read("request-chat-done").skipReview)
+        assertFalse(read("request-chat-skip-off").skipReview)
+        // Conversas anteriores à opção e os pedidos que não são conversa não trazem o campo: vale ligada.
+        assertTrue(read("request-done").skipReview)
     }
 }

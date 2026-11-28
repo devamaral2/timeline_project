@@ -62,6 +62,22 @@ data class RequestDto(
     val model: ModelSelectionDto? = null,
     /** Só na conversa (`kind: "chat"`): os turnos em ordem; o topo do pedido espelha o último. */
     val turns: List<RequestTurnDto> = emptyList(),
+    /** Só na conversa (`kind: "chat"`): "Pular revisão"; ausente vale ligada. */
+    val skipReview: Boolean? = null,
+)
+
+/** `PUT /api/requests/{id}/skip-review`. */
+@Serializable
+data class SkipReviewBody(
+    val skipReview: Boolean,
+)
+
+/** A resposta do `PUT`: a opção que ficou, a situação (se o turno já terminou) e a frase que o agente lê; o app só olha o status. */
+@Serializable
+data class ConversationReviewDto(
+    val skipReview: Boolean,
+    val situation: String? = null,
+    val message: String = "",
 )
 
 /** `requestTurnSchema`: do turno, o detalhe da conversa lê só a mensagem da pessoa e quando ele começou e terminou. */
@@ -253,6 +269,7 @@ fun RequestDto.toDomain(): AgentRequest =
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
         turns = turns.map { RequestTurn(it.id, it.text, instantOf(it.createdAt), it.finishedAt?.let(::instantOrNull)) },
+        skipReview = skipReview != false,
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
