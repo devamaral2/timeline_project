@@ -1074,8 +1074,9 @@ class ChatViewModelTest {
             val chat = newViewModel(ChatPolling(intervalMs = 20))
             chat.send("primeira")
             chat.startNewConversation()
-            assertTrue(chat.state.value.messages.isEmpty())
-            assertNull(chat.state.value.pending)
+            val left = chat.state.value
+            assertTrue(left.messages.isEmpty())
+            assertNull(left.pending)
 
             val strip = chat.until { it.others.isNotEmpty() }
             assertEquals(listOf(first), strip.others.map { it.id })

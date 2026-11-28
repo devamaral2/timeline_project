@@ -804,6 +804,7 @@ class ChatViewModel
             viewModelScope.launch {
                 val touched = mutableSetOf<String>()
                 var failures = 0
+
                 fun leave() {
                     background -= requestId
                     mutableState.update { it.copy(others = it.others.filter { other -> other.id != requestId }) }

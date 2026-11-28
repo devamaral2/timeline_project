@@ -52,7 +52,11 @@ fun OtherConversations(
     if (conversations.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).semantics { contentDescription = "Outras conversas em andamento" },
+        modifier =
+            modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).semantics {
+                contentDescription =
+                    "Outras conversas em andamento"
+            },
         shape = RoundedCornerShape(14.dp),
         color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outline),
