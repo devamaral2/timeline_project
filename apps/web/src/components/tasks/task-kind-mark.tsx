@@ -28,6 +28,13 @@ function KindPaths({ kind }: { kind: TaskKind }) {
       return <TypeIconPaths node={typeIconNodes.barbell} />;
     case "request":
       return <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />;
+    case "chat":
+      return (
+        <>
+          <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" />
+          <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" />
+        </>
+      );
     case "save_content":
       return <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />;
     case "save_content_with_transcription":

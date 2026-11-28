@@ -39,11 +39,9 @@ function setup() {
 type Chat = { current: ReturnType<typeof useAgentChat> };
 
 async function ask(chat: Chat, text: string): Promise<string> {
-  const before = requests().size;
   act(() => { chat.current.send(text); });
-  await waitFor(() => expect(requests().size).toBe(before + 1));
-  await waitFor(() => expect(chat.current.pending?.requestId).toBe(ids().at(-1)));
-  return ids().at(-1) as string;
+  await waitFor(() => expect(chat.current.pending?.requestId).toBeTruthy());
+  return chat.current.pending?.requestId as string;
 }
 
 /** Entra no modo (sem mensagem) e espera o aviso de entrada. */

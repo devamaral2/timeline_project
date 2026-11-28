@@ -22,6 +22,15 @@ test("só execução de agente em andamento, sem passo nem execução agendada, 
   expect(runs.map((run) => run.id)).toEqual(["nova", "velha"]);
 });
 
+test("a conversa do chat em andamento entra na gaveta de execução, e a terminada sai", () => {
+  const runs = executionRunsOf([
+    card({ id: "conversa", kind: "chat", status: "running", startedAt: "2026-09-14T09:00:00-03:00" }),
+    card({ id: "outra", kind: "chat", status: "queued", startedAt: "2026-09-14T09:30:00-03:00" }),
+    card({ id: "pronta", kind: "chat", status: "completed", startedAt: "2026-09-14T09:50:00-03:00" }),
+  ]);
+  expect(runs.map((run) => run.id)).toEqual(["outra", "conversa"]);
+});
+
 test("o conteúdo guardado esperando a transcrição ou rodando aparece na gaveta; o terminado não", () => {
   const runs = executionRunsOf([
     card({ id: "video", kind: "save_content_with_transcription", status: "awaiting_transcription", startedAt: "2026-09-14T09:10:00-03:00" }),

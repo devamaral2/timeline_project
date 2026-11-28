@@ -81,6 +81,7 @@ describe("TaskKindMark", () => {
   const humanKinds: TaskKind[] = ["common", "meal", "sleep", "training"];
   const agentKinds: TaskKind[] = [
     "request",
+    "chat",
     "save_content",
     "save_content_with_transcription",
     "search_request",
