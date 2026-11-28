@@ -16,6 +16,7 @@
   "entities": [],
   "progress": "Editando a tarefa de quinta",
   "turnId": "m2",
+  "skipReview": true,
   "turns": [
     {
       "id": "m1",

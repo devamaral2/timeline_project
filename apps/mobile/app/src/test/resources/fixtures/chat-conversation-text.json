@@ -20,6 +20,7 @@
         "steps": [],
         "entities": [],
         "turnId": "m2",
+        "skipReview": true,
         "turns": [
           {
             "id": "m1",
@@ -70,6 +71,7 @@
         "entities": [],
         "progress": "Editando a tarefa de quinta",
         "turnId": "m2",
+        "skipReview": true,
         "turns": [
           {
             "id": "m1",
@@ -114,13 +116,14 @@
           "name": "diario",
           "personal": true
         },
-        "situation": "to_review",
+        "situation": "reviewed",
         "createdAt": "2026-09-14T14:48:00.000Z",
         "updatedAt": "2026-09-14T15:04:00.000Z",
         "text": "e o de quinta?",
         "steps": [],
         "entities": [],
         "turnId": "m2",
+        "skipReview": true,
         "turns": [
           {
             "id": "m1",
@@ -165,13 +168,14 @@
           "name": "diario",
           "personal": true
         },
-        "situation": "to_review",
+        "situation": "reviewed",
         "createdAt": "2026-09-14T14:48:00.000Z",
         "updatedAt": "2026-09-14T14:52:00.000Z",
         "text": "o que fazer no sábado?",
         "steps": [],
         "entities": [],
         "turnId": "h1",
+        "skipReview": true,
         "turns": [
           {
             "id": "h1",
