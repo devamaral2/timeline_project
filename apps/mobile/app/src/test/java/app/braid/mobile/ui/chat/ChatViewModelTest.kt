@@ -959,28 +959,132 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `a new conversation clears the screen and the session, but not while a request runs`() =
+    fun `a new conversation clears the screen and the session`() =
         runTest {
-            serveAccepted()
-            backend.route("GET", firstPath, fixture("chat-request-running"))
+            serveSteps()
             val chat = newViewModel()
             chat.send("primeira")
-            chat.until { it.pending?.requestId == first }
-
-            chat.startNewConversation()
-            assertEquals(2, chat.state.value.messages.size)
-
-            backend.route("GET", firstPath, fixture("chat-request-done"))
-            chat.until { it.pending == null }
+            chat.until { it.pending == null && it.messages.size == 2 }
             chat.send("/hermes")
             chat.startNewConversation()
             val empty = chat.state.value
             assertTrue(empty.messages.isEmpty())
             assertTrue(empty.turns.isEmpty())
             assertNull(empty.agentMode)
+            // Sem turno rodando não há o que acompanhar por trás: a faixa "Em andamento" fica vazia.
+            assertTrue(empty.others.isEmpty())
 
             chat.send("segunda")
             chat.until { it.pending == null && it.messages.size == 2 }
+            assertFalse(bodyOf(backend.requestsTo("POST", requestsPath).last()).containsKey("sessionId"))
+        }
+
+    private val second = "R00000000000000000000000B2"
+    private val secondPath = "$requestsPath/$second"
+
+    private fun serveSecond() {
+        backend.route(
+            "POST",
+            requestsPath,
+            MockResponse().setResponseCode(202).setHeader("Content-Type", "application/json").setBody("""{"requestId":"$second"}"""),
+        )
+        backend.route("GET", secondPath, fixture("chat-request-running"))
+    }
+
+    @Test
+    fun `the plus opens an empty conversation at once with a request running, and the first keeps running on the server`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("chat-request-running"))
+            val chat = newViewModel(ChatPolling(intervalMs = 20))
+            chat.send("primeira")
+            chat.until { it.pending?.requestId == first }
+
+            chat.startNewConversation()
+
+            val fresh = chat.state.value
+            assertTrue(fresh.messages.isEmpty())
+            assertTrue(fresh.turns.isEmpty())
+            assertNull(fresh.pending)
+            assertNull(fresh.agentMode)
+            val strip = chat.until { it.others.isNotEmpty() }.others
+            assertEquals(listOf(ChatOther(first, "Criar a reunião de sexta", TaskStatus.Running)), strip)
+            // O turno segue no servidor: o "+" não cancela nada.
+            assertTrue(backend.requestsTo("POST", "$firstPath/cancel").isEmpty())
+        }
+
+    @Test
+    fun `the conversation left behind leaves the strip when its turn ends, and the agenda is told`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("chat-request-running"))
+            val chat = newViewModel(ChatPolling(intervalMs = 20))
+            chat.entitiesChanged.test {
+                chat.send("primeira")
+                chat.until { it.pending?.requestId == first }
+                chat.startNewConversation()
+                chat.until { it.others.isNotEmpty() }
+                expectNoEvents()
+
+                backend.route("GET", firstPath, fixture("chat-request-done"))
+                chat.until { it.others.isEmpty() }
+                awaitItem()
+                cancelAndIgnoreRemainingEvents()
+            }
+            // Acabou: o chat para de ler o pedido.
+            val reads = backend.requestsTo("GET", firstPath).size
+            withContext(Dispatchers.Default) { delay(150) }
+            assertEquals(reads, backend.requestsTo("GET", firstPath).size)
+        }
+
+    @Test
+    fun `two conversations run in parallel, the new one sending at once`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("chat-request-running"))
+            val chat = newViewModel(ChatPolling(intervalMs = 20))
+            chat.send("primeira")
+            chat.until { it.pending?.requestId == first }
+            chat.startNewConversation()
+            serveSecond()
+
+            assertTrue(chat.send("segunda"))
+
+            val parallel = chat.until { it.pending?.requestId == second && it.others.isNotEmpty() }
+            assertEquals(listOf(first), parallel.others.map { it.id })
+            assertEquals(2, backend.requestsTo("POST", requestsPath).size)
+            // A conversa nova não herda a sessão da deixada.
+            assertFalse(bodyOf(backend.requestsTo("POST", requestsPath).last()).containsKey("sessionId"))
+            assertEquals(2, parallel.messages.size)
+
+            backend.route("GET", firstPath, fixture("chat-request-done"))
+            val alone = chat.until { it.others.isEmpty() }
+            assertEquals(second, alone.pending?.requestId)
+        }
+
+    @Test
+    fun `a plus before the API accepts the request hands that request to the strip and keeps the new conversation empty`() =
+        runTest {
+            backend.route(
+                "POST",
+                requestsPath,
+                fixture("chat-accepted", 202).setBodyDelay(300, java.util.concurrent.TimeUnit.MILLISECONDS),
+            )
+            backend.route("GET", firstPath, fixture("chat-request-running"))
+            val chat = newViewModel(ChatPolling(intervalMs = 20))
+            chat.send("primeira")
+            chat.startNewConversation()
+            assertTrue(chat.state.value.messages.isEmpty())
+            assertNull(chat.state.value.pending)
+
+            val strip = chat.until { it.others.isNotEmpty() }
+            assertEquals(listOf(first), strip.others.map { it.id })
+            // A conversa nova segue vazia e sem sessão: a resposta atrasada não a ocupa.
+            assertTrue(strip.messages.isEmpty())
+            assertNull(strip.pending)
+            serveSecond()
+            assertTrue(chat.send("segunda"))
+            chat.until { it.pending?.requestId == second }
             assertFalse(bodyOf(backend.requestsTo("POST", requestsPath).last()).containsKey("sessionId"))
         }
 

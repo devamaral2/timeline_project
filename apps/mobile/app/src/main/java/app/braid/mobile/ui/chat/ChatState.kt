@@ -10,6 +10,7 @@ import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.task.TaskStatus
 
 /** Uma linha da conversa. */
 sealed interface ChatMessage {
@@ -73,6 +74,16 @@ data class ChatPending(
     val requestId: String? = null,
 )
 
+/**
+ * Uma conversa deixada com o "+" que ainda tem turno rodando: a faixa "Em andamento" da conversa nova mostra o [title] e o
+ * [status]. [id] é o da conversa (a tarefa `chat`).
+ */
+data class ChatOther(
+    val id: String,
+    val title: String,
+    val status: TaskStatus,
+)
+
 /** O estado do robô do botão do agente: segue o chat mesmo com ele fechado. */
 enum class BotState { Idle, Listening, Thinking, Done, Error }
 
@@ -112,6 +123,8 @@ data class ChatUiState(
     /** A janela livre da Agenda que abriu o chat: vai anexada ao campo e ao próximo pedido. */
     val freeWindow: FreeWindow? = null,
     val todayKey: String = "",
+    /** As outras conversas com turno rodando, que o chat acompanha por trás; vazia, a faixa "Em andamento" some. */
+    val others: List<ChatOther> = emptyList(),
     val voice: VoiceUiState = VoiceUiState(),
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
