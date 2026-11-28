@@ -47,10 +47,21 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 10. **Os pedidos antigos ficam como estão**: `request` ligados por `follow_up`, só de leitura. Uma mensagem que traz um
     deles como `sessionId` abre uma conversa nova, no projeto dele. O modelo escolhido, o projeto e a rota do primeiro turno
     valem para a conversa; mudar o projeto no meio é o ticket 130.
+11. **A rota da conversa é a do primeiro turno** (ticket 124). `/hermes` e o modo modelo abrem uma tarefa `chat` como o
+    assistente da agenda (`RequestOperations.startHermes/startModel` chamam `RequestStore.start` com `kind: "chat"`). A rota
+    do primeiro turno (`steps`, `hermes` ou `model`) fica em `tasks.data.mode` e nunca muda; `data.route` anda com o turno
+    (o despacho pode passar um turno do assistente ao Hermes sem a conversa deixar de ser a do assistente). Uma mensagem só
+    continua uma conversa da mesma rota: a de outra rota abre uma conversa nova, que herda o projeto da sessão (o cliente
+    guarda sempre o id que a API respondeu). No modo modelo, o provedor, o modelo e o esforço são os do primeiro turno
+    (`data.model`). A sessão do Hermes é o id da conversa, em todo turno, também no do assistente que cai no Hermes.
+12. **O cartão diz que a conversa é com o Hermes**: `TaskCardDto.hermes: true`, só numa tarefa `chat` com `data.mode ===
+    "hermes"`. O `model` do cartão continua ausente nessas (o Hermes responde com o modelo dele); a lista do web desenha a
+    marca do OpenRouter, por onde o Hermes roda, e o robô em contorno do botão do chat ao lado dela.
 
 ## Consequências
 
-- `/hermes` e o modo modelo ainda abrem `request` ligados por `follow_up` (ticket 124 os leva para a conversa): no meio de
-  uma conversa por passos eles ficam fora dela, e o Hermes divide a sessão com o turno da conversa que ele atendeu.
+- Os pedidos antigos (`request` do Hermes e do modelo ligados por `follow_up`) ficam como estão, só de leitura.
+- Um chat do web ou do Android que mistura os modos (`/hermes`, depois `/app`) fica com uma conversa por rota, e cada uma é
+  uma linha na lista.
 - O chat do web e do Android seguem o turno como antes: a resposta é o mesmo id, e o topo espelha o último turno.
 - O `request` que a lista de pedidos devolve para uma conversa é o turno em andamento, sem `turns`.
