@@ -32,13 +32,13 @@ export class HermesTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "hermes" || !isTurnAgentStatus(request.status)) return;
-    await this.store.markStarting(request.id, request.turnId);
+    await this.store.markStarting(request);
     if (!this.hermes) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: HERMES_OFF_MESSAGE });
       return;
     }
     const hermes = this.hermes;
-    await this.store.markRunning(request.id, request.turnId);
+    await this.store.markRunning(request);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;

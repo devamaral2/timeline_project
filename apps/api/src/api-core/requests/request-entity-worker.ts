@@ -10,7 +10,7 @@ import {
 } from "./request-entity-changes";
 import { runStep, StepFailure, type StepPayload } from "./request-step-common";
 import { ENTITY_AGENT } from "./request-steps";
-import type { LinkRecord, NewEntity, RequestRecord, RequestStore, StepRecord } from "./request-store";
+import { askedAt, type LinkRecord, type NewEntity, type RequestRecord, type RequestStore, type StepRecord } from "./request-store";
 
 export interface StepRepositories {
   tasks: TaskRepository;
@@ -69,7 +69,7 @@ export class RequestEntityWorker {
     const { store } = this.deps;
     await runStep(store, payload, signal, async ({ request, step, timings }) => {
       const session = new AgentChangeSession(
-        request.userId, this.deps.repositories, this.deps.createTask, () => request.turnAt ?? request.createdAt,
+        request.userId, this.deps.repositories, this.deps.createTask, () => askedAt(request),
       );
       const started = performance.now();
       const { output, allowed, lookedUp } = await this.gather(request, step, signal);
@@ -102,7 +102,7 @@ export class RequestEntityWorker {
     // Numa conversa, o agente le o que veio antes: "e a retro?" so faz sentido com a mensagem anterior.
     const history = await this.deps.store.priorTurns(request, MAX_HISTORY_PRIOR_TURNS);
     const ask = (lookup?: Lookup) => this.deps.runner.run({
-      agent: ENTITY_AGENT, now: request.turnAt ?? request.createdAt, schema: entityOutput, signal, stepId: step.id, model: request.model,
+      agent: ENTITY_AGENT, now: askedAt(request), schema: entityOutput, signal, stepId: step.id, model: request.model,
       user: describeEntityRequest(request.prompt, request.context, candidates, lookup, history),
     });
 

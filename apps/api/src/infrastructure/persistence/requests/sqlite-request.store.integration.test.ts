@@ -91,7 +91,7 @@ describe("SqliteRequestStore", () => {
       model: "jev-test", latencyMs: 12, answers: { task_create: { choice: "one", confidence: 0.99, probability: 0.98 } },
       uncertain: [], unsupported: [], candidates: { shortlisted: 3, selected: 1 },
     };
-    await store.beginSteps(requestId, [
+    await store.beginSteps({ id: requestId }, [
       { id: first, agent: "task-create", expected: "many" },
       {
         id: second, agent: "task-edit", expected: "one",
@@ -118,7 +118,7 @@ describe("SqliteRequestStore", () => {
       .toEqual([{ content: null, data: { stage: "dispatch", model: "jev-test", latencyMs: 12, steps: 2 } }]);
     expect((await store.find(requestId))?.dispatch).toEqual(dispatch);
 
-    const steps = await store.steps(requestId);
+    const steps = await store.steps({ id: requestId });
     expect(steps.map((step) => [step.agent, step.label, step.expected, step.status])).toEqual([
       ["task-create", "Criando tarefas", "many", "queued"],
       ["task-edit", "Editando tarefas", "one", "queued"],
@@ -130,7 +130,7 @@ describe("SqliteRequestStore", () => {
   test("as entradas de um passo ficam na ordem em que foram acrescentadas e nao mexem na revisao da tarefa", async () => {
     const { requestId } = await start();
     const stepId = newOrderedId();
-    await store.beginSteps(requestId, [{
+    await store.beginSteps({ id: requestId }, [{
       id: stepId, agent: "task-edit", expected: "one", input: { candidates: [{ kind: "task", id: "e1", name: "Almoço" }] },
     }]);
     await store.markStepRunning(stepId);
@@ -149,7 +149,7 @@ describe("SqliteRequestStore", () => {
     expect(await rows("SELECT revision, status, finished_at IS NOT NULL AS finished FROM tasks WHERE id = $1", [stepId]))
       .toEqual([{ revision: 1, status: "completed", finished: 1 }]);
 
-    const [step] = await store.steps(requestId);
+    const [step] = await store.steps({ id: requestId });
     expect(step).toMatchObject({
       status: "completed", timings: { total: 850 }, result: { columns: ["name"], rows: [["Almoço"]], truncated: false },
       thoughts: [
@@ -164,7 +164,7 @@ describe("SqliteRequestStore", () => {
   test("o que um passo tocou vira relacao partindo dele, na transacao das entidades; a finalizacao e uma entrada de resultado", async () => {
     const { requestId } = await start();
     const [createStep, editStep] = [newOrderedId(), newOrderedId()];
-    await store.beginSteps(requestId, [
+    await store.beginSteps({ id: requestId }, [
       { id: createStep, agent: "task-create", expected: "one" }, { id: editStep, agent: "artifact-edit", expected: "one" },
     ]);
     await store.markStepRunning(createStep);
@@ -212,7 +212,7 @@ describe("SqliteRequestStore", () => {
     // Relacoes que partem de uma tarefa de agente nao contam como edicao de ninguem.
     expect(await rows("SELECT revision FROM tasks WHERE id = $1", [meal.id])).toEqual([{ revision: 1 }]);
 
-    const entities = await store.entities(requestId);
+    const entities = await store.entities({ id: requestId });
     // A mesma entidade tocada por dois passos conta uma vez: vale o primeiro.
     expect(entities.map((entity) => [entity.kind, entity.summary.name, entity.operation, entity.stepId, entity.finalized]).sort()).toEqual([
       ["artifact", "Cardápio", "create", createStep, false],
@@ -230,20 +230,20 @@ describe("SqliteRequestStore", () => {
       { data: { type: "finalized", entity: { kind: "artifact", id: food.id }, links: [link] } },
       { data: { type: "finalized", entity: { kind: "task", id: gone.id }, links: [] } },
     ]);
-    const after = await store.entities(requestId);
+    const after = await store.entities({ id: requestId });
     // A ligacao vale para os dois lados.
     expect(after.find((entity) => entity.id === food.id)).toMatchObject({ finalized: true, links: [link] });
     expect(after.find((entity) => entity.id === meal.id)).toMatchObject({ finalized: false, links: [link] });
     const record = await store.find(requestId);
     if (!record) throw new Error("request not found");
-    expect(toRequestDto(record, await store.steps(requestId), after).entities.find((entity) => entity.id === meal.id))
+    expect(toRequestDto(record, await store.steps({ id: requestId }), after).entities.find((entity) => entity.id === meal.id))
       .toMatchObject({ kind: "task", operation: "create", linkedTo: [{ kind: "artifact", id: food.id }] });
   });
 
   test("se o passo ja nao esta aberto, as entidades do lote nao sao gravadas", async () => {
     const { requestId } = await start();
     const stepId = newOrderedId();
-    await store.beginSteps(requestId, [{ id: stepId, agent: "task-create", expected: "one" }]);
+    await store.beginSteps({ id: requestId }, [{ id: stepId, agent: "task-create", expected: "one" }]);
     await store.cancel(requestId);
     const task = Task.create({ userId: USER, name: "Almoço", startedAt: new Date() });
 
@@ -253,18 +253,18 @@ describe("SqliteRequestStore", () => {
     })).rejects.toThrow("no longer open");
 
     expect(await rows("SELECT id FROM tasks WHERE id = $1", [task.id])).toEqual([]);
-    expect((await store.steps(requestId))[0]?.status).toBe("cancelled");
+    expect((await store.steps({ id: requestId }))[0]?.status).toBe("cancelled");
   });
 
   test("um passo que falha guarda o codigo e enfileira a finalizacao; fechar duas vezes nao muda nada", async () => {
     const { requestId } = await start();
     const stepId = newOrderedId();
-    await store.beginSteps(requestId, [{ id: stepId, agent: "task-create", expected: "one" }]);
+    await store.beginSteps({ id: requestId }, [{ id: stepId, agent: "task-create", expected: "one" }]);
 
     await store.failStep({ requestId, stepId, errorCode: "agent_timeout", timings: { total: 8000 } });
     await store.failStep({ requestId, stepId, errorCode: "internal" });
 
-    expect((await store.steps(requestId))[0]).toMatchObject({ status: "failed", errorCode: "agent_timeout", timings: { total: 8000 } });
+    expect((await store.steps({ id: requestId }))[0]).toMatchObject({ status: "failed", errorCode: "agent_timeout", timings: { total: 8000 } });
     expect((await jobs()).filter((job) => job.kind === "request-finalize")).toHaveLength(1);
     expect(await rows("SELECT content, data FROM task_entries WHERE task_id = $1 AND kind = 'trace'", [stepId]))
       .toEqual([{ content: null, data: { timings: { total: 8000 }, errorCode: "agent_timeout" } }]);
@@ -272,7 +272,7 @@ describe("SqliteRequestStore", () => {
 
   test("o fim do pedido: a resposta e a ultima entrada, o raciocinio e um pensamento, e so fecha uma vez", async () => {
     const { requestId } = await start();
-    await store.markRunning(requestId);
+    await store.markRunning({ id: requestId });
     await store.finish(requestId, "completed", {
       failedSteps: [{ agent: "artifact-create", errorCode: "internal" }], message: "Criei a tarefa, mas não o alimento.",
       thought: "O passo de artefatos falhou.",
@@ -294,7 +294,7 @@ describe("SqliteRequestStore", () => {
 
   test("o rastro do Hermes sobrevive ao job: os itens viram pensamentos e os numeros, um trace sem texto", async () => {
     const { requestId } = await start("crie uma tarefa", { route: "hermes", job: "hermes-turn" });
-    await store.markRunning(requestId);
+    await store.markRunning({ id: requestId });
     expect((await store.find(requestId))?.status).toBe("running");
     const trace: AgentTraceDto = {
       route: "hermes", status: "done", startedAt: "2026-10-25T15:00:00.000Z", durationMs: 1200,
@@ -379,14 +379,14 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     expect((await store.find(second.requestId))?.sessionId).toBe(first.requestId);
     expect((await store.find(third.requestId))?.sessionId).toBe(first.requestId);
     // A relacao de sessao nao e uma entidade tocada nem um passo.
-    expect(await store.entities(first.requestId)).toEqual([]);
-    expect(await store.steps(first.requestId)).toEqual([]);
+    expect(await store.entities({ id: first.requestId })).toEqual([]);
+    expect(await store.steps({ id: first.requestId })).toEqual([]);
   });
 
   test("cancelar marca o pedido e os passos abertos, devolve as tarefas cujos jobs parar e so vale uma vez", async () => {
     const { requestId } = await start();
     const [open, done] = [newOrderedId(), newOrderedId()];
-    await store.beginSteps(requestId, [{ id: open, agent: "task-create", expected: "one" }, { id: done, agent: "query", expected: "one" }]);
+    await store.beginSteps({ id: requestId }, [{ id: open, agent: "task-create", expected: "one" }, { id: done, agent: "query", expected: "one" }]);
     await store.markStepRunning(done);
     await store.recordQueryResult({ requestId, stepId: done, result: { columns: [], rows: [], truncated: false }, timings: {} });
 
@@ -395,22 +395,22 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
 
     // O pedido rodava: fica `interrupted`; o passo que nao comecou fica `cancelled`.
     expect(await store.find(requestId)).toMatchObject({ status: "interrupted", errorCode: "cancelled" });
-    expect((await store.steps(requestId)).map((step) => step.status)).toEqual(["cancelled", "completed"]);
+    expect((await store.steps({ id: requestId })).map((step) => step.status)).toEqual(["cancelled", "completed"]);
     // O que chega depois do cancelamento nao reabre nada.
     await store.failStep({ requestId, stepId: open, errorCode: "internal" });
     await store.finish(requestId, "completed", { message: "x" });
-    await store.beginSteps(requestId, [{ id: newOrderedId(), agent: "query", expected: "one" }]);
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "query", expected: "one" }]);
     expect(await store.find(requestId)).toMatchObject({ status: "interrupted" });
-    expect(await store.steps(requestId)).toHaveLength(2);
+    expect(await store.steps({ id: requestId })).toHaveLength(2);
   });
 
   test("o fallback e o Hermes: o pedido muda de rota, guarda o despacho e o job do Hermes entra na fila", async () => {
     const { requestId } = await start("o que você acha disso?");
     const dispatch = { model: "jev-test", latencyMs: 9, answers: {}, uncertain: [], unsupported: [], fallbackReason: "no_step" };
-    await store.handToHermes(requestId, dispatch);
+    await store.handToHermes({ id: requestId }, dispatch);
 
     expect(await store.find(requestId)).toMatchObject({ route: "hermes", status: "queued", dispatch });
-    expect(await store.steps(requestId)).toEqual([]);
+    expect(await store.steps({ id: requestId })).toEqual([]);
     expect((await jobs()).slice(1)).toMatchObject([
       { kind: "hermes-turn", task_id: requestId, payload: { requestId } },
     ]);
@@ -418,9 +418,9 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
       .toEqual([{ data: { stage: "dispatch", model: "jev-test", latencyMs: 9, steps: 0 } }]);
 
     // Pedido que ja terminou nao volta a andar.
-    await store.markRunning(requestId);
+    await store.markRunning({ id: requestId });
     await store.finish(requestId, "completed", { message: "Oi." });
-    await store.handToHermes(requestId, dispatch);
+    await store.handToHermes({ id: requestId }, dispatch);
     expect(await jobs()).toHaveLength(2);
   });
 
@@ -428,25 +428,25 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     const { requestId } = await start("qual modelo você está usando?");
     const dispatch = { model: "jev-test", latencyMs: 7, answers: {}, uncertain: [], route: "config" as const };
     const model = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" } as const;
-    await store.handToModel(requestId, dispatch, model);
+    await store.handToModel({ id: requestId }, dispatch, model);
 
     expect(await store.find(requestId)).toMatchObject({ route: "model", status: "queued", model, dispatch });
-    expect(await store.steps(requestId)).toEqual([]);
+    expect(await store.steps({ id: requestId })).toEqual([]);
     expect((await jobs()).slice(1)).toMatchObject([
       { kind: "model-turn", task_id: requestId, payload: { requestId } },
     ]);
 
     // Pedido que ja terminou nao volta a andar.
-    await store.markRunning(requestId);
+    await store.markRunning({ id: requestId });
     await store.finish(requestId, "completed", { message: "Opus 5.5." });
-    await store.handToModel(requestId, dispatch, model);
+    await store.handToModel({ id: requestId }, dispatch, model);
     expect(await jobs()).toHaveLength(2);
   });
 
   test("a voz: o pedido gera a tarefa de pessoa e termina na transacao dela", async () => {
     const { requestId } = await start("comecei a estudar", { route: "voice", job: "voice-task" });
     const task = Task.create({ userId: USER, name: "Estudar", startedAt: new Date("2026-10-25T15:00:00Z") });
-    await store.markRunning(requestId);
+    await store.markRunning({ id: requestId });
     await writer.commit({
       userId: USER, tasks: [{ op: "create", entity: task }], artifacts: [],
       afterWrite: (tx) => store.completeVoice(tx, { requestId, taskId: task.id }),
@@ -455,7 +455,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     expect(await rows("SELECT to_task_id, relation FROM task_task_relation WHERE from_task_id = $1", [requestId]))
       .toEqual([{ to_task_id: task.id, relation: "generates" }]);
     expect(await store.find(requestId)).toMatchObject({ route: "voice", status: "completed" });
-    expect(await store.entities(requestId)).toMatchObject([
+    expect(await store.entities({ id: requestId })).toMatchObject([
       { kind: "task", id: task.id, operation: "create", stepId: requestId, finalized: true, summary: { name: "Estudar" } },
     ]);
     expect((await rows("SELECT kind, data FROM task_entries WHERE task_id = $1 ORDER BY id", [requestId])).at(-1))
@@ -465,7 +465,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
   test("a lista traz os pedidos do usuario do mais novo para o mais antigo, e nunca um passo ou uma tarefa de pessoa", async () => {
     const first = await start("primeiro");
     const second = await start("segundo", { route: "hermes", job: "hermes-turn" });
-    await store.beginSteps(first.requestId, [{ id: newOrderedId(), agent: "task-create", expected: "one" }]);
+    await store.beginSteps({ id: first.requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "one" }]);
     await store.start({ userId: "user-2", route: "steps", text: "de outro", job: "request-dispatch" });
     // Um alimento pendente abre um pedido de construcao: tambem e um pedido do usuario.
     const food = Artifact.create({
@@ -487,9 +487,9 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     expect(await store.list(USER, 1)).toHaveLength(1);
     // O alimento que o pedido de construcao altera aparece como entidade dele.
     const build = list.find((request) => request.route === "food");
-    expect(await store.entities(build?.id as string)).toMatchObject([{ kind: "artifact", id: food.id, operation: "update", finalized: true }]);
+    expect(await store.entities({ id: build?.id as string })).toMatchObject([{ kind: "artifact", id: food.id, operation: "update", finalized: true }]);
     // Um passo nunca e encontrado como pedido.
-    const [step] = await store.steps(first.requestId);
+    const [step] = await store.steps({ id: first.requestId });
     expect(await store.find(step?.id as string)).toBeUndefined();
 
     const plan = await rows<{ detail: string }>(
@@ -529,7 +529,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
       const { requestId } = await say("Monte meus treinos da semana", "m1");
       expect(await titleJobs()).toEqual([]);
 
-      await store.markRunning(requestId, "m1");
+      await store.markRunning({ id: requestId, turnId: "m1" });
       await store.finish(requestId, "completed", { turnId: "m1", message: "Feito." });
 
       expect(await titleJobs()).toEqual([
@@ -541,7 +541,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
       const { requestId } = await say("oi", "m1");
       await store.finish(requestId, "failed", { turnId: "m1", errorCode: "internal" });
       await say("e agora?", "m2", requestId);
-      await store.markRunning(requestId, "m2");
+      await store.markRunning({ id: requestId, turnId: "m2" });
       await store.finish(requestId, "completed", { turnId: "m2", message: "ok" });
 
       expect(await titleJobs()).toHaveLength(1);
@@ -555,7 +555,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
 
     test("o pedido que nao e conversa nao pede titulo", async () => {
       const { requestId } = await start("crie uma tarefa", { route: "hermes", job: "hermes-turn" });
-      await store.markRunning(requestId);
+      await store.markRunning({ id: requestId });
       await store.finish(requestId, "completed", { message: "ok" });
       expect((await store.find(requestId))?.status).toBe("completed");
       expect(await titleJobs()).toEqual([]);

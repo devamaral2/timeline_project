@@ -22,7 +22,7 @@ async function guideExample() {
   return { ctx, write };
 }
 
-const entitiesOf = (ctx: ReturnType<typeof setupRequest>) => ctx.store.entities("r1");
+const entitiesOf = (ctx: ReturnType<typeof setupRequest>) => ctx.store.entities({ id: "r1" });
 
 describe("fila de finalizacao", () => {
   test("marca como concluido o que o passo gravou, mantem as ligacoes que o agente fez e fecha o pedido", async () => {

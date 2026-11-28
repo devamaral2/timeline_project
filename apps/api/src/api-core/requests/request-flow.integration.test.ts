@@ -827,7 +827,7 @@ test("cancelar em running deixa interrupted, e os passos seguem: o queued vira c
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   // O pedido ainda esta `preparing`: desdobrar em dois passos o deixa `running`; um dos passos ja roda.
   const [queuedStep, runningStep] = [ulid(), ulid()];
-  await store.beginSteps(requestId, [
+  await store.beginSteps({ id: requestId }, [
     { id: queuedStep, agent: "entity", expected: "many" }, { id: runningStep, agent: "query", expected: "one" },
   ]);
   await query("UPDATE tasks SET status = 'running' WHERE id = $1", [runningStep]);
@@ -895,10 +895,10 @@ test("uma transicao fora da lista e recusada e um pedido final nao reabre", asyn
   await operations.cancel(accepted.id, actor);
   expect(await statusOf(accepted.id)).toBe("cancelled");
   // Cancelado e um fim: nada o reabre, nem o worker, nem o despacho, nem uma nova finalizacao.
-  await store.markStarting(accepted.id);
-  await store.markRunning(accepted.id);
-  await store.beginSteps(accepted.id, [{ id: ulid(), agent: "entity", expected: "many" }]);
-  await store.handToHermes(accepted.id, { answers: {}, uncertain: [] });
+  await store.markStarting({ id: accepted.id });
+  await store.markRunning({ id: accepted.id });
+  await store.beginSteps({ id: accepted.id }, [{ id: ulid(), agent: "entity", expected: "many" }]);
+  await store.handToHermes({ id: accepted.id }, { answers: {}, uncertain: [] });
   await store.finish(accepted.id, "failed", {});
   expect(await historyOf(accepted.id)).toEqual(["queued", "cancelled"]);
   expect(await stepIdsOf(accepted.id)).toEqual([]);

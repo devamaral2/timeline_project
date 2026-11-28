@@ -30,6 +30,7 @@ import type {
   StepInput,
   StepRecord,
   StepThought,
+  TurnRef,
 } from "../../../api-core/requests/request-store";
 import type { EntryKind, EntryRole, ProjectRef, Situation } from "../../../domain";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
@@ -235,7 +236,7 @@ export class SqliteRequestStore implements RequestStore {
         },
       }, turnId);
       if (continued) await this.startNextTurnIn(tx, requestId);
-      else await this.enqueueTurn(tx, requestId, input.userId, turnId, input.job);
+      else await this.enqueueTurn(tx, requestId, input.userId, turnId, input.job, turnId);
       return { requestId, turnId, created: true };
     });
   }
@@ -244,10 +245,10 @@ export class SqliteRequestStore implements RequestStore {
    * O job que comeca um turno. Numa conversa cada turno tem o seu (`dedupeKey` e o turno) e todos levam o id da conversa
    * como `concurrency_key`: dois jobs de turno da mesma conversa nunca rodam juntos, e conversas diferentes sim.
    */
-  private async enqueueTurn(tx: Tx, requestId: string, userId: string, turnId: string, kind: string, dedupe = ""): Promise<void> {
+  private async enqueueTurn(tx: Tx, requestId: string, userId: string, turnId: string, kind: string, dedupeKey: string): Promise<void> {
     await enqueueJobInTransaction(tx, {
       kind, userId, actorId: userId, taskId: requestId,
-      payload: { requestId, turnId }, dedupeKey: `${dedupe}${turnId}`, concurrencyKey: requestId,
+      payload: { requestId, turnId }, dedupeKey, concurrencyKey: requestId,
     });
   }
 
@@ -318,7 +319,7 @@ export class SqliteRequestStore implements RequestStore {
       WHERE id = ${requestId} AND status IN (${sqlList(CHAT_REOPENABLE_AGENT_STATUSES)})
       RETURNING id`);
     if (reopened.rows.length === 0) return;
-    await this.enqueueTurn(tx, requestId, task.userId, next.id, next.job);
+    await this.enqueueTurn(tx, requestId, task.userId, next.id, next.job, next.id);
   }
 
   async find(id: string): Promise<RequestRecord | undefined> {
@@ -345,12 +346,12 @@ export class SqliteRequestStore implements RequestStore {
     const entries = (await this.entriesOf([row.id])).get(row.id) ?? [];
     return Promise.all(turnsOf(entries).map(async (turn) => ({
       record: toRequestRecord(row, entries, turn.id),
-      steps: await this.steps(requestId, turn.id),
-      entities: await this.entities(requestId, turn.id),
+      steps: await this.steps({ id: requestId, turnId: turn.id }),
+      entities: await this.entities({ id: requestId, turnId: turn.id }),
     })));
   }
 
-  async priorTurns(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<PriorTurn[]> {
+  async priorTurns(request: TurnRef & Pick<RequestRecord, "userId" | "kind">, limit: number): Promise<PriorTurn[]> {
     if (request.kind !== "chat" || !request.turnId) return [];
     const [row] = await this.database.all(sql`
       ${REQUEST_SELECT} WHERE e.id = ${request.id} AND e.user_id = ${request.userId} AND e.kind = 'chat' AND ${REQUEST_FILTER}`, requestRow);
@@ -362,7 +363,7 @@ export class SqliteRequestStore implements RequestStore {
       if (!turn.closed || !turn.message.content) continue;
       const said = turn.entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content;
       // Quem age pela rota por passos nao escreve resposta: o que ele fez e o que o turno tocou.
-      const done = said ? undefined : await this.entities(request.id, turn.id);
+      const done = said ? undefined : await this.entities({ id: request.id, turnId: turn.id });
       const answer = said ?? (done && done.length > 0 && turn.closed.data.status === "completed"
         ? `Registros: ${done.map((entity) => `${ACTION[entity.operation]} "${entity.summary.name}"`).join(", ")}`
         : undefined);
@@ -376,7 +377,7 @@ export class SqliteRequestStore implements RequestStore {
     return rows.map((row) => toRequestRecord(row, entries.get(row.id) ?? []));
   }
 
-  async steps(requestId: string, turnId?: string): Promise<StepRecord[]> {
+  async steps({ id: requestId, turnId }: TurnRef): Promise<StepRecord[]> {
     // Numa conversa os passos sao do turno; um pedido comum nao tem turno e le todos.
     const turn = turnId ?? await this.currentTurnId(this.database, requestId);
     const rows = await this.database.all(sql`
@@ -389,7 +390,7 @@ export class SqliteRequestStore implements RequestStore {
     return rows.map((row) => toStepRecord(requestId, row, entries.get(row.id) ?? []));
   }
 
-  async entities(requestId: string, turnId?: string): Promise<RequestEntityRecord[]> {
+  async entities({ id: requestId, turnId }: TurnRef): Promise<RequestEntityRecord[]> {
     // As relacoes partem dos passos; na voz e no alimento, do proprio pedido. A tarefa que um passo tocou tambem
     // ganha a relacao do pedido: com o mesmo instante, o passo vem antes e vale (`step DESC`). Numa conversa so contam
     // os passos do turno: as relacoes do proprio pedido misturariam os turnos.
@@ -456,7 +457,7 @@ export class SqliteRequestStore implements RequestStore {
     return [...records.values()];
   }
 
-  async markStarting(requestId: string, turnId?: string): Promise<void> {
+  async markStarting({ id: requestId, turnId }: TurnRef): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       if (!(await this.isTurnOf(tx, requestId, turnId))) return;
       await tx.execute(sql`
@@ -465,7 +466,7 @@ export class SqliteRequestStore implements RequestStore {
     });
   }
 
-  async markRunning(requestId: string, turnId?: string): Promise<void> {
+  async markRunning({ id: requestId, turnId }: TurnRef): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       if (!(await this.isTurnOf(tx, requestId, turnId))) return;
       await tx.execute(sql`
@@ -483,7 +484,7 @@ export class SqliteRequestStore implements RequestStore {
     return (await this.turnMarks(executor, requestId)).find((mark) => !mark.closed)?.id === turnId;
   }
 
-  async beginSteps(requestId: string, steps: readonly NewStep[], dispatch?: DispatchRecord, turnId?: string): Promise<void> {
+  async beginSteps({ id: requestId, turnId }: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       // Qualquer pedido aberto se desdobra: o status so vira `running` (o que ja roda segue rodando).
       const userId = await this.lockRequest(tx, requestId, OPEN_AGENT_STATUSES);
@@ -494,33 +495,35 @@ export class SqliteRequestStore implements RequestStore {
     });
   }
 
-  async handToHermes(requestId: string, dispatch: DispatchRecord, turnId?: string): Promise<void> {
+  async handToHermes({ id: requestId, turnId }: TurnRef, dispatch: DispatchRecord): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       const userId = await this.lockRequest(tx, requestId, agentStatusesBefore("queued"));
       if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
       const turn = await this.currentTurnId(tx, requestId);
       // `queued`: quem o passa a `starting` e a `running` e o job do Hermes, como num pedido que nasce na rota dele.
       await this.recordDispatch(tx, requestId, { status: "queued", route: "hermes" }, dispatch, 0, turn);
-      await this.enqueueHandOff(tx, requestId, userId, turn, REQUEST_JOBS.hermes);
+      await this.enqueueHandOff(tx, requestId, userId, turn, "hermes", REQUEST_JOBS.hermes);
     });
   }
 
-  async handToModel(requestId: string, dispatch: DispatchRecord, model: ModelSelection, turnId?: string): Promise<void> {
+  async handToModel({ id: requestId, turnId }: TurnRef, dispatch: DispatchRecord, model: ModelSelection): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       const userId = await this.lockRequest(tx, requestId, agentStatusesBefore("queued"));
       if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
       const turn = await this.currentTurnId(tx, requestId);
       // `queued`: quem o passa a `starting` e a `running` e o job do modelo, como num pedido que nasce na rota dele.
       await this.recordDispatch(tx, requestId, { status: "queued", route: "model", model }, dispatch, 0, turn);
-      await this.enqueueHandOff(tx, requestId, userId, turn, REQUEST_JOBS.model);
+      await this.enqueueHandOff(tx, requestId, userId, turn, "model", REQUEST_JOBS.model);
     });
   }
 
   /** O job do Hermes ou do modelo que o despacho entrega: o do turno numa conversa, o do pedido nos demais. */
-  private async enqueueHandOff(tx: Tx, requestId: string, userId: string, turn: string | undefined, kind: string): Promise<void> {
-    if (turn) return this.enqueueTurn(tx, requestId, userId, turn, kind, `${kind}:`);
+  private async enqueueHandOff(
+    tx: Tx, requestId: string, userId: string, turn: string | undefined, route: "hermes" | "model", kind: string,
+  ): Promise<void> {
+    if (turn) return this.enqueueTurn(tx, requestId, userId, turn, kind, `${kind}:${turn}`);
     await enqueueJobInTransaction(tx, {
-      kind, userId, actorId: userId, taskId: requestId, payload: { requestId }, dedupeKey: `${kind === REQUEST_JOBS.hermes ? "hermes" : "model"}:${requestId}`,
+      kind, userId, actorId: userId, taskId: requestId, payload: { requestId }, dedupeKey: `${route}:${requestId}`,
     });
   }
 

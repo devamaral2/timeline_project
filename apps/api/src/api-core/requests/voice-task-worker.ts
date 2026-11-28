@@ -30,8 +30,8 @@ export class VoiceTaskWorker {
     const { store } = this.deps;
     const request = await store.find(requestId);
     if (request?.route !== "voice" || !isTurnAgentStatus(request.status)) return;
-    await store.markStarting(request.id);
-    await store.markRunning(request.id);
+    await store.markStarting(request);
+    await store.markRunning(request);
 
     const parsed = await this.deps.parsing.parseCommand({ text: request.prompt });
     // O lugar citado na fala e procurado no mapa; sem lugar citado, a tarefa nasce sem local.

@@ -2,7 +2,7 @@ import type { ScopedSqlQuery } from "../../domain/ports";
 import { queryOutput } from "./request-agent-schemas";
 import { describeRequest, type RequestAgentRunner } from "./request-agent-runner";
 import { runStep, StepFailure, type StepPayload } from "./request-step-common";
-import type { RequestStore } from "./request-store";
+import { askedAt, type RequestStore } from "./request-store";
 
 const RESULT_ROWS = 50;
 
@@ -21,7 +21,7 @@ export class RequestQueryWorker {
     await runStep(store, payload, signal, async ({ request, step, timings }) => {
       const started = performance.now();
       const { value } = await runner.run({
-        agent: "query", now: request.turnAt ?? request.createdAt, schema: queryOutput, signal, stepId: step.id, model: request.model,
+        agent: "query", now: askedAt(request), schema: queryOutput, signal, stepId: step.id, model: request.model,
         user: [describeRequest(request.prompt, undefined, request.context), "", "Esquema:", sql.describeSchema()].join("\n"),
       });
       const outcome = await sql.run({ userId: request.userId, sql: value.sql });

@@ -53,7 +53,7 @@ export class RequestEditTargetWorker {
       return;
     }
     const target: EditTarget = { entityType, id: entityId, snapshot: resolved.snapshot };
-    await store.beginSteps(request.id, [
+    await store.beginSteps(request, [
       { id: newOrderedId(), agent: EDIT_TARGET_AGENTS[entityType], expected: "one", input: { target } },
     ]);
   }

@@ -147,7 +147,7 @@ describe("projetos", () => {
     test("nascimento de pedido, passos e tarefa de agente", async () => {
       const { requestId } = await store.start({ userId: USER, route: "steps", text: "almocei", job: "request-dispatch" });
       const step = newOrderedId();
-      await store.beginSteps(requestId, [{ id: step, agent: "task-create", expected: "many" }]);
+      await store.beginSteps({ id: requestId }, [{ id: step, agent: "task-create", expected: "many" }]);
 
       const personal = await personalOf(USER);
       expect((await projectOfTask(requestId)).id).toBe(personal.id);
@@ -165,7 +165,7 @@ describe("projetos", () => {
     test("tarefa criada por voz", async () => {
       const { requestId } = await store.start({ userId: USER, route: "voice", text: "comecei a estudar", job: "voice-task" });
       const task = Task.create({ userId: USER, name: "Estudar", startedAt: new Date("2026-10-25T15:00:00Z") });
-      await store.markRunning(requestId);
+      await store.markRunning({ id: requestId });
 
       await writer.commit({
         userId: USER, tasks: [{ op: "create", entity: task }], artifacts: [],
@@ -228,7 +228,7 @@ describe("projetos", () => {
       const braid = await otherProject(USER, "braid");
       const { requestId } = await store.start({ userId: USER, route: "steps", text: "x", projectId: braid, job: "request-dispatch" });
       const step = newOrderedId();
-      await store.beginSteps(requestId, [{ id: step, agent: "task-create", expected: "many" }]);
+      await store.beginSteps({ id: requestId }, [{ id: step, agent: "task-create", expected: "many" }]);
       const later = trackedTask(USER, "Depois");
       await tasks.save(later);
 

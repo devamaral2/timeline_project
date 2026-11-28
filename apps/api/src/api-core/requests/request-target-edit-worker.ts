@@ -18,7 +18,7 @@ import type { RequestAgentRunner } from "./request-agent-runner";
 import type { StepRepositories } from "./request-entity-worker";
 import { runStep, StepFailure, type StepPayload } from "./request-step-common";
 import type { TargetEditAgent } from "./request-steps";
-import type { EditTarget, NewEntity, RequestStore } from "./request-store";
+import { askedAt, type EditTarget, type NewEntity, type RequestStore } from "./request-store";
 import { askTarget } from "./request-target-edit";
 
 /** Erro de regra do dominio vira passo vermelho com codigo; o resto (conflito, rede) segue como esta. */
@@ -60,7 +60,7 @@ export class RequestTargetEditWorker {
       const target = step.input?.target;
       if (!target) throw new StepFailure("target_missing");
       const session = new AgentChangeSession(
-        request.userId, this.deps.repositories, this.deps.createTask, () => request.turnAt ?? request.createdAt,
+        request.userId, this.deps.repositories, this.deps.createTask, () => askedAt(request),
       );
       const started = performance.now();
       let entities: NewEntity[];

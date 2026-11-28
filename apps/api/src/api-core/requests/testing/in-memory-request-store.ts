@@ -9,7 +9,7 @@ import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
 import type {
   DispatchRecord, EntitySummary, LinkRecord, NewEntity, NewRequest, NewStep, RequestEntityRecord,
-  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, PriorTurn,
+  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, PriorTurn, TurnRef,
 } from "../request-store";
 
 /**
@@ -88,7 +88,7 @@ export class InMemoryRequestStore implements RequestStore {
     return [{
       record: { ...request, turnId: request.turnId ?? requestId },
       steps: this.stepRecords.filter((step) => step.requestId === requestId),
-      entities: await this.entities(requestId),
+      entities: await this.entities({ id: requestId }),
     }];
   }
 
@@ -121,11 +121,11 @@ export class InMemoryRequestStore implements RequestStore {
       .slice(-limit);
   }
 
-  async steps(requestId: string): Promise<StepRecord[]> {
+  async steps({ id: requestId }: TurnRef): Promise<StepRecord[]> {
     return this.stepRecords.filter((step) => step.requestId === requestId);
   }
 
-  async entities(requestId: string): Promise<RequestEntityRecord[]> {
+  async entities({ id: requestId }: TurnRef): Promise<RequestEntityRecord[]> {
     const records = new Map<string, RequestEntityRecord>();
     for (const entity of this.touched.filter((candidate) => candidate.requestId === requestId)) {
       const key = `${entity.kind}:${entity.id}`;
@@ -163,17 +163,17 @@ export class InMemoryRequestStore implements RequestStore {
     return { name: artifact.name, artifactType: artifact.type, ...(text ? { text } : {}) };
   }
 
-  async markStarting(requestId: string): Promise<void> {
+  async markStarting({ id: requestId }: TurnRef): Promise<void> {
     const request = this.requests.get(requestId);
     if (request && canTransitionAgentStatus(request.status, "starting")) request.status = "starting";
   }
 
-  async markRunning(requestId: string): Promise<void> {
+  async markRunning({ id: requestId }: TurnRef): Promise<void> {
     const request = this.requests.get(requestId);
     if (request && canTransitionAgentStatus(request.status, "running")) request.status = "running";
   }
 
-  async beginSteps(requestId: string, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
+  async beginSteps({ id: requestId }: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
     const request = this.requests.get(requestId);
     if (!request || !isOpenAgentStatus(request.status)) return;
     this.insertSteps(requestId, steps);
@@ -181,7 +181,7 @@ export class InMemoryRequestStore implements RequestStore {
     request.status = "running";
   }
 
-  async handToHermes(requestId: string, dispatch: DispatchRecord): Promise<void> {
+  async handToHermes({ id: requestId }: TurnRef, dispatch: DispatchRecord): Promise<void> {
     const request = this.requests.get(requestId);
     if (!request || !canTransitionAgentStatus(request.status, "queued")) return;
     request.route = "hermes";
@@ -190,7 +190,7 @@ export class InMemoryRequestStore implements RequestStore {
     this.jobs.push({ kind: REQUEST_JOBS.hermes, requestId });
   }
 
-  async handToModel(requestId: string, dispatch: DispatchRecord, model: ModelSelection): Promise<void> {
+  async handToModel({ id: requestId }: TurnRef, dispatch: DispatchRecord, model: ModelSelection): Promise<void> {
     const request = this.requests.get(requestId);
     if (!request || !canTransitionAgentStatus(request.status, "queued")) return;
     request.route = "model";

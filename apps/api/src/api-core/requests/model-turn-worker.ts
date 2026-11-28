@@ -35,7 +35,7 @@ export class ModelTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "model" || !isTurnAgentStatus(request.status)) return;
-    await this.store.markStarting(request.id, request.turnId);
+    await this.store.markStarting(request);
     if (!this.agent || !request.model) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: MODEL_OFF_MESSAGE });
       return;
@@ -44,7 +44,7 @@ export class ModelTurnWorker {
     const selection = request.model;
     const history = await this.historyOf(request);
     const now = this.clock();
-    await this.store.markRunning(request.id, request.turnId);
+    await this.store.markRunning(request);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;
