@@ -151,8 +151,16 @@ Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede
 _Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, seção, categoria
 
 **Sessão**:
-O primeiro pedido e todos os pedidos que continuam a mesma conversa. Não é uma entidade: é a relação que parte do primeiro pedido para cada continuação.
+O primeiro pedido e todos os pedidos que continuam a mesma conversa, ligados pela relação `follow_up`. Não é uma entidade, e só existe nos pedidos antigos do chat, que ficam como estão (só de leitura): a conversa nova é uma tarefa de chat (ADR 0026).
 _Avoid_: conversa (como entidade), thread, chat
+
+**Tarefa de chat**:
+Tarefa de agente do tipo `chat` que é a conversa inteira do assistente da agenda: nasce com a primeira mensagem (status `preparing`, título provisório do começo da mensagem) e cada mensagem seguinte da mesma conversa acrescenta a ela um turno. O status dela é o do último turno: uma mensagem nova a põe de volta no começo, e o fim do turno a fecha em `completed`, `failed`, `cancelled` ou `interrupted`. O id dela é o id da conversa (o `sessionId` que o chat manda, e a sessão do Hermes). Na lista e na gaveta de execução é uma linha de agente com o código `chat`. O `request` continua para o que não é conversa: a edição por IA do detalhe, a voz e o pedido de uma tarefa de agente.
+_Avoid_: conversa (como tabela), sessão (a de hoje), thread
+
+**Turno**:
+Uma mensagem da pessoa numa tarefa de chat e tudo o que o agente fez com ela até o fim: pensamentos, ferramentas, passos e resposta. O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado) e é o `turnId` que cada entrada do turno e cada passo dele levam em `data`. Um turno só termina uma vez (a entrada `result` com `type: "turn"` guarda o status, a rota e o que o despacho escolheu); numa conversa só um turno anda por vez, e os que chegam enquanto ele anda esperam, em ordem, e começam quando ele termina. Conversas diferentes andam juntas.
+_Avoid_: mensagem (a mensagem é só o texto da pessoa), troca, rodada
 
 **Entrada**:
 Registro acrescentado a uma tarefa e nunca alterado: mensagem, pensamento, trace, resultado ou insumo de um passo. O texto do usuário só aparece em mensagens, pensamentos e insumos.

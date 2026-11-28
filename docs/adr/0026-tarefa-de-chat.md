@@ -1,0 +1,56 @@
+---
+status: accepted
+date: 2026-11-28
+---
+
+# A conversa do assistente é uma tarefa de agente `chat`, e cada mensagem é um turno dela
+
+## Contexto
+
+Cada mensagem do chat virava uma tarefa de agente `request`, e a conversa era uma corrente dessas tarefas ligadas por
+`follow_up` ([ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md), item 5). A conversa
+só existia na tela: fechar o chat ou começar outra perdia o que estava à vista, e o "+" do Assistente ficava travado
+enquanto um pedido rodava. A aplicação precisa levar várias conversas, os passos delas e os processos do Hermes ao mesmo
+tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
+
+## Decisão
+
+1. **Tipo novo `chat`** (`AgentRequestKind`). A conversa é uma tarefa de agente só, com situação (nasce `to_review` no
+   fim do turno; a opção de pular a revisão é o ticket 128). O `request` fica para a edição por IA, a voz e o pedido de
+   uma tarefa de agente. Como o SQLite não altera um CHECK, a migration `0001_tarefa_de_chat` reconstrói `tasks`.
+2. **A mensagem é um turno.** `POST /api/requests` (rota por passos) sem `sessionId`, ou com um que não é uma conversa do
+   usuário, cria a tarefa `chat` e o primeiro turno; com o id de uma conversa, acrescenta um turno e devolve o mesmo
+   `requestId`. O turno é o `clientMessageId` (`turnId`) e vai em `data.turnId` da mensagem, dos pensamentos, do rastro,
+   da resposta e da marca do fim; os passos continuam tarefas `step` ligadas à conversa, com `data.turnId`. Não há tabela
+   nem coluna nova de turno.
+3. **O fim do turno é uma entrada**: `result` com `data { type: "turn", turnId, status, route, dispatch?, errorCode?,
+   failedSteps? }`. Um turno é aberto até ter essa entrada. O status, o erro, a rota e o despacho em `tasks.data` valem
+   só para o turno em andamento e são limpos quando o seguinte começa; os dos turnos fechados vivem na marca.
+4. **O status da tarefa é o do último turno que andou.** O fim do turno grava o status final e a situação como antes; se
+   há outro turno esperando, ele começa na mesma transação (`startNextTurn`): a tarefa volta ao status inicial da rota
+   dele (`preparing` na rota por passos, `queued` nas outras), sem situação nem fim. É a única volta que a tabela de
+   transições não tem (`CHAT_REOPENABLE_AGENT_STATUSES`), e só a conversa a faz.
+5. **Um turno por vez dentro da conversa, várias conversas em paralelo.** Os jobs que começam um turno (`request-dispatch`,
+   `hermes-turn`, `model-turn`) levam `concurrency_key = <id da conversa>` e `dedupe_key = <turnId>`. Mas o turno da rota
+   por passos continua depois do job (passos e finalização), então a chave sozinha não o serializa: a mensagem que chega
+   com um turno aberto só grava a entrada, e o job dela entra na fila quando o turno anterior termina (ou é cancelado).
+6. **Quem escreve em nome de um turno diz qual é** (`RequestOutcome.turnId`, `markStarting/markRunning/beginSteps/handTo*`
+   com `turnId`): o worker de um turno cancelado, que acorda depois, não fecha nem mexe no turno seguinte.
+7. **O registro do pedido é o do turno em andamento** (o mais antigo aberto, ou o último): `RequestStore.find`, `steps` e
+   `entities` leem esse turno, e os workers não mudam de forma. `RequestStore.turns` devolve todos para a leitura.
+8. **`GET /api/requests/:id` de uma conversa** espelha o último turno nos campos de sempre e traz `turns` (`RequestTurnDto`:
+   mensagem, status, resposta, rastro, passos e entidades) e `turnId`. `POST /:id/cancel` cancela só o turno em andamento;
+   os que esperam seguem.
+9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorExchanges`): o modo modelo recebe as trocas anteriores, o
+   agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Uma
+   troca sem resposta de texto (o turno que só gravou registros) entra como "Registros: criou ...".
+10. **Os pedidos antigos ficam como estão**: `request` ligados por `follow_up`, só de leitura. Uma mensagem que traz um
+    deles como `sessionId` abre uma conversa nova, no projeto dele. O modelo escolhido, o projeto e a rota do primeiro turno
+    valem para a conversa; mudar o projeto no meio é o ticket 130.
+
+## Consequências
+
+- `/hermes` e o modo modelo ainda abrem `request` ligados por `follow_up` (ticket 124 os leva para a conversa): no meio de
+  uma conversa por passos eles ficam fora dela, e o Hermes divide a sessão com o turno da conversa que ele atendeu.
+- O chat do web e do Android seguem o turno como antes: a resposta é o mesmo id, e o topo espelha o último turno.
+- O `request` que a lista de pedidos devolve para uma conversa é o turno em andamento, sem `turns`.
