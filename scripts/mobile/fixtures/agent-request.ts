@@ -14,6 +14,7 @@ import {
   runningStepLabel,
   stepProgress,
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
+import { chatConversationOf, momentOfDay } from "../../../apps/web/src/lib/tasks/chat-conversation";
 import { taskDetailFixtures } from "./task-detail";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
@@ -96,6 +97,46 @@ const conversation = request({
   ],
 });
 
+/** A conversa terminada: os dois turnos fechados, o topo no último e a situação com que ela nasce. */
+const conversationDone = request({
+  ...conversation,
+  status: "completed",
+  situation: "to_review",
+  updatedAt: "2026-09-14T15:04:00.000Z",
+  turns: [
+    conversation.turns?.[0],
+    { id: "m2", route: "steps", status: "completed", text: "e o de quinta?", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [] },
+  ],
+});
+
+/** O segundo turno rodando, com o passo em curso que o detalhe mostra na prévia. */
+const conversationRunning = request({ ...conversation, status: "running", progress: "Editando a tarefa de quinta" });
+
+/** A conversa com o Hermes: um turno só, na rota dele. */
+const conversationHermes = request({
+  id: "chat-hermes",
+  kind: "chat",
+  route: "hermes",
+  status: "completed",
+  situation: "to_review",
+  title: "Ideias para o fim de semana",
+  text: "o que fazer no sábado?",
+  turnId: "h1",
+  turns: [
+    { id: "h1", route: "hermes", status: "completed", text: "o que fazer no sábado?", createdAt: "2026-09-14T14:48:00.000Z", finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Uma trilha curta." },
+  ],
+});
+
+/** Conversas sem `turns` (a API de 123 antes do contrato, ou um pedido antigo) valem um turno: o próprio pedido. */
+const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
+const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
+
+const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen };
+
+/** Agora, para o "hoje" e o "ontem" da hora da última mensagem. */
+const CHAT_NOW = "2026-09-14T18:00:00.000Z";
+const CHAT_MOMENTS = ["2026-09-14T10:42:00.000Z", "2026-09-14T03:30:00.000Z", "2026-09-13T22:12:00.000Z", "2026-09-10T12:00:00.000Z", "2025-12-31T12:00:00.000Z"];
+
 const statuses = [
   "preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back",
 ] as const;
@@ -148,6 +189,15 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-follow-failed": request({ ...follow, status: "failed", errorCode: "unavailable", progress: undefined }),
     "request-accepted": { requestId: "req-new" },
     "request-chat": conversation,
+    "request-chat-running": conversationRunning,
+    "request-chat-done": conversationDone,
+    "request-chat-hermes": conversationHermes,
+    /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `momentOfDay`). */
+    "chat-conversation-text": {
+      now: CHAT_NOW,
+      cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never) })),
+      moments: CHAT_MOMENTS.map((instant) => ({ instant, label: momentOfDay(instant, new Date(CHAT_NOW)) })),
+    },
     "task-detail-agent-linked": { ...agentTask, parentTaskId: "task-parent", subtaskIds: ["task-sub-1"] },
     "task-detail-agent-done": { ...agentTask, status: "completed", finishedAt: "2026-09-14T14:58:00.000Z", revision: 2 },
     "agent-request-text": {

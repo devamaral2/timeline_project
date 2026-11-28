@@ -33,6 +33,8 @@ import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.ui.chat.BotState
+import app.braid.mobile.ui.chat.HermesBot
 import app.braid.mobile.ui.chat.ProviderMark
 import java.time.Instant
 
@@ -210,14 +212,25 @@ private fun RowMarks(marks: TaskRowMarks) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         marks.priority?.let { priority -> TaskPriorityMark(priority) }
         marks.provider?.let { provider ->
-            Box(
-                Modifier.size(width = 20.dp, height = 16.dp).semantics {
-                    contentDescription = provider.label
-                    role = Role.Image
-                },
-                contentAlignment = Alignment.Center,
-            ) {
-                ProviderMark(provider, MaterialTheme.colorScheme.onSurfaceVariant, fitIn = DpSize(15.dp, 13.dp))
+            // A conversa com o Hermes cola o robô à marca (4 dp, não os 12 entre as marcas), para se ver de longe que é com ele.
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(width = 20.dp, height = 16.dp).semantics {
+                        contentDescription = provider.label
+                        role = Role.Image
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ProviderMark(provider, MaterialTheme.colorScheme.onSurfaceVariant, fitIn = DpSize(15.dp, 13.dp))
+                }
+                if (marks.hermes) {
+                    Box(
+                        Modifier.semantics {
+                            contentDescription = "Hermes"
+                            role = Role.Image
+                        },
+                    ) { HermesBot(BotState.Idle, size = 16.dp, plain = true) }
+                }
             }
         }
         ProjectMark(marks.project, labelled = true)

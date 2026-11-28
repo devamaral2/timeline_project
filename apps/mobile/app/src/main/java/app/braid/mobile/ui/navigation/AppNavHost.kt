@@ -278,6 +278,11 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
+                        // A prévia da conversa abre o chat, como o web (carregar a conversa nele é de outro ticket).
+                        onOpenChat = {
+                            menuOpen = false
+                            chat.open()
+                        },
                     )
                 }
                 composable<TaskEditRoute> { TaskEditPage(onLeave = { navController.popBackStack() }) }

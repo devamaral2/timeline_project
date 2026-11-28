@@ -102,6 +102,56 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "chat-hermes",
+      "actor": "agent",
+      "kind": "chat",
+      "status": "completed",
+      "priority": "medium",
+      "name": "Ideias para o fim de semana",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T14:40:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "hermes": true
+    },
+    {
+      "id": "chat-model",
+      "actor": "agent",
+      "kind": "chat",
+      "status": "running",
+      "priority": "medium",
+      "name": "Roteiro de viagem",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T14:45:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high"
+      }
     }
   ]
 }

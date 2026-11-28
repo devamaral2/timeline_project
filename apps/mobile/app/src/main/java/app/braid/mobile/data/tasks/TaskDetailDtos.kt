@@ -4,6 +4,8 @@ import app.braid.mobile.data.artifacts.ArtifactDto
 import app.braid.mobile.data.artifacts.toDomain
 import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
+import app.braid.mobile.data.requests.ModelSelectionDto
+import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.domain.task.ArtifactRelation
 import app.braid.mobile.domain.task.RequestRelation
 import app.braid.mobile.domain.task.TaskActor
@@ -44,6 +46,12 @@ data class TaskDetailDto(
     val subtaskIds: List<String> = emptyList(),
     val requests: List<TaskRequestDto> = emptyList(),
     val artifacts: List<TaskArtifactDto> = emptyList(),
+    /** O provedor, o modelo e o esforço do pedido; o detalhe da tarefa `chat` mostra o provedor. */
+    val model: ModelSelectionDto? = null,
+    /** `hermes: true` do contrato: a conversa com o Hermes; o detalhe desenha o robô ao lado da marca. */
+    val hermes: Boolean = false,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
 )
 
 /** `taskArtifactSchema`: o artefato ligado, com a relação e se o vínculo veio da série. */
@@ -80,6 +88,8 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 revision = revision,
                 project = project.toDomain(),
                 situation = TaskSituation.fromCode(situation),
+                model = model?.toDomain(),
+                hermes = hermes,
             ),
         priority = TaskPriority.fromCode(priority),
         description = description,
@@ -91,6 +101,8 @@ fun TaskDetailDto.toDomain(): TaskDetail =
         subtaskIds = subtaskIds,
         requests = requests.map { it.toDomain() },
         artifacts = artifacts.map { TaskArtifact(ArtifactRelation.fromCode(it.relation), it.fromRecurrence, it.artifact.toDomain()) },
+        createdAt = createdAt?.let(::parseInstant),
+        updatedAt = updatedAt?.let(::parseInstant),
     )
 
 private fun TaskRequestDto.toDomain() =
