@@ -208,6 +208,7 @@ private val PAGE_MARGIN = 20.dp
 private fun Modifier.bleed(by: Dp): Modifier =
     layout { measurable, constraints ->
         val extra = by.roundToPx()
-        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+        val width = constraints.maxWidth + 2 * extra
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
         layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
     }

@@ -19,8 +19,8 @@ import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechRecognizer
 import app.braid.mobile.domain.task.TaskDetail
-import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskDetailRepository
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskNotFoundException
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation

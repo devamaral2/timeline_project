@@ -75,7 +75,14 @@ fun taskRowLayout(
         marks =
             TaskRowMarks(
                 priority = card.priority.takeIf { !isAgent },
-                provider = if (!isAgent) null else if (card.hermes) ModelProvider.OpenRouter else card.model?.provider,
+                provider =
+                    if (!isAgent) {
+                        null
+                    } else if (card.hermes) {
+                        ModelProvider.OpenRouter
+                    } else {
+                        card.model?.provider
+                    },
                 hermes = isAgent && card.hermes,
                 project = card.project,
             ),
