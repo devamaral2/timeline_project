@@ -7,7 +7,7 @@ date: 2026-11-28
 
 Altera o item 5 da [ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md) (a sessão deixa de ser a relação `follow_up`
 para a conversa nova, que é uma tarefa `chat`) e o status final que não volta a abrir da
-[ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (a tarefa `chat` é a exceção, itens 4 e 5 abaixo).
+[ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (a tarefa `chat` é a exceção, item 4 abaixo).
 
 ## Contexto
 
