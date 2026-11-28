@@ -117,6 +117,8 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, da
   const viewMode = useViewMode();
   const startNewConversationRef = useRef(agendaChat.chat.startNewConversation);
   startNewConversationRef.current = agendaChat.chat.startNewConversation;
+const openConversationRef = useRef(agendaChat.chat.openConversation);
+openConversationRef.current = agendaChat.chat.openConversation;
   const [panel, setPanel] = useState<"hub" | "Tarefa" | "Nota" | null>(null);
   // O campo do chat (e da busca) fica acima do teclado, não atrás dele.
   useKeyboardViewport(dialogRef, panel === "hub");
@@ -361,9 +363,15 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, da
   // Uma tela pede o painel (a janela livre da agenda, por exemplo).
   useEffect(() => {
     function onRequest(event: Event) {
-      const requested = (event as CustomEvent<HubOpenDetail>).detail?.freeWindow ?? null;
+      const detail = (event as CustomEvent<HubOpenDetail>).detail;
+      const requested = detail?.freeWindow ?? null;
       // Planejar um tempo livre (+) sempre começa uma conversa nova, nunca retoma a última.
       if (requested) startNewConversationRef.current();
+      // "Continuar de onde parou": o chat abre com a conversa da tarefa carregada.
+      if (detail?.conversation) {
+        void openConversationRef.current(detail.conversation.id, { hermes: Boolean(detail.conversation.hermes) });
+        setHubView("chat");
+      }
       setFreeWindow(requested);
       if (!dialogRef.current?.open) openHubRef.current();
     }
