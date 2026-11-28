@@ -146,12 +146,19 @@ class DocumentDetailViewModel
             return failure
         }
 
-        private fun readyOf(artifact: Artifact) =
-            DocumentDetailUiState.Ready(
+        /**
+         * O artefato relido, com o aviso e o indicador do puxar como estão: quem encerra o puxar é o [pull], que limpa o
+         * aviso antes de apagar o indicador. Sem isso, o puxar parecia terminado com o aviso antigo ainda aceso.
+         */
+        private fun readyOf(artifact: Artifact): DocumentDetailUiState.Ready {
+            val current = mutableState.value as? DocumentDetailUiState.Ready
+            return DocumentDetailUiState.Ready(
                 artifact,
                 clock.now(),
-                pullNotice = (mutableState.value as? DocumentDetailUiState.Ready)?.pullNotice,
+                refreshing = current?.refreshing ?: false,
+                pullNotice = current?.pullNotice,
             )
+        }
 
         /** A tela está à vista (resumida) ou não: a releitura do alimento em cálculo só anda com ela à vista. */
         fun setVisible(value: Boolean) {

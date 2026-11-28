@@ -80,13 +80,23 @@ Teste na mão com um áudio curto antes de ligar o serviço:
 
 ```bash
 python3 -m venv ~/.local/share/braid-transcriber/venv
-~/.local/share/braid-transcriber/venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+~/.local/share/braid-transcriber/venv/bin/pip install "torch==2.11.*" "torchaudio==2.11.*" --index-url https://download.pytorch.org/whl/cpu
 ~/.local/share/braid-transcriber/venv/bin/pip install pyannote.audio
 ```
 
+O `torch` e o `torchaudio` vão juntos, na mesma versão e do índice de CPU: o `torchaudio` mais novo é o
+2.11 e não carrega com um `torch` mais novo, e o do PyPI vem com CUDA (pede `libcudart`). O
+`diarize.py` lê o WAV sozinho e entrega a forma de onda pronta ao pyannote, então o `torchcodec` que o
+pyannote instala pode não carregar com o FFmpeg do sistema sem prejuízo.
+
 O modelo é gated: crie uma conta no Hugging Face, aceite os termos de
-`pyannote/speaker-diarization-3.1` e `pyannote/segmentation-3.0`, gere um token de leitura e guarde-o no
-1Password como `HF_TOKEN`. O script `python/diarize.py` roda no processador (`CUDA_VISIBLE_DEVICES` vazio).
+`pyannote/speaker-diarization-3.1`, `pyannote/segmentation-3.0` e `pyannote/speaker-diarization-community-1`
+(o pyannote 4 busca nele uma parte do 3.1), gere um token de leitura e guarde-o no 1Password como
+`HF_TOKEN`. Para um teste local, `~/.local/share/braid-transcriber/venv/bin/hf auth login` também serve
+(o token fica em `~/.cache/huggingface`). O script `python/diarize.py` roda no processador
+(`CUDA_VISIBLE_DEVICES` vazio). Para conferir:
+`~/.local/share/braid-transcriber/venv/bin/python apps/transcriber/python/diarize.py amostra.wav` (um WAV
+16 kHz mono) deve imprimir uma lista JSON de falas.
 
 ### 4. A chave de dispositivo e o 1Password
 
