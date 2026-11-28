@@ -287,7 +287,7 @@ describe("artefatos de texto novos", () => {
     expect(asked).toEqual([["https://www.youtube.com/watch?v=dQw4w9WgXcQ", ctx.request.userId]]);
     expect(ctx.batchWriter.commits[0]?.artifacts).toEqual([]);
     expect(ctx.store.stepRecords[0]?.status).toBe("completed");
-    expect(await ctx.store.entities("r1")).toMatchObject([{ kind: "artifact", operation: "create", summary: { name: "Vídeo do YouTube (dQw4w9WgXcQ)" } }]);
+    expect(await ctx.store.entities({ id: "r1" })).toMatchObject([{ kind: "artifact", operation: "create", summary: { name: "Vídeo do YouTube (dQw4w9WgXcQ)" } }]);
   });
 
   test("o agente liga o artefato a tarefa nova da mesma resposta, e a ligacao nasce no mesmo lote", async () => {

@@ -53,6 +53,11 @@ function seed(task: Partial<TaskDto>, request: Partial<RequestDto>, hermes: "on"
   });
 }
 
+function openedDetail(listener: ReturnType<typeof vi.fn>) {
+  const first = listener.mock.calls[0]?.[0];
+  return first instanceof CustomEvent ? first.detail : undefined;
+}
+
 function view(task: TaskDto) {
   return render(<ChatTaskDetailView userId="user-1" task={task} onChanged={async () => {}} onPull={async () => {}} />);
 }
@@ -91,7 +96,7 @@ test("a previa abre o chat com a conversa desta tarefa carregada", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
   window.removeEventListener(hubOpenEvent, opened);
   expect(opened).toHaveBeenCalledTimes(1);
-  expect((opened.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ conversation: { id: "chat-1", hermes: false } });
+  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1", hermes: false } });
 });
 
 test("a conversa do Hermes pede o chat no modo dele", async () => {
@@ -100,7 +105,7 @@ test("a conversa do Hermes pede o chat no modo dele", async () => {
   view(seed({ hermes: true }, {}, "on"));
   fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
   window.removeEventListener(hubOpenEvent, opened);
-  expect((opened.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ conversation: { id: "chat-1", hermes: true } });
+  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1", hermes: true } });
 });
 
 test("o turno rodando: sem controle de situacao, com o passo em curso e 'agora' na previa", async () => {

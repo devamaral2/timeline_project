@@ -883,7 +883,7 @@ export function useAgentChat({
 
       const opened: AgentChatMessage[] = [];
       const last = turns.length - 1;
-      turns.forEach((turn, index) => {
+      turns.forEach((turn) => {
         const as = turnView(view, turn);
         const agent = agentOf(turn.route);
         const running = isOpenRequest(turn.status);

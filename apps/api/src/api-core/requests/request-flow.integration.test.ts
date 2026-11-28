@@ -771,7 +771,7 @@ test("ciclo de vida: o pedido entregue ao Hermes ou ao modo modelo vai a queued,
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   const seen: string[] = [];
   hermesReply = async (input) => {
-    seen.push((await statusOf(input.sessionId.replace("braid-user-1-", "")))!);
+    seen.push((await statusOf(input.sessionId.replace("braid-user-1-", ""))) ?? "");
     return { text: "ok", trace };
   };
   modelReply = async () => ({ text: "ok", trace: { ...trace, route: "model" } });

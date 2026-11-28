@@ -99,8 +99,8 @@ describe("HermesClient", () => {
         return new Response(
           new ReadableStream({
             start(controller) {
-              controller.enqueue(encoder.encode(": keepalive\n\ndata: " + payload.slice(0, 10)));
-              controller.enqueue(encoder.encode(payload.slice(10) + "\n\n"));
+              controller.enqueue(encoder.encode(`: keepalive\n\ndata: ${payload.slice(0, 10)}`));
+              controller.enqueue(encoder.encode(`${payload.slice(10)}\n\n`));
               controller.close();
             },
           }),
