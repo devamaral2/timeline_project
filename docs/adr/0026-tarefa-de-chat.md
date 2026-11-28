@@ -41,9 +41,9 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 8. **`GET /api/requests/:id` de uma conversa** espelha o último turno nos campos de sempre e traz `turns` (`RequestTurnDto`:
    mensagem, status, resposta, rastro, passos e entidades) e `turnId`. `POST /:id/cancel` cancela só o turno em andamento;
    os que esperam seguem.
-9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorExchanges`): o modo modelo recebe as trocas anteriores, o
-   agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Uma
-   troca sem resposta de texto (o turno que só gravou registros) entra como "Registros: criou ...".
+9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorTurns`): o modo modelo recebe os turnos anteriores, o
+   agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Um
+   turno sem resposta de texto (o turno que só gravou registros) entra como "Registros: criou ...".
 10. **Os pedidos antigos ficam como estão**: `request` ligados por `follow_up`, só de leitura. Uma mensagem que traz um
     deles como `sessionId` abre uma conversa nova, no projeto dele. O modelo escolhido, o projeto e a rota do primeiro turno
     valem para a conversa; mudar o projeto no meio é o ticket 130.

@@ -87,10 +87,10 @@ export class ModelTurnWorker {
    */
   private async historyOf(request: RequestRecord): Promise<ModelHistoryMessage[]> {
     if (request.kind === "chat") {
-      const exchanges = await this.store.priorExchanges(request, MAX_HISTORY_TURNS);
-      return exchanges.flatMap((exchange): ModelHistoryMessage[] => [
-        { role: "user", text: exchange.prompt },
-        { role: "assistant", text: exchange.answer },
+      const priorTurns = await this.store.priorTurns(request, MAX_HISTORY_TURNS);
+      return priorTurns.flatMap((priorTurn): ModelHistoryMessage[] => [
+        { role: "user", text: priorTurn.prompt },
+        { role: "assistant", text: priorTurn.answer },
       ]);
     }
     const sessionId = request.sessionId;

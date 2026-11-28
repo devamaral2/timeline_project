@@ -200,8 +200,8 @@ export interface RequestTurn {
   entities: RequestEntityRecord[];
 }
 
-/** Uma troca da conversa: o que a pessoa disse e o que o agente respondeu. */
-export interface Exchange {
+/** Um turno anterior da conversa: o que a pessoa disse e o que o agente respondeu. */
+export interface PriorTurn {
   prompt: string;
   answer: string;
 }
@@ -270,7 +270,7 @@ export interface RequestStore {
    * O que veio antes do turno de `request`: as mensagens e as respostas dos turnos anteriores da conversa que tiveram
    * resposta, do mais antigo para o mais novo, so os `limit` ultimos. Vazio fora de uma conversa.
    */
-  priorExchanges(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<Exchange[]>;
+  priorTurns(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<PriorTurn[]>;
   /**
    * Entrega o proximo turno aberto da conversa, se ela esta parada (o turno anterior terminou): reabre a tarefa com o
    * status inicial da rota dele e enfileira o job. `finish` faz isto na propria transacao; quem cancela um turno chama

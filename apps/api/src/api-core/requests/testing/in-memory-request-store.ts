@@ -9,7 +9,7 @@ import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
 import type {
   DispatchRecord, EntitySummary, LinkRecord, NewEntity, NewRequest, NewStep, RequestEntityRecord,
-  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, Exchange,
+  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, PriorTurn,
 } from "../request-store";
 
 /**
@@ -92,9 +92,9 @@ export class InMemoryRequestStore implements RequestStore {
     }];
   }
 
-  readonly exchanges: Exchange[] = [];
-  async priorExchanges(): Promise<Exchange[]> {
-    return this.exchanges;
+  readonly priorTurnHistory: PriorTurn[] = [];
+  async priorTurns(): Promise<PriorTurn[]> {
+    return this.priorTurnHistory;
   }
 
   async startNextTurn(): Promise<void> {}

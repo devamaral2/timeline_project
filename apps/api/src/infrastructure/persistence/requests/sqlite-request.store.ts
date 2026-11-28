@@ -15,7 +15,7 @@ import { finalizeConcurrencyKey, REQUEST_JOBS, type RequestAgent } from "../../.
 import type {
   DispatchRecord,
   EntitySummary,
-  Exchange,
+  PriorTurn,
   FailedStep,
   LinkRecord,
   NewEntity,
@@ -350,14 +350,14 @@ export class SqliteRequestStore implements RequestStore {
     })));
   }
 
-  async priorExchanges(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<Exchange[]> {
+  async priorTurns(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<PriorTurn[]> {
     if (request.kind !== "chat" || !request.turnId) return [];
     const [row] = await this.database.all(sql`
       ${REQUEST_SELECT} WHERE e.id = ${request.id} AND e.user_id = ${request.userId} AND e.kind = 'chat' AND ${REQUEST_FILTER}`, requestRow);
     if (!row) return [];
     const turns = turnsOf((await this.entriesOf([row.id])).get(row.id) ?? []);
     const before = turns.slice(0, Math.max(0, turns.findIndex((turn) => turn.id === request.turnId))).slice(-limit);
-    const exchanges: Exchange[] = [];
+    const priorTurns: PriorTurn[] = [];
     for (const turn of before) {
       if (!turn.closed || !turn.message.content) continue;
       const said = turn.entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content;
@@ -366,9 +366,9 @@ export class SqliteRequestStore implements RequestStore {
       const answer = said ?? (done && done.length > 0 && turn.closed.data.status === "completed"
         ? `Registros: ${done.map((entity) => `${ACTION[entity.operation]} "${entity.summary.name}"`).join(", ")}`
         : undefined);
-      if (answer) exchanges.push({ prompt: turn.message.content, answer });
+      if (answer) priorTurns.push({ prompt: turn.message.content, answer });
     }
-    return exchanges;
+    return priorTurns;
   }
 
   private async hydrate(rows: readonly RequestRow[]): Promise<RequestRecord[]> {
