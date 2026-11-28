@@ -174,12 +174,16 @@ export class RequestOperations {
     return requestId;
   }
 
-  /** `POST /api/requests/hermes`: a mensagem vai para o Hermes (ADR 004). O Hermes e do dono: so ele fala com o proprio. */
+  /**
+   * `POST /api/requests/hermes`: a mensagem vai para o Hermes (ADR 004). O Hermes e do dono: so ele fala com o proprio.
+   * A conversa com o Hermes e uma tarefa `chat` como a do assistente: o primeiro turno fixa a rota, os seguintes vao ao
+   * Hermes na mesma sessao (o id da conversa), e a resposta e o id da conversa.
+   */
   async startHermes(input: StartHermesRequestInput, actor: AuthenticatedUser): Promise<RequestDto> {
     if (input.userId !== actor.userId) throw new ForbiddenError();
     await this.assertSession(input.sessionId, actor);
     const { requestId } = await this.store.start({
-      userId: input.userId, route: "hermes", text: input.text, sessionId: input.sessionId,
+      kind: "chat", userId: input.userId, route: "hermes", text: input.text, sessionId: input.sessionId,
       clientMessageId: input.clientMessageId, job: REQUEST_JOBS.hermes,
       ...(input.projectId ? { projectId: input.projectId } : {}),
     });
@@ -187,7 +191,8 @@ export class RequestOperations {
   }
 
   /**
-   * `POST /api/requests/model`: a mensagem vai para o modelo escolhido (ADR 0019). Com as ferramentas da agenda
+   * `POST /api/requests/model`: a mensagem vai para o modelo escolhido (ADR 0019); a conversa e uma tarefa `chat` e o
+   * provedor, o modelo e o esforco do primeiro turno valem para todos. Com as ferramentas da agenda
    * ligadas, o modelo age como o dono do MCP, entao so esse dono (`owner`) fala com ele; sem elas, cada um fala com o
    * proprio. Quem confere se o provedor e o modelo valem neste ambiente e a rota, antes daqui.
    */
@@ -195,7 +200,7 @@ export class RequestOperations {
     if (input.userId !== actor.userId || (owner !== undefined && actor.userId !== owner)) throw new ForbiddenError();
     await this.assertSession(input.sessionId, actor);
     const { requestId } = await this.store.start({
-      userId: input.userId, route: "model", text: input.text, sessionId: input.sessionId,
+      kind: "chat", userId: input.userId, route: "model", text: input.text, sessionId: input.sessionId,
       clientMessageId: input.clientMessageId, model: input.model, job: REQUEST_JOBS.model,
       ...(input.projectId ? { projectId: input.projectId } : {}),
     });

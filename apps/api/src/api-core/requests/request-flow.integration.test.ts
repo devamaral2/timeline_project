@@ -374,8 +374,10 @@ test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLit
 
   expect(histories).toEqual([[], [{ role: "user", text: "oi" }, { role: "assistant", text: "Modelo: oi" }]]);
   expect(selections).toEqual([model, model]);
+  // A segunda mensagem e um turno da conversa: o id e o mesmo.
+  expect(second.id).toBe(first.id);
   expect(await operations.view(second.id, actor)).toMatchObject({
-    route: "model", status: "completed", message: "Modelo: e agora?", sessionId: first.id, trace: { route: "model" }, model,
+    kind: "chat", route: "model", status: "completed", message: "Modelo: e agora?", trace: { route: "model" }, model,
   });
 });
 
@@ -1134,10 +1136,71 @@ test("chat: a conversa nasce no projeto pedido, e uma mensagem com sessao que na
   expect((await operations.view(chat, actor)).project.id).toBe(braid);
 
   // Uma sessao antiga (um pedido `request` ligado por follow_up) fica como esta: so de leitura.
-  const old = await operations.startHermes({ userId: "user-1", text: "antigo", clientMessageId: "old" }, actor);
+  const old = await operations.startEdit({ userId: "user-1", text: "antigo", entityType: "task", entityId: "t1" }, actor);
   await drain();
-  const fresh = await say("continuando", old.id);
-  expect(fresh).not.toBe(old.id);
+  const fresh = await say("continuando", old);
+  expect(fresh).not.toBe(old);
   expect((await operations.view(fresh, actor)).kind).toBe("chat");
-  expect((await operations.view(old.id, actor)).kind).toBe("request");
+  expect((await operations.view(old, actor)).kind).toBe("request");
+});
+
+test("chat: a conversa com o Hermes e uma tarefa chat; os turnos seguintes vao ao Hermes na mesma sessao, a do id da conversa", async () => {
+  const seen: Array<{ text: string; sessionId: string }> = [];
+  hermesReply = async (input) => { seen.push({ text: input.text, sessionId: input.sessionId }); return { text: `Hermes: ${input.text}`, trace: hermesTrace }; };
+
+  const first = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
+  await drain();
+  const second = await operations.startHermes({ userId: "user-1", text: "e agora?", sessionId: first.id, clientMessageId: "h2" }, actor);
+  await drain();
+
+  expect(second.id).toBe(first.id);
+  expect(await chats()).toEqual([first.id]);
+  expect((await query("SELECT 1 FROM tasks WHERE kind = 'request'")).rows).toHaveLength(0);
+  expect(seen).toEqual([
+    { text: "oi", sessionId: `braid-user-1-${first.id}` }, { text: "e agora?", sessionId: `braid-user-1-${first.id}` },
+  ]);
+  const view = await operations.view(first.id, actor);
+  expect(view).toMatchObject({ kind: "chat", route: "hermes", status: "completed", turns: [{ id: "h1" }, { id: "h2" }] });
+  expect(view.turns?.map((turn) => [turn.route, turn.message])).toEqual([["hermes", "Hermes: oi"], ["hermes", "Hermes: e agora?"]]);
+  expect((await query("SELECT data->>'mode' AS mode FROM tasks WHERE id = $1", [first.id])).rows).toEqual([{ mode: "hermes" }]);
+});
+
+test("chat: a conversa no modo modelo guarda o provedor, o modelo e o esforco do primeiro turno e os usa em todos", async () => {
+  const first = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const other = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } as const;
+  const selections: ModelChatInput["selection"][] = [];
+  modelReply = async (input) => { selections.push(input.selection); return { text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } }; };
+
+  const opened = await operations.startModel({ userId: "user-1", text: "oi", clientMessageId: "m1", model: first }, actor);
+  await drain();
+  // O campo do chat pode ter mudado de escolha: a conversa segue com a do primeiro turno.
+  await operations.startModel({ userId: "user-1", text: "e agora?", sessionId: opened.id, clientMessageId: "m2", model: other }, actor);
+  await drain();
+
+  expect(selections).toEqual([first, first]);
+  expect(await operations.view(opened.id, actor)).toMatchObject({ kind: "chat", route: "model", model: first, turns: [{ id: "m1" }, { id: "m2" }] });
+  expect((await query("SELECT data->>'mode' AS mode FROM tasks WHERE id = $1", [opened.id])).rows).toEqual([{ mode: "model" }]);
+});
+
+test("chat: a rota e da conversa; uma mensagem de outra rota abre outra conversa, no mesmo projeto", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
+  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const braid = await newProject("braid");
+
+  const agenda = await operations.start({ userId: "user-1", text: "oi", projectId: braid }, actor);
+  await drain();
+  const hermes = await operations.startHermes({ userId: "user-1", text: "oi, Hermes", sessionId: agenda, clientMessageId: "h1" }, actor);
+  await drain();
+  const claude = await operations.startModel({ userId: "user-1", text: "oi, modelo", sessionId: hermes.id, clientMessageId: "m1", model }, actor);
+  await drain();
+  const back = await say("de volta", claude.id);
+  await drain();
+
+  expect(new Set([agenda, hermes.id, claude.id, back]).size).toBe(4);
+  expect([hermes, claude].map((view) => view.project.id)).toEqual([braid, braid]);
+  expect((await operations.view(agenda, actor)).turns).toHaveLength(1);
+  // A mensagem da rota por passos continua a conversa da rota por passos.
+  expect(await say("e mais", back)).toBe(back);
 });
