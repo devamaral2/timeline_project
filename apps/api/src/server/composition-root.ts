@@ -39,8 +39,8 @@ import { listAgentFileBackupsRoute } from "../features/list-agent-file-backups/l
 import { listAgentFilesRoute } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsRoute } from "../features/list-artifacts/list-artifacts.route";
 import { ListArtifactsUseCase } from "../features/list-artifacts/list-artifacts.usecase";
-import { setConversationReviewRoute } from "../features/set-conversation-review/set-conversation-review.route";
-import { SetConversationReviewUseCase } from "../features/set-conversation-review/set-conversation-review.usecase";
+import { setConversationSkipReviewRoute } from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
+import { SetConversationSkipReviewUseCase } from "../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
 import { setConversationProjectRoute } from "../features/set-conversation-project/set-conversation-project.route";
 import { SetConversationProjectUseCase } from "../features/set-conversation-project/set-conversation-project.usecase";
 import { listProjectsRoute } from "../features/list-projects/list-projects.route";
@@ -283,7 +283,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRequestRoute(requestOperations),
       cancelRequestRoute(requestOperations, cancelTranscription),
       setConversationProjectRoute(new SetConversationProjectUseCase(requestStore, projectQuery)),
-      setConversationReviewRoute(new SetConversationReviewUseCase(requestStore)),
+      setConversationSkipReviewRoute(new SetConversationSkipReviewUseCase(requestStore)),
       listAgentFilesRoute(agentFiles),
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),

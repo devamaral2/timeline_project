@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { InMemoryRequestStore } from "../../api-core/requests/testing/in-memory-request-store";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { setConversationReviewRoute } from "./set-conversation-review.route";
-import { SetConversationReviewUseCase } from "./set-conversation-review.usecase";
+import { setConversationSkipReviewRoute } from "./set-conversation-skip-review.route";
+import { SetConversationSkipReviewUseCase } from "./set-conversation-skip-review.usecase";
 
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
@@ -12,7 +12,7 @@ function setup() {
   const store = new InMemoryRequestStore();
   store.seed({ id: "c1", prompt: "oi", kind: "chat", userId: "auth-user-1", status: "completed", situation: "reviewed" });
   const app = createFastifyInstance();
-  registerApiRoutes(app, [setConversationReviewRoute(new SetConversationReviewUseCase(store))], {
+  registerApiRoutes(app, [setConversationSkipReviewRoute(new SetConversationSkipReviewUseCase(store))], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });

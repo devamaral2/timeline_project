@@ -133,7 +133,7 @@ export interface RequestDto {
 }
 
 /** `PUT /api/requests/:requestId/skip-review`: a opcao que ficou, a situacao da conversa (se ela ja terminou o turno) e a frase pronta. */
-export interface ConversationReviewDto {
+export interface ConversationSkipReviewDto {
   skipReview: boolean;
   situation?: TaskSituation;
   message: string;

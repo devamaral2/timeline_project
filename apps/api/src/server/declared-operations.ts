@@ -1,6 +1,6 @@
 import { documentedOperations } from "../common/openapi-operations";
 import { cancelRequestOperation } from "../features/cancel-request/cancel-request.route";
-import { setConversationReviewOperation } from "../features/set-conversation-review/set-conversation-review.route";
+import { setConversationSkipReviewOperation } from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
 import { setConversationProjectOperation } from "../features/set-conversation-project/set-conversation-project.route";
 import { createArtifactOperation } from "../features/create-artifact/create-artifact.route";
 import { createProjectOperation } from "../features/create-project/create-project.route";
@@ -86,7 +86,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   getRequestOperation,
   cancelRequestOperation,
   setConversationProjectOperation,
-  setConversationReviewOperation,
+  setConversationSkipReviewOperation,
   listAgentFilesOperation,
   readAgentFileOperation,
   listAgentFileBackupsOperation,

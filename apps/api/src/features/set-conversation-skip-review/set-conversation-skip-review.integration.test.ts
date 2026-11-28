@@ -5,19 +5,19 @@ import { REQUEST_JOBS } from "../../api-core/requests/request-steps";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
 import { OTHER_USER, USER } from "../../infrastructure/persistence/testing/fixtures";
 import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
-import { SetConversationReviewUseCase } from "./set-conversation-review.usecase";
+import { SetConversationSkipReviewUseCase } from "./set-conversation-skip-review.usecase";
 
 /** "Pular revisao" no SQLite de verdade: o fechamento do turno e a gravacao ao desligar passam pelo check do banco. */
 let ctx: SqliteTestContext;
 let store: SqliteRequestStore;
-let useCase: SetConversationReviewUseCase;
+let useCase: SetConversationSkipReviewUseCase;
 const actor = { userId: USER };
 const run = (text: string, params: unknown[] = []) => ctx.db.execute(sql.unsafe(text, params));
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
   store = new SqliteRequestStore(ctx.database);
-  useCase = new SetConversationReviewUseCase(store);
+  useCase = new SetConversationSkipReviewUseCase(store);
 }, 60000);
 beforeEach(() => ctx.reset());
 afterAll(() => ctx?.stop());

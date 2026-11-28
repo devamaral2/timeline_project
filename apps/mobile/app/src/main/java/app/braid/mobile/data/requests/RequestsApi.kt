@@ -49,7 +49,7 @@ interface RequestsApi {
     suspend fun setSkipReview(
         @Path("id") id: String,
         @Body body: SkipReviewBody,
-    ): ConversationReviewDto
+    ): ConversationSkipReviewDto
 
     /** Responde o pedido (já cancelado ou no estado final em que estava); 409 é o pedido de alimento. */
     @POST("api/requests/{id}/cancel")
