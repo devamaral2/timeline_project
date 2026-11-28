@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
 import type { ModelChat, ModelHistoryMessage } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
@@ -57,7 +57,7 @@ export class ModelTurnWorker {
         history,
         context: [
           `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
-          ...(request.kind === "chat" ? [conversationNote(request.id)] : []),
+          ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
         ].join("\n"),
         signal: context.signal,
         onTrace: (trace) => {
@@ -86,7 +86,7 @@ export class ModelTurnWorker {
    * propria tarefa; num pedido antigo, as da sessao ligada por `follow_up`.
    */
   private async historyOf(request: RequestRecord): Promise<ModelHistoryMessage[]> {
-    if (request.kind === "chat") {
+    if (isChatKind(request.kind)) {
       const priorTurns = await this.store.priorTurns(request, MAX_HISTORY_TURNS);
       return priorTurns.flatMap((priorTurn): ModelHistoryMessage[] => [
         { role: "user", text: priorTurn.prompt },

@@ -1,5 +1,5 @@
 import { NotFoundError } from "../../common/http-errors";
-import type { ProjectRef } from "../../domain";
+import { isChatKind, type ProjectRef } from "../../domain";
 import type { ProjectQuery } from "../../domain/ports";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { RequestStore } from "../../api-core/requests/request-store";
@@ -27,7 +27,7 @@ export class SetConversationProjectUseCase {
 
   async execute(input: { conversationId: string; project: string }, actor: AuthenticatedUser): Promise<ConversationProjectResult> {
     const conversation = await this.requests.find(input.conversationId);
-    if (conversation?.userId !== actor.userId || conversation.kind !== "chat") {
+    if (conversation?.userId !== actor.userId || !isChatKind(conversation.kind)) {
       throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     }
     const catalog = await this.projects.list(actor.userId);

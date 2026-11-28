@@ -36,7 +36,7 @@ import type { EntryKind, EntryRole, ProjectRef, Situation } from "../../../domai
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { taskArtifactRelation, taskEntries, tasks, taskTaskRelation, type TaskEntryRow } from "../database/tables";
 import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
-import { agentStatusesBefore, CHAT_REOPENABLE_AGENT_STATUSES, FINAL_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE, startStatusOf } from "../../../domain/agent-status";
+import { agentStatusesBefore, isChatKind, CHAT_REOPENABLE_AGENT_STATUSES, FINAL_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE, startStatusOf } from "../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../domain/sets";
 import { sqlList } from "../database/schema/sets";
 import { IN_PROGRESS, ON_CLOSE_SITUATION, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, before } from "./agent-status-sql";
@@ -144,7 +144,7 @@ export class SqliteRequestStore implements RequestStore {
 
   async start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     return this.inTransaction(undefined, async (tx) => {
-      const chat = input.kind === "chat";
+      const chat = isChatKind(input.kind);
       // Uma conversa do usuario continua com a mensagem nova, desde que seja da mesma rota: a rota (assistente da agenda,
       // Hermes ou modelo) e fixada pelo primeiro turno. Qualquer outra `sessionId` (um pedido antigo, so de leitura, ou
       // uma conversa de outra rota) abre uma conversa nova, que herda o projeto dela.
@@ -312,7 +312,7 @@ export class SqliteRequestStore implements RequestStore {
     if (!task || !isFinalAgentStatus(task.status)) return;
     const next = (await this.turnMarks(tx, requestId)).find((mark) => !mark.closed);
     if (!next?.job) return;
-    const route = next.route ?? "steps";
+    const route = (next.route ?? "steps") as RequestRoute;
     const reopened = await tx.execute(sql`
       UPDATE tasks SET status = ${startStatusOf(route)}, situation = NULL, finished_at = NULL, updated_at = ${NOW},
         data = ${jsonMerge(sql.raw("data"), { route, dispatch: null, errorCode: null, failedSteps: null })}
@@ -352,7 +352,7 @@ export class SqliteRequestStore implements RequestStore {
   }
 
   async priorTurns(request: TurnRef & Pick<RequestRecord, "userId" | "kind">, limit: number): Promise<PriorTurn[]> {
-    if (request.kind !== "chat" || !request.turnId) return [];
+    if (!isChatKind(request.kind) || !request.turnId) return [];
     const [row] = await this.database.all(sql`
       ${REQUEST_SELECT} WHERE e.id = ${request.id} AND e.user_id = ${request.userId} AND e.kind = 'chat' AND ${REQUEST_FILTER}`, requestRow);
     if (!row) return [];
@@ -715,7 +715,7 @@ export class SqliteRequestStore implements RequestStore {
       SELECT kind, user_id AS "userId", status FROM tasks WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step'`, kindRow);
     if (!task) return false;
     let turn: string | undefined;
-    if (task.kind === "chat") {
+    if (isChatKind(task.kind)) {
       turn = (await this.turnMarks(tx, requestId)).find((mark) => !mark.closed)?.id;
       if (!turn || (outcome.turnId && outcome.turnId !== turn)) return false;
     }
@@ -895,7 +895,7 @@ function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wante
   let situation = row.situation;
   let chat: { turnId: string; turnAt: Date } | undefined;
 
-  if (row.kind === "chat") {
+  if (isChatKind(row.kind)) {
     const turns = turnsOf(allEntries);
     const active = turns.find((turn) => !turn.closed);
     const turn = turns.find((candidate) => candidate.id === wanted) ?? active ?? turns.at(-1);
@@ -943,7 +943,7 @@ function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wante
     title: row.name,
     project: { id: row.projectId, name: row.projectName, personal: row.projectPersonal },
     ...(situation ? { situation: situation as Situation } : {}),
-    ...(row.kind === "chat" ? { skipReview } : {}),
+    ...(isChatKind(row.kind) ? { skipReview } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
     ...(chat ?? {}),
     ...(data.context ? { context: data.context } : {}),

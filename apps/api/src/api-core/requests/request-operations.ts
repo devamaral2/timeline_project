@@ -4,7 +4,7 @@ import type {
 } from "@repo/contracts";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { FoodGenerationPayload } from "../../domain/ports";
-import { isInProgressAgentStatus, isOpenAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus } from "../../domain/agent-status";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, type JobsService } from "../../infrastructure/jobs/jobs.service";
 import { FOOD_GENERATION_JOB } from "../../infrastructure/persistence/artifacts/repositories/food-generation";
@@ -252,7 +252,7 @@ export class RequestOperations {
   }
 
   private async toDto(request: RequestRecord, detailed: boolean): Promise<RequestDto> {
-    if (request.kind === "chat" && detailed) {
+    if (isChatKind(request.kind) && detailed) {
       const turns = await this.store.turns(request.id);
       if (turns.length > 0) return this.chatDto(turns);
     }

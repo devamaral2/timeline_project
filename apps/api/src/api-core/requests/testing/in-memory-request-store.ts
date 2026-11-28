@@ -1,6 +1,6 @@
 import type { TokenUsage } from "../../agent/gateways/structured-completion.gateway";
 import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
-import { canTransitionAgentStatus, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
+import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
 import type { ProjectRef, Situation } from "../../../domain";
@@ -84,7 +84,7 @@ export class InMemoryRequestStore implements RequestStore {
   /** A conversa em memoria tem um turno so: o pedido. Os turnos de verdade sao do SQLite. */
   async turns(requestId: string): Promise<RequestTurn[]> {
     const request = this.requests.get(requestId);
-    if (request?.kind !== "chat") return [];
+    if (!isChatKind(request?.kind)) return [];
     return [{
       record: { ...request, turnId: request.turnId ?? requestId },
       steps: this.stepRecords.filter((step) => step.requestId === requestId),
@@ -101,14 +101,14 @@ export class InMemoryRequestStore implements RequestStore {
 
   async setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean> {
     const request = this.requests.get(requestId);
-    if (request?.userId !== userId || request.kind !== "chat") return false;
+    if (request?.userId !== userId || !isChatKind(request.kind)) return false;
     this.requests.set(requestId, { ...request, project: { ...project } });
     return true;
   }
 
   async setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined> {
     const request = this.requests.get(requestId);
-    if (request?.userId !== userId || request.kind !== "chat") return undefined;
+    if (request?.userId !== userId || !isChatKind(request.kind)) return undefined;
     request.skipReview = skipReview;
     if (!skipReview && isFinalAgentStatus(request.status)) request.situation = "to_review";
     return { skipReview, ...(request.situation ? { situation: request.situation } : {}) };
