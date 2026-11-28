@@ -369,8 +369,9 @@ function list(request: FakeRequest, store: FakeStore): FakeResult {
 function read(request: FakeRequest, store: FakeStore): FakeResult {
   const found = requests(store).get(request.params.requestId ?? "");
   if (!found) return { status: 404 };
-  // Uma conversa traz os turnos que fechou e o de agora; a lista (`list`) não traz turnos.
-  if (found.kind === "chat") return { status: 200, body: { ...found, turns: [...(pastTurns(store).get(found.id) ?? []), currentTurn(found)] } };
+  // Uma conversa traz os turnos que fechou e o de agora; a lista (`list`) não traz turnos. Uma conversa semeada com
+  // `turns` (testes de tela) responde com eles.
+  if (found.kind === "chat") return { status: 200, body: { ...found, turns: found.turns ?? [...(pastTurns(store).get(found.id) ?? []), currentTurn(found)] } };
   return { status: 200, body: found };
 }
 

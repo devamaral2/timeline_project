@@ -1,0 +1,40 @@
+/*
+ * O detalhe da tarefa `chat`: a prévia da conversa em faixa de largura inteira e as Informações. O topo e as linhas de
+ * fato vêm de `task-detail.module.css` e `detail.module.css`. Cor só por token, para o tema trocar junto.
+ */
+
+/* A faixa vai de uma borda à outra da tela (o corpo tem 20 px de margem no celular). */
+.preview {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% + 40px);
+  margin: 0 -20px;
+  padding: 0;
+  border: 0;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.preview:hover { background: var(--accent); }
+.preview:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+.first { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; }
+.firstMeta { font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; color: var(--faint); }
+.firstText { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+
+.progress { display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--muted); }
+.progress svg { flex: none; color: var(--warning); }
+
+.resume { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 20px; border-top: 1px solid var(--line); }
+.resumeLabel { flex: 1; font-size: 14px; line-height: 1.4; font-weight: 600; }
+.resumeAt { font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.arrow { flex: none; color: var(--muted); }
+
+.provider { display: inline-flex; align-items: center; gap: 8px; }
+.provider svg { flex: none; }
+/* O robô do Hermes: o desenho em contorno, do tamanho da marca, ao lado dela. */
+.hermes { display: grid; place-items: center; width: 17px; height: 17px; font-size: 17px; color: var(--muted); }
+.tags { color: var(--muted); font-weight: 400; }
