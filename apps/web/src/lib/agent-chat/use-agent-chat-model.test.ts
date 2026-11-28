@@ -144,7 +144,10 @@ test("/openai e /openrouter ja escolhem o provedor, com o modelo padrao dele, e 
   await waitFor(() => expect(result.current.pending).toBeNull());
 
   await ask(result, "/openrouter e agora?");
-  expect(modelPosts()[1]?.body).toMatchObject({ text: "e agora?", model: { provider: "openrouter", model: "google/gemini-4-neon" } });
+  // O comando muda a escolha do aparelho (vale para a proxima conversa nova), mas o turno segue com o modelo da conversa.
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e agora?", model: { provider: "openai", model: "gpt-6.2-sol", effort: "medium" } });
+  expect(result.current.model.selection).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
+  expect(stored().current).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
 });
 
 test("/modelo mantem a escolha salva; /claude troca so o provedor e retoma o modelo que ele tinha", async () => {
@@ -352,4 +355,79 @@ test("uma conversa com o modelo que ficou aberta no servidor vai para a faixa ao
   advanceRequest(api, "01M7RVND35K7C0SC20A693SNSQ", { status: "completed", message: "Semana tranquila." });
   await waitFor(() => expect(result.current.others).toEqual([]));
   expect(result.current.messages).toEqual([]);
+});
+
+// O modelo e da conversa (o do primeiro turno): o seletor so vale para a primeira mensagem de uma conversa nova.
+const FIRST = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } as const;
+
+test("no modo modelo, os turnos seguintes mandam o modelo da conversa, nao o que o seletor mostra agora", async () => {
+  const { result } = setup();
+  await enter(result, "/modelo");
+  const first = await ask(result, "oi");
+  expect(result.current.conversationModel).toEqual(FIRST);
+  advanceRequest(api, first, { status: "completed", message: "Oi!" });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.model.chooseModel("claude-opus-5-5"));
+  act(() => result.current.model.chooseEffort("max"));
+  await ask(result, "e amanhã?");
+
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: FIRST });
+  expect(result.current.conversationModel).toEqual(FIRST);
+  expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-opus-5-5", effort: "max" });
+});
+
+test("no assistente da agenda, os turnos seguintes mandam o modelo da conversa", async () => {
+  const { result } = setup();
+  await act(() => result.current.model.load());
+  const first = await ask(result, "o que tenho hoje?");
+  advanceRequest(api, first, { status: "completed", message: "Nada." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.model.chooseProvider("openai"));
+  await ask(result, "e amanhã?");
+
+  expect(posts("/api/requests")[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: FIRST });
+});
+
+test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o seletor tambem", async () => {
+  const { result } = setup();
+  await act(() => result.current.model.load());
+  const first = await ask(result, "primeira");
+  advanceRequest(api, first, { status: "completed", message: "Ok." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  act(() => result.current.model.chooseEffort("high"));
+
+  // /claude e outra rota: a mensagem abre outra conversa, que fixa o que o seletor mostra.
+  const second = await ask(result, "/claude segunda");
+  expect(modelPosts()[0]?.body).toMatchObject({ sessionId: first, model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" } });
+  advanceRequest(api, second, { status: "completed", message: "Ok." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  expect(result.current.conversationModel).toMatchObject({ effort: "high" });
+
+  act(() => result.current.startNewConversation());
+  expect(result.current.conversationModel).toBeUndefined();
+  act(() => result.current.model.chooseEffort("low"));
+  await ask(result, "/modelo terceira");
+  expect(modelPosts()[1]?.body).toMatchObject({ model: { effort: "low" } });
+  expect(modelPosts()[1]?.body).not.toHaveProperty("sessionId");
+});
+
+test("o Hermes nao tem modelo da conversa", async () => {
+  const { result } = setup();
+  await ask(result, "/hermes oi");
+  expect(result.current.conversationModel).toBeUndefined();
+});
+
+test("showConversationModel diz qual modelo a conversa usa e que outro so numa conversa nova", async () => {
+  const { result } = setup();
+  await enter(result, "/modelo");
+  const first = await ask(result, "oi");
+  advanceRequest(api, first, { status: "completed", message: "Oi!" });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.showConversationModel());
+
+  expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: expect.stringContaining("Sonnet 5.5") });
+  expect(result.current.messages.at(-1)).toMatchObject({ text: expect.stringContaining("conversa nova") });
 });

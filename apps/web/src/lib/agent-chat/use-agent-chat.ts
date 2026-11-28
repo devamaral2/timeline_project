@@ -10,7 +10,7 @@ import {
 } from "@/lib/api/requests";
 import { type ChatAgent, parseChatCommand } from "./chat-mode-command";
 import { type HermesStep, hermesStepsOf } from "./hermes-steps";
-import { modelName, providerName, providerOf, providerOffText } from "./model-selection";
+import { EFFORT_LABELS, modelName, providerName, providerOf, providerOffText } from "./model-selection";
 import {
   chooseModelProvider, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
   useModelSelection,
@@ -284,6 +284,13 @@ export function useAgentChat({
   /** A conversa que o chat abriu pelo detalhe da tarefa; `null` na conversa que nasceu aqui. */
   const [conversation, setConversation] = useState<AgentChatConversation | null>(null);
   const conversationRef = useRef<AgentChatConversation | null>(null);
+  /**
+   * O modelo e da conversa, nao do seletor: o do primeiro turno vale para todos (a API guarda so esse). Aqui fica o que a
+   * conversa da tela fixou: o id dela, a rota (`null` e o assistente da agenda) e o modelo (ausente no Hermes, e quando
+   * o primeiro turno foi sem escolha). O seletor so vale para a primeira mensagem de uma conversa nova.
+   */
+  const fixedRef = useRef<{ id: string; mode: ChatAgent | null; model?: ModelSelection } | null>(null);
+  const [conversationModel, setConversationModel] = useState<ModelSelection | undefined>(undefined);
 
   useEffect(() => {
     onEntitiesChangedRef.current = onEntitiesChanged;
@@ -313,6 +320,19 @@ export function useAgentChat({
   const commitConversation = useCallback((next: AgentChatConversation | null) => {
     conversationRef.current = next;
     setConversation(next);
+  }, []);
+
+  /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes nao a mudam. */
+  const rememberConversation = useCallback((id: string, mode: ChatAgent | null, model: ModelSelection | undefined) => {
+    if (fixedRef.current?.id === id) return;
+    fixedRef.current = { id, mode, ...(model ? { model } : {}) };
+    setConversationModel(model);
+  }, []);
+
+  /** A conversa fixada, se a mensagem de `mode` a continua (na mesma rota); senao ela abre outra, com o seletor. */
+  const fixedFor = useCallback((mode: ChatAgent | null) => {
+    const fixed = fixedRef.current;
+    return fixed && fixed.id === sessionRef.current && fixed.mode === mode ? fixed : null;
   }, []);
 
   const commitPending = useCallback((next: AgentChatPending | null) => {
@@ -388,6 +408,8 @@ export function useAgentChat({
     }
     epochRef.current += 1;
     deferredRef.current = [];
+    fixedRef.current = null;
+    setConversationModel(undefined);
     commitAgentMode(null);
     commitPending(null);
     commitConversation(null);
@@ -558,8 +580,11 @@ export function useAgentChat({
       if (!userId) return;
       const epoch = epochRef.current;
       let requestId: string;
+      let selection: ModelSelection | undefined;
       try {
-        const selection = await modelSelectionForRequest();
+        const fixed = fixedFor(null);
+        // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
+        selection = fixed ? fixed.model : await modelSelectionForRequest();
         requestId = await startRequest({
           userId,
           text,
@@ -580,6 +605,7 @@ export function useAgentChat({
       // A resposta é o id da conversa (uma tarefa `chat`), o mesmo em toda mensagem: ele é a sessão. Uma sessão que
       // não era conversa (um pedido do Hermes ou do modelo, só de leitura aqui) passa a ser esta.
       sessionRef.current = requestId;
+      rememberConversation(requestId, null, selection);
 
       const processId = `${id}-process`;
       commitMessages((current) => [
@@ -590,7 +616,7 @@ export function useAgentChat({
       commitPending({ id, label: "Realizando processos", requestId });
       await followRequest(id, requestId);
     },
-    [commitMessages, commitPending, context, fail, followRequest, showTrace, userId, watchInBackground],
+    [commitMessages, commitPending, context, fail, fixedFor, followRequest, rememberConversation, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -638,6 +664,7 @@ export function useAgentChat({
       if (!userId) return;
       const epoch = epochRef.current;
       let request: RequestDto;
+      let selection: ModelSelection | undefined;
       try {
         const body = {
           userId,
@@ -647,7 +674,8 @@ export function useAgentChat({
         };
         if (agent === "model") {
           await loadModelOptions();
-          const selection = currentModelSelection();
+          // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
+          selection = fixedFor("model")?.model ?? currentModelSelection();
           if (!selection) throw new ModelOffError();
           request = await sendModelMessage({ ...body, model: selection });
         } else {
@@ -674,13 +702,14 @@ export function useAgentChat({
       // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova,
       // se a mensagem é de outra rota (a rota é a do primeiro turno). Ela é a sessão das mensagens seguintes.
       sessionRef.current = request.id;
+      rememberConversation(request.id, agent, agent === "model" ? request.model ?? selection : undefined);
 
       showTrace({ id, request: text, route: agent, running: true, trace: null });
       const label = pendingLabelOf(agent, request.model ?? currentModelSelection(), currentModelOptions());
       commitPending({ id, label, requestId: request.id });
       await followRequest(id, request.id);
     },
-    [commitAgentMode, commitMessages, commitPending, fail, followRequest, showTrace, userId, watchInBackground],
+    [commitAgentMode, commitMessages, commitPending, fail, fixedFor, followRequest, rememberConversation, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -850,6 +879,7 @@ export function useAgentChat({
       const mode = first ? agentOf(first.route) : null;
       commitAgentMode(mode === "hermes" && hint.hermes === false ? null : mode);
       commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}) });
+      rememberConversation(id, agentModeRef.current, view.model);
 
       const opened: AgentChatMessage[] = [];
       const last = turns.length - 1;
@@ -895,8 +925,20 @@ export function useAgentChat({
         void followRequest(tail.id, id);
       }
     },
-    [applyView, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces, followRequest, leaveScreen, userId],
+    [applyView, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces, followRequest, leaveScreen, rememberConversation, userId],
   );
+
+  /**
+   * `/model` numa conversa que ja comecou: o modelo e o do primeiro turno e nao muda, entao o chat diz qual e, em vez de
+   * abrir a folha da escolha (que so vale para uma conversa nova).
+   */
+  const showConversationModel = useCallback(() => {
+    const fixed = fixedRef.current?.model;
+    if (!fixed) return;
+    const options = currentModelOptions();
+    const text = `Esta conversa usa ${modelName(options, fixed)} (${providerName(options, fixed.provider)}), esforço ${EFFORT_LABELS[fixed.effort].toLowerCase()}, o modelo do primeiro turno. Para escolher outro, comece uma conversa nova com o +.`;
+    commitMessages((current) => [...current, { id: `${operationId()}-model-notice`, role: "assistant", text, entities: [] }]);
+  }, [commitMessages]);
 
   /**
    * Ao abrir o chat: le a lista de pedidos abertos do servidor. As conversas (`chat`) com turno aberto que nao sao a da
@@ -934,6 +976,10 @@ export function useAgentChat({
     /** A conversa aberta pelo detalhe da tarefa (o link "Ver tarefa" do topo), ou `null`. */
     conversation,
     openConversation,
+    /** O modelo que a conversa da tela fixou no primeiro turno (o seletor so vale para a primeira mensagem), ou `undefined`. */
+    conversationModel,
+    /** Diz na conversa qual e o modelo dela (o `/model` de uma conversa que ja comecou). */
+    showConversationModel,
     ready: Boolean(userId),
     recover,
     /** O agente que recebe as mensagens (`/hermes`, ou o modelo com `/modelo`, `/claude`...), ou `null` no assistente da agenda (`/app`). */

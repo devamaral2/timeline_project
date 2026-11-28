@@ -265,6 +265,13 @@ export function AgentChatPanel({
       return;
     }
     if (!hasText) return;
+    // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
+    if (chat.conversationModel && isModelCommand(draft)) {
+      if (listening) cancel();
+      updatePrompt("");
+      chat.showConversationModel();
+      return;
+    }
     // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem.
     if (picker.choice && isModelCommand(draft)) {
       if (listening) cancel();
