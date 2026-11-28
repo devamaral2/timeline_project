@@ -36,6 +36,7 @@ import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { ConversationLink } from "./conversation-link";
 import { OtherConversations } from "./other-conversations";
+import { openConversationInChat } from "./open-conversation";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import { HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, parseCommand } from "./hub-commands";
@@ -377,11 +378,7 @@ export function AgentChatPanel({
         />
       ) : null}
 
-      <OtherConversations
-        conversations={chat.others}
-        href={entityHref ? (id) => entityHref({ kind: "task", id, change: "updated" }) : undefined}
-        onOpen={onClose}
-      />
+      <OtherConversations conversations={chat.others} onOpen={(id) => void openConversationInChat(id)} />
 
       {view === "conversation" ? (
         <fieldset className={styles.chatPanes} aria-label="Vista do chat">

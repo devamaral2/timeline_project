@@ -331,11 +331,13 @@ test("a troca feita num campo aparece em todo campo da pagina", async () => {
   expect(other.result.current.model.selection).toMatchObject({ effort: "max" });
 });
 
-test("um pedido ao modelo que ficou aberto volta a ser acompanhado ao abrir o chat", async () => {
+test("uma conversa com o modelo que ficou aberta no servidor vai para a faixa ao abrir o chat, nao para a tela", async () => {
   api.store.table<RequestDto>("requests").set("01M7RVND35K7C0SC20A693SNSQ", requestFixture({
     id: "01M7RVND35K7C0SC20A693SNSQ",
+    kind: "chat",
     route: "model",
     status: "running",
+    title: "resuma minha semana",
     text: "resuma minha semana",
     model: { provider: "openai", model: "gpt-6.2-sol", effort: "low" },
   }));
@@ -344,7 +346,10 @@ test("um pedido ao modelo que ficou aberto volta a ser acompanhado ao abrir o ch
 
   await act(async () => { await result.current.recover(); });
 
-  expect(result.current.pending).toMatchObject({ label: expect.stringContaining("Falando com"), requestId: "01M7RVND35K7C0SC20A693SNSQ" });
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.pending).toBeNull();
+  await waitFor(() => expect(result.current.others).toEqual([{ id: "01M7RVND35K7C0SC20A693SNSQ", title: "resuma minha semana", status: "running" }]));
   advanceRequest(api, "01M7RVND35K7C0SC20A693SNSQ", { status: "completed", message: "Semana tranquila." });
-  await waitFor(() => expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "Semana tranquila.", model: { provider: "openai" } }));
+  await waitFor(() => expect(result.current.others).toEqual([]));
+  expect(result.current.messages).toEqual([]);
 });

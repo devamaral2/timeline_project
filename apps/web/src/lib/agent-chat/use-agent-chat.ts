@@ -227,13 +227,6 @@ export function agentEndLabel(status: AgentTaskStatus): string | undefined {
  */
 const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_failed", "connection_lost", "session_expired"]);
 
-/** Um pedido aberto que o chat mostra: a rota por passos, a do Hermes ou a do modelo. */
-type ChatRouteRequest = RequestDto & { route: "steps" | ChatAgent };
-
-function isOpenChatRequest(request: RequestDto): request is ChatRouteRequest {
-  return (request.route === "steps" || agentOf(request.route) !== null) && isOpenRequest(request.status);
-}
-
 /** Por que o envio do pedido falhou, do ponto de vista do chat. */
 export function startFailureCode(error: unknown): ChatFailureCode {
   if (error instanceof ApiError && error.status === 401) return "session_expired";
@@ -279,8 +272,6 @@ export function useAgentChat({
   const pendingRef = useRef(pending);
   /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
   const followingRef = useRef(new Set<string>());
-  /** Os pedidos (ids da API) que a conversa já mostra ou enviou: a lista ao abrir não os repete. */
-  const knownRequestsRef = useRef(new Set<string>());
   /** Enquanto a lista de pedidos abertos é lida, os envios esperam aqui (a mensagem já aparece na conversa). */
   const recoveringRef = useRef(false);
   const deferredRef = useRef<Array<() => void>>([]);
@@ -293,8 +284,6 @@ export function useAgentChat({
   /** A conversa que o chat abriu pelo detalhe da tarefa; `null` na conversa que nasceu aqui. */
   const [conversation, setConversation] = useState<AgentChatConversation | null>(null);
   const conversationRef = useRef<AgentChatConversation | null>(null);
-  /** Uma conversa aberta pelo detalhe esta na tela: os pedidos abertos de outros lugares nao entram nela ao recuperar. */
-  const loadedRef = useRef(false);
 
   useEffect(() => {
     onEntitiesChangedRef.current = onEntitiesChanged;
@@ -323,7 +312,6 @@ export function useAgentChat({
 
   const commitConversation = useCallback((next: AgentChatConversation | null) => {
     conversationRef.current = next;
-    loadedRef.current = next !== null;
     setConversation(next);
   }, []);
 
@@ -391,18 +379,12 @@ export function useAgentChat({
   const leaveScreen = useCallback(() => {
     const leaving = new Map<string, string>();
     if (pendingRef.current || followingRef.current.size > 0) {
-      const textOf = (id: string | undefined) => {
-        const found = messagesRef.current.find((message) => message.id === id);
-        return found?.role === "user" ? found.text : "";
-      };
       const firstUser = messagesRef.current.find((message) => message.role === "user");
       const opened = conversationRef.current;
       const title = opened && opened.id === sessionRef.current ? opened.title : firstUser?.role === "user" ? firstUser.text : "";
       if (sessionRef.current) leaving.set(sessionRef.current, title);
       const accepted = pendingRef.current?.requestId;
       if (accepted) leaving.set(accepted, title);
-      // Os pedidos recuperados ao abrir sao seguidos pelo proprio id.
-      for (const id of followingRef.current) if (knownRequestsRef.current.has(id)) leaving.set(id, textOf(id));
     }
     epochRef.current += 1;
     deferredRef.current = [];
@@ -598,7 +580,6 @@ export function useAgentChat({
       // A resposta é o id da conversa (uma tarefa `chat`), o mesmo em toda mensagem: ele é a sessão. Uma sessão que
       // não era conversa (um pedido do Hermes ou do modelo, só de leitura aqui) passa a ser esta.
       sessionRef.current = requestId;
-      knownRequestsRef.current.add(requestId);
 
       const processId = `${id}-process`;
       commitMessages((current) => [
@@ -686,7 +667,6 @@ export function useAgentChat({
         fail(id, startFailureCode(error));
         return;
       }
-      knownRequestsRef.current.add(request.id);
       if (epochRef.current !== epoch) {
         void watchInBackground(request.id, text);
         return;
@@ -845,13 +825,10 @@ export function useAgentChat({
         return;
       }
       const epoch = epochRef.current;
-      // A lista de pedidos abertos, lida ao abrir o painel, nao pode trazer esta conversa de novo.
-      knownRequestsRef.current.add(id);
       let view: RequestDto;
       try {
         view = await getRequest(id);
       } catch (error) {
-        knownRequestsRef.current.delete(id);
         if (disposedRef.current || epochRef.current !== epoch) return;
         const code = error instanceof ApiError && error.status === 401 ? "session_expired" : "connection_failed";
         commitMessages((current) => [
@@ -866,7 +843,6 @@ export function useAgentChat({
       // A conversa que o chat acompanhava por tras passa a ser a da tela.
       backgroundRef.current.delete(id);
       setOthers((current) => current.filter((other) => other.id !== id));
-      knownRequestsRef.current.add(id);
       sessionRef.current = id;
 
       const turns = turnsOf(view);
@@ -923,55 +899,30 @@ export function useAgentChat({
   );
 
   /**
-   * Ao abrir o chat: lê a lista de pedidos e volta a acompanhar os que ainda estão na fila, executando ou
-   * aguardando (rota por passos, Hermes ou modelo), como um pedido recém-enviado. Não repete o que a conversa já mostra
-   * ou enviou, nem o que já terminou. Um envio feito enquanto a lista é lida espera o fim dela: assim o pedido
-   * enviado não aparece na lista sem o id que a tela já conhece. Sem lista (rede), a conversa segue.
+   * Ao abrir o chat: le a lista de pedidos abertos do servidor. As conversas (`chat`) com turno aberto que nao sao a da
+   * tela (as de antes de recarregar, ou comecadas em outro aparelho) vao para a faixa "Em andamento", acompanhadas por
+   * tras; a conversa da tela nunca recebe turno de outra. A conversa da tela, se ha uma, segue pelo proprio envio. Um
+   * envio feito enquanto a lista e lida espera o fim dela. Sem lista (rede), nada muda.
    */
   const recover = useCallback(async (): Promise<void> => {
     if (!userId || recoveringRef.current) return;
     recoveringRef.current = true;
-    let open: ChatRouteRequest[] = [];
+    let open: RequestDto[] = [];
     try {
-      // A lista vem do mais novo para o mais antigo; a conversa mostra do mais antigo para o mais novo.
-      open = (await listRequests()).filter(isOpenChatRequest).filter((request) => !knownRequestsRef.current.has(request.id)).reverse();
+      open = (await listRequests()).filter((request) => request.kind === "chat" && isOpenRequest(request.status));
     } catch {
       // Sem a lista, o que estava em aberto não volta; a conversa continua como estava.
     }
     recoveringRef.current = false;
     if (disposedRef.current) return;
 
-    // Uma conversa aberta pelo detalhe e a unica da tela: o que roda em outro lugar fica na faixa "Em andamento".
-    if (open.length > 0 && !loadedRef.current) {
-      const restored: AgentChatMessage[] = [];
-      for (const request of open) {
-        knownRequestsRef.current.add(request.id);
-        followingRef.current.add(request.id);
-        restored.push({ id: request.id, role: "user", text: request.text ?? request.title });
-        if (request.route === "steps") restored.push({ id: `${request.id}-process`, role: "process", request });
-      }
-      commitMessages((current) => [...restored, ...current]);
-      commitTraces((current) => [
-        ...open.map((request) => ({
-          id: request.id,
-          request: request.text ?? request.title,
-          route: request.route,
-          running: true,
-          trace: null,
-        })),
-        ...current,
-      ]);
-      const newest = open[open.length - 1];
-      if (newest && !pendingRef.current) {
-        const agent = agentOf(newest.route);
-        const label = agent ? pendingLabelOf(agent, newest.model ?? currentModelSelection(), currentModelOptions()) : "Realizando processos";
-        commitPending({ id: newest.id, label, requestId: newest.id });
-      }
-      for (const request of open) void followRequest(request.id, request.id);
+    // A lista vem do mais novo para o mais antigo; a faixa mostra do mais antigo para o mais novo.
+    for (const request of open.filter((candidate) => candidate.id !== sessionRef.current).reverse()) {
+      void watchInBackground(request.id, request.title);
     }
 
     for (const run of deferredRef.current.splice(0)) run();
-  }, [commitMessages, commitPending, commitTraces, followRequest, userId]);
+  }, [userId, watchInBackground]);
 
   return {
     messages,

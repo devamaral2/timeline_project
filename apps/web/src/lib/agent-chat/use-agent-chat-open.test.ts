@@ -197,6 +197,8 @@ test("ao recuperar pedidos abertos, a conversa aberta nao ganha as de outro luga
   await act(async () => { await result.current.recover(); });
 
   expect(result.current.messages.filter((message) => message.role === "user").map((message) => message.role === "user" && message.text)).toEqual(["Monte meus treinos da semana", "em curso"]);
+  // A de outro aparelho nao entra na conversa da tela: vai para a faixa "Em andamento".
+  await waitFor(() => expect(result.current.others).toEqual([{ id: OTHER, title: "De outro aparelho", status: "running" }]));
 });
 
 test("sem a conversa na API, o chat avisa e fica como estava", async () => {
