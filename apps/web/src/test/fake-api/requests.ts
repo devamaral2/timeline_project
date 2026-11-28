@@ -17,6 +17,8 @@ const OWNERS = "requestOwners";
 const CLIENT_MESSAGES = "clientMessages";
 /** Os turnos que uma conversa já fechou quando a mensagem seguinte chegou; o último turno é o do próprio pedido. */
 const PAST_TURNS = "pastTurns";
+/** A rota do primeiro turno de cada conversa: ela a fixa (assistente da agenda, Hermes ou modelo). */
+const MODES = "conversationModes";
 
 const requestId = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 const clientMessageId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
@@ -196,6 +198,10 @@ function currentTurn(request: RequestDto): RequestTurnDto {
   };
 }
 
+function modes(store: FakeStore) {
+  return store.table<RequestDto["route"]>(MODES);
+}
+
 function clientMessages(store: FakeStore) {
   return store.table<string>(CLIENT_MESSAGES);
 }
@@ -275,25 +281,35 @@ function startText(options: ModelOptionsDto | undefined) {
     if (again) return { status: 202, body: { requestId: again } };
     const fault = sessionFault(store, body.userId, body.sessionId);
     if (fault) return fault;
-    // Como a API: a mensagem do chat é um turno da conversa, uma tarefa `chat`. Com o id de uma conversa, é mais um turno
-    // dela (o mesmo id na resposta); com qualquer outra sessão, nasce uma conversa nova.
-    const turnId = body.clientMessageId ?? newRequestId(store);
-    const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
-    if (conversation?.kind === "chat") {
-      pastTurns(store).set(conversation.id, [...(pastTurns(store).get(conversation.id) ?? []), currentTurn(conversation)]);
-      const { message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, ...kept } = conversation;
-      requests(store).set(conversation.id, requestSchema.parse({
-        ...kept, status: "queued", route: "steps", text: body.text, turnId, steps: [], entities: [], updatedAt: new Date().toISOString(),
-      }) as RequestDto);
-      if (body.clientMessageId !== undefined) clientMessages(store).set(`${body.userId}\u0000${body.clientMessageId}`, conversation.id);
-      return { status: 202, body: { requestId: conversation.id } };
-    }
-    const created = accept(store, {
-      owner: body.userId, route: "steps", text: body.text, clientMessageId: body.clientMessageId, model: body.model,
-      kind: "chat", turnId,
-    });
-    return { status: 202, body: { requestId: created.id } };
+    // Como a API: a mensagem do chat é um turno da conversa, uma tarefa `chat`.
+    return openTurn(store, { ...body, route: "steps" });
   };
+}
+
+/**
+ * A mensagem do chat: com o id de uma conversa da mesma rota, mais um turno dela (o mesmo id na resposta; o modelo e o
+ * de quem a abriu); com qualquer outra sessão, ou com a de outra rota, nasce uma conversa nova.
+ */
+function openTurn(
+  store: FakeStore,
+  body: { userId: string; text: string; sessionId?: string | undefined; clientMessageId?: string | undefined; model?: ModelSelection | undefined; route: "steps" | "hermes" | "model" },
+): FakeResult {
+  const turnId = body.clientMessageId ?? newRequestId(store);
+  const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
+  if (conversation?.kind === "chat" && (modes(store).get(conversation.id) ?? "steps") === body.route) {
+    pastTurns(store).set(conversation.id, [...(pastTurns(store).get(conversation.id) ?? []), currentTurn(conversation)]);
+    const { message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, ...kept } = conversation;
+    requests(store).set(conversation.id, requestSchema.parse({
+      ...kept, status: "queued", route: body.route, text: body.text, turnId, steps: [], entities: [], updatedAt: new Date().toISOString(),
+    }) as RequestDto);
+    if (body.clientMessageId !== undefined) clientMessages(store).set(`${body.userId}\u0000${body.clientMessageId}`, conversation.id);
+    return { status: 202, body: { requestId: conversation.id } };
+  }
+  const created = accept(store, {
+    owner: body.userId, route: body.route, text: body.text, clientMessageId: body.clientMessageId, model: body.model, kind: "chat", turnId,
+  });
+  modes(store).set(created.id, body.route);
+  return { status: 202, body: { requestId: created.id } };
 }
 
 function startEdit(options: ModelOptionsDto | undefined) {
@@ -311,14 +327,8 @@ function startHermes(request: FakeRequest, store: FakeStore): FakeResult {
   if (again) return { status: 202, body: requests(store).get(again) };
   const fault = sessionFault(store, body.userId, body.sessionId);
   if (fault) return fault;
-  const created = accept(store, {
-    owner: body.userId,
-    route: "hermes",
-    text: body.text,
-    sessionId: body.sessionId,
-    clientMessageId: body.clientMessageId,
-  });
-  return { status: 202, body: created };
+  const turn = openTurn(store, { ...body, route: "hermes" });
+  return { status: 202, body: requests(store).get((turn.body as { requestId: string }).requestId) };
 }
 
 /** A mensagem ao modelo: o corpo do Hermes mais a escolha; provedor sem chave ou modelo fora da lista é 400. */
@@ -330,15 +340,8 @@ function startModel(options: ModelOptionsDto) {
     if (again) return { status: 202, body: requests(store).get(again) };
     const fault = sessionFault(store, body.userId, body.sessionId);
     if (fault) return fault;
-    const created = accept(store, {
-      owner: body.userId,
-      route: "model",
-      text: body.text,
-      sessionId: body.sessionId,
-      clientMessageId: body.clientMessageId,
-      model: body.model,
-    });
-    return { status: 202, body: created };
+    const turn = openTurn(store, { ...body, route: "model" });
+    return { status: 202, body: requests(store).get((turn.body as { requestId: string }).requestId) };
   };
 }
 

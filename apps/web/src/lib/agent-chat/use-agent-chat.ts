@@ -621,7 +621,9 @@ export function useAgentChat({
         void watchInBackground(request.id, text);
         return;
       }
-      sessionRef.current ??= request.id;
+      // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova,
+      // se a mensagem é de outra rota (a rota é a do primeiro turno). Ela é a sessão das mensagens seguintes.
+      sessionRef.current = request.id;
 
       showTrace({ id, request: text, route: agent, running: true, trace: null });
       const label = pendingLabelOf(agent, request.model ?? currentModelSelection(), currentModelOptions());

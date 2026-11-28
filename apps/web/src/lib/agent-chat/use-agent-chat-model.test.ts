@@ -244,14 +244,15 @@ test("sem armazenamento no aparelho a conversa segue com a escolha padrao", asyn
   expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" });
 });
 
-test("trocar de /hermes para /claude muda o destino sem perder a sessao", async () => {
+test("trocar de /hermes para /claude muda o destino: a rota e da conversa, entao o modelo abre a dele", async () => {
   const { result } = setup();
   const first = await ask(result, "/hermes oi");
   advanceRequest(api, first, { status: "completed", message: "Oi." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
-  await ask(result, "/claude e você?");
+  const second = await ask(result, "/claude e você?");
 
+  expect(second).not.toBe(first);
   expect(result.current.agentMode).toBe("model");
   expect(posts("/api/requests/hermes")).toHaveLength(1);
   expect(modelPosts()[0]?.body).toMatchObject({ text: "e você?", sessionId: first });

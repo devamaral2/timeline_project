@@ -223,6 +223,8 @@ describe("iniciar um pedido", () => {
     const voice = await operations.startVoice({ transcript: "comecei a estudar" }, actor);
 
     expect(hermes).toMatchObject({ route: "hermes", status: "queued", text: "crie uma tarefa", steps: [], entities: [] });
+    // A conversa com o Hermes e uma tarefa `chat`: o id que o chat devolve e o da conversa, e a sessao do Hermes.
+    expect(store.require(hermes.id)).toMatchObject({ kind: "chat", route: "hermes" });
     expect(store.require(voice)).toMatchObject({ route: "voice", userId: "user-1", prompt: "comecei a estudar" });
     expect(store.jobs.map((job) => job.kind)).toEqual(["hermes-turn", "voice-task"]);
   });
@@ -230,9 +232,15 @@ describe("iniciar um pedido", () => {
   test("a mensagem ao modelo vira um pedido da rota dele, com a escolha, na sessao da conversa", async () => {
     const { store, operations } = setup();
     store.seed({ id: "01FIRST", prompt: "oi", status: "completed" });
+    const start = vi.spyOn(store, "start");
     const claude = await operations.startModel({ userId: "user-1", text: "o que tenho amanhã?", sessionId: "01FIRST", clientMessageId: "m1", model: SELECTION }, actor);
 
-    expect(claude).toMatchObject({ route: "model", status: "queued", text: "o que tenho amanhã?", sessionId: "01FIRST", steps: [], model: SELECTION });
+    expect(claude).toMatchObject({ route: "model", status: "queued", text: "o que tenho amanhã?", steps: [], model: SELECTION });
+    expect(store.require(claude.id)).toMatchObject({ kind: "chat", route: "model", model: SELECTION });
+    // A sessao e a conversa: quem a continua, o armazenamento decide; a rota e a escolha vao com a mensagem.
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "chat", route: "model", sessionId: "01FIRST", model: SELECTION, job: "model-turn",
+    }));
     expect(store.jobs.map((job) => job.kind)).toEqual(["model-turn"]);
   });
 
@@ -340,9 +348,12 @@ describe("acompanhar e cancelar", () => {
     const id = await operations.start({ userId: "user-1", text: "oi", clientMessageId: "m1" }, actor);
 
     expect(store.require(id)).toMatchObject({ kind: "chat", route: "steps", status: "preparing", prompt: "oi" });
-    // Edicao, voz e Hermes seguem sendo `request`.
+    // A edicao e a voz seguem sendo `request`; o Hermes e o modelo tambem sao conversa.
+    const edit = await operations.startEdit({ userId: "user-1", text: "x", entityType: "task", entityId: "t1" }, actor);
+    const voice = await operations.startVoice({ transcript: "x" }, actor);
+    expect([edit, voice].map((requestId) => store.require(requestId).kind)).toEqual(["request", "request"]);
     const hermes = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
-    expect(store.require(hermes.id).kind).toBe("request");
+    expect(store.require(hermes.id).kind).toBe("chat");
   });
 
   test("o pedido que calcula um alimento nao se cancela por aqui", async () => {

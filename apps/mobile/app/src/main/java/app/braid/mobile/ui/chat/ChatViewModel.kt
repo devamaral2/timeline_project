@@ -408,7 +408,8 @@ class ChatViewModel
                         }
                         throw failure
                     }
-                sessionId = sessionId ?: request.id
+                // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova.
+                sessionId = request.id
                 knownRequests += request.id
                 commit {
                     it.copy(

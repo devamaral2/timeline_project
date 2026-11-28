@@ -100,6 +100,29 @@ describe("toTaskCardDto", () => {
       expect(card).not.toHaveProperty("model");
     });
 
+    const chatOf = (data: Record<string, unknown>) =>
+      Task.rehydrate({
+        id: "chat-1", userId, actor: "agent", kind: "chat", status: "completed", priority: "medium", name: "Conversa", data, revision: 1,
+        createdAt: new Date("2026-08-01T10:00:00.000Z"), updatedAt: new Date("2026-08-01T10:00:00.000Z"),
+      });
+
+    test("marks a conversation with Hermes, even while the turn in progress is on another route", () => {
+      const hermes = toTaskCardDto({ task: chatOf({ mode: "hermes", route: "hermes" }), project, artifactTypes: [] });
+      expect(hermes.hermes).toBe(true);
+      expect(hermes).not.toHaveProperty("model");
+
+      // O assistente da agenda que mandou um turno ao Hermes (fallback) segue sendo uma conversa do assistente.
+      const assistant = toTaskCardDto({ task: chatOf({ mode: "steps", route: "hermes", model: choice }), project, artifactTypes: [] });
+      expect(assistant).not.toHaveProperty("hermes");
+      expect(assistant.model).toEqual(choice);
+    });
+
+    test("a model conversation keeps the choice of its first turn", () => {
+      const card = toTaskCardDto({ task: chatOf({ mode: "model", route: "model", model: choice }), project, artifactTypes: [] });
+      expect(card.model).toEqual(choice);
+      expect(card).not.toHaveProperty("hermes");
+    });
+
     test("leaves it out when the stored choice is not a whole one", () => {
       const card = toTaskCardDto({ task: agentOf("completed", { route: "model", model: { provider: "anthropic" } }), project, artifactTypes: [] });
 

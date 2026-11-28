@@ -17,12 +17,20 @@ const MODEL_PROVIDERS: readonly string[] = ["anthropic", "openai", "openrouter"]
 const MODEL_EFFORTS: readonly string[] = ["low", "medium", "high", "max"];
 
 /**
+ * Quem responde e o Hermes. Numa conversa (`chat`) vale a rota do primeiro turno (`mode`): o turno em andamento pode ir
+ * a outra rota sem a conversa deixar de ser a do assistente da agenda.
+ */
+function answersAsHermes(task: Task): boolean {
+  return task.kind === "chat" ? task.data.mode === "hermes" : task.data.route === "hermes";
+}
+
+/**
  * A escolha de provedor, modelo e esforco que o pedido levou, gravada em `data.model`. So a tarefa de agente a tem.
  * No Hermes ela nao vale (o Hermes responde com o modelo dele), como no `RequestDto`; um valor que nao e uma escolha
  * inteira e ignorado, para o cartao nunca sair fora do contrato.
  */
 function modelChoiceOf(task: Task): ModelSelection | undefined {
-  if (task.actor !== "agent" || task.data.route === "hermes") return undefined;
+  if (task.actor !== "agent" || answersAsHermes(task)) return undefined;
   const stored = task.data.model;
   if (typeof stored !== "object" || stored === null) return undefined;
   const { provider, model, effort } = stored as Record<string, unknown>;
@@ -60,6 +68,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
     ...(model ? { model } : {}),
+    ...(task.actor === "agent" && task.kind === "chat" && task.data.mode === "hermes" ? { hermes: true as const } : {}),
   };
 }
 

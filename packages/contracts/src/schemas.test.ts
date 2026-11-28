@@ -121,6 +121,9 @@ test("a chat request carries its turns in order, and a card of kind chat passes"
   expect(requestSchema.parse(chat)).toEqual(chat);
   expect(requestSchema.safeParse({ ...chat, turns: [{ ...chat.turns[0], extra: 1 }] }).success).toBe(false);
   expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running" }).kind).toBe("chat");
+  // Uma conversa com o Hermes diz que e dele; o valor so pode ser `true`.
+  expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: true }).hermes).toBe(true);
+  expect(taskCardSchema.safeParse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: false }).success).toBe(false);
 });
 
 const agentCard = { ...card, actor: "agent", kind: "request", status: "completed" };

@@ -142,11 +142,14 @@ export class SqliteRequestStore implements RequestStore {
   async start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     return this.inTransaction(undefined, async (tx) => {
       const chat = input.kind === "chat";
-      // Uma conversa do usuario continua com a mensagem nova; qualquer outra `sessionId` (um pedido antigo, so de leitura)
-      // abre uma conversa nova, que herda o projeto dela.
+      // Uma conversa do usuario continua com a mensagem nova, desde que seja da mesma rota: a rota (assistente da agenda,
+      // Hermes ou modelo) e fixada pelo primeiro turno. Qualquer outra `sessionId` (um pedido antigo, so de leitura, ou
+      // uma conversa de outra rota) abre uma conversa nova, que herda o projeto dela.
       const continued = chat && input.sessionId
         ? await tx.get(sql`
-          SELECT id FROM tasks WHERE id = ${input.sessionId} AND user_id = ${input.userId} AND kind = 'chat' AND deleted_at IS NULL`, idRow)
+          SELECT id FROM tasks
+          WHERE id = ${input.sessionId} AND user_id = ${input.userId} AND kind = 'chat' AND deleted_at IS NULL
+            AND COALESCE(data->>'mode', 'steps') = ${input.route}`, idRow)
         : undefined;
       const requestId = continued?.id ?? newOrderedId();
       // A protecao contra reenviar a mesma mensagem nao pode depender de um job, que e apagado: mora aqui.
@@ -212,7 +215,9 @@ export class SqliteRequestStore implements RequestStore {
           kind: "chat",
           status: startStatusOf(input.route),
           name: requestTitleOf(input.text),
-          data: { route: input.route, ...(input.model ? { model: input.model } : {}) },
+          // `mode` e a rota da conversa, fixada aqui e nunca mais mudada (`route` anda com o turno: o despacho pode passar o
+          // turno ao Hermes ou ao modelo sem a conversa deixar de ser a do assistente).
+          data: { mode: input.route, route: input.route, ...(input.model ? { model: input.model } : {}) },
           project: {
             ...(input.projectId ? { projectId: input.projectId } : {}),
             ...(input.sessionId ? { sessionId: input.sessionId } : {}),

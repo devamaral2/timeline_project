@@ -48,6 +48,13 @@ test("o primeiro pedido de uma sessao usa o proprio id como sessao do Hermes", a
   expect(hermes?.chat).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "braid-user-1-01FIRST" }));
 });
 
+test("numa conversa (tarefa chat) a sessao do Hermes e o id da conversa, em todo turno", async () => {
+  const { hermes, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  store.seed({ id: "01CHAT", prompt: "oi", kind: "chat", route: "hermes", status: "queued", sessionId: "01FIRST", turnId: "t1" });
+  await run("01CHAT");
+  expect(hermes?.chat).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "braid-user-1-01CHAT" }));
+});
+
 test("o rastro e escrito no progresso no maximo uma vez por intervalo, e uma escrita que falha nao quebra o turno", async () => {
   const { store, progress, run } = setup(async (input) => {
     for (let index = 0; index < 5; index += 1) input.onTrace?.(trace("running"));
