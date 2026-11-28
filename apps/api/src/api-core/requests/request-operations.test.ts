@@ -20,7 +20,7 @@ function setup() {
   const worker = () => ({ run: vi.fn(async () => {}) });
   const workers = {
     dispatcher: worker(), entity: worker(), edit: worker(), query: worker(), finalizer: worker(),
-    editTarget: worker(), targetEdit: worker(), hermes: worker(), model: worker(), voice: worker(),
+    editTarget: worker(), targetEdit: worker(), hermes: worker(), model: worker(), voice: worker(), title: worker(),
     food: { execute: vi.fn(async () => "completed"), fail: vi.fn(async () => "failed") },
   };
   const operations = new RequestOperations(jobs, store, workers as unknown as RequestWorkers);
@@ -35,19 +35,30 @@ describe("fila dos pedidos", () => {
   test("um handler por tipo de job da IA, todos com o que fazer quando o job morre", () => {
     const { handlers } = setup();
     expect([...handlers.keys()].sort()).toEqual([
-      "food-generation", "hermes-turn", "model-turn", "request-dispatch", "request-edit-target",
+      "chat-title", "food-generation", "hermes-turn", "model-turn", "request-dispatch", "request-edit-target",
       "request-finalize", "request-step", "voice-task",
     ]);
     for (const [kind, handler] of handlers) expect(handler.onFailure, kind).toBeTypeOf("function");
   });
 
+  test("o job do titulo roda no worker do titulo e, se morre, nao faz nada com a conversa", async () => {
+    const { handlers, workers, context } = setup();
+    const payload = { requestId: "c1", turnId: "m1", provisional: "oi" };
+
+    await handlers.get("chat-title")?.run(payload, context);
+    expect(workers.title.run).toHaveBeenCalledWith(payload, context.signal);
+
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(handlers.get("chat-title")?.onFailure?.(payload, context, new Error("fora do ar"))).resolves.toBeUndefined();
+  });
+
   test("começar de novo não registra o mesmo handler duas vezes", () => {
     const { jobs, operations } = setup();
-    expect(jobs.register).toHaveBeenCalledTimes(8);
+    expect(jobs.register).toHaveBeenCalledTimes(9);
 
     operations.startHandlers();
 
-    expect(jobs.register).toHaveBeenCalledTimes(8);
+    expect(jobs.register).toHaveBeenCalledTimes(9);
   });
 
   test("o job do passo roda no worker do agente dele", async () => {

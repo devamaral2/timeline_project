@@ -212,6 +212,9 @@ export const entityOutput = z.object({
 /** Uma frase curta sobre o que falhou, so quando algum passo falhou. */
 export const failureExplanationOutput = z.object({ message: z.string().min(1) });
 
+/** O nome que o agente dá à conversa; a limpeza (uma linha, tamanho) é do worker. */
+export const chatTitleOutput = z.object({ title: z.string().trim().min(1) });
+
 export type EntityOutput = z.infer<typeof entityOutput>;
 export type NewTask = z.infer<typeof newTask>;
 export type NewArtifact = z.infer<typeof newArtifact>;
