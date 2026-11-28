@@ -69,6 +69,16 @@ export interface AgentChatPending {
   requestId?: string;
 }
 
+/**
+ * Uma conversa que o chat deixou (o "+") com o turno ainda rodando: a faixa "Em andamento" a lista com o titulo e o
+ * status do turno. `id` e o da tarefa `chat`.
+ */
+export interface AgentChatOther {
+  id: string;
+  title: string;
+  status: AgentTaskStatus;
+}
+
 /** Por que um pedido falhou; cada codigo tem seu texto em `ERROR_TEXTS`. */
 export type ChatFailureCode =
   | "invalid_input"
@@ -222,6 +232,11 @@ export function useAgentChat({
   const recoveringRef = useRef(false);
   const deferredRef = useRef<Array<() => void>>([]);
   const onEntitiesChangedRef = useRef(onEntitiesChanged);
+  /** Conta as conversas novas: o que um envio comecou antes do "+" nao pertence mais a conversa que esta na tela. */
+  const epochRef = useRef(0);
+  /** As conversas deixadas que o chat ainda acompanha, so para atualizar a agenda e alimentar a faixa "Em andamento". */
+  const backgroundRef = useRef(new Set<string>());
+  const [others, setOthers] = useState<AgentChatOther[]>([]);
 
   useEffect(() => {
     onEntitiesChangedRef.current = onEntitiesChanged;
@@ -253,9 +268,79 @@ export function useAgentChat({
     setPending(next);
   }, []);
 
-  /** Comecar de novo e estado local: limpa a tela, a sessao e volta ao assistente da agenda. */
+  /**
+   * Acompanha, por tras, uma conversa que a tela deixou: nada dela entra na conversa que esta aberta. A agenda atualiza
+   * quando o turno grava um registro (ou, no Hermes e no modelo, quando responde), e a faixa "Em andamento" mostra o
+   * titulo e o status dele ate o fim. Sem a rede (varias falhas seguidas) ou sem a sessao, deixa de acompanhar.
+   */
+  const watchInBackground = useCallback(
+    async (requestId: string, fallbackTitle: string): Promise<void> => {
+      if (backgroundRef.current.has(requestId)) return;
+      backgroundRef.current.add(requestId);
+      const touched = new Set<string>();
+      let failures = 0;
+      const leave = () => {
+        backgroundRef.current.delete(requestId);
+        if (!disposedRef.current) setOthers((current) => current.filter((other) => other.id !== requestId));
+      };
+      while (!disposedRef.current && backgroundRef.current.has(requestId)) {
+        try {
+          const view = await getRequest(requestId);
+          failures = 0;
+          if (disposedRef.current) return;
+          const open = isOpenRequest(view.status);
+          let changed = false;
+          for (const entity of view.entities) {
+            if (touched.has(`${entity.operation}:${entity.id}`)) continue;
+            touched.add(`${entity.operation}:${entity.id}`);
+            changed = true;
+          }
+          // O Hermes e o modelo podem mexer em qualquer registro: a resposta deles sempre atualiza a agenda.
+          if (!open && agentOf(view.route) && isSuccessAgentStatus(view.status)) changed = true;
+          if (changed) onEntitiesChangedRef.current?.();
+          if (!open) {
+            leave();
+            return;
+          }
+          const entry: AgentChatOther = { id: requestId, title: view.title || fallbackTitle, status: view.status };
+          setOthers((current) =>
+            current.some((other) => other.id === requestId)
+              ? current.map((other) => (other.id === requestId ? entry : other))
+              : [...current, entry]);
+        } catch (error) {
+          failures += 1;
+          if ((error instanceof ApiError && error.status === 401) || failures >= PROCESS_POLL_FAILURES) {
+            leave();
+            return;
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, processPollMs));
+      }
+    },
+    [processPollMs],
+  );
+
+  /**
+   * Comecar de novo e estado local e nunca trava: limpa a tela, a sessao e volta ao assistente da agenda. A conversa
+   * que estava rodando nao e cancelada: o turno dela segue no servidor e o chat o acompanha por tras.
+   */
   const startNewConversation = useCallback(() => {
-    if (pendingRef.current) return;
+    const leaving = new Map<string, string>();
+    if (pendingRef.current || followingRef.current.size > 0) {
+      const textOf = (id: string | undefined) => {
+        const found = messagesRef.current.find((message) => message.id === id);
+        return found?.role === "user" ? found.text : "";
+      };
+      const firstUser = messagesRef.current.find((message) => message.role === "user");
+      const title = firstUser?.role === "user" ? firstUser.text : "";
+      if (sessionRef.current) leaving.set(sessionRef.current, title);
+      const accepted = pendingRef.current?.requestId;
+      if (accepted) leaving.set(accepted, title);
+      // Os pedidos recuperados ao abrir sao seguidos pelo proprio id.
+      for (const id of followingRef.current) if (knownRequestsRef.current.has(id)) leaving.set(id, textOf(id));
+    }
+    epochRef.current += 1;
+    deferredRef.current = [];
     commitAgentMode(null);
     commitPending(null);
     // O seletor continua no campo; as opcoes sao lidas de novo, por tras, para a conversa nova.
@@ -266,7 +351,8 @@ export function useAgentChat({
     setMessages([]);
     tracesRef.current = [];
     setTraces([]);
-  }, [commitAgentMode, commitPending]);
+    for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
+  }, [commitAgentMode, commitPending, watchInBackground]);
 
   const fail = useCallback(
     /** `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado). */
@@ -300,6 +386,7 @@ export function useAgentChat({
     disposedRef.current = false;
     return () => {
       disposedRef.current = true;
+      backgroundRef.current.clear();
       commitPending(null);
     };
   }, [commitPending]);
@@ -417,6 +504,7 @@ export function useAgentChat({
   const runRequest = useCallback(
     async (id: string, text: string): Promise<void> => {
       if (!userId) return;
+      const epoch = epochRef.current;
       let requestId: string;
       try {
         const selection = await modelSelectionForRequest();
@@ -430,6 +518,11 @@ export function useAgentChat({
         });
       } catch (error) {
         fail(id, startFailureCode(error));
+        return;
+      }
+      // O "+" veio no meio do envio: a conversa já não é a da tela; o chat só a acompanha por trás.
+      if (epochRef.current !== epoch) {
+        void watchInBackground(requestId, text);
         return;
       }
       // A resposta é o id da conversa (uma tarefa `chat`), o mesmo em toda mensagem: ele é a sessão. Uma sessão que
@@ -446,7 +539,7 @@ export function useAgentChat({
       commitPending({ id, label: "Realizando processos", requestId });
       await followRequest(id, requestId);
     },
-    [commitMessages, commitPending, context, fail, followRequest, showTrace, userId],
+    [commitMessages, commitPending, context, fail, followRequest, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -492,6 +585,7 @@ export function useAgentChat({
   const runAgent = useCallback(
     async (agent: ChatAgent, id: string, text: string): Promise<void> => {
       if (!userId) return;
+      const epoch = epochRef.current;
       let request: RequestDto;
       try {
         const body = {
@@ -509,6 +603,8 @@ export function useAgentChat({
           request = await sendHermesMessage(body);
         }
       } catch (error) {
+        // O "+" veio no meio do envio: o que falhou era da conversa que ficou para trás.
+        if (epochRef.current !== epoch) return;
         if (error instanceof (agent === "model" ? ModelOffError : HermesOffError)) {
           commitAgentMode(null);
           followingRef.current.delete(id);
@@ -520,17 +616,21 @@ export function useAgentChat({
         fail(id, startFailureCode(error));
         return;
       }
+      knownRequestsRef.current.add(request.id);
+      if (epochRef.current !== epoch) {
+        void watchInBackground(request.id, text);
+        return;
+      }
       // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova,
       // se a mensagem é de outra rota (a rota é a do primeiro turno). Ela é a sessão das mensagens seguintes.
       sessionRef.current = request.id;
-      knownRequestsRef.current.add(request.id);
 
       showTrace({ id, request: text, route: agent, running: true, trace: null });
       const label = pendingLabelOf(agent, request.model ?? currentModelSelection(), currentModelOptions());
       commitPending({ id, label, requestId: request.id });
       await followRequest(id, request.id);
     },
-    [commitAgentMode, commitMessages, commitPending, fail, followRequest, showTrace, userId],
+    [commitAgentMode, commitMessages, commitPending, fail, followRequest, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -606,7 +706,10 @@ export function useAgentChat({
       const agent = agentModeRef.current;
       // Em qualquer modo: o link sozinho é um pedido de transcrição, não uma conversa com o agente.
       const videoLink = command ? null : soleYouTubeVideoLink(trimmed);
+      const epoch = epochRef.current;
       const run = () => {
+        // O "+" veio enquanto a lista de pedidos abertos era lida: a mensagem era da conversa que a tela deixou.
+        if (epochRef.current !== epoch) return;
         if (videoLink) void runTranscription(id, videoLink);
         else if (command?.kind === "agent" && command.agent === "model") void enterModelMode(id, command.provider, command.text);
         else if (command?.kind === "agent") void runAgent("hermes", id, command.text ?? trimmed);
@@ -708,6 +811,8 @@ export function useAgentChat({
     pending,
     /** O rastro de cada pedido da conversa, para a aba "Processo". */
     traces,
+    /** As outras conversas com turno rodando (as que o "+" deixou): a faixa "Em andamento" do chat. */
+    others,
     ready: Boolean(userId),
     recover,
     /** O agente que recebe as mensagens (`/hermes`, ou o modelo com `/modelo`, `/claude`...), ou `null` no assistente da agenda (`/app`). */

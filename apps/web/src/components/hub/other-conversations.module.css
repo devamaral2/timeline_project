@@ -1,0 +1,57 @@
+/* A faixa "Em andamento" do chat: um cartão de linha de 1 px com uma linha por conversa que ainda roda. */
+.strip {
+  flex-shrink: 0;
+  margin: 4px 0 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.count { letter-spacing: 0; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+
+.row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+  color: var(--ink);
+}
+a.row:hover .title { text-decoration: underline; text-underline-offset: 4px; }
+a.row:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+
+.mark { width: 16px; height: 16px; color: var(--muted); stroke-width: 1.75; }
+
+.title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* O nome e o ícone quadrado do status, no tom do ícone (o mesmo da linha da lista). */
+.status {
+  composes: tone from "../tasks/agent-status-icon.module.css";
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
