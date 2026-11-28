@@ -7,7 +7,7 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, listProjects, projectsRoutes } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationSkipReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 
@@ -165,6 +165,7 @@ const cases: Case[] = [
     getRequest: () => getRequest("ID"),
     listRequests: () => listRequests(),
     cancelRequest: () => cancelRequest("ID"),
+    setConversationSkipReview: () => setConversationSkipReview("ID", false),
   }),
   ...casesOf("transcrição", transcriptionRoutes, {
     requestTranscription: () => requestTranscription("https://youtu.be/dQw4w9WgXcQ"),

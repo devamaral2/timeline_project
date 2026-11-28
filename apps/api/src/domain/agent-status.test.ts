@@ -152,6 +152,13 @@ describe("situacao da tarefa de agente", () => {
     }
   });
 
+  test("a conversa de chat fecha revisada, a menos que a pessoa desligue \"Pular revisao\"", () => {
+    expect(situationOnClose("chat")).toBe("reviewed");
+    expect(situationOnClose("chat", true)).toBe("reviewed");
+    expect(situationOnClose("chat", false)).toBe("to_review");
+    expect(situationOnClose("request", true)).toBe("to_review");
+  });
+
   test("passo, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {
     expect(acceptsSituation({ actor: "agent", kind: "step", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "cron", status: "completed" })).toBe(false);

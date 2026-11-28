@@ -97,8 +97,10 @@ export interface RequestRecord {
   title: string;
   /** O projeto do pedido. */
   project: ProjectDto;
-  /** O que o usuario decidiu do pedido; o fechamento grava `to_review`. Ausente enquanto o pedido esta aberto. */
+  /** O que o usuario decidiu do pedido; o fechamento grava `to_review` (numa conversa com "Pular revisao" ligada, `reviewed`). Ausente enquanto o pedido esta aberto. */
   situation?: Situation;
+  /** So numa conversa (`kind: "chat"`): "Pular revisao", que nasce ligada. Ligada, cada turno fecha `reviewed`; desligada, `to_review`. */
+  skipReview?: boolean;
   /** O que o usuario escreveu ou falou, inteiro. Numa conversa, a mensagem do turno. */
   prompt: string;
   /**
@@ -281,6 +283,12 @@ export interface RequestStore {
    * So a tarefa `chat` do usuario; `false` quando ela nao existe ou nao e dele.
    */
   setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean>;
+  /**
+   * Liga ou desliga "Pular revisao" da conversa. Desligar com a conversa ja num status final poe a situacao em
+   * `to_review` na mesma gravacao (com um turno em andamento, so a opcao muda: o fim do turno grava a situacao). Ligar
+   * so muda a opcao. So a tarefa `chat` do usuario; `undefined` quando ela nao existe ou nao e dele.
+   */
+  setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined>;
   /**
    * A sessao do chat: o primeiro pedido e as continuacoes, do mais antigo para o mais novo, so os `limit` mais
    * recentes. O modo modelo recebe as trocas anteriores daqui (ADR 0019).

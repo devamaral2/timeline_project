@@ -15,8 +15,8 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 
 ## Decisão
 
-1. **Tipo novo `chat`** (`AgentRequestKind`). A conversa é uma tarefa de agente só, com situação (nasce `to_review` no
-   fim do turno; a opção de pular a revisão é o ticket 128). O `request` fica para a edição por IA, a voz e o pedido de
+1. **Tipo novo `chat`** (`AgentRequestKind`). A conversa é uma tarefa de agente só, com situação (o fim do turno a grava:
+   `reviewed` com "Pular revisão" ligada, que é o padrão, ou `to_review`; ver o item 15). O `request` fica para a edição por IA, a voz e o pedido de
    uma tarefa de agente. Como o SQLite não altera um CHECK, a migration `0001_tarefa_de_chat` reconstrói `tasks`.
 2. **A mensagem é um turno.** `POST /api/requests` (rota por passos) sem `sessionId`, ou com um que não é uma conversa do
    usuário, cria a tarefa `chat` e o primeiro turno; com o id de uma conversa, acrescenta um turno e devolve o mesmo
@@ -73,6 +73,17 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     Hermes, fora do texto da pessoa. Na rota por passos o JEV responde `no` a esse pedido (a pergunta `write` o exclui),
     e ele cai no Hermes como qualquer pedido que os agentes da agenda não reconhecem. A lista e o detalhe já mostram o
     projeto da tarefa, então nenhuma tela muda.
+15. **"Pular revisão" nasce ligada** (ticket 128). A opção é da conversa, `tasks.data.skipReview` (ausente vale ligada, então
+    toda conversa anterior também vale). O fechamento do turno (`closeRequest`, e `cancel`) grava a situação por ela:
+    `reviewed` na conversa com a opção ligada, `to_review` na desligada e em todo outro pedido (`ON_CLOSE_SITUATION` no SQL,
+    `situationOnClose(kind, skipReview)` em memória). Vale para todo fim de turno, também `failed` e `interrupted`: a conversa
+    com a opção ligada cai em Finalizadas com o status que o turno teve. `PUT /api/requests/:id/skip-review {skipReview}`
+    (`RequestStore.setSkipReview`) liga e desliga: desligar com a conversa num status final põe `to_review` na mesma
+    gravação; com um turno em andamento só a opção muda, e o fim do turno grava a situação (o check do banco só deixa
+    situação em status final). Ligar só liga a opção, sem mexer na situação. `RequestDto.skipReview` (só na `chat`) leva a
+    opção às telas. A ferramenta `send_conversation_to_review` do MCP chama a mesma rota com `skipReview: false` quando a
+    pessoa pede no chat ("manda esta conversa para revisão"); o `conversationNote`, o prompt do modo modelo e a pergunta
+    `write` do JEV (que responde `no`, e o pedido cai no Hermes) seguem o molde do projeto (item 14).
 
 ## Consequências
 
