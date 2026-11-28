@@ -224,6 +224,7 @@ fun ChatScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = bottom),
         ) {
             ChatHeader(state, onNewConversation)
+            OtherConversations(state.others, links, onClose)
             if (state.isConversation) ChatPanes(state, onPane)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
@@ -269,7 +270,8 @@ private fun ChatHeader(
     onNewConversation: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val enabled = state.isConversation && state.pending == null
+    // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
+    val enabled = state.isConversation
     Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier

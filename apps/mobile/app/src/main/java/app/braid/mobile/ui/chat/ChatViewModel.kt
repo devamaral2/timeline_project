@@ -118,6 +118,12 @@ class ChatViewModel
         private var recovering = false
         private val deferred = mutableListOf<() -> Unit>()
 
+        /** Conta as conversas novas: um envio que volta depois de um "+" já não é o da tela e só é acompanhado por trás. */
+        private var epoch = 0
+
+        /** As conversas deixadas que o chat acompanha por trás (ids da API), só para atualizar a agenda. */
+        private val background = mutableSetOf<String>()
+
         private var botThinking = false
         private var botTimer: Job? = null
 
@@ -169,7 +175,10 @@ class ChatViewModel
                     val id = (current as? SessionState.SignedIn)?.user?.userId
                     if (id != userId) {
                         // Outra conta (ou nenhuma) não herda a conversa da anterior.
-                        if (userId != null) reset()
+                        if (userId != null) {
+                            reset()
+                            stopBackground()
+                        }
                         userId = id
                         // A sessão que chega com o chat já aberto lê as opções que a abertura não pôde ler.
                         if (mutableState.value.open) loadModels()
@@ -304,6 +313,7 @@ class ChatViewModel
             text: String,
         ) {
             val user = userId ?: return
+            val sent = epoch
             viewModelScope.launch {
                 val requestId =
                     try {
@@ -312,6 +322,12 @@ class ChatViewModel
                         fail(id, failure.failure)
                         return@launch
                     }
+                // O "+" veio no meio do envio: a conversa já não é a da tela; o chat só a acompanha por trás.
+                if (epoch != sent) {
+                    knownRequests += requestId
+                    watchInBackground(requestId, text)
+                    return@launch
+                }
                 // Uma sessão que não era conversa (um pedido do Hermes ou do modelo, só de leitura) passa a ser esta.
                 sessionId = requestId
                 knownRequests += requestId
@@ -372,6 +388,7 @@ class ChatViewModel
             text: String,
         ) {
             val user = userId ?: return
+            val sent = epoch
             viewModelScope.launch {
                 val request =
                     try {
@@ -380,6 +397,8 @@ class ChatViewModel
                             ChatAgent.Model -> repository.sendModel(user, text, sessionId, id, models.picker().selection)
                         }
                     } catch (failure: Exception) {
+                        // Um "+" no meio do envio descarta a falha: a conversa da tela é outra.
+                        if (epoch != sent) return@launch
                         if (failure is HermesOffException || failure is ModelOffException) {
                             following -= id
                             commit {
@@ -408,6 +427,11 @@ class ChatViewModel
                         }
                         throw failure
                     }
+                if (epoch != sent) {
+                    knownRequests += request.id
+                    watchInBackground(request.id, text)
+                    return@launch
+                }
                 // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova.
                 sessionId = request.id
                 knownRequests += request.id
@@ -740,17 +764,102 @@ class ChatViewModel
         }
 
         /**
-         * Começar de novo é estado local: limpa a tela, a sessão e volta ao assistente da agenda. A escolha de modelo e o
-         * seletor ficam no campo. Só sem pedido em andamento.
+         * Começar de novo é estado local e nunca trava: limpa a tela, a sessão e volta ao assistente da agenda. A conversa
+         * que estava rodando não é cancelada: o turno dela segue no servidor e o chat o acompanha por trás, com a faixa
+         * "Em andamento" na conversa nova.
          */
         fun startNewConversation() {
-            if (mutableState.value.pending != null) return
+            val leaving = leavingConversations()
             reset()
+            for ((requestId, title) in leaving) watchInBackground(requestId, title)
             // O seletor continua no campo; as opções são lidas de novo, por trás, para a conversa nova.
             loadModels()
         }
 
+        /** As conversas (id da API e título) que a tela deixa com um turno ainda rodando. */
+        private fun leavingConversations(): Map<String, String> {
+            val current = mutableState.value
+            if (current.pending == null && following.isEmpty()) return emptyMap()
+            val leaving = linkedMapOf<String, String>()
+            val title = (current.messages.firstOrNull { it is ChatMessage.User } as? ChatMessage.User)?.text.orEmpty()
+            sessionId?.let { leaving[it] = title }
+            current.pending?.requestId?.let { leaving[it] = title }
+            // Os pedidos recuperados ao abrir são seguidos pelo próprio id.
+            for (id in following) {
+                if (id in knownRequests) leaving[id] = (current.messages.firstOrNull { it.id == id } as? ChatMessage.User)?.text.orEmpty()
+            }
+            return leaving
+        }
+
+        /**
+         * Acompanha por trás o turno de uma conversa deixada: a cada [ChatPolling.intervalMs] relê o pedido, avisa a agenda
+         * quando ele grava um registro (ou, no Hermes e no modelo, quando responde) e mantém a faixa "Em andamento" com o
+         * título e o status dele até o fim. Sem sessão ou depois de várias falhas seguidas, deixa de acompanhar.
+         */
+        private fun watchInBackground(
+            requestId: String,
+            fallbackTitle: String,
+        ) {
+            if (!background.add(requestId)) return
+            viewModelScope.launch {
+                val touched = mutableSetOf<String>()
+                var failures = 0
+
+                fun leave() {
+                    background -= requestId
+                    mutableState.update { it.copy(others = it.others.filter { other -> other.id != requestId }) }
+                }
+                while (requestId in background) {
+                    visible.first { it }
+                    if (requestId !in background) return@launch
+                    try {
+                        val view = repository.request(requestId)
+                        failures = 0
+                        if (requestId !in background) return@launch
+                        val open = isOpenAgentStatus(view.status)
+                        var changed = false
+                        for (entity in view.entities) if (touched.add("${entity.operation}:${entity.id}")) changed = true
+                        // O Hermes e o modelo podem mexer em qualquer registro: a resposta deles sempre atualiza a agenda.
+                        if (!open && ChatAgent.of(view.route) != null && isSuccessAgentStatus(view.status)) changed = true
+                        if (changed) mutableEntitiesChanged.tryEmit(Unit)
+                        if (!open) {
+                            leave()
+                            return@launch
+                        }
+                        val other = ChatOther(requestId, view.title.ifBlank { fallbackTitle }, view.status)
+                        mutableState.update { current ->
+                            current.copy(
+                                others =
+                                    if (current.others.any { it.id == requestId }) {
+                                        current.others.map { if (it.id == requestId) other else it }
+                                    } else {
+                                        current.others + other
+                                    },
+                            )
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: ChatRequestException) {
+                        failures += 1
+                        if (failure.failure == ChatFailureCode.SessionExpired || failures >= polling.failuresLimit) {
+                            leave()
+                            return@launch
+                        }
+                    }
+                    delay(polling.intervalMs)
+                }
+            }
+        }
+
+        /** Outra conta (ou nenhuma): nada do que a anterior deixou rodando é acompanhado. */
+        private fun stopBackground() {
+            background.clear()
+            mutableState.update { it.copy(others = emptyList()) }
+        }
+
         private fun reset() {
+            epoch += 1
+            deferred.clear()
             following.clear()
             sessionId = null
             commit {
