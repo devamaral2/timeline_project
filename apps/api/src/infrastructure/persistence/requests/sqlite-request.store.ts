@@ -31,7 +31,7 @@ import type {
   StepRecord,
   StepThought,
 } from "../../../api-core/requests/request-store";
-import type { EntryKind, EntryRole, Situation } from "../../../domain";
+import type { EntryKind, EntryRole, ProjectRef, Situation } from "../../../domain";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { taskArtifactRelation, taskEntries, tasks, taskTaskRelation, type TaskEntryRow } from "../database/tables";
 import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
@@ -252,6 +252,16 @@ export class SqliteRequestStore implements RequestStore {
 
   async startNextTurn(requestId: string): Promise<void> {
     await this.inTransaction(undefined, (tx) => this.startNextTurnIn(tx, requestId));
+  }
+
+  async setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean> {
+    // O projeto tem de ser do mesmo usuario: o catalogo vem dele, e a gravacao confere de novo, no mesmo comando.
+    const moved = await this.database.execute(sql`
+      UPDATE tasks SET project_id = ${project.id}, revision = revision + 1, updated_at = ${NOW}
+      WHERE id = ${requestId} AND user_id = ${userId} AND actor = 'agent' AND kind = 'chat' AND deleted_at IS NULL
+        AND EXISTS (SELECT 1 FROM projects WHERE id = ${project.id} AND user_id = ${userId})
+      RETURNING id`);
+    return moved.rows.length > 0;
   }
 
   /** Os turnos da conversa, do mais antigo para o mais novo: `closed` e se ja tem a entrada de fim. Vazio fora de uma conversa. */

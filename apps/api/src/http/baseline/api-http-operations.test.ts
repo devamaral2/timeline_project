@@ -29,7 +29,7 @@ describe("matriz HTTP da API", () => {
       "POST /api/transcription-worker/lease",
       "POST /api/transcription-worker/deliver",
     ]);
-    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(37);
+    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(38);
   });
 
   test("a documentação é pública e não entra na autenticação das operações", () => {

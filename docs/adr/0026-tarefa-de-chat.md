@@ -63,6 +63,16 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     igual no Hermes, no modo modelo e na rota por passos. O `ChatTitleWorker` lê a mensagem e a resposta do primeiro turno, chama
     o agente `chat-title` (o modelo dos agentes dos passos, não o que o usuário escolheu) e grava com `RequestStore.retitle`, que só
     troca se o nome ainda é o provisório. Os turnos seguintes não enfileiram nada; se o job falha, o título provisório fica.
+14. **A conversa vai para um projeto só quando a pessoa pede** (ticket 130). Ela nasce em `diario` (ADR 0022) e ninguém a
+    muda sozinho. O agente entende o pedido ("coloque esta conversa no projeto Casa") e chama a ferramenta
+    `set_conversation_project` do MCP, que é `PUT /api/requests/:id/project {project}`: o servidor acha o projeto do
+    usuário pelo id ou pelo nome (sem ligar para caixa, acento ou o prefixo "projeto") e grava `tasks.project_id` da
+    tarefa `chat` (`RequestStore.setProject`). A resposta é `{moved, project | projects, message}`: um nome que não existe
+    não muda nada (200, `moved: false`) e traz a lista dos que existem, para o agente dizer quais são. O agente sabe o id
+    da conversa porque ele segue junto da mensagem (`conversationNote`): no contexto do modo modelo e no `input` do
+    Hermes, fora do texto da pessoa. Na rota por passos o JEV responde `no` a esse pedido (a pergunta `write` o exclui),
+    e ele cai no Hermes como qualquer pedido que os agentes da agenda não reconhecem. A lista e o detalhe já mostram o
+    projeto da tarefa, então nenhuma tela muda.
 
 ## Consequências
 

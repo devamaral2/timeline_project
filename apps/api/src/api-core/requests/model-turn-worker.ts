@@ -3,6 +3,7 @@ import { isTurnAgentStatus } from "../../domain/agent-status";
 import type { ModelChat, ModelHistoryMessage } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
+import { conversationNote } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
 import type { RequestRecord, RequestStore } from "./request-store";
 import type { RequestProgress } from "./request-view";
@@ -54,7 +55,10 @@ export class ModelTurnWorker {
         selection,
         text: request.prompt,
         history,
-        context: `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
+        context: [
+          `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
+          ...(request.kind === "chat" ? [conversationNote(request.id)] : []),
+        ].join("\n"),
         signal: context.signal,
         onTrace: (trace) => {
           latest = trace;
