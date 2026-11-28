@@ -1,12 +1,11 @@
 import { FastStageError } from "../agent/errors/agent.errors";
 import { chatTitleOutput } from "./request-agent-schemas";
 import type { RequestAgentRunner } from "./request-agent-runner";
-import type { RequestStore } from "./request-store";
+import { askedAt, type RequestStore } from "./request-store";
 
-/** O job do titulo: a conversa, o turno que o disparou e o titulo provisorio que ele deve trocar. */
+/** O job do titulo: a conversa e o titulo provisorio que ele deve trocar. */
 export interface ChatTitlePayload {
   requestId: string;
-  turnId?: string;
   /** O nome da tarefa quando o job entrou na fila. So ele e trocado: um nome que a pessoa escolheu depois vale mais. */
   provisional: string;
 }
@@ -39,7 +38,7 @@ export class ChatTitleWorker {
 
     const { prompt, answer } = first.record;
     const { value } = await runner.run({
-      agent: "chat-title", now: first.record.turnAt ?? first.record.createdAt, schema: chatTitleOutput, signal,
+      agent: "chat-title", now: askedAt(first.record), schema: chatTitleOutput, signal,
       user: [
         "Primeira mensagem do usuário:", prompt, "",
         "Resposta do assistente:", answer ? answer.slice(0, MAX_ANSWER_CHARS) : "(sem resposta)",

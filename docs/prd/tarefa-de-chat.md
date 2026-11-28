@@ -34,7 +34,7 @@ encontra na lista de tarefas e se reabre pelo detalhe.
    tarefas `step`, ligadas à conversa pela relação `step` e com o `turnId` em `data`.
 4. **O status da tarefa é o do último turno.** Enquanto um turno roda, a conversa está em andamento e aparece na
    gaveta de execução. Quando ele termina, o status vira `completed`, `failed`, `cancelled` ou `interrupted` e a
-   situação é decidida pela revisão (decisão 9). Uma mensagem nova faz a conversa voltar a `queued`.
+   situação é decidida pela revisão (decisão 9). Uma mensagem nova faz a conversa voltar ao status inicial da rota: `preparing` na rota por passos (o turno ainda não tem destino), `queued` no Hermes e no modelo. (Desvio do texto da spec, que dizia `queued` em todas; ver a ADR 0026, item 4.)
 5. **Um turno por vez dentro da conversa, várias conversas em paralelo.** O job do turno leva
    `concurrency_key = <id da conversa>`. A segunda mensagem da mesma conversa espera a primeira terminar, porque o
    Hermes e o roteador precisam da resposta anterior. Conversas diferentes rodam juntas, até `AI_JOBS_CONCURRENCY`

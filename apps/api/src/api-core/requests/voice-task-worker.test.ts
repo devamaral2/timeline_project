@@ -33,7 +33,7 @@ test("a fala vira uma tarefa de pessoa, com a frase na descricao, e o pedido ter
   const [task] = kit.database.tasks;
   expect(task).toMatchObject({ actor: "human", userId: "user-1", name: "Estudar", description: "comecei a estudar", startedAt: ACCEPTED });
   expect(store.require("v1").status).toBe("completed");
-  expect(await store.entities("v1")).toMatchObject([{ kind: "task", id: task?.id, operation: "create", stepId: "v1", finalized: true }]);
+  expect(await store.entities({ id: "v1" })).toMatchObject([{ kind: "task", id: task?.id, operation: "create", stepId: "v1", finalized: true }]);
   // Uma transacao so: a tarefa e o fim do pedido saem do mesmo lote.
   expect(kit.batchWriter.commits).toHaveLength(1);
 });

@@ -8,7 +8,7 @@ import { applyArtifactEdits, applyTaskEdits, type Places } from "./request-entit
 import type { StepRepositories } from "./request-entity-worker";
 import { runStep, StepFailure, type StepPayload } from "./request-step-common";
 import type { EntityEditAgent } from "./request-steps";
-import type { NewEntity, RequestStore } from "./request-store";
+import { askedAt, type NewEntity, type RequestStore } from "./request-store";
 import { askTarget } from "./request-target-edit";
 
 /**
@@ -32,7 +32,7 @@ export class RequestEditWorker {
     const { store, runner, places } = this.deps;
     await runStep(store, payload, signal, async ({ request, step, timings }) => {
       const session = new AgentChangeSession(
-        request.userId, this.deps.repositories, this.deps.createTask, () => request.turnAt ?? request.createdAt,
+        request.userId, this.deps.repositories, this.deps.createTask, () => askedAt(request),
       );
       const started = performance.now();
       if (agent === "task-edit") {

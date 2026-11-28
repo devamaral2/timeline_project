@@ -87,6 +87,11 @@ export interface RequestOutcome {
   trace?: AgentTraceDto;
 }
 
+/** Quando o pedido (ou o turno dele, numa conversa) foi feito: `turnAt` na conversa, `createdAt` fora dela. */
+export function askedAt(request: Pick<RequestRecord, "turnAt" | "createdAt">): Date {
+  return request.turnAt ?? request.createdAt;
+}
+
 export interface RequestRecord {
   id: string;
   userId: string;
@@ -192,6 +197,12 @@ export interface RequestEntityRecord {
   links: LinkRecord[];
 }
 
+/**
+ * Que turno de que pedido: o id do pedido e, numa conversa, o `turnId` do turno. O `RequestRecord` de `find` ja serve
+ * (o `turnId` vai junto); fora de uma conversa, `{ id }` basta e vale o pedido todo.
+ */
+export type TurnRef = Pick<RequestRecord, "id" | "turnId">;
+
 /** Um turno da conversa lido do banco. */
 export interface RequestTurn {
   /** O registro no estado do turno: `status`, `prompt`, `answer`, `trace`, `errorCode`... sao dele. */
@@ -200,8 +211,8 @@ export interface RequestTurn {
   entities: RequestEntityRecord[];
 }
 
-/** Uma troca da conversa: o que a pessoa disse e o que o agente respondeu. */
-export interface Exchange {
+/** Um turno anterior da conversa: o que a pessoa disse e o que o agente respondeu. */
+export interface PriorTurn {
   prompt: string;
   answer: string;
 }
@@ -270,7 +281,7 @@ export interface RequestStore {
    * O que veio antes do turno de `request`: as mensagens e as respostas dos turnos anteriores da conversa que tiveram
    * resposta, do mais antigo para o mais novo, so os `limit` ultimos. Vazio fora de uma conversa.
    */
-  priorExchanges(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<Exchange[]>;
+  priorTurns(request: TurnRef & Pick<RequestRecord, "userId" | "kind">, limit: number): Promise<PriorTurn[]>;
   /**
    * Entrega o proximo turno aberto da conversa, se ela esta parada (o turno anterior terminou): reabre a tarefa com o
    * status inicial da rota dele e enfileira o job. `finish` faz isto na propria transacao; quem cancela um turno chama
@@ -294,16 +305,16 @@ export interface RequestStore {
    * recentes. O modo modelo recebe as trocas anteriores daqui (ADR 0019).
    */
   sessionTurns(userId: string, sessionId: string, limit: number): Promise<RequestRecord[]>;
-  /** Os passos do pedido; numa conversa, os do `turnId` dado ou, sem ele, os do turno de `find`. */
-  steps(requestId: string, turnId?: string): Promise<StepRecord[]>;
+  /** Os passos do pedido; numa conversa, os do turno dado (`turnId`) ou, sem ele, os do turno de `find`. */
+  steps(request: TurnRef): Promise<StepRecord[]>;
   /** O que os passos tocaram; numa conversa, so os do turno, como em `steps`. */
-  entities(requestId: string, turnId?: string): Promise<RequestEntityRecord[]>;
-  /** O worker pegou o job do pedido que nao se desdobra em passos (Hermes, modo modelo, voz, alimento): `queued` vira `starting`. Com `turnId` (numa conversa), so se ele e o turno em andamento. */
-  markStarting(requestId: string, turnId?: string): Promise<void>;
+  entities(request: TurnRef): Promise<RequestEntityRecord[]>;
+  /** O worker pegou o job do pedido que nao se desdobra em passos (Hermes, modo modelo, voz, alimento): `queued` vira `starting`. Com `turnId` na referencia (numa conversa), so se ele e o turno em andamento. */
+  markStarting(request: TurnRef): Promise<void>;
   /** O worker fez a primeira chamada ao executor: `queued` ou `starting` viram `running`. Quem ja esta `running` continua. */
-  markRunning(requestId: string, turnId?: string): Promise<void>;
+  markRunning(request: TurnRef): Promise<void>;
   /** Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running`. */
-  beginSteps(requestId: string, steps: readonly NewStep[], dispatch?: DispatchRecord, turnId?: string): Promise<void>;
+  beginSteps(request: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void>;
   markStepRunning(stepId: string): Promise<void>;
   /** Acrescenta ao passo o que o modelo pensou numa chamada. Vale assim que a chamada volta, com o passo em curso. */
   recordThought(stepId: string, thought: StepThought): Promise<void>;
@@ -334,13 +345,13 @@ export interface RequestStore {
    * guarda o que o despacho escolheu e o job do Hermes entra na fila, na mesma transacao. Nada acontece se o pedido
    * nao esta mais `preparing`.
    */
-  handToHermes(requestId: string, dispatch: DispatchRecord, turnId?: string): Promise<void>;
+  handToHermes(request: TurnRef, dispatch: DispatchRecord): Promise<void>;
   /**
    * O pedido e de configuracao e passa para a rota do modo modelo (`preparing` vira `queued`): guarda o que o JEV
    * escolheu e o modelo que vai responder, e o turno do modelo entra na fila, na mesma transacao. Nada acontece se
    * o pedido nao esta mais `preparing`.
    */
-  handToModel(requestId: string, dispatch: DispatchRecord, model: ModelSelection, turnId?: string): Promise<void>;
+  handToModel(request: TurnRef, dispatch: DispatchRecord, model: ModelSelection): Promise<void>;
   /** A fala virou uma tarefa de pessoa: a relacao do pedido com ela e o pedido concluido, na transacao da tarefa. */
   completeVoice(tx: unknown, input: { requestId: string; taskId: string }): Promise<void>;
   /**

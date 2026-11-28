@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { NotFoundError } from "../../common/http-errors";
 import { InMemoryRequestStore } from "../../api-core/requests/testing/in-memory-request-store";
-import { SetConversationReviewUseCase } from "./set-conversation-review.usecase";
+import { SetConversationSkipReviewUseCase } from "./set-conversation-skip-review.usecase";
 
 const actor = { userId: "user-1" };
 
@@ -11,7 +11,7 @@ function setup() {
   store.seed({ id: "c-running", prompt: "oi", kind: "chat", route: "hermes", status: "running" });
   store.seed({ id: "r1", prompt: "pedido antigo", kind: "request", status: "completed" });
   store.seed({ id: "c2", prompt: "de outro", kind: "chat", userId: "user-2" });
-  return { store, useCase: new SetConversationReviewUseCase(store) };
+  return { store, useCase: new SetConversationSkipReviewUseCase(store) };
 }
 
 describe("pular a revisão da conversa", () => {

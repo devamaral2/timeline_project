@@ -15,7 +15,7 @@ import { finalizeConcurrencyKey, REQUEST_JOBS, type RequestAgent } from "../../.
 import type {
   DispatchRecord,
   EntitySummary,
-  Exchange,
+  PriorTurn,
   FailedStep,
   LinkRecord,
   NewEntity,
@@ -30,12 +30,13 @@ import type {
   StepInput,
   StepRecord,
   StepThought,
+  TurnRef,
 } from "../../../api-core/requests/request-store";
 import type { EntryKind, EntryRole, ProjectRef, Situation } from "../../../domain";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { taskArtifactRelation, taskEntries, tasks, taskTaskRelation, type TaskEntryRow } from "../database/tables";
 import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
-import { agentStatusesBefore, CHAT_REOPENABLE_AGENT_STATUSES, FINAL_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE, startStatusOf } from "../../../domain/agent-status";
+import { agentStatusesBefore, isChatKind, CHAT_REOPENABLE_AGENT_STATUSES, FINAL_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE, startStatusOf } from "../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../domain/sets";
 import { sqlList } from "../database/schema/sets";
 import { IN_PROGRESS, ON_CLOSE_SITUATION, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, before } from "./agent-status-sql";
@@ -143,7 +144,7 @@ export class SqliteRequestStore implements RequestStore {
 
   async start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     return this.inTransaction(undefined, async (tx) => {
-      const chat = input.kind === "chat";
+      const chat = isChatKind(input.kind);
       // Uma conversa do usuario continua com a mensagem nova, desde que seja da mesma rota: a rota (assistente da agenda,
       // Hermes ou modelo) e fixada pelo primeiro turno. Qualquer outra `sessionId` (um pedido antigo, so de leitura, ou
       // uma conversa de outra rota) abre uma conversa nova, que herda o projeto dela.
@@ -235,7 +236,7 @@ export class SqliteRequestStore implements RequestStore {
         },
       }, turnId);
       if (continued) await this.startNextTurnIn(tx, requestId);
-      else await this.enqueueTurn(tx, requestId, input.userId, turnId, input.job);
+      else await this.enqueueTurn(tx, requestId, input.userId, turnId, input.job, turnId);
       return { requestId, turnId, created: true };
     });
   }
@@ -244,10 +245,10 @@ export class SqliteRequestStore implements RequestStore {
    * O job que comeca um turno. Numa conversa cada turno tem o seu (`dedupeKey` e o turno) e todos levam o id da conversa
    * como `concurrency_key`: dois jobs de turno da mesma conversa nunca rodam juntos, e conversas diferentes sim.
    */
-  private async enqueueTurn(tx: Tx, requestId: string, userId: string, turnId: string, kind: string, dedupe = ""): Promise<void> {
+  private async enqueueTurn(tx: Tx, requestId: string, userId: string, turnId: string, kind: string, dedupeKey: string): Promise<void> {
     await enqueueJobInTransaction(tx, {
       kind, userId, actorId: userId, taskId: requestId,
-      payload: { requestId, turnId }, dedupeKey: `${dedupe}${turnId}`, concurrencyKey: requestId,
+      payload: { requestId, turnId }, dedupeKey, concurrencyKey: requestId,
     });
   }
 
@@ -311,14 +312,14 @@ export class SqliteRequestStore implements RequestStore {
     if (!task || !isFinalAgentStatus(task.status)) return;
     const next = (await this.turnMarks(tx, requestId)).find((mark) => !mark.closed);
     if (!next?.job) return;
-    const route = next.route ?? "steps";
+    const route = (next.route ?? "steps") as RequestRoute;
     const reopened = await tx.execute(sql`
       UPDATE tasks SET status = ${startStatusOf(route)}, situation = NULL, finished_at = NULL, updated_at = ${NOW},
         data = ${jsonMerge(sql.raw("data"), { route, dispatch: null, errorCode: null, failedSteps: null })}
       WHERE id = ${requestId} AND status IN (${sqlList(CHAT_REOPENABLE_AGENT_STATUSES)})
       RETURNING id`);
     if (reopened.rows.length === 0) return;
-    await this.enqueueTurn(tx, requestId, task.userId, next.id, next.job);
+    await this.enqueueTurn(tx, requestId, task.userId, next.id, next.job, next.id);
   }
 
   async find(id: string): Promise<RequestRecord | undefined> {
@@ -345,30 +346,30 @@ export class SqliteRequestStore implements RequestStore {
     const entries = (await this.entriesOf([row.id])).get(row.id) ?? [];
     return Promise.all(turnsOf(entries).map(async (turn) => ({
       record: toRequestRecord(row, entries, turn.id),
-      steps: await this.steps(requestId, turn.id),
-      entities: await this.entities(requestId, turn.id),
+      steps: await this.steps({ id: requestId, turnId: turn.id }),
+      entities: await this.entities({ id: requestId, turnId: turn.id }),
     })));
   }
 
-  async priorExchanges(request: Pick<RequestRecord, "id" | "userId" | "kind" | "turnId">, limit: number): Promise<Exchange[]> {
-    if (request.kind !== "chat" || !request.turnId) return [];
+  async priorTurns(request: TurnRef & Pick<RequestRecord, "userId" | "kind">, limit: number): Promise<PriorTurn[]> {
+    if (!isChatKind(request.kind) || !request.turnId) return [];
     const [row] = await this.database.all(sql`
       ${REQUEST_SELECT} WHERE e.id = ${request.id} AND e.user_id = ${request.userId} AND e.kind = 'chat' AND ${REQUEST_FILTER}`, requestRow);
     if (!row) return [];
     const turns = turnsOf((await this.entriesOf([row.id])).get(row.id) ?? []);
     const before = turns.slice(0, Math.max(0, turns.findIndex((turn) => turn.id === request.turnId))).slice(-limit);
-    const exchanges: Exchange[] = [];
+    const priorTurns: PriorTurn[] = [];
     for (const turn of before) {
       if (!turn.closed || !turn.message.content) continue;
       const said = turn.entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content;
       // Quem age pela rota por passos nao escreve resposta: o que ele fez e o que o turno tocou.
-      const done = said ? undefined : await this.entities(request.id, turn.id);
+      const done = said ? undefined : await this.entities({ id: request.id, turnId: turn.id });
       const answer = said ?? (done && done.length > 0 && turn.closed.data.status === "completed"
         ? `Registros: ${done.map((entity) => `${ACTION[entity.operation]} "${entity.summary.name}"`).join(", ")}`
         : undefined);
-      if (answer) exchanges.push({ prompt: turn.message.content, answer });
+      if (answer) priorTurns.push({ prompt: turn.message.content, answer });
     }
-    return exchanges;
+    return priorTurns;
   }
 
   private async hydrate(rows: readonly RequestRow[]): Promise<RequestRecord[]> {
@@ -376,7 +377,7 @@ export class SqliteRequestStore implements RequestStore {
     return rows.map((row) => toRequestRecord(row, entries.get(row.id) ?? []));
   }
 
-  async steps(requestId: string, turnId?: string): Promise<StepRecord[]> {
+  async steps({ id: requestId, turnId }: TurnRef): Promise<StepRecord[]> {
     // Numa conversa os passos sao do turno; um pedido comum nao tem turno e le todos.
     const turn = turnId ?? await this.currentTurnId(this.database, requestId);
     const rows = await this.database.all(sql`
@@ -389,7 +390,7 @@ export class SqliteRequestStore implements RequestStore {
     return rows.map((row) => toStepRecord(requestId, row, entries.get(row.id) ?? []));
   }
 
-  async entities(requestId: string, turnId?: string): Promise<RequestEntityRecord[]> {
+  async entities({ id: requestId, turnId }: TurnRef): Promise<RequestEntityRecord[]> {
     // As relacoes partem dos passos; na voz e no alimento, do proprio pedido. A tarefa que um passo tocou tambem
     // ganha a relacao do pedido: com o mesmo instante, o passo vem antes e vale (`step DESC`). Numa conversa so contam
     // os passos do turno: as relacoes do proprio pedido misturariam os turnos.
@@ -456,7 +457,7 @@ export class SqliteRequestStore implements RequestStore {
     return [...records.values()];
   }
 
-  async markStarting(requestId: string, turnId?: string): Promise<void> {
+  async markStarting({ id: requestId, turnId }: TurnRef): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       if (!(await this.isTurnOf(tx, requestId, turnId))) return;
       await tx.execute(sql`
@@ -465,7 +466,7 @@ export class SqliteRequestStore implements RequestStore {
     });
   }
 
-  async markRunning(requestId: string, turnId?: string): Promise<void> {
+  async markRunning({ id: requestId, turnId }: TurnRef): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       if (!(await this.isTurnOf(tx, requestId, turnId))) return;
       await tx.execute(sql`
@@ -483,7 +484,7 @@ export class SqliteRequestStore implements RequestStore {
     return (await this.turnMarks(executor, requestId)).find((mark) => !mark.closed)?.id === turnId;
   }
 
-  async beginSteps(requestId: string, steps: readonly NewStep[], dispatch?: DispatchRecord, turnId?: string): Promise<void> {
+  async beginSteps({ id: requestId, turnId }: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       // Qualquer pedido aberto se desdobra: o status so vira `running` (o que ja roda segue rodando).
       const userId = await this.lockRequest(tx, requestId, OPEN_AGENT_STATUSES);
@@ -494,33 +495,35 @@ export class SqliteRequestStore implements RequestStore {
     });
   }
 
-  async handToHermes(requestId: string, dispatch: DispatchRecord, turnId?: string): Promise<void> {
+  async handToHermes({ id: requestId, turnId }: TurnRef, dispatch: DispatchRecord): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       const userId = await this.lockRequest(tx, requestId, agentStatusesBefore("queued"));
       if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
       const turn = await this.currentTurnId(tx, requestId);
       // `queued`: quem o passa a `starting` e a `running` e o job do Hermes, como num pedido que nasce na rota dele.
       await this.recordDispatch(tx, requestId, { status: "queued", route: "hermes" }, dispatch, 0, turn);
-      await this.enqueueHandOff(tx, requestId, userId, turn, REQUEST_JOBS.hermes);
+      await this.enqueueHandOff(tx, requestId, userId, turn, "hermes", REQUEST_JOBS.hermes);
     });
   }
 
-  async handToModel(requestId: string, dispatch: DispatchRecord, model: ModelSelection, turnId?: string): Promise<void> {
+  async handToModel({ id: requestId, turnId }: TurnRef, dispatch: DispatchRecord, model: ModelSelection): Promise<void> {
     await this.inTransaction(undefined, async (tx) => {
       const userId = await this.lockRequest(tx, requestId, agentStatusesBefore("queued"));
       if (!userId || !(await this.isTurnOf(tx, requestId, turnId))) return;
       const turn = await this.currentTurnId(tx, requestId);
       // `queued`: quem o passa a `starting` e a `running` e o job do modelo, como num pedido que nasce na rota dele.
       await this.recordDispatch(tx, requestId, { status: "queued", route: "model", model }, dispatch, 0, turn);
-      await this.enqueueHandOff(tx, requestId, userId, turn, REQUEST_JOBS.model);
+      await this.enqueueHandOff(tx, requestId, userId, turn, "model", REQUEST_JOBS.model);
     });
   }
 
   /** O job do Hermes ou do modelo que o despacho entrega: o do turno numa conversa, o do pedido nos demais. */
-  private async enqueueHandOff(tx: Tx, requestId: string, userId: string, turn: string | undefined, kind: string): Promise<void> {
-    if (turn) return this.enqueueTurn(tx, requestId, userId, turn, kind, `${kind}:`);
+  private async enqueueHandOff(
+    tx: Tx, requestId: string, userId: string, turn: string | undefined, route: "hermes" | "model", kind: string,
+  ): Promise<void> {
+    if (turn) return this.enqueueTurn(tx, requestId, userId, turn, kind, `${kind}:${turn}`);
     await enqueueJobInTransaction(tx, {
-      kind, userId, actorId: userId, taskId: requestId, payload: { requestId }, dedupeKey: `${kind === REQUEST_JOBS.hermes ? "hermes" : "model"}:${requestId}`,
+      kind, userId, actorId: userId, taskId: requestId, payload: { requestId }, dedupeKey: `${route}:${requestId}`,
     });
   }
 
@@ -712,7 +715,7 @@ export class SqliteRequestStore implements RequestStore {
       SELECT kind, user_id AS "userId", status FROM tasks WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step'`, kindRow);
     if (!task) return false;
     let turn: string | undefined;
-    if (task.kind === "chat") {
+    if (isChatKind(task.kind)) {
       turn = (await this.turnMarks(tx, requestId)).find((mark) => !mark.closed)?.id;
       if (!turn || (outcome.turnId && outcome.turnId !== turn)) return false;
     }
@@ -759,7 +762,7 @@ export class SqliteRequestStore implements RequestStore {
     if (!task) return;
     await enqueueJobInTransaction(tx, {
       kind: REQUEST_JOBS.chatTitle, userId, actorId: userId,
-      payload: { requestId, turnId: turn, provisional: task.name }, dedupeKey: requestId,
+      payload: { requestId, provisional: task.name }, dedupeKey: requestId,
     });
   }
 
@@ -892,7 +895,7 @@ function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wante
   let situation = row.situation;
   let chat: { turnId: string; turnAt: Date } | undefined;
 
-  if (row.kind === "chat") {
+  if (isChatKind(row.kind)) {
     const turns = turnsOf(allEntries);
     const active = turns.find((turn) => !turn.closed);
     const turn = turns.find((candidate) => candidate.id === wanted) ?? active ?? turns.at(-1);
@@ -940,7 +943,7 @@ function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wante
     title: row.name,
     project: { id: row.projectId, name: row.projectName, personal: row.projectPersonal },
     ...(situation ? { situation: situation as Situation } : {}),
-    ...(row.kind === "chat" ? { skipReview } : {}),
+    ...(isChatKind(row.kind) ? { skipReview } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
     ...(chat ?? {}),
     ...(data.context ? { context: data.context } : {}),

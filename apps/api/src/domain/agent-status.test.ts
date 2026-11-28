@@ -147,7 +147,7 @@ describe("situacao da tarefa de agente", () => {
   test("fechar um pedido deixa a situacao para revisar, menos nos tipos que nunca tem situacao", () => {
     expect(situationOnClose("request")).toBe("to_review");
     expect(situationOnClose("review_request")).toBe("to_review");
-    for (const kind of ["step", "cron", "save_content", "save_content_with_transcription"]) {
+    for (const kind of (["step", "cron", "save_content", "save_content_with_transcription"] as const)) {
       expect(situationOnClose(kind)).toBeUndefined();
     }
   });
@@ -181,6 +181,6 @@ describe("situacao da tarefa de agente", () => {
 
   test("o turno novo comeca no status inicial da rota dele", () => {
     expect(startStatusOf("steps")).toBe("preparing");
-    for (const route of ["hermes", "model", "voice", "food"]) expect(startStatusOf(route)).toBe("queued");
+    for (const route of (["hermes", "model", "voice", "food"] as const)) expect(startStatusOf(route)).toBe("queued");
   });
 });

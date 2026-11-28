@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { RequestDto, RequestEntityDto } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
-import { advanceRequest, requestsArea } from "@/test/fake-api/requests";
+import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { useAgentChat } from "./use-agent-chat";
 
 // O "+" nunca trava: a conversa que o chat deixa segue no servidor e o chat a acompanha por tras.
@@ -124,4 +124,56 @@ test("a conversa que esta na tela nao entra em outras", async () => {
   const { result } = setup();
   await ask(result, "primeira");
   expect(result.current.others).toEqual([]);
+});
+
+// Depois de recarregar, ou com uma conversa comecada em outro aparelho, a lista de pedidos abertos do servidor e a fonte da faixa.
+const OTHER_A = "01JCHAT0000000000000000011";
+const OTHER_B = "01JCHAT0000000000000000012";
+
+function openChat(id: string, title: string, status: RequestDto["status"] = "running"): RequestDto {
+  return requestFixture({ id, kind: "chat", title, text: title, status });
+}
+
+test("ao abrir o chat, as conversas abertas no servidor vao para a faixa e nenhuma entra na tela vazia", async () => {
+  api.store.table<RequestDto>("requests").set(OTHER_A, openChat(OTHER_A, "Voos para março"));
+  api.store.table<RequestDto>("requests").set(OTHER_B, openChat(OTHER_B, "Compras do mês", "queued"));
+  const { result } = setup();
+
+  await act(async () => { await result.current.recover(); });
+
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.pending).toBeNull();
+  await waitFor(() => expect(result.current.others).toHaveLength(2));
+  expect(result.current.others).toEqual(expect.arrayContaining([
+    { id: OTHER_A, title: "Voos para março", status: "running" },
+    { id: OTHER_B, title: "Compras do mês", status: "queued" },
+  ]));
+
+  advanceRequest(api, OTHER_A, { status: "completed" });
+  await waitFor(() => expect(result.current.others).toEqual([{ id: OTHER_B, title: "Compras do mês", status: "queued" }]));
+});
+
+test("a conversa que esta na tela nao vai para a faixa ao recuperar, e a de fora nao entra nela", async () => {
+  const { result } = setup();
+  const visible = await ask(result, "marque um treino");
+  api.store.table<RequestDto>("requests").set(OTHER_A, openChat(OTHER_A, "Voos para março"));
+
+  await act(async () => { await result.current.recover(); });
+
+  await waitFor(() => expect(result.current.others).toEqual([{ id: OTHER_A, title: "Voos para março", status: "running" }]));
+  expect(result.current.others.some((other) => other.id === visible)).toBe(false);
+  expect(result.current.messages.map((message) => message.role)).toEqual(["user", "process"]);
+  expect(result.current.pending).toMatchObject({ requestId: visible });
+});
+
+test("so as conversas (chat) com turno aberto vao para a faixa: pedidos de outro tipo e conversas terminadas ficam de fora", async () => {
+  api.store.table<RequestDto>("requests").set(OTHER_A, requestFixture({ id: OTHER_A, kind: "request", status: "running", title: "Edicao por IA" }));
+  api.store.table<RequestDto>("requests").set(OTHER_B, openChat(OTHER_B, "Terminada", "completed"));
+  const { result } = setup();
+
+  await act(async () => { await result.current.recover(); });
+
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(result.current.others).toEqual([]);
+  expect(result.current.messages).toEqual([]);
 });

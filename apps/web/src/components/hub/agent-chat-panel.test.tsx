@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { RequestDto } from "@repo/contracts";
+import type { RequestDto, TaskDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { transcriptionArea } from "@/test/fake-api/transcription";
 import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
-import type { FreeWindow } from "./hub-open";
+import { type FreeWindow, hubOpenEvent } from "./hub-open";
 
 const { session, requestAgendaRefresh, net } = vi.hoisted(() => ({
   session: { user: { userId: "user-1", name: "Ana", email: null } as { userId: string } | null, ready: true },
@@ -537,43 +538,48 @@ const listCalls = () => api.calls.filter((call) => call.method === "GET" && call
 /** Deixa a leitura da lista terminar e o chat aplicar o que ela trouxe (a API falsa responde no mesmo tick). */
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
 
-test("reopening the chat picks up a request that is still running and shows its answer when it ends", async () => {
+const STRIP = { name: "Outras conversas em andamento" };
+
+test("reopening the chat puts a conversation still running on the server in the strip, not in the log, and the strip clears when it ends", async () => {
   const id = requestIdOf(1);
   api = createFakeApi({
     areas: [requestsArea()],
     seed: {
-      requests: [requestFixture({ id, text: "comi arroz no almoço", title: "comi arroz no almoço", status: "running" })],
+      requests: [requestFixture({ id, kind: "chat", text: "comi arroz no almoço", title: "comi arroz no almoço", status: "running" })],
     },
   });
   net.authedFetch.mockImplementation(api.authedFetch);
 
   render(<Harness />);
 
-  const log = await screen.findByRole("log");
-  expect(within(log).getByText("comi arroz no almoço")).toBeInTheDocument();
+  const strip = await screen.findByRole("region", STRIP);
+  expect(within(strip).getByText("comi arroz no almoço")).toBeInTheDocument();
+  expect(screen.queryByRole("log")).not.toBeInTheDocument();
   expect(requestPosts()).toHaveLength(0);
 
   advanceRequest(api, id, { status: "completed", message: "Anotei o almoço." });
-  await waitFor(() => expect(within(log).getByText("Anotei o almoço.")).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("region", STRIP)).not.toBeInTheDocument());
+  expect(screen.queryByText("Anotei o almoço.")).not.toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeEnabled();
 });
 
-test("reopening the chat picks up a Hermes request still running and shows its answer when it ends", async () => {
+test("reopening the chat does the same for a Hermes conversation still running", async () => {
   const id = requestIdOf(4);
   api = createFakeApi({
     areas: [requestsArea({ hermes: "on" })],
     seed: {
-      requests: [requestFixture({ id, route: "hermes", text: "resume o meu dia", title: "resume o meu dia", status: "running" })],
+      requests: [requestFixture({ id, kind: "chat", route: "hermes", text: "resume o meu dia", title: "resume o meu dia", status: "running" })],
     },
   });
   net.authedFetch.mockImplementation(api.authedFetch);
 
   render(<Harness />);
 
-  const log = await screen.findByRole("log");
-  expect(within(log).getByText("resume o meu dia")).toBeInTheDocument();
+  const strip = await screen.findByRole("region", STRIP);
+  expect(within(strip).getByText("resume o meu dia")).toBeInTheDocument();
   advanceRequest(api, id, { status: "completed", message: "Seu dia está livre à tarde." });
-  await waitFor(() => expect(within(log).getByText("Seu dia está livre à tarde.")).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("region", STRIP)).not.toBeInTheDocument());
+  expect(screen.queryByText("Seu dia está livre à tarde.")).not.toBeInTheDocument();
   expect(requestPosts()).toHaveLength(0);
 });
 
@@ -594,29 +600,28 @@ test("a request that already finished is not reopened when the chat opens", asyn
   expect(api.calls.filter((call) => call.pathname === `/api/requests/${requestIdOf(2)}`)).toHaveLength(0);
 });
 
-test("closing and reopening the chat does not follow twice a request it already shows or sent", async () => {
+test("closing and reopening the chat keeps the conversation on screen out of the strip and does not repeat it", async () => {
   api = createFakeApi({
     areas: [requestsArea()],
     seed: {
-      requests: [requestFixture({ id: requestIdOf(3), text: "comi arroz", title: "comi arroz", status: "running" })],
+      requests: [requestFixture({ id: requestIdOf(3), kind: "chat", text: "comi arroz", title: "comi arroz", status: "running" })],
     },
   });
   net.authedFetch.mockImplementation(api.authedFetch);
 
   const { rerender } = render(<ToggledChat open />);
-  await waitFor(() => expect(within(screen.getByRole("log")).getByText("comi arroz")).toBeInTheDocument());
+  await waitFor(() => expect(within(screen.getByRole("region", STRIP)).getByText("comi arroz")).toBeInTheDocument());
 
-  // Fechar e abrir de novo: a lista devolve o pedido que a conversa já segue, e ele não pode aparecer de novo.
+  // Fechar e abrir de novo: a conversa de fora segue na faixa, uma linha só.
   rerender(<ToggledChat open={false} />);
   rerender(<ToggledChat open />);
   await waitFor(() => expect(listCalls()).toHaveLength(2));
   await settle();
-  expect(within(screen.getByRole("log")).getAllByText("comi arroz")).toHaveLength(1);
-
-  // Um pedido que a própria tela enviou: depois de fechar e reabrir, a lista também o devolve, e ele não se repete.
-  // Antes, o pedido recuperado termina: enquanto ele roda, a conversa não aceita outro envio.
+  expect(within(screen.getByRole("region", STRIP)).getAllByText("comi arroz")).toHaveLength(1);
   advanceRequest(api, requestIdOf(3), { status: "completed", message: "Anotado." });
-  await waitFor(() => expect(within(screen.getByRole("log")).getByText("Anotado.")).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("region", STRIP)).not.toBeInTheDocument());
+
+  // A conversa que a própria tela enviou: depois de fechar e reabrir, a lista também a devolve, e ela não vai para a faixa nem se repete.
   ask("o que tenho hoje?");
   await waitFor(() => expect(requestPosts()).toHaveLength(1));
   rerender(<ToggledChat open={false} />);
@@ -624,6 +629,7 @@ test("closing and reopening the chat does not follow twice a request it already 
   await waitFor(() => expect(listCalls()).toHaveLength(3));
   await settle();
   expect(within(screen.getByRole("log")).getAllByText("o que tenho hoje?")).toHaveLength(1);
+  expect(screen.queryByRole("region", STRIP)).not.toBeInTheDocument();
 });
 
 test("a mensagem que é só um link de vídeo do YouTube pede a transcrição e a resposta leva à Leitura diária", async () => {
@@ -684,22 +690,68 @@ test("a faixa Em andamento lista as outras conversas com turno rodando, com titu
   ask("compras do mês");
   await waitFor(() => expect(requestPosts()).toHaveLength(2));
   fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
-  const [first, second] = [...requests().keys()];
+  const [first] = [...requests().keys()];
   advanceRequest(api, first as string, { status: "running" });
 
   const strip = await screen.findByRole("region", { name: "Outras conversas em andamento" });
-  await waitFor(() => expect(within(strip).getAllByRole("link")).toHaveLength(2));
-  const [voos, compras] = within(strip).getAllByRole("link");
+  await waitFor(() => expect(within(strip).getAllByRole("button")).toHaveLength(2));
+  const [voos, compras] = within(strip).getAllByRole("button");
   expect(voos).toHaveTextContent("voos para março");
   expect(voos).toHaveTextContent("Trabalhando");
-  expect(voos).toHaveAttribute("href", `/user-1/tarefas/${first}`);
   expect(compras).toHaveTextContent("compras do mês");
   expect(compras).toHaveTextContent("Na fila");
-  expect(compras).toHaveAttribute("href", `/user-1/tarefas/${second}`);
 
   advanceRequest(api, first as string, { status: "completed" });
-  advanceRequest(api, second as string, { status: "completed" });
+  advanceRequest(api, [...requests().keys()][1] as string, { status: "completed" });
   await waitFor(() => expect(screen.queryByRole("region", { name: "Outras conversas em andamento" })).not.toBeInTheDocument());
+});
+
+test("tocar numa linha da faixa abre a conversa no chat, como o Continuar de onde parou do detalhe, e nao o detalhe da tarefa", async () => {
+  const opened: Array<{ conversation?: { id: string; hermes?: boolean } }> = [];
+  const listen = (event: Event) => opened.push((event as CustomEvent).detail);
+  window.addEventListener(hubOpenEvent, listen);
+  try {
+    render(<Harness entityHref={(entity) => `/user-1/tarefas/${entity.id}`} />);
+    ask("voos para março");
+    await waitFor(() => expect(requestPosts()).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+    const [first] = [...requests().keys()];
+    advanceRequest(api, first as string, { status: "running" });
+    const strip = await screen.findByRole("region", { name: "Outras conversas em andamento" });
+    expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
+
+    fireEvent.click(within(strip).getByRole("button", { name: /voos para março/ }));
+
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(opened[0]?.conversation).toMatchObject({ id: first });
+  } finally {
+    window.removeEventListener(hubOpenEvent, listen);
+  }
+});
+
+test("a linha da faixa leva o campo hermes do cartao da tarefa, para a conversa abrir no modo dela", async () => {
+  api = createFakeApi({ areas: [requestsArea(), tasksArea, transcriptionArea] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  const opened: Array<{ conversation?: { id: string; hermes?: boolean } }> = [];
+  const listen = (event: Event) => opened.push((event as CustomEvent).detail);
+  window.addEventListener(hubOpenEvent, listen);
+  try {
+    render(<Harness />);
+    ask("voos para março");
+    await waitFor(() => expect(requestPosts()).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+    const [first] = [...requests().keys()];
+    advanceRequest(api, first as string, { status: "running" });
+    api.store.table<TaskDto>("tasks").set(first as string, taskFixture({ id: first as string, actor: "agent", kind: "chat", status: "running", hermes: true }));
+    const strip = await screen.findByRole("region", { name: "Outras conversas em andamento" });
+
+    fireEvent.click(within(strip).getByRole("button", { name: /voos para março/ }));
+
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(opened[0]?.conversation).toEqual({ id: first, hermes: true });
+  } finally {
+    window.removeEventListener(hubOpenEvent, listen);
+  }
 });
 
 test("a faixa tambem aparece na conversa nova depois da primeira mensagem, e a resposta da anterior nao entra nela", async () => {

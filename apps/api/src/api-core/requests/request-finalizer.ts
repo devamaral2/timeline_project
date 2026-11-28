@@ -3,7 +3,7 @@ import { isInProgressAgentStatus } from "../../domain/agent-status";
 import type { RequestAgentRunner } from "./request-agent-runner";
 import { stepLabel } from "./request-config";
 import type { StepPayload } from "./request-step-common";
-import type { RequestRecord, RequestStore, StepRecord } from "./request-store";
+import { askedAt, type RequestRecord, type RequestStore, type StepRecord } from "./request-store";
 
 /**
  * A fila de finalizacao (um job por vez por pedido). Marca como concluido o que o passo criou ou alterou e fecha o
@@ -24,7 +24,7 @@ export class RequestFinalizer {
     const request = await store.find(payload.requestId);
     if (!request || !isInProgressAgentStatus(request.status)) return;
 
-    const entities = await store.entities(request.id);
+    const entities = await store.entities(request);
     for (const entity of entities.filter((candidate) => candidate.stepId === payload.stepId && !candidate.finalized)) {
       signal?.throwIfAborted();
       await store.markFinalized(undefined, entity, []);
@@ -34,7 +34,7 @@ export class RequestFinalizer {
 
   private async closeIfDone(request: RequestRecord): Promise<void> {
     const { store } = this.deps;
-    const [steps, entities] = await Promise.all([store.steps(request.id), store.entities(request.id)]);
+    const [steps, entities] = await Promise.all([store.steps(request), store.entities(request)]);
     const open = steps.some((step) => isInProgressAgentStatus(step.status));
     if (open || entities.some((entity) => !entity.finalized)) return;
     const failed = steps.filter((step) => step.status === "failed");
@@ -58,7 +58,7 @@ export class RequestFinalizer {
     const line = (step: StepRecord) => `- ${stepLabel(step.agent)}${step.errorCode ? ` (código: ${step.errorCode})` : ""}`;
     try {
       const { value, reasoning } = await runner.run({
-        agent: "failure-explainer", now: request.turnAt ?? request.createdAt, schema: failureExplanationOutput, model: request.model,
+        agent: "failure-explainer", now: askedAt(request), schema: failureExplanationOutput, model: request.model,
         user: [
           "Pedido:", request.prompt, "",
           "Passos que falharam:", ...steps.filter((step) => step.status === "failed").map(line), "",

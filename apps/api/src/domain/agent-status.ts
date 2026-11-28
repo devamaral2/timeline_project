@@ -1,5 +1,5 @@
-import { KINDS_WITHOUT_SITUATION } from "@repo/contracts";
-import type { AgentTaskStatus, Situation } from "./sets";
+import { KINDS_WITHOUT_SITUATION, type RequestRoute } from "@repo/contracts";
+import type { AgentTaskKind, AgentTaskStatus, Situation } from "./sets";
 
 /**
  * Os quatro grupos de status de agente. E aqui, e so aqui, que se decide se um pedido ou um passo
@@ -89,7 +89,7 @@ export function agentStatusesBefore(to: AgentTaskStatus): AgentTaskStatus[] {
 export const CHAT_REOPENABLE_AGENT_STATUSES = ["completed", "interrupted", "failed", "cancelled"] as const satisfies readonly AgentTaskStatus[];
 
 /** O status com que o turno novo de uma conversa comeca, o mesmo de um pedido novo na rota dele. */
-export function startStatusOf(route: string): "preparing" | "queued" {
+export function startStatusOf(route: RequestRoute): "preparing" | "queued" {
   return route === "steps" ? "preparing" : "queued";
 }
 
@@ -122,13 +122,22 @@ export const REVIEW_SITUATION_ON_CLOSE = "to_review" as const satisfies Situatio
  */
 export const REVIEW_SITUATION_WHEN_SKIPPED = "reviewed" as const satisfies Situation;
 
+/** A tarefa de agente que e uma conversa do assistente (ADR 0026). A unica comparacao com o literal `"chat"` no TypeScript. */
+export function isChatKind(kind: string | undefined): kind is "chat" {
+  return kind === "chat";
+}
+
 /**
  * A situacao que o fechamento de um pedido deixa nele: nenhuma nos tipos que nunca tem (passo, agendada, conteudo
  * guardado). So a conversa de chat pula a revisao, e `skipReview` ausente vale ligado.
+ *
+ * A mesma regra existe em SQL, para o fechamento gravar tudo num comando so: `ON_CLOSE_SITUATION`
+ * (`infrastructure/persistence/requests/agent-status-sql.ts`). Mudou aqui, muda la; o teste
+ * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo.
  */
-export function situationOnClose(kind: string, skipReview?: boolean): Situation | undefined {
+export function situationOnClose(kind: AgentTaskKind, skipReview?: boolean): Situation | undefined {
   if ((KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind)) return undefined;
-  return kind === "chat" && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
+  return isChatKind(kind) && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
 }
 
 export { acceptsSituation, KINDS_WITHOUT_SITUATION } from "@repo/contracts";

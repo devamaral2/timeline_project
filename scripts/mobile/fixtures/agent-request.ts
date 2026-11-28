@@ -234,7 +234,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-chat-skip-off": request({ ...conversationDone, skipReview: false, situation: "to_review" }),
     /** O turno rodando com a opção desligada: a situação só nasce quando ele termina. */
     "request-chat-running-skip-off": request({ ...conversationRunning, skipReview: false }),
-    /** As respostas de `PUT /api/requests/{id}/skip-review` (`ConversationReviewDto`): desligar põe a conversa terminada para revisar. */
+    /** As respostas de `PUT /api/requests/{id}/skip-review` (`ConversationSkipReviewDto`): desligar põe a conversa terminada para revisar. */
     "chat-skip-review-off": {
       skipReview: false,
       situation: "to_review",

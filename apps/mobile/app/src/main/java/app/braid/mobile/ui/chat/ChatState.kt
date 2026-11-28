@@ -141,6 +141,11 @@ data class ChatUiState(
     val others: List<ChatOther> = emptyList(),
     /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
     val conversation: OpenedConversation? = null,
+    /**
+     * O modelo que a conversa da tela fixou no primeiro turno (o seletor só vale para a primeira mensagem de uma conversa
+     * nova); nulo no Hermes e enquanto não há conversa.
+     */
+    val conversationModel: ModelSelection? = null,
     val voice: VoiceUiState = VoiceUiState(),
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()

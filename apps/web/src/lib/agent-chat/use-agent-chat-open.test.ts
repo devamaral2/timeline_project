@@ -124,6 +124,38 @@ test("uma conversa no modo modelo abre no modo modelo, com o modelo dela", async
   expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "Pronto: foi para sexta.", model: selection });
 });
 
+test("numa conversa aberta no modo modelo, a mensagem seguinte leva o modelo da conversa, nao o do seletor", async () => {
+  const selection = { provider: "openai" as const, model: "gpt-6.2-sol", effort: "low" as const };
+  seed(
+    [conversation({ route: "model", model: selection, turns: TURNS.map((item) => ({ ...item, route: "model" as const })) })],
+    { model: "on", modelOptions: modelOptionsFixture() },
+  );
+  const { result } = setup();
+  await act(async () => { await result.current.openConversation(CHAT); });
+  expect(result.current.conversationModel).toEqual(selection);
+  await act(() => result.current.model.load());
+  act(() => result.current.model.chooseProvider("anthropic"));
+
+  act(() => { result.current.send("obrigado"); });
+  await waitFor(() => expect(posts()).toHaveLength(1));
+
+  expect(posts()[0]?.pathname).toBe("/api/requests/model");
+  expect(posts()[0]?.body).toMatchObject({ sessionId: CHAT, model: selection });
+});
+
+test("numa conversa aberta no assistente, a mensagem seguinte leva o modelo gravado nela", async () => {
+  const selection = { provider: "openai" as const, model: "gpt-6.2-sol", effort: "high" as const };
+  seed([conversation({ model: selection })], { model: "on", modelOptions: modelOptionsFixture() });
+  const { result } = setup();
+  await act(async () => { await result.current.openConversation(CHAT); });
+  await act(() => result.current.model.load());
+
+  act(() => { result.current.send("e a segunda?"); });
+  await waitFor(() => expect(posts()).toHaveLength(1));
+
+  expect(posts()[0]?.body).toMatchObject({ sessionId: CHAT, model: selection });
+});
+
 test("um turno em andamento e acompanhado como um recem-enviado, ate o fim", async () => {
   seed([conversation({
     turns: [TURNS[0] as RequestTurnDto, turn({ id: "t2", text: "Passe o de quinta", status: "running", finishedAt: undefined })],
@@ -197,6 +229,8 @@ test("ao recuperar pedidos abertos, a conversa aberta nao ganha as de outro luga
   await act(async () => { await result.current.recover(); });
 
   expect(result.current.messages.filter((message) => message.role === "user").map((message) => message.role === "user" && message.text)).toEqual(["Monte meus treinos da semana", "em curso"]);
+  // A de outro aparelho nao entra na conversa da tela: vai para a faixa "Em andamento".
+  await waitFor(() => expect(result.current.others).toEqual([{ id: OTHER, title: "De outro aparelho", status: "running" }]));
 });
 
 test("sem a conversa na API, o chat avisa e fica como estava", async () => {

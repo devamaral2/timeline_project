@@ -43,7 +43,7 @@ describe("fila dos pedidos", () => {
 
   test("o job do titulo roda no worker do titulo e, se morre, nao faz nada com a conversa", async () => {
     const { handlers, workers, context } = setup();
-    const payload = { requestId: "c1", turnId: "m1", provisional: "oi" };
+    const payload = { requestId: "c1", provisional: "oi" };
 
     await handlers.get("chat-title")?.run(payload, context);
     expect(workers.title.run).toHaveBeenCalledWith(payload, context.signal);
@@ -64,7 +64,7 @@ describe("fila dos pedidos", () => {
   test("o job do passo roda no worker do agente dele", async () => {
     const { store, handlers, workers, context } = setup();
     store.seed({ id: "r1", prompt: "x" });
-    await store.beginSteps("r1", [
+    await store.beginSteps({ id: "r1" }, [
       { id: "s1", agent: "entity", expected: "many" }, { id: "s2", agent: "artifact-edit", expected: "one" },
       { id: "s3", agent: "food-edit", expected: "one" }, { id: "s4", agent: "query", expected: "one" },
     ]);
@@ -80,7 +80,7 @@ describe("fila dos pedidos", () => {
   test("o job de um passo morreu: o passo fica vermelho com um codigo seguro e a finalizacao fecha o pedido", async () => {
     const { store, handlers, context } = setup();
     store.seed({ id: "r1", prompt: "x" });
-    await store.beginSteps("r1", [{ id: "s1", agent: "entity", expected: "many" }]);
+    await store.beginSteps({ id: "r1" }, [{ id: "s1", agent: "entity", expected: "many" }]);
 
     await handlers.get("request-step")?.onFailure?.({ requestId: "r1", stepId: "s1" }, context, new Error("senha do banco: 123"));
 
@@ -142,7 +142,7 @@ describe("iniciar um pedido", () => {
   test("o pedido que foi ao Hermes nao mostra a escolha: quem respondeu foi o modelo dele", async () => {
     const { store, operations } = setup();
     const id = await operations.start({ userId: "user-1", text: "pesquise um voo", model: SELECTION }, actor);
-    await store.handToHermes(id, { answers: {}, uncertain: [] });
+    await store.handToHermes({ id: id }, { answers: {}, uncertain: [] });
     expect((await operations.view(id, actor)).model).toBeUndefined();
   });
 
@@ -311,7 +311,7 @@ describe("acompanhar e cancelar", () => {
   test("cancelar interrompe o pedido que rodava, cancela o passo que nao comecou e cancela os jobs vivos deles", async () => {
     const { store, jobs, operations } = setup();
     store.seed({ id: "r1", prompt: "x" });
-    await store.beginSteps("r1", [{ id: "s1", agent: "entity", expected: "many" }, { id: "s2", agent: "query", expected: "one" }]);
+    await store.beginSteps({ id: "r1" }, [{ id: "s1", agent: "entity", expected: "many" }, { id: "s2", agent: "query", expected: "one" }]);
     await store.markStepRunning("s2");
     await store.recordQueryResult({ requestId: "r1", stepId: "s2", result: { columns: [], rows: [], truncated: false }, timings: {} });
 
@@ -331,7 +331,7 @@ describe("acompanhar e cancelar", () => {
     store.seed({ id: "r1", prompt: "x" });
     store.seed({ id: "r2", prompt: "y" });
     store.seed({ id: "r3", prompt: "z" });
-    await store.beginSteps("r1", [{ id: "s1", agent: "entity", expected: "many" }]);
+    await store.beginSteps({ id: "r1" }, [{ id: "s1", agent: "entity", expected: "many" }]);
 
     expect((await operations.view("r1", actor)).situation).toBeUndefined();
     await operations.cancel("r1", actor);

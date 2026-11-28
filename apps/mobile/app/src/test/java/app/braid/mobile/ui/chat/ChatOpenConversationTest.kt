@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
+import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
@@ -86,6 +88,7 @@ class ChatOpenConversationTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat
@@ -279,20 +282,100 @@ class ChatOpenConversationTest {
         }
 
     @Test
-    fun `opening the chat afterwards does not bring requests from elsewhere into the open conversation`() =
+    fun `opening the chat afterwards does not bring requests from elsewhere into the open conversation, they go to the strip`() =
         runTest {
             serve("chat-open-steps")
             backend.route("GET", requestsPath, fixture("chat-request-list"))
+            for (other in listOf("B9", "C2", "C3")) {
+                backend.route("GET", "$requestsPath/R00000000000000000000000$other", fixture("chat-request-running"))
+            }
             val chat = newViewModel()
             chat.openConversation(chatId)
             chat.open()
             chat.until { it.conversation != null }
-            withContext(Dispatchers.Default) { kotlinx.coroutines.delay(100) }
+            val state = chat.until { it.others.size == 3 }
 
-            val state = chat.state.value
             assertEquals(4, state.messages.size)
             assertNull(state.pending)
             assertEquals(chatId, state.conversation?.id)
+            assertEquals(
+                setOf("R00000000000000000000000B9", "R00000000000000000000000C2", "R00000000000000000000000C3"),
+                state.others.map { it.id }.toSet(),
+            )
+        }
+
+    @Test
+    fun `a strip row opens the conversation in the chat, with the Hermes rule from the card of the task`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("GET", "/api/tasks/$chatId", fixture("task-detail-chat-hermes"))
+            val chat = newViewModel()
+
+            chat.openOther(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(ChatAgent.Hermes, open.agentMode)
+            assertEquals(chatId, open.conversation?.id)
+            assertEquals(4, open.messages.size)
+        }
+
+    @Test
+    fun `a strip row of an assistant conversation that fell back to Hermes keeps the assistant, as the card says`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("GET", "/api/tasks/$chatId", fixture("task-detail-chat"))
+            val chat = newViewModel()
+
+            chat.openOther(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertNull(open.agentMode)
+        }
+
+    @Test
+    fun `a strip row without the card falls back to the route of the first turn`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("GET", "/api/tasks/$chatId", status(404))
+            val chat = newViewModel()
+
+            chat.openOther(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(ChatAgent.Hermes, open.agentMode)
+        }
+
+    @Test
+    fun `a conversation opened in the model mode sends the next message with the model of the conversation`() =
+        runTest {
+            serve("chat-open-model")
+            backend.route("POST", "$requestsPath/model", fixture("chat-model-accepted", 202))
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+            assertEquals(sonnet, open.conversationModel)
+
+            chat.send("obrigado")
+            chat.until { it.pending?.requestId != null }
+
+            val body = bodyOf(backend.requestsTo("POST", "$requestsPath/model").single())
+            assertEquals(chatId, body.getValue("sessionId").jsonPrimitive.content)
+            assertEquals(
+                "claude-sonnet-5-5",
+                body
+                    .getValue("model")
+                    .jsonObject
+                    .getValue("model")
+                    .jsonPrimitive.content,
+            )
+            assertEquals(
+                "medium",
+                body
+                    .getValue("model")
+                    .jsonObject
+                    .getValue("effort")
+                    .jsonPrimitive.content,
+            )
         }
 
     @Test

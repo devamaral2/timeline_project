@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { AgentTaskStatus, TaskCardDto, HumanTaskStatus } from "@repo/contracts";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
-import { HermesBot } from "@/components/ui/hermes-bot";
+import { HermesChatMarks } from "@/components/hub/hermes-chat-marks";
 import { ProjectMark } from "@/components/projects/project-line";
 import { TaskKindMark } from "./task-kind-mark";
 import { TaskPriorityMark } from "./task-priority-mark";
@@ -106,7 +106,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
                 <ProviderMark provider={card.model.provider} />
               </span>
             ) : null}
-            {isAgent && card.hermes ? <HermesChatMarks /> : null}
+            {isAgent && card.hermes ? <HermesChatMarks named providerClassName={styles.provider} botClassName={styles.hermes} /> : null}
             {isAgent ? null : <TaskPriorityMark priority={card.priority} />}
             <ProjectMark project={card.project} labelled />
           </span>
@@ -123,23 +123,6 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
       </Link>
       {children}
     </li>
-  );
-}
-
-/**
- * A conversa com o Hermes: o Hermes roda pelo OpenRouter, então a marca é a dele, e o robô em contorno (o mesmo desenho
- * do botão do chat) fica ao lado, para se ver de longe que a conversa é com o Hermes.
- */
-function HermesChatMarks() {
-  return (
-    <>
-      <span className={styles.provider} role="img" aria-label={providerNames.openrouter}>
-        <ProviderMark provider="openrouter" />
-      </span>
-      <span className={styles.hermes} role="img" aria-label="Hermes">
-        <HermesBot plain />
-      </span>
-    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
 import type { ModelChat, ModelHistoryMessage } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
@@ -35,7 +35,7 @@ export class ModelTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "model" || !isTurnAgentStatus(request.status)) return;
-    await this.store.markStarting(request.id, request.turnId);
+    await this.store.markStarting(request);
     if (!this.agent || !request.model) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: MODEL_OFF_MESSAGE });
       return;
@@ -44,7 +44,7 @@ export class ModelTurnWorker {
     const selection = request.model;
     const history = await this.historyOf(request);
     const now = this.clock();
-    await this.store.markRunning(request.id, request.turnId);
+    await this.store.markRunning(request);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;
@@ -57,7 +57,7 @@ export class ModelTurnWorker {
         history,
         context: [
           `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
-          ...(request.kind === "chat" ? [conversationNote(request.id)] : []),
+          ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
         ].join("\n"),
         signal: context.signal,
         onTrace: (trace) => {
@@ -86,11 +86,11 @@ export class ModelTurnWorker {
    * propria tarefa; num pedido antigo, as da sessao ligada por `follow_up`.
    */
   private async historyOf(request: RequestRecord): Promise<ModelHistoryMessage[]> {
-    if (request.kind === "chat") {
-      const exchanges = await this.store.priorExchanges(request, MAX_HISTORY_TURNS);
-      return exchanges.flatMap((exchange): ModelHistoryMessage[] => [
-        { role: "user", text: exchange.prompt },
-        { role: "assistant", text: exchange.answer },
+    if (isChatKind(request.kind)) {
+      const priorTurns = await this.store.priorTurns(request, MAX_HISTORY_TURNS);
+      return priorTurns.flatMap((priorTurn): ModelHistoryMessage[] => [
+        { role: "user", text: priorTurn.prompt },
+        { role: "assistant", text: priorTurn.answer },
       ]);
     }
     const sessionId = request.sessionId;

@@ -4,7 +4,7 @@ import type {
 } from "@repo/contracts";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { FoodGenerationPayload } from "../../domain/ports";
-import { isInProgressAgentStatus, isOpenAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus } from "../../domain/agent-status";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, type JobsService } from "../../infrastructure/jobs/jobs.service";
 import { FOOD_GENERATION_JOB } from "../../infrastructure/persistence/artifacts/repositories/food-generation";
@@ -25,7 +25,7 @@ import type { StepPayload } from "./request-step-common";
 import {
   ENTITY_AGENT, ENTITY_EDIT_AGENTS, isAgent, parseFallbackCommand, REQUEST_JOBS, STEP_AGENTS, TARGET_EDIT_AGENTS,
 } from "./request-steps";
-import type { RequestRecord, RequestStore, RequestTurn } from "./request-store";
+import { askedAt, type RequestRecord, type RequestStore, type RequestTurn } from "./request-store";
 import type { RequestTargetEditWorker } from "./request-target-edit-worker";
 import { toRequestDto, type RequestProgress } from "./request-view";
 import type { VoiceTaskWorker } from "./voice-task-worker";
@@ -103,8 +103,8 @@ export class RequestOperations {
     });
     this.jobs.register(FOOD_GENERATION_JOB, async (raw, context) => {
       if (context.taskId) {
-        await this.store.markStarting(context.taskId);
-        await this.store.markRunning(context.taskId);
+        await this.store.markStarting({ id: context.taskId });
+        await this.store.markRunning({ id: context.taskId });
       }
       await workers.food.execute(raw as FoodGenerationPayload);
     }, {
@@ -117,7 +117,7 @@ export class RequestOperations {
 
   /** O passo roda no worker do agente dele. */
   private async runStep(payload: StepPayload, signal: AbortSignal): Promise<void> {
-    const step = (await this.store.steps(payload.requestId)).find((candidate) => candidate.id === payload.stepId);
+    const step = (await this.store.steps({ id: payload.requestId })).find((candidate) => candidate.id === payload.stepId);
     if (!step) return;
     const { agent } = step;
     if (agent === ENTITY_AGENT) return this.workers.entity.run(payload, signal);
@@ -252,15 +252,15 @@ export class RequestOperations {
   }
 
   private async toDto(request: RequestRecord, detailed: boolean): Promise<RequestDto> {
-    if (request.kind === "chat" && detailed) {
+    if (isChatKind(request.kind) && detailed) {
       const turns = await this.store.turns(request.id);
       if (turns.length > 0) return this.chatDto(turns);
     }
     const live = detailed && (request.route === "hermes" || request.route === "model")
       && isInProgressAgentStatus(request.status);
     const [steps, entities, progress] = await Promise.all([
-      this.store.steps(request.id),
-      this.store.entities(request.id),
+      this.store.steps(request),
+      this.store.entities(request),
       live ? this.jobs.progressOfTask(request.id) : undefined,
     ]);
     return toRequestDto(request, steps, entities, {
@@ -312,7 +312,7 @@ function turnOf(dto: RequestDto, turn: RequestTurn): RequestTurnDto {
     route: dto.route,
     status: dto.status,
     text: record.prompt,
-    createdAt: (record.turnAt ?? record.createdAt).toISOString(),
+    createdAt: askedAt(record).toISOString(),
     ...(record.finishedAt ? { finishedAt: record.finishedAt.toISOString() } : {}),
     steps: dto.steps,
     entities: dto.entities,

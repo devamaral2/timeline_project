@@ -35,8 +35,8 @@ import {
   conversationProjectResultSchema, setConversationProjectBody,
 } from "../features/set-conversation-project/set-conversation-project.route";
 import {
-  conversationReviewResultSchema, setConversationReviewBody,
-} from "../features/set-conversation-review/set-conversation-review.route";
+  conversationSkipReviewResultSchema, setConversationSkipReviewBody,
+} from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
@@ -97,8 +97,8 @@ export const documentedSchemas = {
   StartVoiceRequestInput: startVoiceRequestBody,
   SetConversationProjectInput: setConversationProjectBody,
   ConversationProjectResult: conversationProjectResultSchema,
-  SetConversationReviewInput: setConversationReviewBody,
-  ConversationReviewResult: conversationReviewResultSchema,
+  SetConversationSkipReviewInput: setConversationSkipReviewBody,
+  ConversationSkipReviewResult: conversationSkipReviewResultSchema,
   StartedRequest: z.object({ requestId: z.string() }),
   AgentFileList: z.object({ files: z.array(agentFileSchema) }),
   AgentFileText: z.object({ path: z.string(), text: z.string() }),
@@ -476,8 +476,8 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Liga ou desliga \"Pular revisão\" da conversa",
     description:
       "A conversa de chat nasce com \"Pular revisão\" ligada: cada turno que termina deixa a situação `reviewed` e a conversa vai para Finalizadas. `skipReview: false` (a chave no detalhe, ou a pessoa pedindo no chat \"manda esta conversa para revisão\") desliga a opção e, se a conversa já terminou o turno, põe a situação em `to_review` na hora; com um turno em andamento só a opção muda, e o fim do turno grava `to_review`. `true` só liga a opção. Vale a última gravação.",
-    body: "SetConversationReviewInput",
-    success: { status: 200, description: "A opção que ficou, a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationReviewResult" },
+    body: "SetConversationSkipReviewInput",
+    success: { status: 200, description: "A opção que ficou, a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
   },
   "POST /api/requests/{requestId}/cancel": {

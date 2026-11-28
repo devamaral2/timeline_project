@@ -74,7 +74,7 @@ data class SkipReviewBody(
 
 /** A resposta do `PUT`: a opção que ficou, a situação (se o turno já terminou) e a frase que o agente lê; o app só olha o status. */
 @Serializable
-data class ConversationReviewDto(
+data class ConversationSkipReviewDto(
     val skipReview: Boolean,
     val situation: String? = null,
     val message: String = "",

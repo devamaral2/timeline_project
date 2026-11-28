@@ -5,6 +5,10 @@ date: 2026-11-28
 
 # A conversa do assistente é uma tarefa de agente `chat`, e cada mensagem é um turno dela
 
+Altera o item 5 da [ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md) (a sessão deixa de ser a relação `follow_up`
+para a conversa nova, que é uma tarefa `chat`) e o status final que não volta a abrir da
+[ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (a tarefa `chat` é a exceção, item 4 abaixo).
+
 ## Contexto
 
 Cada mensagem do chat virava uma tarefa de agente `request`, e a conversa era uma corrente dessas tarefas ligadas por
@@ -30,6 +34,11 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
    há outro turno esperando, ele começa na mesma transação (`startNextTurn`): a tarefa volta ao status inicial da rota
    dele (`preparing` na rota por passos, `queued` nas outras), sem situação nem fim. É a única volta que a tabela de
    transições não tem (`CHAT_REOPENABLE_AGENT_STATUSES`), e só a conversa a faz.
+   **Desvio da spec.** A spec diz que uma mensagem nova põe a conversa de volta em `queued`, em todas as rotas. Aqui ela
+   volta ao status inicial da rota (`preparing` na rota por passos, `queued` no Hermes e no modelo), o mesmo que o primeiro
+   turno teve (`startStatusOf`). Na rota por passos o turno novo ainda não tem destino, e `preparing` é o status que a ADR 0023
+   dá a esse momento (o agente de roteamento decide); `queued` diria que ele já foi roteado. Assim o status de cada turno
+   é o de um pedido novo na mesma rota, e a lista e o chat leem uma regra só.
 5. **Um turno por vez dentro da conversa, várias conversas em paralelo.** Os jobs que começam um turno (`request-dispatch`,
    `hermes-turn`, `model-turn`) levam `concurrency_key = <id da conversa>` e `dedupe_key = <turnId>`. Mas o turno da rota
    por passos continua depois do job (passos e finalização), então a chave sozinha não o serializa: a mensagem que chega
@@ -41,9 +50,9 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 8. **`GET /api/requests/:id` de uma conversa** espelha o último turno nos campos de sempre e traz `turns` (`RequestTurnDto`:
    mensagem, status, resposta, rastro, passos e entidades) e `turnId`. `POST /:id/cancel` cancela só o turno em andamento;
    os que esperam seguem.
-9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorExchanges`): o modo modelo recebe as trocas anteriores, o
-   agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Uma
-   troca sem resposta de texto (o turno que só gravou registros) entra como "Registros: criou ...".
+9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorTurns`): o modo modelo recebe os turnos anteriores, o
+   agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Um
+   turno sem resposta de texto (o turno que só gravou registros) entra como "Registros: criou ...".
 10. **Os pedidos antigos ficam como estão**: `request` ligados por `follow_up`, só de leitura. Uma mensagem que traz um
     deles como `sessionId` abre uma conversa nova, no projeto dele. O modelo escolhido, o projeto e a rota do primeiro turno
     valem para a conversa; mudar o projeto no meio é o ticket 130.
@@ -58,7 +67,7 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     "hermes"`. O `model` do cartão continua ausente nessas (o Hermes responde com o modelo dele); a lista do web desenha a
     marca do OpenRouter, por onde o Hermes roda, e o robô em contorno do botão do chat ao lado dela.
 13. **O título é reescrito pelo agente** (ticket 129): a conversa nasce com o começo da mensagem (`requestTitleOf`) e, quando o
-    primeiro turno fecha, `closeRequest` enfileira o job `chat-title` (payload `{requestId, turnId, provisional}`, sem `taskId`
+    primeiro turno fecha, `closeRequest` enfileira o job `chat-title` (payload `{requestId, provisional}`, sem `taskId`
     e sem `concurrency_key`, `dedupe_key = <id da conversa>`). Como todo turno de toda rota fecha por `closeRequest`, o título sai
     igual no Hermes, no modo modelo e na rota por passos. O `ChatTitleWorker` lê a mensagem e a resposta do primeiro turno, chama
     o agente `chat-title` (o modelo dos agentes dos passos, não o que o usuário escolheu) e grava com `RequestStore.retitle`, que só

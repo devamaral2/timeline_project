@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
+import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.agenda.FreeWindow
@@ -109,6 +111,7 @@ class ChatViewModelTest {
             polling,
             selector,
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+            DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
         ).also {
             created +=
                 it
@@ -774,7 +777,7 @@ class ChatViewModelTest {
             val default = Fixtures.json("chat-model-options").jsonObject.getValue("default")
             assertEquals(default, bodyOf(backend.requestsTo("POST", requestsPath).single()).getValue("model"))
 
-            // A troca no seletor vale para o próximo pedido e fica no aparelho.
+            // A troca no seletor vale para a próxima conversa e fica no aparelho; a conversa que começou segue com o modelo dela.
             chat.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
             chat.chooseEffort(ModelEffort.Max)
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
@@ -789,9 +792,9 @@ class ChatViewModelTest {
 
             val second = bodyOf(backend.requestsTo("POST", requestsPath)[1])
             assertEquals("segunda", second.string("text"))
-            assertEquals("openrouter", second.selection().string("provider"))
-            assertEquals("google/gemini-4-neon", second.selection().string("model"))
-            assertEquals("max", second.selection().string("effort"))
+            assertEquals("anthropic", second.selection().string("provider"))
+            assertEquals("claude-sonnet-5-5", second.selection().string("model"))
+            assertEquals("medium", second.selection().string("effort"))
             // O modo não mudou: nada foi ao modo modelo nem ao Hermes.
             assertNull(chat.state.value.agentMode)
             assertEquals(0, backend.requestsTo("POST", modelPath).size)
@@ -909,7 +912,7 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `opening the chat finds the requests still open and follows each of them`() =
+    fun `opening the chat puts the conversations still open on the server in the strip, and none enters the screen`() =
         runTest {
             backend.route("GET", requestsPath, fixture("chat-request-list"))
             backend.route("GET", "$requestsPath/R00000000000000000000000B9", fixture("chat-request-running"))
@@ -918,24 +921,35 @@ class ChatViewModelTest {
             val chat = newViewModel()
 
             chat.open()
-            val restored = chat.until { it.messages.size >= 5 }
+            val strip = chat.until { it.others.size == 3 }
 
-            // Do mais antigo para o mais novo; o pedido que terminou e o de voz não voltam. Sem texto, vale o título.
-            val ids =
-                listOf(
-                    "R00000000000000000000000B9",
-                    "R00000000000000000000000B9-process",
-                    "R00000000000000000000000C2",
-                    "R00000000000000000000000C3",
-                    "R00000000000000000000000C3-process",
-                )
-            assertEquals(ids, restored.messages.map { it.id }.take(5))
-            assertEquals("Sem texto", (restored.messages[0] as ChatMessage.User).text)
-            assertEquals("Resumir meu e-mail", (restored.messages[2] as ChatMessage.User).text)
-            assertEquals("Realizando processos", restored.pending?.label)
-            assertEquals("R00000000000000000000000C3", restored.pending?.requestId)
-            assertEquals(3, restored.turns.size)
-            assertTrue(restored.turns.all { it.running })
+            // O que terminou e o pedido de voz não entram; a ordem é a de quem responde primeiro.
+            assertEquals(
+                setOf("R00000000000000000000000B9", "R00000000000000000000000C2", "R00000000000000000000000C3"),
+                strip.others.map { it.id }.toSet(),
+            )
+            assertTrue(strip.messages.isEmpty())
+            assertNull(strip.pending)
+            assertTrue(strip.turns.isEmpty())
+        }
+
+    @Test
+    fun `the conversation on the screen does not go to the strip on opening, and the one from elsewhere does not enter it`() =
+        runTest {
+            serveSteps()
+            val chat = newViewModel()
+            chat.send("primeira")
+            chat.until { it.pending?.requestId == first }
+            backend.route("GET", requestsPath, fixture("chat-request-list-with-first"))
+            backend.route("GET", "$requestsPath/R00000000000000000000000C3", fixture("chat-request-running"))
+
+            chat.close()
+            chat.open()
+            val strip = chat.until { it.others.isNotEmpty() }
+
+            assertEquals(listOf("R00000000000000000000000C3"), strip.others.map { it.id })
+            assertEquals(listOf("primeira", null), strip.messages.map { (it as? ChatMessage.User)?.text })
+            assertEquals(first, strip.pending?.requestId)
         }
 
     @Test
@@ -1183,5 +1197,89 @@ class ChatViewModelTest {
             // Sem usuário, abrir o chat também não lê as opções de modelo.
             chat.open()
             assertEquals(0, backend.requests.size)
+        }
+
+    // O modelo é da conversa (o do primeiro turno): o seletor só vale para a primeira mensagem de uma conversa nova.
+
+    @Test
+    fun `the next turns of a conversation carry the model of the conversation, not the one the picker shows now`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            serveSteps()
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+            chat.send("primeira")
+            val started = chat.until { it.pending == null && it.messages.size == 2 }
+            assertEquals(sonnet, started.conversationModel)
+
+            chat.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            chat.chooseEffort(ModelEffort.Max)
+            chat.send("segunda")
+            val second = chat.until { it.pending == null && it.messages.size == 4 }
+
+            val body = bodyOf(backend.requestsTo("POST", requestsPath)[1])
+            assertEquals("anthropic", body.selection().string("provider"))
+            assertEquals("claude-sonnet-5-5", body.selection().string("model"))
+            assertEquals("medium", body.selection().string("effort"))
+            assertEquals(sonnet, second.conversationModel)
+            assertEquals(ModelProvider.OpenRouter, second.picker?.selection?.provider)
+
+            // A conversa nova volta a usar o seletor.
+            chat.startNewConversation()
+            assertNull(chat.state.value.conversationModel)
+            chat.send("terceira")
+            chat.until { it.pending == null && it.messages.size == 2 }
+            val third = bodyOf(backend.requestsTo("POST", requestsPath)[2])
+            assertFalse(third.containsKey("sessionId"))
+            assertEquals("openrouter", third.selection().string("provider"))
+            assertEquals("max", third.selection().string("effort"))
+        }
+
+    @Test
+    fun `in the model mode the next turns carry the model of the conversation`() =
+        runTest {
+            serveModel()
+            val chat = newViewModel()
+            chat.send("/modelo")
+            chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
+            chat.send("oi")
+            chat.until { it.pending?.requestId == first }
+            assertEquals(sonnet, chat.state.value.conversationModel)
+            chat.until { it.pending == null }
+
+            chat.chooseEffort(ModelEffort.Max)
+            chat.send("e amanhã?")
+            chat.until { it.pending?.requestId == first }
+
+            val second = bodyOf(backend.requestsTo("POST", modelPath)[1])
+            assertEquals(first, second.string("sessionId"))
+            assertEquals("medium", second.selection().string("effort"))
+            assertEquals(
+                ModelEffort.Max,
+                chat.state.value.picker
+                    ?.selection
+                    ?.effort,
+            )
+        }
+
+    @Test
+    fun `the model command in a conversation that started says which model it uses, instead of opening the sheet`() =
+        runTest {
+            serveModel()
+            val chat = newViewModel()
+            chat.send("/modelo")
+            chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
+            chat.send("oi")
+            chat.until { it.pending?.requestId == first }
+            chat.until { it.pending == null }
+
+            chat.showConversationModel()
+
+            val notice =
+                chat.state.value.messages
+                    .last() as ChatMessage.Assistant
+            assertTrue(notice.text.contains("Sonnet 5.5"))
+            assertTrue(notice.text.contains("conversa nova"))
         }
 }

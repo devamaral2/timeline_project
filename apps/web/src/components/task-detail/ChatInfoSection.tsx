@@ -3,9 +3,9 @@
 import type { ModelProvider, RequestDto, TaskDto } from "@repo/contracts";
 import { useState } from "react";
 import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/detail-parts";
+import { HermesChatMarks } from "@/components/hub/hermes-chat-marks";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
 import { ProjectLine } from "@/components/projects/project-line";
-import { HermesBot } from "@/components/ui/hermes-bot";
 import { setConversationSkipReview } from "@/lib/api/requests";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { useNow } from "@/lib/tasks/use-now";
@@ -61,12 +61,11 @@ export function ChatInfoSection({ task, request, onRequestChange }: { task: Task
       <DetailFacts label="Informações">
         <DetailFact label="Provedor">
           <span className={styles.provider}>
-            <ProviderMark provider={provider} aria-hidden />
             {task.hermes ? (
-              <span role="img" aria-label="Conversa com o Hermes" className={styles.hermes}>
-                <HermesBot plain />
-              </span>
-            ) : null}
+              <HermesChatMarks botClassName={styles.hermes} />
+            ) : (
+              <ProviderMark provider={provider} aria-hidden />
+            )}
             {providerNames[provider]}
           </span>
         </DetailFact>

@@ -39,8 +39,20 @@
   font-size: 14px;
   color: var(--ink);
 }
-a.row:hover .title { text-decoration: underline; text-underline-offset: 4px; }
-a.row:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+/* A linha que abre a conversa é um botão: sem o desenho do navegador, a largura do cartão e o texto à esquerda. */
+button.row {
+  width: 100%;
+  border-width: 1px 0 0;
+  border-style: solid;
+  border-color: var(--hairline);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+button.row:hover .title { text-decoration: underline; text-underline-offset: 4px; }
+button.row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 .mark { width: 16px; height: 16px; color: var(--muted); stroke-width: 1.75; }
 

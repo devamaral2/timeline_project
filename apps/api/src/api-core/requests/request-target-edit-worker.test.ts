@@ -50,7 +50,7 @@ describe("food-edit", () => {
     expect(stored?.name).toBe("Almoço");
     expect(stored?.revision).toBe(food.revision + 1);
     expect(ctx.foodParsing.texts).toEqual(["Arroz e 2 ovos"]);
-    expect(await ctx.store.entities("r1")).toMatchObject([{ kind: "artifact", id: food.id, operation: "update", summary: { artifactType: "food" } }]);
+    expect(await ctx.store.entities({ id: "r1" })).toMatchObject([{ kind: "artifact", id: food.id, operation: "update", summary: { artifactType: "food" } }]);
   });
 
   test("so etiquetas: a estimativa nao roda e os itens ficam", async () => {

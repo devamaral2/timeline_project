@@ -1,4 +1,4 @@
-import type { Artifact, ProjectRef, Task, Recurrence } from "../../domain";
+import { isChatKind, type Artifact, type ProjectRef, type Task, type Recurrence } from "../../domain";
 import type { TaskCard, TaskRequestLink } from "../../domain/ports";
 import type { ArtifactType, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
@@ -21,7 +21,12 @@ const MODEL_EFFORTS: readonly string[] = ["low", "medium", "high", "max"];
  * a outra rota sem a conversa deixar de ser a do assistente da agenda.
  */
 function answersAsHermes(task: Task): boolean {
-  return task.kind === "chat" ? task.data.mode === "hermes" : task.data.route === "hermes";
+  return isChatKind(task.kind) ? isHermesChat(task) : task.data.route === "hermes";
+}
+
+/** A conversa (`chat`) que o Hermes responde: a rota do primeiro turno, `data.mode`. E a unica leitura dele. */
+function isHermesChat(task: Task): boolean {
+  return task.actor === "agent" && isChatKind(task.kind) && task.data.mode === "hermes";
 }
 
 /**
@@ -68,7 +73,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
     ...(model ? { model } : {}),
-    ...(task.actor === "agent" && task.kind === "chat" && task.data.mode === "hermes" ? { hermes: true as const } : {}),
+    ...(isHermesChat(task) ? { hermes: true as const } : {}),
   };
 }
 

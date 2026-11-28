@@ -124,6 +124,22 @@ test("in a new chat /model opens the panel and the pick goes with the next reque
   expect(modelPosts()).toHaveLength(0);
 });
 
+test("in a conversation that already started /model says which model it uses instead of opening the sheet", async () => {
+  await enterModelMode();
+  ask("oi");
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  const [id] = [...api.store.table<RequestDto>("requests").keys()];
+  advanceRequest(api, id as string, { status: "completed", message: "Oi!" });
+  await waitFor(() => expect(screen.getByText("Oi!")).toBeInTheDocument());
+
+  ask("/model");
+
+  expect(sheet()).toBeNull();
+  expect(form()).toHaveAttribute("data-model-open", "false");
+  expect(screen.getByText(/Esta conversa usa Sonnet 5\.5/)).toBeInTheDocument();
+  expect(modelPosts()).toHaveLength(1);
+});
+
 test("the Hermes answers with its own model: in its mode the field has no choice", async () => {
   render(<Harness />);
   await choiceReady();

@@ -16,6 +16,7 @@ import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
+import app.braid.mobile.domain.chat.conversationModelText
 import app.braid.mobile.domain.chat.hermesStepsOf
 import app.braid.mobile.domain.chat.modelEnterText
 import app.braid.mobile.domain.chat.parseChatCommand
@@ -31,6 +32,7 @@ import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
@@ -48,6 +50,8 @@ import app.braid.mobile.domain.speech.SpeechError
 import app.braid.mobile.domain.speech.SpeechRecognizer
 import app.braid.mobile.domain.speech.isStopSpeech
 import app.braid.mobile.domain.speech.speechErrorMessage
+import app.braid.mobile.domain.task.TaskDetailRepository
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
 import app.braid.mobile.domain.time.AppClock
@@ -93,6 +97,7 @@ class ChatViewModel
         private val polling: ChatPolling,
         private val models: ModelSelector,
         private val transcription: TranscriptionRepository,
+        private val tasks: TaskDetailRepository,
         private val speech: SpeechRecognizer = NoSpeechRecognizer,
         private val microphone: MicrophonePermission = GrantedMicrophone,
     ) : ViewModel() {
@@ -115,8 +120,19 @@ class ChatViewModel
         /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
         private val following = mutableSetOf<String>()
 
-        /** Os pedidos (ids da API) que a conversa já mostra ou enviou: a lista ao abrir não os repete. */
-        private val knownRequests = mutableSetOf<String>()
+        /**
+         * O modelo é da conversa, não do seletor: o do primeiro turno vale para todos (a API guarda só esse). O que a conversa da
+         * tela fixou: o id dela, a rota ([ChatAgent] nulo é o assistente da agenda) e o modelo (ausente no Hermes, e quando o
+         * primeiro turno foi sem escolha). O seletor só vale para a primeira mensagem de uma conversa nova.
+         */
+        private var fixed: FixedConversation? = null
+
+        private class FixedConversation(
+            val id: String,
+            val mode: ChatAgent?,
+            val model: ModelSelection?,
+        )
+
         private var recovering = false
         private val deferred = mutableListOf<() -> Unit>()
 
@@ -326,22 +342,24 @@ class ChatViewModel
             val user = userId ?: return
             val sent = epoch
             viewModelScope.launch {
+                // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
+                val continued = fixedFor(null)
+                val selection = if (continued != null) continued.model else models.selectionForRequest()
                 val requestId =
                     try {
-                        repository.start(user, text, sessionId, id, models.selectionForRequest())
+                        repository.start(user, text, sessionId, id, selection)
                     } catch (failure: ChatRequestException) {
                         fail(id, failure.failure)
                         return@launch
                     }
                 // O "+" veio no meio do envio: a conversa já não é a da tela; o chat só a acompanha por trás.
                 if (epoch != sent) {
-                    knownRequests += requestId
                     watchInBackground(requestId, text)
                     return@launch
                 }
                 // Uma sessão que não era conversa (um pedido do Hermes ou do modelo, só de leitura) passa a ser esta.
                 sessionId = requestId
-                knownRequests += requestId
+                rememberConversation(requestId, null, selection)
                 val processId = "$id-process"
                 commit {
                     it.copy(
@@ -401,11 +419,16 @@ class ChatViewModel
             val user = userId ?: return
             val sent = epoch
             viewModelScope.launch {
+                var selection: ModelSelection? = null
                 val request =
                     try {
                         when (agent) {
                             ChatAgent.Hermes -> repository.sendHermes(user, text, sessionId, id)
-                            ChatAgent.Model -> repository.sendModel(user, text, sessionId, id, models.picker().selection)
+                            ChatAgent.Model -> {
+                                // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
+                                selection = fixedFor(ChatAgent.Model)?.model ?: models.picker().selection
+                                repository.sendModel(user, text, sessionId, id, requireNotNull(selection))
+                            }
                         }
                     } catch (failure: Exception) {
                         // Um "+" no meio do envio descarta a falha: a conversa da tela é outra.
@@ -439,13 +462,12 @@ class ChatViewModel
                         throw failure
                     }
                 if (epoch != sent) {
-                    knownRequests += request.id
                     watchInBackground(request.id, text)
                     return@launch
                 }
                 // A resposta é a conversa (uma tarefa `chat`) em que a mensagem entrou: a mesma, se a rota é a dela, ou uma nova.
                 sessionId = request.id
-                knownRequests += request.id
+                rememberConversation(request.id, agent, if (agent == ChatAgent.Model) request.model ?: selection else null)
                 commit {
                     it.copy(
                         turns = upsertTurn(it.turns, ChatTurn(id, text, agent.route, running = true, trace = null)),
@@ -516,6 +538,30 @@ class ChatViewModel
                 }
                 runAgent(ChatAgent.Model, id, text)
             }
+        }
+
+        /** A conversa fixada, se a mensagem de [mode] a continua (a mesma conversa na mesma rota); senão ela abre outra, com o seletor. */
+        private fun fixedFor(mode: ChatAgent?): FixedConversation? = fixed?.takeIf { it.id == sessionId && it.mode == mode }
+
+        /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes não o mudam. */
+        private fun rememberConversation(
+            id: String,
+            mode: ChatAgent?,
+            model: ModelSelection?,
+        ) {
+            if (fixed?.id == id) return
+            fixed = FixedConversation(id, mode, model)
+            commit { it.copy(conversationModel = model) }
+        }
+
+        /**
+         * `/model` numa conversa que já começou: o modelo é o do primeiro turno e não muda, então o chat diz qual é, em vez de
+         * abrir a folha da escolha (que só vale para uma conversa nova).
+         */
+        fun showConversationModel() {
+            val model = fixed?.model ?: return
+            val text = conversationModelText(mutableState.value.model.options, model)
+            commit { it.copy(messages = it.messages + ChatMessage.Assistant("${newId()}-model-notice", text)) }
         }
 
         /**
@@ -760,14 +806,11 @@ class ChatViewModel
             }
             val sent = epoch
             openingId = id
-            // A lista de pedidos abertos, lida ao abrir o chat, não pode trazer esta conversa de novo.
-            knownRequests += id
             viewModelScope.launch {
                 val view =
                     try {
                         repository.request(id)
                     } catch (failure: ChatRequestException) {
-                        knownRequests -= id
                         if (epoch != sent || openingId != id) return@launch
                         openingId = null
                         val code =
@@ -799,7 +842,6 @@ class ChatViewModel
                 // A conversa que o chat acompanhava por trás passa a ser a da tela.
                 background -= id
                 mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
-                knownRequests += id
                 sessionId = id
                 showConversation(id, view, hermes)
             }
@@ -834,6 +876,8 @@ class ChatViewModel
                 }
             }
             val tail = turns.lastOrNull()?.takeIf { isOpenAgentStatus(it.status) }
+            val shownMode = if (mode == ChatAgent.Hermes && hermes == false) null else mode
+            fixed = FixedConversation(id, shownMode, view.model)
             commit {
                 it.copy(
                     messages = opened,
@@ -847,8 +891,9 @@ class ChatViewModel
                                 turn.trace,
                             )
                         },
-                    agentMode = if (mode == ChatAgent.Hermes && hermes == false) null else mode,
+                    agentMode = shownMode,
                     conversation = OpenedConversation(id, view.title, view.model),
+                    conversationModel = view.model,
                     // Um turno em andamento segue como um recém-enviado: o passo vai na linha de status.
                     pending =
                         tail?.let { open ->
@@ -935,10 +980,6 @@ class ChatViewModel
             val title = opened?.title ?: (current.messages.firstOrNull { it is ChatMessage.User } as? ChatMessage.User)?.text.orEmpty()
             sessionId?.let { leaving[it] = title }
             current.pending?.requestId?.let { leaving[it] = title }
-            // Os pedidos recuperados ao abrir são seguidos pelo próprio id.
-            for (id in following) {
-                if (id in knownRequests) leaving[id] = (current.messages.firstOrNull { it.id == id } as? ChatMessage.User)?.text.orEmpty()
-            }
             return leaving
         }
 
@@ -1014,6 +1055,7 @@ class ChatViewModel
             following.clear()
             sessionId = null
             openingId = null
+            fixed = null
             commit {
                 it.copy(
                     messages = emptyList(),
@@ -1023,6 +1065,7 @@ class ChatViewModel
                     pane = ChatPane.Conversation,
                     freeWindow = null,
                     conversation = null,
+                    conversationModel = null,
                 )
             }
         }
@@ -1030,24 +1073,22 @@ class ChatViewModel
         // endregion
 
         /**
-         * Ao abrir o chat: lê a lista de pedidos e volta a acompanhar os que ainda estão na fila, executando ou aguardando (rota
-         * por passos, Hermes ou modelo), como um pedido recém-enviado. Não repete o que a conversa já mostra ou enviou, nem o que já
-         * terminou. Um envio feito enquanto a lista é lida espera o fim dela. Sem lista (rede), a conversa segue.
+         * Ao abrir o chat: lê a lista de pedidos abertos do servidor. As conversas (`chat`) com turno aberto que não são a da tela
+         * (as de antes de reabrir o app, ou começadas em outro aparelho) vão para a faixa "Em andamento", acompanhadas por trás;
+         * a conversa da tela nunca recebe turno de outra. Um envio feito enquanto a lista é lida espera o fim dela. Sem lista
+         * (rede), nada muda.
          */
         private fun recover() {
             if (userId == null || recovering) return
             recovering = true
             viewModelScope.launch {
-                // A lista vem do mais novo para o mais antigo; a conversa mostra do mais antigo para o mais novo.
+                // A lista vem do mais novo para o mais antigo; a faixa mostra do mais antigo para o mais novo.
                 val open =
                     try {
                         repository
                             .recent()
-                            .filter {
-                                (it.route == RequestRoute.Steps || ChatAgent.of(it.route) != null) &&
-                                    isOpenAgentStatus(it.status) &&
-                                    it.id !in knownRequests
-                            }.reversed()
+                            .filter { it.kind == TaskKind.Chat && isOpenAgentStatus(it.status) }
+                            .reversed()
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: ChatRequestException) {
@@ -1055,35 +1096,27 @@ class ChatViewModel
                         emptyList()
                     }
                 recovering = false
-                // Uma conversa aberta pelo detalhe é a única da tela: o que roda em outro lugar fica na faixa "Em andamento".
-                if (open.isNotEmpty() && openingId == null && mutableState.value.conversation == null) restore(open)
+                for (request in open) if (request.id != sessionId && request.id != openingId) watchInBackground(request.id, request.title)
                 deferred.toList().also { deferred.clear() }.forEach { it() }
             }
         }
 
-        private fun restore(open: List<AgentRequest>) {
-            val restored = mutableListOf<ChatMessage>()
-            for (request in open) {
-                knownRequests += request.id
-                following += request.id
-                restored += ChatMessage.User(request.id, request.text ?: request.title)
-                if (request.route == RequestRoute.Steps) restored += ChatMessage.Process("${request.id}-process", request)
+        /**
+         * Tocar numa linha da faixa "Em andamento": abre a conversa no chat, o mesmo caminho do "Continuar de onde parou" do
+         * detalhe, com a regra do modo Hermes pelo campo `hermes` do cartão da tarefa. Sem o cartão, vale a rota do primeiro turno.
+         */
+        fun openOther(id: String) {
+            viewModelScope.launch {
+                val hermes =
+                    try {
+                        tasks.task(id).card.hermes
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                openConversation(id, hermes)
             }
-            val newest = open.last()
-            commit { current ->
-                current.copy(
-                    messages = restored + current.messages,
-                    turns = open.map { ChatTurn(it.id, it.text ?: it.title, it.route, running = true, trace = null) } + current.turns,
-                    pending =
-                        current.pending
-                            ?: ChatPending(
-                                newest.id,
-                                ChatAgent.of(newest.route)?.let { pendingLabel(it, newest) } ?: STEPS_PENDING_LABEL,
-                                newest.id,
-                            ),
-                )
-            }
-            for (request in open) viewModelScope.launch { followRequest(request.id, request.id) }
         }
 
         private fun upsertTurn(

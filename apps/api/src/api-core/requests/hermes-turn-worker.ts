@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
 import { hermesSessionId, HermesRunInterruptedError, type HermesChat } from "../../infrastructure/hermes/hermes.client";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { conversationNote } from "./conversation-note";
@@ -32,13 +32,13 @@ export class HermesTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "hermes" || !isTurnAgentStatus(request.status)) return;
-    await this.store.markStarting(request.id, request.turnId);
+    await this.store.markStarting(request);
     if (!this.hermes) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: HERMES_OFF_MESSAGE });
       return;
     }
     const hermes = this.hermes;
-    await this.store.markRunning(request.id, request.turnId);
+    await this.store.markRunning(request);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;
@@ -47,8 +47,8 @@ export class HermesTurnWorker {
     try {
       const reply = await hermes.chat({
         text: request.prompt,
-        ...(request.kind === "chat" ? { context: conversationNote(request.id) } : {}),
-        sessionId: hermesSessionId(request.userId, request.kind === "chat" ? request.id : request.sessionId ?? request.id),
+        ...(isChatKind(request.kind) ? { context: conversationNote(request.id) } : {}),
+        sessionId: hermesSessionId(request.userId, isChatKind(request.kind) ? request.id : request.sessionId ?? request.id),
         signal: context.signal,
         onTrace: (trace) => {
           latest = trace;

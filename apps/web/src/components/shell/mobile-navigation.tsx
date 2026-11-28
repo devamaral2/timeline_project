@@ -369,7 +369,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
       if (requested) startNewConversationRef.current();
       // "Continuar de onde parou": o chat abre com a conversa da tarefa carregada.
       if (detail?.conversation) {
-        void openConversationRef.current(detail.conversation.id, { hermes: Boolean(detail.conversation.hermes) });
+        void openConversationRef.current(detail.conversation.id, { hermes: detail.conversation.hermes });
         setHubView("chat");
       }
       setFreeWindow(requested);

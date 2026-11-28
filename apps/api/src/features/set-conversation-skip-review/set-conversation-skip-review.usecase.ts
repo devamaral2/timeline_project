@@ -4,7 +4,7 @@ import type { RequestStore } from "../../api-core/requests/request-store";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /** O que a ferramenta devolve ao agente: a opcao que ficou, a situacao (quando a conversa ja terminou) e a frase pronta. */
-export interface ConversationReviewResult {
+export interface ConversationSkipReviewResult {
   skipReview: boolean;
   situation?: Situation;
   message: string;
@@ -15,10 +15,10 @@ export interface ConversationReviewResult {
  * Desligar (pelo detalhe, ou a pessoa pedindo no chat "manda esta conversa para revisao") poe a situacao em `to_review`
  * na hora, se a conversa ja terminou o turno.
  */
-export class SetConversationReviewUseCase {
+export class SetConversationSkipReviewUseCase {
   constructor(private readonly requests: Pick<RequestStore, "setSkipReview">) {}
 
-  async execute(input: { conversationId: string; skipReview: boolean }, actor: AuthenticatedUser): Promise<ConversationReviewResult> {
+  async execute(input: { conversationId: string; skipReview: boolean }, actor: AuthenticatedUser): Promise<ConversationSkipReviewResult> {
     const result = await this.requests.setSkipReview(input.conversationId, actor.userId, input.skipReview);
     if (!result) throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     return {
