@@ -129,6 +129,28 @@ const conversationHermes = request({
   ],
 });
 
+/** Um turno fechado de uma conversa aberta no chat: [index] dá o id e a hora, [route] a rota em que ele rodou. */
+function openTurn(index: number, text: string, message: string, route = "steps") {
+  const minute = String(48 + index * 5).padStart(2, "0");
+  return {
+    id: `t${index}`, route, status: "completed", text, createdAt: `2026-09-14T14:${minute}:00.000Z`, finishedAt: `2026-09-14T14:${minute}:40.000Z`,
+    steps: [], entities: [], message,
+    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: `2026-09-14T14:${minute}:05.000Z` }] },
+  };
+}
+
+/** Cada conversa que o chat abre pelo detalhe (spec 135, ticket 133): o topo espelha o último turno. */
+function openConversation(overrides: Record<string, unknown> & { turns: ReturnType<typeof openTurn>[] }) {
+  const last = overrides.turns[overrides.turns.length - 1];
+  return request({
+    id: "chat-1", kind: "chat", title: "Treinos da semana", status: last?.status, text: last?.text, turnId: last?.id, message: last?.message,
+    route: last?.route, ...overrides,
+  });
+}
+
+const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três treinos."), openTurn(2, "passe o de quinta para sexta", "Pronto: foi para sexta.")];
+const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
+
 /** Conversas sem `turns` (a API de 123 antes do contrato, ou um pedido antigo) valem um turno: o próprio pedido. */
 const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
 const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
@@ -194,6 +216,20 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-chat-running": conversationRunning,
     "request-chat-done": conversationDone,
     "request-chat-hermes": conversationHermes,
+    /** As conversas que o chat abre pelo detalhe: por passos, do Hermes, do modelo, com um turno rodando e com um turno que falhou. */
+    "chat-open-steps": openConversation({ turns: openSteps }),
+    "chat-open-hermes": openConversation({ turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
+    "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
+    "chat-open-running": openConversation({
+      status: "running", progress: "Editando a tarefa de quinta", message: undefined,
+      turns: [openSteps[0], { id: "t2", route: "steps", status: "running", text: "passe o de quinta para sexta", createdAt: "2026-09-14T14:58:00.000Z", steps: [], entities: [], progress: "Editando a tarefa de quinta" }],
+    }),
+    "chat-open-failed": openConversation({
+      status: "failed", errorCode: "limit_reached", message: undefined,
+      turns: [{ id: "t1", route: "steps", status: "failed", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", finishedAt: "2026-09-14T14:48:20.000Z", steps: [], entities: [], errorCode: "limit_reached" }],
+    }),
+    /** A resposta de `POST /api/requests` que continua a conversa: o id é o da própria tarefa. */
+    "chat-open-accepted": { requestId: "chat-1" },
     /** A conversa terminada com "Pular revisão" desligada: cada turno termina para revisar. */
     "request-chat-skip-off": request({ ...conversationDone, skipReview: false, situation: "to_review" }),
     /** O turno rodando com a opção desligada: a situação só nasce quando ele termina. */

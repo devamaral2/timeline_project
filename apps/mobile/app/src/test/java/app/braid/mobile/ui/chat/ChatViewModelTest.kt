@@ -149,7 +149,7 @@ class ChatViewModelTest {
             assertEquals("agenda", body.getValue("context").jsonObject.string("screen"))
             assertFalse(body.containsKey("sessionId"))
             assertTrue(body.string("clientMessageId").isNotEmpty())
-            assertEquals(ChatMessage.User(body.string("clientMessageId"), "Criar a reunião de sexta"), done.messages.first())
+            assertEquals(ChatMessage.User(body.string("clientMessageId"), "Criar a reunião de sexta", at = now), done.messages.first())
             val box = done.messages[1] as ChatMessage.Process
             assertEquals("Criei a tarefa para sexta às 10h.", box.request?.message)
             assertEquals(
@@ -575,7 +575,7 @@ class ChatViewModelTest {
             chat.send("/openai oi")
             val off = chat.until { it.pending == null && it.messages.size == 2 }
             assertEquals("A OpenAI não está ligada neste ambiente.", (off.last() as ChatMessage.Assistant).text)
-            assertEquals(ChatMessage.User(off.messages.first().id, "/openai oi"), off.messages.first())
+            assertEquals(ChatMessage.User(off.messages.first().id, "/openai oi", at = now), off.messages.first())
             assertNull(off.agentMode)
             assertEquals(0, backend.requestsTo("POST", modelPath).size)
 

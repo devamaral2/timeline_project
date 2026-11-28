@@ -102,7 +102,7 @@ fun TaskDetailPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
-    onOpenChat: () -> Unit = {},
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

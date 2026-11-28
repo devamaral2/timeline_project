@@ -31,6 +31,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.ui.agenda.AgendaScreen
@@ -191,7 +192,13 @@ fun AppNavHost(
     val links =
         remember(navController) {
             ChatEntityLinks(
-                openTask = { navController.navigate(TaskDetailRoute(it)) },
+                // "Ver tarefa" do chat aberto pelo detalhe volta a ele: com o detalhe dessa tarefa já à vista, só o chat se fecha.
+                openTask = { id ->
+                    val current = navController.currentBackStackEntry
+                    val showing =
+                        current?.destination?.hasRoute(TaskDetailRoute::class) == true && current.toRoute<TaskDetailRoute>().taskId == id
+                    if (!showing) navController.navigate(TaskDetailRoute(id))
+                },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
             )
         }
@@ -278,9 +285,10 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
-                        // A prévia da conversa abre o chat, como o web (carregar a conversa nele é de outro ticket).
-                        onOpenChat = {
+                        // A prévia da conversa abre o chat com ela carregada, como o web; "Ver tarefa" volta a este detalhe.
+                        onOpenChat = { conversationId, hermes ->
                             menuOpen = false
+                            chat.openConversation(conversationId, hermes)
                             chat.open()
                         },
                     )
