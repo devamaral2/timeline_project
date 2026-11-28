@@ -4,6 +4,7 @@ import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -32,7 +33,7 @@ class ExecutionRunsTest {
     @Test
     fun `the runs match the web for every list, in the web's order`() {
         val cases = rules.getValue("cases").jsonObject
-        assertEquals(5, cases.size)
+        assertEquals(6, cases.size)
         for ((name, case) in cases) {
             val input =
                 case.jsonObject
@@ -62,6 +63,16 @@ class ExecutionRunsTest {
         assertEquals(
             listOf("page-running", "video-waiting"),
             executionRunsOf(cards("execution-list-saved")).map { it.id },
+        )
+    }
+
+    @Test
+    fun `a chat conversation is an agent run, so running ones enter the drawer and the finished one leaves`() {
+        val chats = cards("execution-list-chat")
+        assertEquals(TaskKind.Chat, chats.first().kind)
+        assertEquals(
+            listOf("chat-new", "chat-old", "run-mixed"),
+            executionRunsOf(chats).map { it.id },
         )
     }
 

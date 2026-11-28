@@ -107,7 +107,7 @@ class ChatViewModel
         /** O app está à vista: em segundo plano o acompanhamento do pedido espera, como o das outras telas. */
         private val visible = MutableStateFlow(true)
 
-        /** O primeiro pedido da conversa: toda mensagem seguinte o manda como `sessionId`. */
+        /** O id da conversa (a tarefa `chat` que a API devolve em toda mensagem): toda mensagem seguinte o manda como `sessionId`. */
         private var sessionId: String? = null
 
         /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
@@ -312,7 +312,8 @@ class ChatViewModel
                         fail(id, failure.failure)
                         return@launch
                     }
-                sessionId = sessionId ?: requestId
+                // Uma sessão que não era conversa (um pedido do Hermes ou do modelo, só de leitura) passa a ser esta.
+                sessionId = requestId
                 knownRequests += requestId
                 val processId = "$id-process"
                 commit {

@@ -36,6 +36,14 @@
         "page-running",
         "video-waiting"
       ]
+    },
+    "chat": {
+      "input": "execution-list-chat",
+      "runs": [
+        "chat-new",
+        "chat-old",
+        "run-mixed"
+      ]
     }
   },
   "shown": [

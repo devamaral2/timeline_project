@@ -1,0 +1,40 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "queued",
+  "title": "Treinos da semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "e o de quinta?",
+  "steps": [],
+  "entities": [],
+  "turnId": "m2",
+  "turns": [
+    {
+      "id": "m1",
+      "route": "hermes",
+      "status": "completed",
+      "text": "monte meus treinos da semana",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "finishedAt": "2026-09-14T14:49:00.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Segunda: força. Quarta: corrida."
+    },
+    {
+      "id": "m2",
+      "route": "steps",
+      "status": "queued",
+      "text": "e o de quinta?",
+      "createdAt": "2026-09-14T15:00:00.000Z",
+      "steps": [],
+      "entities": []
+    }
+  ]
+}

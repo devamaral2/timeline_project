@@ -77,6 +77,25 @@ const done = request({
 const first = request({ id: "req-first", status: "completed", title: "Planejar a viagem", createdAt: "2026-09-13T12:00:00.000Z", updatedAt: "2026-09-13T12:05:00.000Z" });
 const follow = request({ id: "req-new", sessionId: "req-first", title: "Só voos diretos", createdAt: "2026-09-14T15:01:00.000Z", progress: "Filtrando os voos…" });
 
+/** A conversa do assistente (tarefa `chat`): o topo espelha o último turno e `turns` traz todos, em ordem. */
+const conversation = request({
+  id: "chat-1",
+  kind: "chat",
+  status: "queued",
+  title: "Treinos da semana",
+  text: "e o de quinta?",
+  turnId: "m2",
+  steps: [],
+  entities: [],
+  turns: [
+    {
+      id: "m1", route: "hermes", status: "completed", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z",
+      finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Segunda: força. Quarta: corrida.",
+    },
+    { id: "m2", route: "steps", status: "queued", text: "e o de quinta?", createdAt: "2026-09-14T15:00:00.000Z", steps: [], entities: [] },
+  ],
+});
+
 const statuses = [
   "preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back",
 ] as const;
@@ -128,6 +147,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-follow-done": request({ ...follow, status: "completed", progress: undefined }),
     "request-follow-failed": request({ ...follow, status: "failed", errorCode: "unavailable", progress: undefined }),
     "request-accepted": { requestId: "req-new" },
+    "request-chat": conversation,
     "task-detail-agent-linked": { ...agentTask, parentTaskId: "task-parent", subtaskIds: ["task-sub-1"] },
     "task-detail-agent-done": { ...agentTask, status: "completed", finishedAt: "2026-09-14T14:58:00.000Z", revision: 2 },
     "agent-request-text": {

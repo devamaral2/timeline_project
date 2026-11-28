@@ -62,6 +62,17 @@ const saved = [
   card({ id: "step-saved", name: "Passo", kind: "step", status: "running", startedAt: "2026-09-14T14:50:00.000Z" }),
 ];
 
+/**
+ * A conversa do assistente (tarefa `chat`, spec 135) é uma linha de agente como as outras: em andamento entra na gaveta,
+ * terminada sai. As duas em andamento são conversas diferentes, rodando juntas.
+ */
+const chats = [
+  card({ id: "chat-old", name: "E-mails da manhã", kind: "chat", status: "running", startedAt: "2026-09-14T14:20:00.000Z" }),
+  card({ id: "chat-new", name: "Treinos da semana", kind: "chat", status: "queued", startedAt: "2026-09-14T14:45:00.000Z" }),
+  card({ id: "chat-done", name: "Viagem de maio", kind: "chat", status: "completed", situation: "to_review", startedAt: "2026-09-14T14:30:00.000Z" }),
+  card({ id: "run-mixed", name: "Resumir a semana", kind: "request", status: "starting", startedAt: "2026-09-14T14:10:00.000Z" }),
+];
+
 const MODES: ExecutionDrawerMode[] = ["one", "three", "all"];
 
 export function executionFixtures(): Record<string, unknown> {
@@ -71,6 +82,7 @@ export function executionFixtures(): Record<string, unknown> {
     "execution-list-single": single,
     "execution-list-empty": [],
     "execution-list-saved": saved,
+    "execution-list-chat": chats,
     /** As regras da gaveta, calculadas pelas funções do web sobre as listas acima. */
     "execution-rules": {
       peek: EXECUTION_PEEK,
@@ -80,6 +92,7 @@ export function executionFixtures(): Record<string, unknown> {
         single: { input: "execution-list-single", runs: executionRunsOf(single).map((item) => item.id) },
         empty: { input: "execution-list-empty", runs: executionRunsOf([]).map((item) => item.id) },
         saved: { input: "execution-list-saved", runs: executionRunsOf(saved).map((item) => item.id) },
+        chat: { input: "execution-list-chat", runs: executionRunsOf(chats).map((item) => item.id) },
       },
       shown: [0, 1, 2, 3, 4, 5, 9].flatMap((total) => MODES.map((mode) => ({ mode, total, shown: shownRowCount(mode, total) }))),
       grows: MODES.flatMap((from) => MODES.map((to) => ({ from, to, grows: drawerGrows(from, to) }))),

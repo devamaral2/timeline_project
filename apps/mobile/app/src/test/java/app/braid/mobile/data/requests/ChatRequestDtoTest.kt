@@ -1,0 +1,24 @@
+package app.braid.mobile.data.requests
+
+import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.domain.task.TaskKind
+import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.support.Fixtures
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * A conversa do assistente é uma tarefa `chat` (spec 135, ticket 123). O app lê o pedido dela sem quebrar: o tipo novo
+ * entra no enum, e os campos que ele ainda não mostra (`turns`, `turnId`) são ignorados, com o topo espelhando o último turno.
+ */
+class ChatRequestDtoTest {
+    @Test
+    fun `a chat request decodes with the type of the contract and mirrors its last turn`() {
+        val request = BraidJson.decodeFromString(RequestDto.serializer(), Fixtures.text("request-chat")).toDomain()
+
+        assertEquals(TaskKind.Chat, request.kind)
+        assertEquals(TaskStatus.Queued, request.status)
+        assertEquals("e o de quinta?", request.text)
+        assertEquals("Treinos da semana", request.title)
+    }
+}

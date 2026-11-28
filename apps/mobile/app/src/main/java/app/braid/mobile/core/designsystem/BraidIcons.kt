@@ -170,6 +170,11 @@ object BraidIcons {
                     SvgPart("M6.5 12h11"),
                 )
             "request" -> messageSquare
+            "chat" ->
+                listOf(
+                    SvgPart("M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"),
+                    SvgPart("M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"),
+                )
             "save_content" -> listOf(SvgPart("m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"))
             "save_content_with_transcription" ->
                 listOf(
