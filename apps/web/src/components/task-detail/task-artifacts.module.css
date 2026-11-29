@@ -34,6 +34,8 @@
 .content { min-width: 0; overflow-wrap: anywhere; }
 .content[hidden] { display: none; }
 .pad { padding: 16px; }
+/* Com as fichas, o conteúdo assenta sobre o plano, como no detalhe do artefato: os cartões se destacam do cartão da tarefa. */
+.pad:has(> [data-summary-cards]) { padding: 12px; background: var(--background); }
 
 /* Refeição: as calorias à esquerda, os macros em lista à direita e a barra embaixo. */
 .summary { display: flex; flex-direction: column; gap: 18px; padding: 18px 16px 16px; }

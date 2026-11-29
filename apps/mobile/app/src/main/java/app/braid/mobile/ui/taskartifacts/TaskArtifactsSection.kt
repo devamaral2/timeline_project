@@ -184,6 +184,6 @@ private fun ArtifactBody(artifact: Artifact) {
     if (food != null) {
         TaskMealContent(food)
     } else {
-        ArtifactContent(artifact, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
+        ArtifactContent(artifact, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), embedded = true)
     }
 }

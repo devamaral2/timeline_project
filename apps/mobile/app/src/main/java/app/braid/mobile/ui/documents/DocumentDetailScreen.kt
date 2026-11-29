@@ -350,7 +350,7 @@ private fun ReadyContent(
             if (artifact.global) FactRow("Origem", "Catálogo global")
         }
     }
-    ArtifactContent(artifact, cards = true)
+    ArtifactContent(artifact)
     if (state.showsTasks) TasksSection(artifact, state.now, onOpenTask)
     RecordSection(artifact, state.now)
 }

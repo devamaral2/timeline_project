@@ -16,16 +16,16 @@ const workoutCategoryLabels = { cardio: "Cardio", strength: "Força", free: "Liv
  * primeira linha. Alimento, treino e sono: os mesmos desenhos do cartão de tarefa. Skill e agente: o arquivo
  * para o qual apontam. Exercício do catálogo: a categoria e a situação.
  *
- * Com `cards` (o detalhe do artefato), notícias, resumo de e-mail e transcrição saem em fichas quando o
- * texto tem títulos (`docs/summary-cards.md`); a nota que é a transcrição de um vídeo da Leitura diária
- * também. Dentro da tarefa o artefato já é um cartão: fica o markdown.
+ * Notícias, resumo de e-mail e transcrição saem em fichas quando o texto tem títulos
+ * (`docs/summary-cards.md`); a nota que é a transcrição de um vídeo da Leitura diária também. Com
+ * `embedded` (dentro da tarefa) as fichas são as mesmas, sem ação preenchida.
  */
-export function ArtifactContent({ artifact, cards = false }: { artifact: ArtifactDto; cards?: boolean }) {
+export function ArtifactContent({ artifact, embedded = false }: { artifact: ArtifactDto; embedded?: boolean }) {
   if (hasTextBody(artifact)) {
     const body = noteMarkdownOf(artifact);
     if (body === "") return null;
-    const summary = cards ? summaryCardsFor(artifact.type, body) : null;
-    if (summary) return <SummaryCards document={summary} />;
+    const summary = summaryCardsFor(artifact.type, body);
+    if (summary) return <SummaryCards document={summary} fill={!embedded} />;
     return <article className={styles.noteCard} aria-label="Conteúdo da nota"><TextBody body={body} /></article>;
   }
   switch (artifact.type) {

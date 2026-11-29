@@ -91,12 +91,13 @@ private const val MIN_PEAK_SHARE = 0.015f
  * topo, a abertura, e cada grupo do markdown como fichas (um título por ficha), linhas (uma lista) ou texto. Cartão é
  * uma linha de 1 dp, sem sombra; a única ação preenchida da tela é a primeira ação da primeira ficha ou "Ler a
  * transcrição". A transcrição fica recolhida atrás desse botão; a linha que aponta um trecho (`#t-125`) a abre e rola
- * até ele.
+ * até ele. Sem [fill] (dentro da tarefa, onde pode haver vários artefatos), nenhuma ação sai preenchida.
  */
 @Composable
 fun SummaryCardsView(
     document: SummaryDocument,
     modifier: Modifier = Modifier,
+    fill: Boolean = true,
 ) {
     val context = LocalContext.current
     var transcriptOpen by rememberSaveable { mutableStateOf(false) }
@@ -104,7 +105,10 @@ fun SummaryCardsView(
     val hasTranscript = remember(document) { document.sections.any { it is SummarySection.Transcript } }
     val allCards = remember(document) { document.sections.flatMap { (it as? SummarySection.Cards)?.cards ?: emptyList() } }
     // Uma ação preenchida por tela: "Ler a transcrição" quando há transcrição; senão, a primeira ação da primeira ficha.
-    val filledCard = remember(allCards, hasTranscript) { if (hasTranscript) null else allCards.firstOrNull { it.actions.isNotEmpty() } }
+    val filledCard =
+        remember(allCards, hasTranscript, fill) {
+            if (hasTranscript || !fill) null else allCards.firstOrNull { it.actions.isNotEmpty() }
+        }
     // Só a primeira notícia abre em letra grande.
     val leadCard = remember(allCards) { allCards.firstOrNull()?.takeIf { it.kicker != null } }
     val open: (String) -> Unit = { href ->
@@ -164,7 +168,7 @@ fun SummaryCardsView(
                         }
                         WideButton(
                             if (transcriptOpen) FOLD_TRANSCRIPT else READ_TRANSCRIPT,
-                            filled = !transcriptOpen,
+                            filled = fill && !transcriptOpen,
                             open = transcriptOpen,
                             onClick = { transcriptOpen = !transcriptOpen },
                         )
