@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -36,6 +38,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.domain.chat.ChatCommand
+import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.auth.LoginScreen
@@ -72,6 +75,7 @@ import app.braid.mobile.ui.shell.SectionMenuBody
 import app.braid.mobile.ui.shell.SectionMenuViewModel
 import app.braid.mobile.ui.shell.SectionMenus
 import app.braid.mobile.ui.shell.executionDrawerShown
+import app.braid.mobile.ui.shell.isSearchMode
 import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
 import app.braid.mobile.ui.tasks.TasksScreen
@@ -108,6 +112,9 @@ fun AppNavHost(
     val executionReserve = remember { ExecutionReserve() }
     val menus = remember { SectionMenus() }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    // O campo de busca da gaveta tem o foco: é transitório (o teclado não sobrevive à recriação), então não se guarda.
+    var searchFocused by remember { mutableStateOf(false) }
+    val searching = isSearchMode(menuOpen, searchFocused)
     // "Configurações" do `/configuracoes`: abre dentro do painel do chat, como no web, e o voltar leva ao chat.
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     // A pesquisa aberta no painel do chat, com o texto que veio depois de `/buscar`; nula, fechada.
@@ -137,6 +144,15 @@ fun AppNavHost(
     // Trocar de seção, ou sair delas, fecha o menu; o voltar do sistema o fecha antes de qualquer outra coisa.
     LaunchedEffect(currentTab) { menuOpen = false }
     BackHandler(enabled = menuOpen) { menuOpen = false }
+    // Fechada a gaveta, a busca não fica "em foco" para a próxima abertura.
+    LaunchedEffect(menuOpen) { if (!menuOpen) searchFocused = false }
+    // Com o teclado da busca aberto, o primeiro voltar só o recolhe (o teclado costuma tomar o voltar antes); a gaveta fica.
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    BackHandler(enabled = searching) {
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
     // O voltar do sistema fecha o chat antes do resto.
     BackHandler(enabled = chatState.open) { chat.close() }
     BackHandler(enabled = chatState.open && settingsOpen) { settingsOpen = false }
@@ -387,9 +403,10 @@ fun AppNavHost(
                 val model = menus[barTab]
                 BraidBottomBar(
                     current = barTab,
-                    mode = mode,
                     menuOpen = menuOpen,
-                    filtered = model?.filtered == true,
+                    searching = searching,
+                    // Busca, ficha ou executor escolhido (Você ou Agentes) acendem o ponto da aba.
+                    filtered = model?.filtered == true || mode != ViewMode.All,
                     onSelectTab = { tab ->
                         when {
                             // Com o chat aberto, o toque numa aba só o fecha (e navega, se for outra).
@@ -421,6 +438,8 @@ fun AppNavHost(
                             open = menuOpen,
                             onSelectMode = sectionMenu::select,
                             onClose = { menuOpen = false },
+                            searching = searching,
+                            onSearchingChange = { searchFocused = it },
                         )
                     },
                 )

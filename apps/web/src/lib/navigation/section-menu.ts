@@ -1,25 +1,39 @@
-import type { LucideIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
+import type { FacetView } from "@/lib/filters/facets";
 
 /**
  * O menu de opções da barra inferior (`components/shell/section-menu.tsx`) mora
  * no shell, mas quem sabe filtrar é a tela. Cada tela publica aqui o que o menu
- * dela mostra: as listas (filtros prontos), a busca e a configuração. O estado
+ * dela mostra: as facetas (fileiras de fichas), a busca e a configuração. O estado
  * continua na tela; o menu só chama as funções que ela entrega.
  */
 
 export type SectionId = "tasks" | "agenda" | "notes";
 
-/** Uma linha de "Listas": um filtro pronto que a tela sabe aplicar. */
-export interface SectionList {
+/** Uma ficha de uma faceta: um valor que a tela sabe filtrar. */
+export interface SectionFacetOption {
   id: string;
-  name: string;
-  /** Os parâmetros da lista, em mono (ex.: `#trabalho`). */
-  desc?: string;
-  Icon: LucideIcon;
-  count?: number;
+  label: string;
   selected: boolean;
-  onPick: () => void;
+  /** Com as outras escolhas, esta ficha não traria nada: ela aparece apagada. */
+  empty: boolean;
+  onToggle: () => void;
+}
+
+/** Uma fileira da gaveta: o nome da faceta e as fichas dela. */
+export interface SectionFacet {
+  id: string;
+  label: string;
+  options: SectionFacetOption[];
+}
+
+/** Liga as fileiras calculadas por `facetViews` à função da tela que marca e desmarca uma ficha. */
+export function sectionFacets(views: readonly FacetView[], onToggle: (facetId: string, value: string) => void): SectionFacet[] {
+  return views.map((view) => ({
+    id: view.id,
+    label: view.label,
+    options: view.options.map((option) => ({ ...option, onToggle: () => onToggle(view.id, option.id) })),
+  }));
 }
 
 export interface SectionChoice {
@@ -37,10 +51,12 @@ export type SectionSetting =
 export interface SectionMenuModel {
   /** O número ao lado do nome da tela. */
   count?: number;
-  lists: SectionList[];
+  /** De quantos as facetas tiraram `count`: com ele o título diz "4 de 18". */
+  total?: number;
+  facets: SectionFacet[];
   search?: { label: string; value: string; onChange: (value: string) => void };
   settings?: SectionSetting[];
-  /** Há busca ou filtro ativo: a aba ganha o ponto. */
+  /** Há busca ou ficha escolhida: a aba ganha o ponto e o título, o "Limpar". */
   filtered: boolean;
   onClear?: () => void;
 }

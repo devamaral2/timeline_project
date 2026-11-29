@@ -1,19 +1,13 @@
 "use client";
 
-import { Bot, ChevronLeft, Layers, type LucideIcon, Search, User } from "lucide-react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { useViewMode, type ViewModeId, writeViewMode } from "@/lib/tasks/view-mode";
+import { ChevronDown, ChevronLeft, Search, X } from "lucide-react";
+import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
+import { useViewMode, writeViewMode } from "@/lib/tasks/view-mode";
 import { useReadOnly } from "@/lib/session/read-only-store";
-import { type SectionId, useSectionMenu } from "@/lib/navigation/section-menu";
+import { type SectionFacet, type SectionId, useSectionMenu } from "@/lib/navigation/section-menu";
 import styles from "./section-menu.module.css";
+import { KEYBOARD_MIN_PX } from "./use-keyboard-viewport";
 import { motion } from "@repo/theme";
-
-/** De quem são as tarefas: três listas como as outras, cada uma com o ponto da cor do seu modo. */
-const MODE_LISTS: { id: ViewModeId; name: string; desc: string; notesDesc: string; Icon: LucideIcon }[] = [
-  { id: "all", name: "Todos", desc: "você e agentes", notesDesc: "você e agentes", Icon: Layers },
-  { id: "human", name: "Você", desc: "só as suas tarefas", notesDesc: "só os seus artefatos", Icon: User },
-  { id: "agent", name: "Agentes", desc: "só tarefas de agentes", notesDesc: "só artefatos de agentes", Icon: Bot },
-];
 
 /** A ordem da cascata: o que está mais perto do polegar sobe primeiro. */
 function TwoLineSliders() {
@@ -27,22 +21,61 @@ function TwoLineSliders() {
 
 const step = (value: number) => ({ "--s": value }) as CSSProperties;
 
+/** Tela de toque: é onde o teclado sobe na frente da gaveta e a busca precisa do modo compacto. */
+function hasTouchKeyboard(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.navigator.maxTouchPoints > 0 || (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
+}
+
+/** Tocar num botão da gaveta não tira o foco do campo: o teclado continua aberto. */
+const keepFocus = (event: PointerEvent) => event.preventDefault();
+
 /**
  * O menu de opções da barra inferior: tocar na aba já selecionada faz a barra
- * crescer para cima com o nome da tela, a engrenagem, as listas e a busca logo
- * acima das abas. As três telas abrem com as listas de quem (Todos, Você,
- * Agentes); o resto vem da tela (`lib/navigation/section-menu.ts`). Escolher
- * uma lista fecha o menu; a engrenagem troca o corpo pela configuração.
+ * crescer para cima com o nome da tela, "Limpar", a engrenagem, as facetas e a
+ * busca logo acima das abas. Cada faceta é uma fileira de fichas, e as escolhas
+ * se combinam: dentro de uma faceta somam, entre facetas restringem. A primeira
+ * fileira, "Quem" (Você, Agentes), é do shell: é o modo de visualização, o mesmo
+ * nas três telas; as outras vêm da tela (`lib/navigation/section-menu.ts`).
+ * Marcar uma ficha não fecha o menu, para a pessoa combinar várias; a
+ * engrenagem troca o corpo pela configuração.
+ *
+ * Na tela de toque, tocar no campo de busca põe a gaveta no modo de busca: ela
+ * fica só com os filtros escolhidos (cada um sai ao toque) e, embaixo deles, o
+ * campo, e sobe para cima do teclado (`shell.module.css`, `[data-keyboard]`). O
+ * botão ao lado do campo recolhe o teclado e a gaveta volta inteira; fechar o
+ * teclado por ele mesmo, de qualquer jeito que o teclado ofereça, faz o mesmo.
  */
 export function SectionMenu({ id, section, title, open, onClose, structuredSettings = false }: { id: string; section: SectionId; title: string; open: boolean; onClose: () => void; structuredSettings?: boolean }) {
   const model = useSectionMenu(section);
   const viewMode = useViewMode();
-  // Quem visita pelo link só tem o conteúdo da pessoa: as listas de quem não se aplicam.
+  // Quem visita pelo link só tem o conteúdo da pessoa: a fileira "Quem" não se aplica.
   const readOnly = useReadOnly();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const pickTimer = useRef<number | undefined>(undefined);
+  const [searching, setSearching] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const settings = model?.settings ?? [];
-  const lists = model?.lists ?? [];
+
+  // Menu fechado não fica com o campo em foco nem com o teclado aberto.
+  useEffect(() => {
+    if (!open) inputRef.current?.blur();
+  }, [open]);
+
+  // O teclado que subiu e desceu (pelo voltar do sistema ou pela tecla dele) leva o foco junto: a gaveta volta inteira.
+  // A altura de partida é a de antes de ele subir, para valer também no navegador que encolhe a página com o teclado.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!searching || !viewport) return;
+    const full = Math.max(window.innerHeight, viewport.height);
+    let seen = false;
+    function check() {
+      if (!viewport) return;
+      if (full - viewport.height >= KEYBOARD_MIN_PX) seen = true;
+      else if (seen) inputRef.current?.blur();
+    }
+    viewport.addEventListener("resize", check);
+    return () => viewport.removeEventListener("resize", check);
+  }, [searching]);
 
   // A configuração só volta ao início depois de a barra fechar, para não trocar de corpo no meio da saída.
   useEffect(() => {
@@ -51,34 +84,46 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
     return () => window.clearTimeout(timer);
   }, [open]);
 
-  useEffect(() => () => window.clearTimeout(pickTimer.current), []);
+  // Sem escolha valem os dois; tocar na ficha escolhida volta a esse estado.
+  const pickWho = (who: "human" | "agent") => () => writeViewMode(viewMode.id === who ? "all" : who);
+  const who: SectionFacet = {
+    id: "who",
+    label: "Quem",
+    options: [
+      { id: "human", label: "Você", selected: viewMode.id === "human", empty: false, onToggle: pickWho("human") },
+      { id: "agent", label: "Agentes", selected: viewMode.id === "agent", empty: false, onToggle: pickWho("agent") },
+    ],
+  };
+  const facets = [...(readOnly ? [] : [who]), ...(model?.facets ?? [])];
+  const chosen = facets.flatMap((facet) => facet.options.filter((option) => option.selected).map((option) => ({ key: `${facet.id}:${option.id}`, option })));
+  const filtered = Boolean(model?.filtered) || viewMode.id !== "all";
 
-  // A linha escolhida acende antes de o menu fechar.
-  function pick(action: () => void) {
-    action();
-    window.clearTimeout(pickTimer.current);
-    pickTimer.current = window.setTimeout(onClose, motion.menuPickClose);
+  function clear() {
+    model?.onClear?.();
+    writeViewMode("all");
   }
 
   const lower = title.toLocaleLowerCase("pt-BR");
+  const count = model?.count === undefined ? null : model.total === undefined ? String(model.count) : `${model.count} de ${model.total}`;
   let index = 0;
-  const cascade = () => step(Math.max(1, 5 - index++));
+  const cascade = () => step(Math.max(1, 6 - index++));
 
   return (
-    <section id={id} className={styles.menu} data-open={open ? "" : undefined} data-structured-settings={structuredSettings ? "" : undefined} aria-label={`Opções de ${lower}`} aria-hidden={!open}>
+    <section id={id} className={styles.menu} data-open={open ? "" : undefined} data-searching={searching ? "" : undefined} data-structured-settings={structuredSettings ? "" : undefined} aria-label={`Opções de ${lower}`} aria-hidden={!open}>
       <div className={styles.inner}>
         <div className={styles.pad}>
-          <div className={`${styles.head} ${styles.st}`} style={step(7)}>
+          <div className={`${styles.head} ${styles.st}`} style={step(7)} hidden={searching}>
             {settingsOpen && structuredSettings ? (
               <>
-                <button type="button" className={styles.back} aria-label="Voltar para as listas" onClick={() => setSettingsOpen(false)}><ChevronLeft aria-hidden /></button>
+                <button type="button" className={styles.back} aria-label="Voltar para os filtros" onClick={() => setSettingsOpen(false)}><ChevronLeft aria-hidden /></button>
                 <h2 className={styles.settingsTitle}>Configurar {lower}</h2>
               </>
             ) : settingsOpen ? (
               <button type="button" className={styles.back} onClick={() => setSettingsOpen(false)}><ChevronLeft aria-hidden />Configurar {lower}</button>
             ) : (
-              <h2 className={styles.title}>{title}{model?.count !== undefined ? <span>{model.count}</span> : null}</h2>
+              <h2 className={styles.title}>{title}{count !== null ? <span>{count}</span> : null}</h2>
             )}
+            {filtered && !settingsOpen ? <button type="button" className={styles.clear} aria-label="Limpar filtros" onClick={clear}>Limpar</button> : null}
             {settings.length > 0 ? (
               <button type="button" className={styles.gear} aria-pressed={settingsOpen} aria-label={settingsOpen ? "Fechar configuração" : `Configurar ${lower}`} onClick={() => setSettingsOpen((current) => !current)}><TwoLineSliders /></button>
             ) : null}
@@ -114,45 +159,52 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
                   </div>
                 );
               })}
-              {model?.filtered && model.onClear ? <button type="button" className={styles.clear} onClick={model.onClear}>Limpar filtros</button> : null}
             </div>
           ) : (
             <div className={styles.pane} key="main">
-              <fieldset className={styles.list} aria-label="Listas">
-                  <p className={`${styles.label} ${styles.st}`} style={step(5)}>Listas</p>
-                  {(readOnly ? [] : MODE_LISTS).map((mode) => (
-                    <button key={mode.id} type="button" className={`${styles.item} ${styles.st}`} style={cascade()} aria-pressed={viewMode.id === mode.id} onClick={() => pick(() => writeViewMode(mode.id))}>
-                      <span className={styles.icon} aria-hidden><mode.Icon /></span>
-                      <span className={styles.body}>
-                        <span className={styles.nameRow}><span className={styles.name}>{mode.name}</span><i className={styles.dot} data-who={mode.id} aria-hidden /></span>
-                        <span className={styles.desc}>{section === "notes" ? mode.notesDesc : mode.desc}</span>
-                      </span>
-                    </button>
+              {searching && chosen.length > 0 ? (
+                <fieldset className={styles.chosen} aria-label="Filtros escolhidos">
+                  {chosen.map(({ key, option }) => (
+                    <button key={key} type="button" className={styles.chip} aria-pressed aria-label={`Tirar ${option.label}`} onPointerDown={keepFocus} onClick={option.onToggle}>{option.label}<X aria-hidden /></button>
                   ))}
-                  {lists.map((list) => (
-                    <button key={list.id} type="button" className={`${styles.item} ${styles.st}`} style={cascade()} aria-pressed={list.selected} onClick={() => pick(list.onPick)}>
-                      <span className={styles.icon} aria-hidden><list.Icon /></span>
-                      <span className={styles.body}>
-                        <span className={styles.nameRow}><span className={styles.name}>{list.name}</span></span>
-                        {list.desc ? <span className={styles.desc}>{list.desc}</span> : null}
-                      </span>
-                      {list.count !== undefined ? <span className={styles.count}>{list.count}</span> : null}
-                    </button>
-                  ))}
-              </fieldset>
+                </fieldset>
+              ) : null}
+              <div className={styles.facets} hidden={searching}>
+                {facets.map((facet) => {
+                  const labelId = `${id}-${facet.id}`;
+                  return (
+                    <fieldset key={facet.id} aria-labelledby={labelId} className={`${styles.facet} ${styles.st}`} style={cascade()}>
+                      <span id={labelId} className={styles.facetLabel} data-on={facet.options.some((option) => option.selected) ? "" : undefined}>{facet.label}</span>
+                      <div className={styles.rail}>
+                        {facet.options.map((option) => (
+                          <button key={option.id} type="button" className={styles.chip} aria-pressed={option.selected} data-empty={option.empty ? "" : undefined} onClick={option.onToggle}>{option.label}</button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  );
+                })}
+              </div>
               {model?.search ? (
-                <label className={`${styles.field} ${styles.st}`} style={step(0)}>
-                  <Search aria-hidden />
-                  <input
-                    type="search"
-                    enterKeyHint="search"
-                    aria-label={model.search.label}
-                    placeholder={model.search.label}
-                    value={model.search.value}
-                    onChange={(event) => model.search?.onChange(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === "Enter") onClose(); }}
-                  />
-                </label>
+                <div className={`${styles.searchRow} ${styles.st}`} style={step(0)}>
+                  <label className={styles.field}>
+                    <Search aria-hidden />
+                    <input
+                      ref={inputRef}
+                      type="search"
+                      enterKeyHint="search"
+                      aria-label={model.search.label}
+                      placeholder={model.search.label}
+                      value={model.search.value}
+                      onChange={(event) => model.search?.onChange(event.target.value)}
+                      onFocus={() => setSearching(hasTouchKeyboard())}
+                      onBlur={() => setSearching(false)}
+                      onKeyDown={(event) => { if (event.key === "Enter") onClose(); }}
+                    />
+                  </label>
+                  {searching ? (
+                    <button type="button" className={styles.hide} aria-label="Recolher o teclado" onPointerDown={keepFocus} onClick={() => inputRef.current?.blur()}><ChevronDown aria-hidden /></button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           )}

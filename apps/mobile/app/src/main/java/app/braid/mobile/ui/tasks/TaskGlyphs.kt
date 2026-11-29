@@ -23,26 +23,15 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.domain.task.REFERENCE_STATUS_NAME
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.agentStatusName
+import app.braid.mobile.domain.task.humanStatusName
 
 /** O nome curto do status de agente, o de `agentStatusNames` do web ("Na fila"); o status desconhecido não tem. */
-fun agentStatusLabel(status: TaskStatus?): String? =
-    when (status) {
-        TaskStatus.Preparing -> "Preparando"
-        TaskStatus.Queued -> "Na fila"
-        TaskStatus.Starting -> "Iniciando"
-        TaskStatus.Running -> "Trabalhando"
-        TaskStatus.Waiting -> "Esperando"
-        TaskStatus.AwaitingTranscription -> "Esperando transcrição"
-        TaskStatus.Completed -> "Concluído"
-        TaskStatus.Interrupted -> "Interrompido"
-        TaskStatus.Failed -> "Falhou"
-        TaskStatus.Cancelled -> "Cancelado"
-        TaskStatus.RolledBack -> "Revertido"
-        else -> null
-    }
+fun agentStatusLabel(status: TaskStatus?): String? = agentStatusName(status)
 
 /** O nome que o leitor de tela anuncia para o glifo: o de `taskStatusName` do web. */
 fun taskStatusName(
@@ -54,16 +43,9 @@ fun taskStatusName(
         agentStatusLabel(status)?.let { "Agente, ${it.lowercase()}" } ?: "Agente"
     } else {
         when (status) {
-            null -> "Só agenda"
-            TaskStatus.Todo -> "A fazer"
-            TaskStatus.ToDefine -> "Sem data"
-            TaskStatus.Doing -> "Em curso"
-            TaskStatus.InHold -> "Em espera"
-            TaskStatus.Done -> "Feito"
-            TaskStatus.Cancel -> "Cancelado"
-            TaskStatus.Missed -> "Não realizado"
+            null -> REFERENCE_STATUS_NAME
             TaskStatus.Unknown -> "Tarefa"
-            else -> "A fazer"
+            else -> humanStatusName(status) ?: "A fazer"
         }
     }
 

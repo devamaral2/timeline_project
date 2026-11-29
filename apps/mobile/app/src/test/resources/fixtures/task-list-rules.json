@@ -805,106 +805,11 @@
       "label": "Todo ano, 14/9, 10:00"
     }
   ],
-  "filterCases": [
-    {
-      "filters": {
-        "tag": null,
-        "priorities": [],
-        "query": ""
-      },
-      "count": 0,
-      "query": {}
-    },
-    {
-      "filters": {
-        "tag": "trabalho",
-        "priorities": [],
-        "query": ""
-      },
-      "count": 1,
-      "query": {
-        "tag": "trabalho"
-      }
-    },
-    {
-      "filters": {
-        "tag": null,
-        "priorities": [
-          "low",
-          "urgent"
-        ],
-        "query": ""
-      },
-      "count": 1,
-      "query": {
-        "priority": [
-          "urgent",
-          "low"
-        ]
-      }
-    },
-    {
-      "filters": {
-        "tag": null,
-        "priorities": [
-          "medium",
-          "high",
-          "urgent",
-          "low"
-        ],
-        "query": "contrato"
-      },
-      "count": 2,
-      "query": {
-        "priority": [
-          "urgent",
-          "high",
-          "medium",
-          "low"
-        ],
-        "q": "contrato"
-      }
-    },
-    {
-      "filters": {
-        "tag": "casa",
-        "priorities": [
-          "high"
-        ],
-        "query": "banco"
-      },
-      "count": 3,
-      "query": {
-        "tag": "casa",
-        "priority": [
-          "high"
-        ],
-        "q": "banco"
-      }
-    },
-    {
-      "filters": {
-        "tag": null,
-        "priorities": [],
-        "query": "reunião"
-      },
-      "count": 1,
-      "query": {
-        "q": "reunião"
-      }
-    }
-  ],
   "priorityOrder": [
     "urgent",
     "high",
     "medium",
     "low"
-  ],
-  "tagsByUse": [
-    "trabalho",
-    "casa",
-    "áurea",
-    "saúde"
   ],
   "patches": {
     "now": "2026-09-14T15:30:45.123Z",

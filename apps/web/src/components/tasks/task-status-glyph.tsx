@@ -1,6 +1,7 @@
 import type { AgentTaskStatus, TaskActor, HumanTaskStatus } from "@repo/contracts";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { agentStatusAccessibleName } from "./agent-status-names";
+import { humanStatusNames, REFERENCE_STATUS_NAME } from "./human-status-names";
 import styles from "./task-glyphs.module.css";
 
 type HumanStatusOrNone = HumanTaskStatus | null;
@@ -9,21 +10,11 @@ export type TaskStatusGlyphProps =
   | { actor: "human"; status: HumanStatusOrNone; size?: number; className?: string }
   | { actor: "agent"; status: AgentTaskStatus; size?: number; className?: string };
 
-const humanNames: Record<HumanTaskStatus, string> = {
-  todo: "A fazer",
-  toDefine: "Sem data",
-  doing: "Em curso",
-  inHold: "Em espera",
-  done: "Feito",
-  cancel: "Cancelado",
-  missed: "Não realizado",
-};
-
 /** O nome que um leitor de tela anuncia para o glifo. */
 export function taskStatusName(actor: TaskActor, status: HumanStatusOrNone | AgentTaskStatus): string {
   if (actor === "agent") return agentStatusAccessibleName(status as AgentTaskStatus);
-  if (status === null) return "Só agenda";
-  return humanNames[status as HumanTaskStatus];
+  if (status === null) return REFERENCE_STATUS_NAME;
+  return humanStatusNames[status as HumanTaskStatus];
 }
 
 /**

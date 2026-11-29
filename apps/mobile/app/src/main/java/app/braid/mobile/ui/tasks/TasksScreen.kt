@@ -57,7 +57,6 @@ import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawer
 import app.braid.mobile.domain.task.TaskDrawerKey
-import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.showsSeriesRule
 import app.braid.mobile.domain.task.toNowLabel
@@ -66,11 +65,9 @@ import app.braid.mobile.ui.chat.OnEntitiesChanged
 import app.braid.mobile.ui.shell.ExecutionReserveSpacer
 import app.braid.mobile.ui.shell.MainTab
 import app.braid.mobile.ui.shell.PublishSectionMenu
-import app.braid.mobile.ui.shell.SectionChoice
-import app.braid.mobile.ui.shell.SectionList
 import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
-import app.braid.mobile.ui.shell.SectionSetting
+import app.braid.mobile.ui.shell.sectionFacets
 import java.time.Instant
 
 /**
@@ -123,40 +120,23 @@ fun TasksScreen(
             onDismiss = viewModel::dismissStatusPicker,
         )
     }
-    // O menu da seção (tocar de novo na aba Tarefas): uma lista por tag, a busca e, na engrenagem, a prioridade.
+    // O menu da seção (tocar de novo na aba Tarefas): as fichas e a busca. Com ficha escolhida, o título diz quantas passaram.
     PublishSectionMenu(
         tab = MainTab.Tasks,
         model =
             SectionMenuModel(
-                count = if (state.cards != null) state.toNowCount else null,
-                lists =
-                    state.tags.map { name ->
-                        SectionList(
-                            id = "tag:$name",
-                            name = name,
-                            description = "#$name",
-                            icon = BraidIcons.hash,
-                            count = state.tagCounts[name] ?: 0,
-                            selected = state.tag == name,
-                            onPick = { viewModel.toggleTag(name) },
-                        )
+                count =
+                    if (state.cards == null) {
+                        null
+                    } else if (state.facetsOn) {
+                        state.rows.size
+                    } else {
+                        state.toNowCount
                     },
+                total = if (state.cards != null && state.facetsOn) state.listed.size else null,
+                facets = sectionFacets(state.facetRows, viewModel::toggleFacet),
                 search = SectionSearch(label = "Buscar nas tarefas", value = state.typed, onChange = viewModel::search),
-                settings =
-                    listOf(
-                        SectionSetting.Toggles(
-                            label = "Prioridade",
-                            options =
-                                TaskPriority.entries.map { level ->
-                                    SectionChoice(
-                                        label = level.label,
-                                        selected = level in state.priorities,
-                                        onPick = { viewModel.togglePriority(level) },
-                                    )
-                                },
-                        ),
-                    ),
-                filtered = state.filters.count > 0,
+                filtered = state.activeFilters > 0,
                 onClear = viewModel::clearFilters,
             ),
     )
@@ -211,7 +191,7 @@ fun TasksContent(
                 state.failed -> LoadFailed(onRetry)
                 state.cards == null -> LoadingList()
                 drawers.isEmpty() ->
-                    if (state.filters.count > 0) {
+                    if (state.activeFilters > 0) {
                         EmptyList(
                             title = "Nenhuma tarefa passou no filtro",
                             text = "Nada combina com os filtros escolhidos.",

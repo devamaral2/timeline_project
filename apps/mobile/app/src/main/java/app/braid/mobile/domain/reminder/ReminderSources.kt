@@ -1,7 +1,6 @@
 package app.braid.mobile.domain.reminder
 
 import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskFilters
 import app.braid.mobile.domain.task.TaskRepository
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -24,7 +23,7 @@ suspend fun loadReminderSources(
     now: Instant,
 ): ReminderSources? {
     val agenda = attempt { tasks.agenda(now.minus(LOOK_BEHIND), now.plus(LOOK_AHEAD)) }
-    val tracked = attempt { tasks.tracked(TaskFilters()) }
+    val tracked = attempt { tasks.tracked() }
     if (agenda == null && tracked == null) return null
 
     val cards = LinkedHashMap<String, TaskCard>()

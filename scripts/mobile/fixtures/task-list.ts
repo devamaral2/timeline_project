@@ -1,15 +1,14 @@
 /**
  * Fixtures da lista de Tarefas: as respostas de `GET /api/tasks/tracked` validadas pelo schema do contrato e as
  * saídas das funções do web que a tela usa (`oneRowPerSeries`, `showsSeriesRule`,
- * `recurrenceRuleLabel`, `cardWhenLabel` com a regra no lugar do horário, `taskFilterCount`, `trackedFilters`,
- * `tagsByUse`) e a gaveta de subtarefas (`nestSubtasks`, ticket 08).
+ * `recurrenceRuleLabel`, `cardWhenLabel` com a regra no lugar do horário) e a gaveta de subtarefas (`nestSubtasks`, ticket 08).
  */
 import { taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
 import { cardIsOverdue, cardWhenLabel, recurrenceRuleLabel } from "../../../apps/web/src/lib/tasks/card-text";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "../../../apps/web/src/lib/tasks/task-groups";
 import { drawerOf, drawersOf, listedCards } from "../../../apps/web/src/lib/tasks/task-drawers";
-import { PRIORITY_ORDER, tagsByUse, taskFilterCount, trackedFilters } from "../../../apps/web/src/lib/tasks/task-filters";
+import { PRIORITY_ORDER } from "../../../apps/web/src/lib/tasks/task-filters";
 import { TASK_SITUATIONS, situationNames } from "../../../apps/web/src/components/tasks/task-situation";
 import { NOW } from "./tasks";
 import { PERSONAL_PROJECT } from "./project";
@@ -93,8 +92,6 @@ const situationCards = [
   card({ id: "sit-legacy", name: "Concluído de antes", actor: "agent", kind: "request", status: "completed", startedAt: "2026-09-01T10:00:00.000Z" }),
 ];
 
-const pick = (...ids: string[]) => cards.filter((item) => ids.includes(item.id));
-
 /** A lista depois que o servidor trocou o status de uma tarefa: a releitura que o sucesso e o conflito trazem. */
 function reread(changes: Record<string, Record<string, unknown>>) {
   return cards.map((item) => (changes[item.id] ? card({ ...item, ...changes[item.id] }) : item));
@@ -111,15 +108,6 @@ const rules = [
   { frequency: "monthly", interval: 2, timeOfDay: "09:00", byMonthDay: 15 },
   { frequency: "yearly", interval: 1, timeOfDay: "10:00", byMonthDay: 14, byMonth: 9 },
 ].map((item) => ({ ...rule(), ...item }));
-
-const filterCases = [
-  { tag: null, priorities: [], query: "" },
-  { tag: "trabalho", priorities: [], query: "" },
-  { tag: null, priorities: ["low", "urgent"], query: "" },
-  { tag: null, priorities: ["medium", "high", "urgent", "low"], query: "contrato" },
-  { tag: "casa", priorities: ["high"], query: "banco" },
-  { tag: null, priorities: [], query: "reunião" },
-].map((filters) => ({ filters, count: taskFilterCount(filters), query: trackedFilters(filters) }));
 
 /**
  * Uma lista com hierarquia, na ordem do servidor (filhas antes das principais de propósito): uma principal com
@@ -169,8 +157,8 @@ export function taskListFixtures(): Record<string, unknown> {
   const rows = oneRowPerSeries(cards);
   return {
     "task-list-all": cards,
-    "task-list-trabalho": cards.filter((item) => item.tags.includes("trabalho")),
-    "task-list-contrato": pick("task-2"),
+    /** A resposta do servidor à busca por "contrato" (`q`): só a tarefa que casa. */
+    "task-list-contrato": cards.filter((item) => item.id === "task-2"),
     "task-list-empty": [],
     "task-list-human": cards.filter((item) => item.actor === "human"),
     "task-list-agents": cards.filter((item) => item.actor === "agent"),
@@ -237,9 +225,7 @@ export function taskListFixtures(): Record<string, unknown> {
         when: cardWhenLabel(item, new Date(NOW), { ruleInPlaceOfTime: showsSeriesRule(item) }),
       })),
       rules: rules.map((item) => ({ rule: item, label: recurrenceRuleLabel(item as never) })),
-      filterCases,
       priorityOrder: PRIORITY_ORDER,
-      tagsByUse: tagsByUse(cards),
       /** O corpo do `PATCH` que a lista manda ao reabrir a "Almoço" (`done`), e o de concluir, pelo `statusPatch` do web. */
       patches: {
         now: "2026-09-14T15:30:45.123Z",

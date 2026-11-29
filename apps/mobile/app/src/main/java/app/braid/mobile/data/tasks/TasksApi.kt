@@ -19,12 +19,10 @@ interface TasksApi {
         @Query("actor") actor: String?,
     ): AgendaPageDto
 
-    /** A lista de Tarefas: sem cursor, só os cartões com status. `priority` é a lista separada por vírgula. */
+    /** A lista de Tarefas: sem cursor, só os cartões com status. Só o texto e o executor vão à rede; as fichas filtram no aparelho. */
     @GET("api/tasks/tracked")
     suspend fun tracked(
         @Query("actor") actor: String?,
-        @Query("priority") priority: String?,
-        @Query("tag") tag: String?,
         @Query("q") q: String?,
         /** Um ou mais status separados por vírgula (`queued,running`); ausente traz todos. */
         @Query("status") status: String?,

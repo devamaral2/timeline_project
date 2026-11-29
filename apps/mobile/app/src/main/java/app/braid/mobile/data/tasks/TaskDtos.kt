@@ -100,6 +100,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         longRunning = longRunning,
         tags = tags,
         revision = revision,
+        artifactTypes = artifactTypes,
         priority = TaskPriority.fromCode(priority),
         recurrence = recurrence?.toDomain(),
         parentTaskId = parentTaskId,

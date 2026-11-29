@@ -20,12 +20,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -52,12 +56,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
-import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
-import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.scaledSpring
-import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.ui.chat.BotState
 
 /** As três seções do app, na ordem da barra inferior. */
@@ -73,6 +74,9 @@ enum class MainTab(
 private val DockHeight = 58.dp
 private val AgentButtonGap = 10.dp
 private val AgentButtonSize = 58.dp
+
+/** O respiro entre a dock e o teclado no modo de busca. */
+private val SearchGap = 8.dp
 
 // As molas padrão de cada API, na escala do Motion (`scaledSpring`): o mesmo amortecimento e o mesmo limite de
 // visibilidade de quando não se passa mola nenhuma.
@@ -91,13 +95,12 @@ private val FloatSpring = scaledSpring(visibilityThreshold = 0.01f)
  * dela o conteúdo se apaga no chão. O rótulo só aparece na seção atual.
  *
  * Tocar de novo na aba atual abre o menu da seção: a dock cresce para cima, passa por
- * baixo do círculo do agente (que perde o aro) e mostra [menu] acima das abas. [mode]
- * pinta a pílula da aba atual e [filtered] acende o ponto nela.
+ * baixo do círculo do agente (que perde o aro) e mostra [menu] acima das abas. A pílula da aba atual é sempre a
+ * `primary` (a cor do modo de executor não a pinta mais) e [filtered] acende o ponto nela: há busca, ficha ou executor escolhido.
  */
 @Composable
 fun BraidBottomBar(
     current: MainTab,
-    mode: ViewMode,
     menuOpen: Boolean,
     filtered: Boolean,
     onSelectTab: (MainTab) -> Unit,
@@ -105,6 +108,11 @@ fun BraidBottomBar(
     modifier: Modifier = Modifier,
     /** O estado do robô do botão do agente, que acompanha o chat mesmo fechado. */
     bot: BotState = BotState.Idle,
+    /**
+     * O campo de busca do menu tem o foco: o teclado sobe, a dock fica 8 dp acima dele (pelas janelas de inserção do
+     * teclado, seja qual for o teclado) e perde as abas e o círculo do agente; sobram o menu e o campo.
+     */
+    searching: Boolean = false,
     /** Com o chat aberto nenhuma seção é preenchida (a atual fica só contornada) e o botão do agente vira X. */
     chatOpen: Boolean = false,
     menu: @Composable () -> Unit = {},
@@ -126,28 +134,30 @@ fun BraidBottomBar(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .windowInsetsPadding(if (searching) WindowInsets.ime.union(WindowInsets.navigationBars) else WindowInsets.navigationBars)
+                .padding(start = 16.dp, end = 16.dp, bottom = if (searching) SearchGap else 16.dp),
             contentAlignment = Alignment.BottomStart,
         ) {
             Dock(
                 current = current,
-                mode = mode,
                 filtered = filtered,
                 menuOpen = menuOpen,
+                searching = searching,
                 chatOpen = chatOpen,
                 menu = menu,
                 tabsEnd = tabsEnd,
                 onSelectTab = onSelectTab,
                 modifier = Modifier.fillMaxWidth().padding(end = dockEnd),
             )
-            AgentButton(
-                onClick = onAgent,
-                bot = bot,
-                chatOpen = chatOpen,
-                blended = menuOpen,
-                modifier = Modifier.align(Alignment.BottomEnd),
-            )
+            if (!searching) {
+                AgentButton(
+                    onClick = onAgent,
+                    bot = bot,
+                    chatOpen = chatOpen,
+                    blended = menuOpen,
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                )
+            }
         }
     }
 }
@@ -155,9 +165,9 @@ fun BraidBottomBar(
 @Composable
 private fun Dock(
     current: MainTab,
-    mode: ViewMode,
     filtered: Boolean,
     menuOpen: Boolean,
+    searching: Boolean,
     chatOpen: Boolean,
     menu: @Composable () -> Unit,
     tabsEnd: Dp,
@@ -180,29 +190,31 @@ private fun Dock(
         ) {
             Column {
                 menu()
-                HorizontalHairline()
+                if (!searching) HorizontalHairline()
             }
         }
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(DockHeight)
-                    .padding(start = 5.dp, top = 5.dp, bottom = 5.dp, end = 5.dp + tabsEnd)
-                    .semantics { role = Role.Tab },
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            for (tab in MainTab.entries) {
-                DockTab(
-                    tab = tab,
-                    selected = tab == current,
-                    mode = mode,
-                    filtered = filtered && tab == current && !chatOpen,
-                    menuOpen = menuOpen,
-                    chatOpen = chatOpen,
-                    onClick = { onSelectTab(tab) },
-                )
+        // No modo de busca as abas somem: o campo fica logo acima do teclado.
+        if (!searching) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(DockHeight)
+                        .padding(start = 5.dp, top = 5.dp, bottom = 5.dp, end = 5.dp + tabsEnd)
+                        .semantics { role = Role.Tab },
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (tab in MainTab.entries) {
+                    DockTab(
+                        tab = tab,
+                        selected = tab == current,
+                        filtered = filtered && tab == current && !chatOpen,
+                        menuOpen = menuOpen,
+                        chatOpen = chatOpen,
+                        onClick = { onSelectTab(tab) },
+                    )
+                }
             }
         }
     }
@@ -213,29 +225,18 @@ private fun HorizontalHairline() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
 }
 
-/** A pílula da aba atual: a cor do modo de executor e a tinta do texto sobre ela, como as `--mode-*` do web. */
-@Composable
-private fun pillOf(mode: ViewMode): Pair<Color, Color> {
-    val scheme = MaterialTheme.colorScheme
-    return when (mode) {
-        ViewMode.Human -> scheme.primary to scheme.onPrimary
-        ViewMode.Agent -> braidTokens().brandSoft to scheme.onBackground
-        ViewMode.All -> braidTokens().modeAll to if (LocalBraidDarkTheme.current) scheme.surface else scheme.onBackground
-    }
-}
-
 @Composable
 private fun RowScope.DockTab(
     tab: MainTab,
     selected: Boolean,
-    mode: ViewMode,
     filtered: Boolean,
     menuOpen: Boolean,
     chatOpen: Boolean,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val (pill, pillInk) = pillOf(mode)
+    val pill = scheme.primary
+    val pillInk = scheme.onPrimary
     // Com o chat aberto nenhuma seção é preenchida: a pílula se apaga e a de onde se veio fica só contornada.
     val filled = selected && !chatOpen
     val background by animateColorAsState(if (filled) pill else Color.Transparent, ColorSpring, label = "tabPill")

@@ -206,6 +206,51 @@ describe("busca", () => {
   });
 });
 
+describe("fichas", () => {
+  const group = (name: string) => within(menu().getByRole("group", { name }));
+
+  test("o menu mostra as facetas do que está na lista: tipo, tag, atualizado e outros", async () => {
+    renderWithMenu();
+    await findSearchbox();
+
+    expect(group("Tipo").getAllByRole("button").map((button) => button.textContent)).toEqual(["Nota", "Refeição", "Sono"]);
+    expect(group("Tag").getAllByRole("button").map((button) => button.textContent)).toEqual(["#casa", "#leitura"]);
+    expect(group("Outros").getAllByRole("button").map((button) => button.textContent)).toEqual(["Sem tarefa"]);
+  });
+
+  test("as fichas estreitam a lista na tela, abrem as gavetas e o título diz quantos passaram", async () => {
+    renderWithMenu();
+    await findSearchbox();
+
+    fireEvent.click(group("Tag").getByRole("button", { name: "#casa" }));
+
+    await waitFor(() => expect(listedIds()).toEqual(["art-texto", "art-nova", "art-sono"]));
+    expect(lastQuery()).toEqual({});
+    expect(menu().getByRole("heading", { name: /Artefatos/ })).toHaveTextContent("3 de 4");
+    expect(group("Tipo").getByRole("button", { name: "Nota" })).not.toHaveAttribute("data-empty");
+
+    fireEvent.click(group("Tipo").getByRole("button", { name: "Sono" }));
+    fireEvent.click(group("Tipo").getByRole("button", { name: "Refeição" }));
+
+    await waitFor(() => expect(listedIds()).toEqual(["art-nova", "art-sono"]));
+    // Com Sono e Refeição escolhidos, #leitura não traria nada.
+    expect(group("Tag").getByRole("button", { name: "#leitura" })).toHaveAttribute("data-empty");
+  });
+
+  test("Limpar tira as fichas e a busca, e a lista inteira volta", async () => {
+    renderWithMenu();
+    await findSearchbox();
+    fireEvent.click(group("Tipo").getByRole("button", { name: "Sono" }));
+    await waitFor(() => expect(listedIds()).toEqual(["art-sono"]));
+
+    fireEvent.click(menu().getByRole("button", { name: "Limpar filtros" }));
+
+    await screen.findByRole("heading", { level: 1, name: "4 artefatos" });
+    expect(group("Tipo").getByRole("button", { name: "Sono" })).toHaveAttribute("aria-pressed", "false");
+    expect(menu().queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
+  });
+});
+
 describe("estados", () => {
   test("mostra o carregamento enquanto a lista não chega", () => {
     net.authedFetch.mockReturnValue(new Promise(() => {}));
