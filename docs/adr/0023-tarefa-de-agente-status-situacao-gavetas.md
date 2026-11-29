@@ -224,7 +224,7 @@ que algo rodava, e a execução em andamento não pertence a nenhuma gaveta da l
    solta) que não são passo nem execução agendada (`cron`), da mais recente para a mais antiga pelo início. A API só
    devolve passo fora da lista acompanhada; a execução agendada é descartada no cliente. Sem nenhuma, não é desenhada.
 3. **Três alturas**, escolhidas pela pessoa e guardadas no aparelho (`braid-execution-drawer`, valem em todas as abas;
-   padrão três): uma linha de 44 px (a execução mais recente, com a seta para cima e o "+N" das demais), três linhas de
+   padrão uma linha): uma linha de 44 px (a execução mais recente, com a seta para cima e o "+N" das demais), três linhas de
    40 px sob um cabeçalho de 44 px, ou todas (passando de 60% da altura da tela a lista rola por dentro). Tocar no
    cabeçalho alterna três e todas, a seta dupla recolhe a uma linha e tocar na linha recolhida volta a três.
 4. **Movimento:** abrir leva 420 ms em `cubic-bezier(.22, 1, .36, 1)` e fechar 300 ms em `cubic-bezier(.5, 0, .2, 1)`.

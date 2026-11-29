@@ -33,9 +33,9 @@ class ExecutionDrawerModeStoreTest {
             }
 
     @Test
-    fun `with nothing stored the height is three rows`() =
+    fun `with nothing stored the height is one line`() =
         runBlocking {
-            assertEquals(ExecutionDrawerMode.Three, DataStoreExecutionDrawerModeRepository(open()).mode.first())
+            assertEquals(ExecutionDrawerMode.One, DataStoreExecutionDrawerModeRepository(open()).mode.first())
         }
 
     @Test
@@ -48,11 +48,11 @@ class ExecutionDrawerModeStoreTest {
         }
 
     @Test
-    fun `an unknown stored value is three rows`() =
+    fun `an unknown stored value is one line`() =
         runBlocking {
             val store = open()
             store.edit { it[stringPreferencesKey("execution_drawer_mode")] = "robots" }
 
-            assertEquals(ExecutionDrawerMode.Three, DataStoreExecutionDrawerModeRepository(store).mode.first())
+            assertEquals(ExecutionDrawerMode.One, DataStoreExecutionDrawerModeRepository(store).mode.first())
         }
 }

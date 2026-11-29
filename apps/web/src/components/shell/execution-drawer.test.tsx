@@ -82,6 +82,11 @@ function mount() {
   return render(<AppShell userId="user-1">conteúdo</AppShell>);
 }
 
+/** Como se a pessoa já tivesse escolhido a altura de três linhas neste aparelho. */
+function chooseThreeRows() {
+  window.localStorage.setItem("braid-execution-drawer", "three");
+}
+
 const drawer = () => screen.queryByRole("region", { name: "Em andamento" });
 const rowTitles = () => within(drawer() as HTMLElement).queryAllByRole("link").map((link) => link.textContent);
 
@@ -107,6 +112,7 @@ test("lê a lista acompanhada pedindo só o executor agente e os status em andam
 });
 
 test("com cinco execuções mostra o cabeçalho com a contagem, três linhas e +2, da mais recente para a mais antiga", async () => {
+  chooseThreeRows();
   serve(FIVE);
   mount();
   const region = await drawerReady();
@@ -124,6 +130,7 @@ test("com cinco execuções mostra o cabeçalho com a contagem, três linhas e +
 });
 
 test("a linha traz a marca do projeto com o nome dele, o título e o nome e o ícone do status; tocar abre o detalhe do pedido", async () => {
+  chooseThreeRows();
   serve([run("r3", "Terceira execução", 30, { status: "starting", project: TP })]);
   mount();
   const region = await drawerReady();
@@ -136,6 +143,7 @@ test("a linha traz a marca do projeto com o nome dele, o título e o nome e o í
 });
 
 test("tocar no cabeçalho mostra as cinco e tocar de novo volta a três; as linhas escondidas não recebem foco nem são lidas", async () => {
+  chooseThreeRows();
   serve(FIVE);
   mount();
   const region = await drawerReady();
@@ -160,6 +168,7 @@ test("tocar no cabeçalho mostra as cinco e tocar de novo volta a três; as linh
 });
 
 test("a seta dupla recolhe a uma linha com a execução mais recente e tocar nela volta a três", async () => {
+  chooseThreeRows();
   serve(FIVE);
   mount();
   const region = await drawerReady();
@@ -178,6 +187,7 @@ test("a seta dupla recolhe a uma linha com a execução mais recente e tocar nel
 });
 
 test("com uma só execução não há +N na linha recolhida", async () => {
+  chooseThreeRows();
   serve([run("r1", "Única", 10)]);
   mount();
   const region = await drawerReady();
@@ -187,6 +197,7 @@ test("com uma só execução não há +N na linha recolhida", async () => {
 });
 
 test("passos e execuções agendadas não entram na gaveta", async () => {
+  chooseThreeRows();
   serve([
     run("a", "Pedido do chat", 10),
     run("s", "Passo do pedido", 20, { kind: "step" }),
@@ -200,6 +211,7 @@ test("passos e execuções agendadas não entram na gaveta", async () => {
 });
 
 test("a execução que termina sai da gaveta na releitura seguinte e, sem nenhuma, a gaveta some", async () => {
+  chooseThreeRows();
   const api = serve([run("r1", "Primeira", 10), run("r2", "Segunda", 20)]);
   mount();
   await drawerReady();
@@ -248,6 +260,7 @@ test("relê a cada 3 s enquanto há execução; parada, relê ao voltar ao foco,
 });
 
 test("aparece em Tarefas, Agenda e Artefatos com a mesma altura escolhida e não aparece no detalhe, na edição nem no chat", async () => {
+  chooseThreeRows();
   serve(FIVE);
   const { rerender } = mount();
   const region = await drawerReady();
@@ -294,11 +307,23 @@ test("o menu da seção cobre a gaveta, como o chat: ela sai de vista com ele ab
   expect(await drawerReady()).toBeInTheDocument();
 });
 
-test("a altura escolhida fica guardada no aparelho e o padrão é três", async () => {
+test("sem escolha a gaveta abre em uma linha, com a execução mais recente e a contagem das demais", async () => {
+  serve(FIVE);
+  mount();
+  const region = await drawerReady();
+
+  expect(region).toHaveAttribute("data-mode", "one");
+  expect(within(region).queryAllByRole("link")).toHaveLength(0);
+  expect(within(region).getByRole("button", { name: /5 tarefas de agente em andamento.*Quinta execução.*Mostrar três/ })).toBeInTheDocument();
+  expect(region).toHaveTextContent("+4");
+  expect(window.localStorage.getItem("braid-execution-drawer")).toBeNull();
+});
+
+test("a altura escolhida fica guardada no aparelho", async () => {
   serve(FIVE);
   const first = mount();
   const region = await drawerReady();
-  expect(region).toHaveAttribute("data-mode", "three");
+  fireEvent.click(within(region).getByRole("button", { name: /Mostrar três/ }));
   fireEvent.click(within(region).getByRole("button", { name: /Mostrar todas/ }));
   expect(window.localStorage.getItem("braid-execution-drawer")).toBe("all");
   first.unmount();
@@ -312,8 +337,11 @@ test("a tela reserva no fim a altura da gaveta: uma linha de 44 px, ou o cabeça
   mount();
   const region = await drawerReady();
   const host = region.closest("[data-execution-host]") as HTMLElement;
-  expect(host.style.getPropertyValue("--exec-rows")).toBe("3");
+  expect(host.style.getPropertyValue("--exec-rows")).toBe("1");
   expect(host.querySelector("[data-execution-spacer]")).not.toBeNull();
+
+  fireEvent.click(within(region).getByRole("button", { name: /Mostrar três/ }));
+  expect(host.style.getPropertyValue("--exec-rows")).toBe("3");
 
   fireEvent.click(within(region).getByRole("button", { name: /Mostrar todas/ }));
   expect(host.style.getPropertyValue("--exec-rows")).toBe("5");
@@ -328,6 +356,8 @@ test("a gaveta cresce com a marca de crescimento e encolhe sem ela", async () =>
   mount();
   const region = await drawerReady();
   expect(region).not.toHaveAttribute("data-grow");
+  fireEvent.click(within(region).getByRole("button", { name: /Mostrar três/ }));
+  expect(region).toHaveAttribute("data-grow");
   fireEvent.click(within(region).getByRole("button", { name: /Mostrar todas/ }));
   expect(region).toHaveAttribute("data-grow");
   fireEvent.click(within(region).getByRole("button", { name: /Mostrar só três/ }));
@@ -374,7 +404,7 @@ test("a gaveta publica o quanto cobre do pé da tela, acompanha a altura e tira 
   const clearance = () => document.documentElement.style.getPropertyValue("--execution-clearance");
   expect(clearance()).toBe("200px");
 
-  // A gaveta cresce (de três para todas): a medida acompanha.
+  // A gaveta cresce: a medida acompanha.
   box.top = 480;
   act(() => observers.forEach((callback) => { callback(); }));
   expect(clearance()).toBe("320px");

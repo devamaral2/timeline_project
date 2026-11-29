@@ -19,7 +19,7 @@ import javax.inject.Singleton
 
 private val EXECUTION_DRAWER_MODE = stringPreferencesKey("execution_drawer_mode")
 
-/** A altura da gaveta de execução no DataStore. Valor ilegível ou ausente vale três linhas, como o armazenamento bloqueado no web. */
+/** A altura da gaveta de execução no DataStore. Valor ilegível ou ausente vale uma linha, como o armazenamento bloqueado no web. */
 @Singleton
 class DataStoreExecutionDrawerModeRepository
     @Inject

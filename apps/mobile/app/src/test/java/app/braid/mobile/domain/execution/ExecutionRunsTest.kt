@@ -120,9 +120,9 @@ class ExecutionRunsTest {
     }
 
     @Test
-    fun `an unknown stored height is three rows`() {
-        assertEquals(ExecutionDrawerMode.Three, ExecutionDrawerMode.fromCode("robots"))
-        assertEquals(ExecutionDrawerMode.Three, ExecutionDrawerMode.fromCode(null))
+    fun `an unknown stored height is one line`() {
+        assertEquals(ExecutionDrawerMode.One, ExecutionDrawerMode.fromCode("robots"))
+        assertEquals(ExecutionDrawerMode.One, ExecutionDrawerMode.fromCode(null))
         assertEquals(ExecutionDrawerMode.All, ExecutionDrawerMode.fromCode("all"))
     }
 }
