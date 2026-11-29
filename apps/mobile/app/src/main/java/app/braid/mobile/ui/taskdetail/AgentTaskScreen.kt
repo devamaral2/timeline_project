@@ -247,14 +247,14 @@ private fun Header(
                 Spacer(Modifier.width(12.dp))
             }
             Spacer(Modifier.weight(1f))
-            TaskStatusGlyph(actor = TaskActor.Agent, status = request.status, size = 16.dp)
-            Spacer(Modifier.width(8.dp))
             Text(
                 agentStatusLabel(request.status) ?: "Agente",
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
+            Spacer(Modifier.width(8.dp))
+            TaskStatusGlyph(actor = TaskActor.Agent, status = request.status, size = 16.dp)
         }
         if (situationOpen && situation != null) {
             TaskSituationSheet(

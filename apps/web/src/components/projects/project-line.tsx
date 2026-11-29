@@ -22,12 +22,17 @@ export function ProjectMark({ project, labelled = false }: { project: ProjectDto
   );
 }
 
-/** A marca e o nome do projeto, lado a lado: os detalhes da tarefa e do pedido. A linha das listas usa só a marca. */
-export function ProjectLine({ project }: { project: ProjectDto }) {
+/**
+ * O nome e a marca do projeto, lado a lado, com a marca à direita: os detalhes da tarefa. Com `markFirst` (a lista da
+ * escolha de projeto, alinhada à esquerda) a marca abre a linha. A linha das listas de tarefas usa só a marca.
+ */
+export function ProjectLine({ project, markFirst = false }: { project: ProjectDto; markFirst?: boolean }) {
+  const mark = <ProjectMark project={project} />;
   return (
     <span className={styles.line} data-project-line>
-      <ProjectMark project={project} />
+      {markFirst ? mark : null}
       <span className={styles.name}>{project.name}</span>
+      {markFirst ? null : mark}
     </span>
   );
 }

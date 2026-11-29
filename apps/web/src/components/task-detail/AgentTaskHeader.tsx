@@ -63,8 +63,8 @@ export function AgentTaskHeader({ task, request, onRequestChange }: AgentTaskHea
           />
         ) : null}
         <span className={styles.agentStatus}>
-          <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={request.status} size={16} /></span>
           {agentStatusNames[request.status]}
+          <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={request.status} size={16} /></span>
         </span>
       </div>
       {failed ? <p role="alert" className={styles.situationFailure}>{SITUATION_FAILURE}</p> : null}

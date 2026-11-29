@@ -38,8 +38,8 @@ export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange 
           <HumanStatus task={task} busy={busy} onChange={onStatusChange} />
         ) : (
           <span className={styles.agentStatus}>
-            <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={task.status as AgentTaskStatus} size={16} /></span>
             {taskStatusName("agent", task.status as AgentTaskStatus)}
+            <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={task.status as AgentTaskStatus} size={16} /></span>
           </span>
         )}
         {task.actor === "human" ? (

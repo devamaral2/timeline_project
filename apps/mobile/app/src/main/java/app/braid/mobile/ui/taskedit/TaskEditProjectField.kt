@@ -93,7 +93,7 @@ internal fun ProjectPickerHost(picker: TaskProjectPicker) {
         onPick = picker::pick,
         onClose = picker::close,
         footer = { ProjectCreateFooter(text = sheet.search.typed.trim(), footer = sheet.footer, onCreate = picker::create) },
-    ) { project -> ProjectLine(project) }
+    ) { project -> ProjectLine(project, markFirst = true) }
 }
 
 /** O rodapé da folha: "Criar “texto”". O projeto nasce na hora, como a tarefa criada pelo seletor de tarefas. */

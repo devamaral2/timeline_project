@@ -42,7 +42,7 @@ export function ProjectPickerDialog({ onPick, onClose }: ProjectPickerDialogProp
       search={searchProjects}
       keyOf={(project) => project.id}
       nameOf={(project) => project.name}
-      renderItem={(project) => <ProjectLine project={project} />}
+      renderItem={(project) => <ProjectLine project={project} markFirst />}
       onPick={onPick}
       onClose={onClose}
       failedMessage={SEARCH_FAILED}
