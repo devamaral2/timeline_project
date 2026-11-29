@@ -22,6 +22,17 @@ Remova com `pnpm worktree:teardown <caminho>`. Pré-requisitos únicos por máqu
 Caddy; o alias sai em HTTPS porque o navegador só libera geolocalização em origem segura).
 Run development commands from the root, not from an individual app directory.
 
+## Limpeza de worktrees com PR encerrada
+
+`pnpm worktree:pr-cleanup:install` (uma vez por máquina, na principal) liga um timer de
+usuário do systemd que roda `scripts/worktree/pr-cleanup.mjs` a cada 5 minutos. Quando o
+commit atual de uma worktree é o último de uma PR fechada ou com merge, ele encerra a
+aplicação dela e, se não houver mudança não commitada, chat não arquivado nem processo
+aberto na pasta, remove a worktree (os bancos SQLite saem junto; a branch local fica).
+`pnpm worktree:pr-cleanup --dry-run` mostra o que faria. O chat é arquivado pela opção do
+app desktop "Auto-archive sessions when their pull request closes". Os testes são
+`pnpm worktree:test`.
+
 ## Paridade web ↔ mobile
 
 O app Android (`apps/mobile`) repercute a experiência mobile do web

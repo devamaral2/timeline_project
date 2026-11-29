@@ -1,0 +1,162 @@
+// Limpa as worktrees cuja PR foi fechada ou recebeu merge. Roda por um timer do
+// systemd (pr-cleanup-install.sh), porque nao ha hook do Claude Code para isso.
+// Arquivar o chat e com o app: "Auto-archive sessions when their pull request closes".
+//
+// Para cada worktree (nunca a principal) cujo commit atual e o ultimo de uma PR
+// encerrada:
+//   1. encerra a aplicacao, uma vez so (religar depois e respeitado);
+//   2. remove a worktree (teardown.sh, que apaga os bancos SQLite dela) se ela
+//      estiver limpa e sem uso. A branch local fica.
+//
+// Uso: node scripts/worktree/pr-cleanup.mjs [--dry-run]
+
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  belongsTo,
+  findAppProcesses,
+  isInside,
+  listProcesses,
+  selectAppProcesses,
+  selfAndAncestors,
+  stopAppProcesses,
+} from "./dev-processes.mjs";
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+// Guarda o commit cuja PR ja foi tratada; .agents/runtime/ e ignorado pelo git.
+const MARKER = ".agents/runtime/pr-encerrada";
+
+export function parseWorktrees(porcelain) {
+  return porcelain
+    .split("\n\n")
+    .filter((block) => block.startsWith("worktree "))
+    .map((block) => {
+      const fields = new Map(
+        block.split("\n").map((line) => {
+          const space = line.indexOf(" ");
+          return space === -1 ? [line, ""] : [line.slice(0, space), line.slice(space + 1)];
+        }),
+      );
+      return { path: fields.get("worktree"), head: fields.get("HEAD"), locked: fields.has("locked") };
+    });
+}
+
+// A PR vale pelo commit, nao pelo nome da branch: uma worktree reaproveitada em
+// outro trabalho (ou com commit novo depois do merge) nao casa. O mesmo commit
+// numa PR aberta segura a worktree.
+export function closedPullRequest(head, pullRequests) {
+  const matches = pullRequests.filter((pr) => pr.headRefOid === head);
+  if (matches.some((pr) => pr.state === "OPEN")) return undefined;
+  return matches[0];
+}
+
+// Por que a worktree ainda nao pode ser removida; undefined quando pode.
+export function removalBlocker({ locked, dirty, occupants, openSessions }) {
+  if (locked) return "esta travada no git";
+  if (dirty) return "tem mudancas nao commitadas";
+  if (openSessions.length) return `tem chat nao arquivado (${openSessions.join(", ")})`;
+  if (occupants.length) return `tem processos abertos nela (PIDs ${occupants.join(", ")})`;
+  return undefined;
+}
+
+// Chats nao arquivados do app desktop. Sem a pasta (so CLI) nao ha o que
+// conferir; arquivo ilegivel lanca, para nao apagar nada na duvida.
+export function readOpenSessions(root) {
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { recursive: true })
+    .map(String)
+    .filter((file) => /(^|\/)local_[^/]*\.json$/.test(file))
+    .map((file) => JSON.parse(readFileSync(join(root, file), "utf8")))
+    .filter((session) => session.isArchived !== true);
+}
+
+export function sessionsUsing(sessions, dir) {
+  return sessions
+    .filter((session) => [session.cwd, session.worktreePath].some((path) => path && isInside(path, dir)))
+    .map((session) => session.title || session.sessionId);
+}
+
+const run = (command, args, options) => execFileSync(command, args, { encoding: "utf8", ...options });
+
+async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
+  const dir = worktree.path;
+  const markerPath = join(dir, MARKER);
+  const handled = existsSync(markerPath) && readFileSync(markerPath, "utf8").trim() === worktree.head;
+  const app = findAppProcesses(dir, nested);
+  const label = `PR #${pr.number} ${pr.state === "MERGED" ? "com merge" : "fechada"}`;
+
+  if (app.length && handled) {
+    log(`${label}: aplicacao religada depois da limpeza; mantida.`);
+    return;
+  }
+  if (app.length) {
+    log(`${label}: ${dryRun ? "encerraria" : "encerrando"} a aplicacao (${app.length} processos).`);
+    if (!dryRun) await stopAppProcesses(dir, nested);
+  }
+  if (!dryRun && !handled) {
+    mkdirSync(dirname(markerPath), { recursive: true });
+    writeFileSync(markerPath, `${worktree.head}\n`);
+  }
+
+  // Lido por worktree, logo antes de decidir: um chat pode ter sido aberto agora.
+  const sessionsDir = process.env.BRAID_APP_SESSIONS_DIR || join(homedir(), ".config/Claude/claude-code-sessions");
+  const processes = listProcesses();
+  const spared = selfAndAncestors(processes);
+  // Na simulacao a aplicacao continua no ar; ela nao conta como uso da pasta.
+  const ignored = new Set(selectAppProcesses(processes, dir, { nested, spared }).map((entry) => entry.pid));
+  const blocker = removalBlocker({
+    locked: worktree.locked,
+    dirty: run("git", ["-C", dir, "status", "--porcelain"]).trim() !== "",
+    occupants: processes
+      .filter((entry) => belongsTo(entry.cwd, dir, nested) && !spared.has(entry.pid))
+      .filter((entry) => !dryRun || !ignored.has(entry.pid))
+      .map((entry) => entry.pid),
+    openSessions: sessionsUsing(readOpenSessions(sessionsDir), dir),
+  });
+  if (blocker) {
+    log(`${label}: worktree mantida, ${blocker}.`);
+    return;
+  }
+  log(`${label}: ${dryRun ? "removeria" : "removendo"} a worktree.`);
+  if (!dryRun) run("bash", [join(SCRIPT_DIR, "teardown.sh"), dir], { cwd: mainRoot, stdio: "inherit" });
+}
+
+async function main(args) {
+  const unknown = args.filter((arg) => arg !== "--dry-run");
+  if (unknown.length) throw new Error(`Argumento desconhecido: ${unknown.join(" ")}`);
+  const dryRun = args.includes("--dry-run");
+
+  const worktrees = parseWorktrees(run("git", ["-C", SCRIPT_DIR, "worktree", "list", "--porcelain"]));
+  // A primeira da lista e sempre a principal, que nunca entra na limpeza.
+  const [principal, ...others] = worktrees;
+  const pullRequests = JSON.parse(
+    run("gh", ["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefOid"], {
+      cwd: principal.path,
+    }),
+  );
+
+  let failures = 0;
+  for (const worktree of others) {
+    const pr = closedPullRequest(worktree.head, pullRequests);
+    if (!pr || !existsSync(worktree.path)) continue;
+    const nested = others.map((other) => other.path).filter((path) => path !== worktree.path && isInside(path, worktree.path));
+    const log = (message) => console.log(`[${worktree.path.slice(principal.path.length + 1) || worktree.path}] ${message}`);
+    try {
+      await cleanup(worktree, pr, { mainRoot: principal.path, nested, dryRun, log });
+    } catch (error) {
+      failures += 1;
+      log(`falhou: ${error.message}`);
+    }
+  }
+  if (failures) process.exitCode = 1;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
