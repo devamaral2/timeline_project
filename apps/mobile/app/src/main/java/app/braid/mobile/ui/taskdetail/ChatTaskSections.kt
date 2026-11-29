@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.taskdetail
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,7 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -28,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.braid.mobile.R
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.ProjectLine
@@ -35,48 +40,20 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
+import app.braid.mobile.domain.request.ConversationModel
 import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.chatConversationOf
+import app.braid.mobile.domain.request.modelsOf
 import app.braid.mobile.domain.request.momentOfDay
 import app.braid.mobile.domain.task.TaskDetail
-import app.braid.mobile.ui.chat.BotState
-import app.braid.mobile.ui.chat.HermesBot
 import app.braid.mobile.ui.chat.ProviderMark
 import java.time.Instant
 
 /*
  * As seções do detalhe da tarefa `chat` (par do `ChatTaskDetailView` do web, spec 135 ticket 132): "Conversa", a prévia
  * que leva ao chat, e "Informações". Sem as seções do detalhe de agente (entradas, passos, sessão, registro) nem o
- * campo do agente no rodapé: a conversa continua no chat. A última linha das Informações é a chave "Pular revisão"
- * (ticket 134): a opção nasce ligada e a chave muda antes da gravação.
+ * campo do agente no rodapé: a conversa continua no chat.
  */
-
-/** Quem respondeu foi o Hermes: a conversa é dele ou o pedido por passos caiu nele, e a escolha de modelo não vale ali. */
-internal fun answeredByHermes(
-    task: TaskDetail,
-    request: AgentRequest,
-): Boolean = task.card.hermes || request.route == RequestRoute.Hermes
-
-/** O provedor da conversa: o Hermes roda pelo OpenRouter; o modo modelo vem da escolha do primeiro turno; o assistente da agenda é da Anthropic. */
-internal fun chatProviderOf(
-    task: TaskDetail,
-    request: AgentRequest,
-): ModelProvider = if (answeredByHermes(task, request)) ModelProvider.OpenRouter else task.card.model?.provider ?: ModelProvider.Anthropic
-
-/** O modelo que respondeu: o da escolha ou, no Hermes, o que o rastro diz. Sem saber qual foi, a linha some. */
-internal fun chatModelOf(
-    task: TaskDetail,
-    request: AgentRequest,
-): String? =
-    if (answeredByHermes(task, request)) {
-        request.trace
-            ?.fields
-            ?.firstOrNull { it.label == "Modelo" }
-            ?.value
-    } else {
-        task.card.model?.model
-    }
 
 /**
  * "Conversa": a contagem de turnos e uma prévia de largura inteira com o primeiro pedido e, embaixo, "Continuar de onde
@@ -172,21 +149,26 @@ private fun ConversationStrip(
 }
 
 /**
- * "Informações": provedor (com o robô do Hermes ao lado), modelo, projeto e tags; as datas ficam no Registro
- * (`TaskRecordSection`), no fim. A escolha de revisão da
- * conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
+ * "Informações": modelos, projeto e tags; as datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
+ * pedido, então uma conversa pode ter vários modelos, de provedores diferentes: um por linha. Sem saber de nenhum, a linha
+ * some. A escolha de revisão da conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
  */
 @Composable
 internal fun ChatInfoSection(
     task: TaskDetail,
     request: AgentRequest,
 ) {
-    val provider = chatProviderOf(task, request)
+    val models = modelsOf(request)
     Section("Informações") {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            FactRow("Provedor") { ProviderValue(provider, hermes = answeredByHermes(task, request)) }
-            chatModelOf(task, request)?.let { model -> FactRow("Modelo") { ModelValue(provider, model) } }
+            if (models.isNotEmpty()) {
+                FactRow("Modelos") {
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        models.forEach { UsedModel(it) }
+                    }
+                }
+            }
             FactRow("Projeto") { ProjectLine(task.card.project) }
             FactRow("Tags") {
                 Text(
@@ -200,26 +182,57 @@ internal fun ChatInfoSection(
     }
 }
 
-/** A marca do provedor, o robô do Hermes colado a ela quando a conversa é com ele, e o nome. */
+/** Um modelo: o Hermes, quando foi ele, a marca do provedor, com o nome dele para o leitor de tela, e o nome do modelo. */
 @Composable
-internal fun ProviderValue(
-    provider: ModelProvider,
-    hermes: Boolean,
-) {
-    val scheme = MaterialTheme.colorScheme
+private fun UsedModel(used: ConversationModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(width = 20.dp, height = 17.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            ProviderMark(provider, scheme.onBackground, fitIn = DpSize(17.dp, 15.dp))
-        }
-        if (hermes) {
-            Box(
-                Modifier.semantics {
-                    contentDescription = "Conversa com o Hermes"
-                    role = Role.Image
-                },
-            ) { HermesBot(BotState.Idle, size = 17.dp, plain = true) }
-        }
-        Text(provider.label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+        if (used.hermes) HermesAgentMark()
+        ProviderIcon(
+            used.provider,
+            Modifier.semantics {
+                contentDescription = used.provider.label
+                role = Role.Image
+            },
+        )
+        ModelValue(used.provider, used.model)
+    }
+}
+
+/**
+ * O símbolo do Hermes Agent: o ícone do aplicativo dele (MIT, © 2025 Nous Research), a mesma imagem do web
+ * (`hermes-agent-mark.tsx`). A marca é dos seus donos; aqui só diz que o Hermes fez o turno.
+ */
+@Composable
+private fun HermesAgentMark() {
+    Image(
+        painterResource(R.drawable.hermes_agent),
+        contentDescription = "Hermes",
+        modifier = Modifier.size(17.dp).clip(RoundedCornerShape(3.dp)),
+    )
+}
+
+/** A marca do provedor e o nome dele. */
+@Composable
+internal fun ProviderValue(provider: ModelProvider) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        ProviderIcon(provider, Modifier.clearAndSetSemantics {})
+        Text(
+            provider.label,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun ProviderIcon(
+    provider: ModelProvider,
+    modifier: Modifier,
+) {
+    Box(modifier.size(width = 20.dp, height = 17.dp), contentAlignment = Alignment.Center) {
+        ProviderMark(provider, MaterialTheme.colorScheme.onBackground, fitIn = DpSize(17.dp, 15.dp))
     }
 }
 

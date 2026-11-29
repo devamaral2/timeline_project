@@ -159,7 +159,7 @@ Tarefa de agente do tipo `chat` que é uma conversa inteira, com o assistente da
 _Avoid_: conversa (como tabela), sessão (a de hoje), thread
 
 **Turno**:
-Uma mensagem da pessoa numa tarefa de chat e tudo o que o agente fez com ela até o fim: pensamentos, ferramentas, passos e resposta. O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado) e é o `turnId` que cada entrada do turno e cada passo dele levam em `data`. Um turno só termina uma vez (a entrada `result` com `type: "turn"` guarda o status, a rota e o que o despacho escolheu); numa conversa só um turno anda por vez, e os que chegam enquanto ele anda esperam, em ordem, e começam quando ele termina. Conversas diferentes andam juntas.
+Uma mensagem da pessoa numa tarefa de chat e tudo o que o agente fez com ela até o fim: pensamentos, ferramentas, passos e resposta. O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado) e é o `turnId` que cada entrada do turno e cada passo dele levam em `data`. Um turno só termina uma vez (a entrada `result` com `type: "turn"` guarda o status, a rota, o modelo que valia e o que o despacho escolheu; cada turno diz quem o respondeu, o provedor e, quando se sabe, o modelo, e uma conversa pode ter vários); numa conversa só um turno anda por vez, e os que chegam enquanto ele anda esperam, em ordem, e começam quando ele termina. Conversas diferentes andam juntas.
 _Avoid_: mensagem (a mensagem é só o texto da pessoa), troca, rodada
 
 **Entrada**:

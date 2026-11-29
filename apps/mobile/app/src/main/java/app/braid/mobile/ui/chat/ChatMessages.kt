@@ -43,9 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
-import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
-import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.chatEntityText
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
@@ -85,33 +83,16 @@ internal fun Spinner(
     SvgIcon(BraidIcons.spinner, size = size, color = color, strokeWidth = 2.2f, modifier = modifier.rotate(angle))
 }
 
-/**
- * A mensagem de quem escreve (canvas "Conversa da tarefa de chat no Assistente"): a faixa de largura inteira sobre o fundo
- * `secondary`, com a linha da hora ("07:42 · você") em cima do texto quando [meta] a traz (`userMessageMeta`: só na primeira
- * fala e depois de 10 minutos sem falar).
- */
+/** A mensagem de quem escreve: só o texto, na faixa de largura inteira sobre o fundo `secondary`. */
 @Composable
-internal fun UserBubble(
-    message: ChatMessage.User,
-    meta: String?,
-) {
+internal fun UserBubble(message: ChatMessage.User) {
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier
             .bleed(CHAT_MARGIN)
             .background(scheme.secondary)
             .padding(horizontal = CHAT_MARGIN, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        meta?.let { line ->
-            Text(
-                text = line,
-                color = braidTokens().faint,
-                fontFamily = BraidMonoFont,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-            )
-        }
         Text(
             text = message.text,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),

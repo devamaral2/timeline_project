@@ -14,6 +14,8 @@ import {
   Square,
   X,
 } from "lucide-react";
+import Link from "next/link";
+import { TasksNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
@@ -24,7 +26,6 @@ import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
 import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
-import { userMessageMeta } from "@/lib/agent-chat/user-message-time";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
@@ -36,7 +37,6 @@ import type { FreeWindow } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
-import { ConversationLink } from "./conversation-link";
 import { OtherConversations } from "./other-conversations";
 import { openConversationInChat } from "./open-conversation";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
@@ -215,7 +215,6 @@ export function AgentChatPanel({
 
   const lastMessage = chat.messages.at(-1);
   const lastMessageId = lastMessage?.id;
-  const userMeta = userMessageMeta(chat.messages);
   const progressLabel = chat.pending ? pendingStepLabel(chat.messages, chat.pending) : undefined;
   // Rola ate o fim a cada mensagem nova ou passo de progresso.
   useEffect(() => {
@@ -355,20 +354,19 @@ export function AgentChatPanel({
 
   return (
     <div className={styles.assistantPanel} data-chat-view={view}>
-      {/* O topo: o "+" da conversa nova à esquerda e o nome de quem responde no centro, como o "Tarefa" do detalhe.
-          Expandir e fechar só existem na largura do computador (no celular o painel ocupa a tela e fecha pela barra). */}
+      {/* O topo: o nome de quem responde no centro, como o "Tarefa" do detalhe, e no canto direito a tarefa da conversa
+          (o ícone da aba Tarefas) e o "+" da conversa nova. Expandir e fechar só existem na largura do computador (no
+          celular o painel ocupa a tela e fecha pela barra). */}
       <div className={styles.chatHeader}>
-        <button
-          type="button"
-          className={`${styles.chatIconButton} ${styles.chatNew}`}
-          onClick={chat.startNewConversation}
-          disabled={view === "home"}
-          aria-label="Nova conversa"
-        >
-          <Plus aria-hidden />
-        </button>
         <h2 className={styles.chatLive}>{responderName(chat)}</h2>
         <div className={styles.chatHeaderActions}>
+          <ConversationTaskButton
+            href={chat.taskId ? entityHref?.({ kind: "task", id: chat.taskId, change: "updated" }) : undefined}
+            onOpen={onClose}
+          />
+          <button type="button" className={styles.chatIconButton} onClick={chat.startNewConversation} disabled={view === "home"} aria-label="Nova conversa">
+            <Plus aria-hidden />
+          </button>
           {onToggleExpanded ? (
             <button type="button" className={styles.chatIconButton} data-chat-control onClick={onToggleExpanded} aria-label={expanded ? "Recolher para o painel" : "Expandir para tela inteira"}>
               {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
@@ -381,14 +379,6 @@ export function AgentChatPanel({
           ) : null}
         </div>
       </div>
-
-      {chat.conversation ? (
-        <ConversationLink
-          title={chat.conversation.title}
-          href={entityHref ? entityHref({ kind: "task", id: chat.conversation.id, change: "updated" }) : undefined}
-          onOpen={onClose}
-        />
-      ) : null}
 
       <OtherConversations conversations={chat.others} onOpen={(id) => void openConversationInChat(id)} />
 
@@ -453,7 +443,6 @@ export function AgentChatPanel({
                 <ChatBubble
                   key={message.id}
                   message={message}
-                  meta={userMeta.get(message.id)}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.pending ? chat.send : undefined}
                   onRetry={chat.pending ? undefined : chat.retry}
                   entityHref={entityHref}
@@ -526,6 +515,26 @@ export function AgentChatPanel({
 }
 
 /**
+ * Leva à tarefa da conversa e fecha o painel. Sem tarefa (a conversa nova, antes de a primeira mensagem ser aceita, ou o
+ * mockup, sem para onde ir) o botão fica no lugar, desabilitado.
+ */
+function ConversationTaskButton({ href, onOpen }: { href: string | undefined; onOpen?: () => void }) {
+  const className = `${styles.chatIconButton} ${styles.chatTask}`;
+  if (!href) {
+    return (
+      <button type="button" className={className} disabled aria-label="Ver tarefa">
+        <TasksNavIcon />
+      </button>
+    );
+  }
+  return (
+    <Link href={href} className={className} aria-label="Ver tarefa" onClick={onOpen}>
+      <TasksNavIcon />
+    </Link>
+  );
+}
+
+/**
  * Revisada e Guardada, embaixo da última resposta, à direita (canvas "Dois ícones sob a resposta"): só o ícone, sem círculo
  * nem borda, alvo de 44 px. Uma conversa tem uma situação só, então ligar um desliga o outro; tocar no ligado desliga os
  * dois (a conversa fica para revisar). Ligado é `brand-accent`; desligado, `faint`.
@@ -547,8 +556,6 @@ function ReviewMarks({ choice, onToggle }: { choice: TaskSituation; onToggle: (t
 
 interface ChatBubbleProps {
   message: AgentChatMessage;
-  /** A linha em cima da fala da pessoa ("07:42 · você"); ausente quando a fala não a merece (`userMessageMeta`). */
-  meta?: string;
   onRetry?: (id: string) => void;
   /** Envia a alternativa escolhida numa resposta; ausente quando a resposta ja nao espera escolha. */
   onChoose?: (choice: string) => void;
@@ -563,11 +570,10 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`hermes-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, meta, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       <li className={styles.chatBubble} data-role="user">
-        {meta ? <span className={styles.chatBubbleMeta}>{meta}</span> : null}
         <p>{message.text}</p>
       </li>
     );

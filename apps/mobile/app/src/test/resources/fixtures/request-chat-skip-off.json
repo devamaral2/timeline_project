@@ -28,7 +28,10 @@
       "finishedAt": "2026-09-14T14:49:00.000Z",
       "steps": [],
       "entities": [],
-      "message": "Segunda: força. Quarta: corrida."
+      "message": "Segunda: força. Quarta: corrida.",
+      "answeredBy": {
+        "provider": "openrouter"
+      }
     },
     {
       "id": "m2",
@@ -38,7 +41,11 @@
       "createdAt": "2026-09-14T15:00:00.000Z",
       "finishedAt": "2026-09-14T15:04:00.000Z",
       "steps": [],
-      "entities": []
+      "entities": [],
+      "answeredBy": {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5"
+      }
     }
   ]
 }

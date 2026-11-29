@@ -45,6 +45,8 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
   /** As conversas deixadas que o chat ainda acompanha, so para atualizar a agenda e alimentar a faixa "Em andamento". */
   const backgroundRef = useRef(new Set<string>());
   const [others, setOthers] = useState<AgentChatOther[]>([]);
+  /** A tarefa da conversa da tela; `null` até a API aceitar a primeira mensagem (e depois do "+"). */
+  const [taskId, setTaskId] = useState<string | null>(null);
   /** A conversa que o chat abriu pelo detalhe da tarefa; `null` na conversa que nasceu aqui. */
   const [conversation, setConversation] = useState<AgentChatConversation | null>(null);
   const conversationRef = useRef<AgentChatConversation | null>(null);
@@ -101,6 +103,7 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
 
   /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes nao a mudam. */
   const rememberConversation = useCallback((id: string, mode: ChatAgent | null, model: ModelSelection | undefined) => {
+    setTaskId(id);
     if (fixedRef.current?.id === id) return;
     fixedRef.current = { id, mode, ...(model ? { model } : {}) };
     setConversationModel(model);
@@ -133,7 +136,7 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     traces, tracesRef, commitTraces, setTraces, showTrace,
     followingRef, recoveringRef, deferredRef, onEntitiesChangedRef, epochRef, backgroundRef,
     others, setOthers,
-    conversation, conversationRef, commitConversation,
+    conversation, conversationRef, commitConversation, taskId, setTaskId,
     review, reviewRef, reviewSavingRef, commitReview,
     fixedRef, conversationModel, setConversationModel, rememberConversation, fixedFor,
   };

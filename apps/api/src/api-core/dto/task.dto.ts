@@ -1,6 +1,6 @@
 import { isChatKind, type Artifact, type ProjectRef, type Task, type Recurrence } from "../../domain";
 import type { TaskCard, TaskRequestLink } from "../../domain/ports";
-import type { ArtifactType, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
+import type { ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
 
 function recurrenceOf(task: Task, recurrence: Recurrence | undefined): TaskRecurrenceDto | undefined {
@@ -14,6 +14,11 @@ function recurrenceOf(task: Task, recurrence: Recurrence | undefined): TaskRecur
 }
 
 const MODEL_PROVIDERS: readonly string[] = ["anthropic", "openai", "openrouter"];
+
+/** Um provedor que o app conhece, e portanto sabe nomear e desenhar. */
+export function isModelProvider(value: unknown): value is ModelProvider {
+  return typeof value === "string" && MODEL_PROVIDERS.includes(value);
+}
 const MODEL_EFFORTS: readonly string[] = ["low", "medium", "high", "max"];
 
 /**

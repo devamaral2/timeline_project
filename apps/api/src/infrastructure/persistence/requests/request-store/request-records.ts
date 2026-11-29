@@ -95,11 +95,14 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     const turn = turns.find((candidate) => candidate.id === wanted) ?? active ?? turns.at(-1);
     if (turn) {
       const asked = turn.message.data as { route?: RequestRoute; context?: RequestScreenContext; forceFallback?: boolean };
-      const ended = turn.closed?.data as (RequestData & { status?: string }) | undefined;
-      const own: RequestData = turn === active ? data : { ...ended, route: ended?.route ?? asked.route };
+      const ended = turn.closed?.data as (Omit<RequestData, "model"> & { status?: string; model?: ModelSelection | null }) | undefined;
+      const { model: _model, ...own }: Omit<RequestData, "model"> & { model?: ModelSelection | null } =
+        turn === active ? data : { ...ended, route: ended?.route ?? asked.route };
+      // O turno terminado leva o modelo que a marca do fim guardou; a marca antiga, sem o campo, o da conversa.
+      const model = ended && ended.model !== undefined ? ended.model : data.model;
       data = {
         ...own,
-        ...(data.model ? { model: data.model } : {}),
+        ...(model ? { model } : {}),
         ...(asked.context ? { context: asked.context } : {}),
         ...(asked.forceFallback ? { forceFallback: true } : {}),
       };

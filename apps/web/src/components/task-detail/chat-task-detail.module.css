@@ -33,6 +33,9 @@
 .resumeAt { font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .arrow { flex: none; color: var(--muted); }
 
-/* O robô do Hermes: o desenho em contorno, do tamanho da marca, ao lado dela. */
-.hermes { display: grid; place-items: center; width: 17px; height: 17px; font-size: 17px; color: var(--muted); }
+/* Os modelos da conversa: um par de marca e nome por linha, encostado à direita como os outros valores. */
+.models { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.model { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.model svg { flex: none; width: 17px; height: 17px; }
+.modelMark { display: grid; flex: none; place-items: center; }
 .tags { color: var(--muted); font-weight: 400; }

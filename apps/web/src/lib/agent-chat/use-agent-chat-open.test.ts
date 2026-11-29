@@ -64,15 +64,12 @@ const summary = (messages: ReturnType<typeof useAgentChat>["messages"]) =>
 
 beforeEach(() => seed([conversation()]));
 
-test("os turnos viram, em ordem, a mensagem da pessoa (com a hora) e a resposta de cada um", async () => {
+test("os turnos viram, em ordem, a mensagem da pessoa e a resposta de cada um", async () => {
   const { result } = setup();
 
   await act(async () => { await result.current.openConversation(CHAT); });
 
   expect(summary(result.current.messages)).toEqual(["user:Monte meus treinos da semana", "process", "user:Passe o de quinta para sexta", "process"]);
-  const [first, , second] = result.current.messages;
-  expect(first).toMatchObject({ role: "user", at: "2026-11-28T07:42:00-03:00" });
-  expect(second).toMatchObject({ role: "user", at: "2026-11-28T08:03:00-03:00" });
   const answers = result.current.messages.filter((message) => message.role === "process").map((message) => message.role === "process" && message.request?.message);
   expect(answers).toEqual(["Criei os três treinos.", "Pronto: foi para sexta."]);
   expect(result.current.pending).toBeNull();

@@ -91,9 +91,12 @@ internal class ChatStore(
         mode: ChatAgent?,
         model: ModelSelection?,
     ) {
-        if (fixed?.id == id) return
+        if (fixed?.id == id) {
+            commit { it.copy(taskId = id) }
+            return
+        }
         fixed = FixedConversation(id, mode, model)
-        commit { it.copy(conversationModel = model) }
+        commit { it.copy(taskId = id, conversationModel = model) }
     }
 
     /** "Falando com Sonnet 5.5": a escolha é a do pedido; sem ela (um pedido antigo), a atual. */

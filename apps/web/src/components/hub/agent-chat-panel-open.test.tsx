@@ -6,7 +6,7 @@ import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, agentEntityHref, useAgendaChat } from "./agent-chat-panel";
 
-// O chat com uma conversa carregada pelo detalhe da tarefa: mensagens em ordem, "Ver tarefa" no topo, o nome de quem responde.
+// O chat com uma conversa carregada pelo detalhe da tarefa: mensagens em ordem, o botão da tarefa no topo, o nome de quem responde.
 const { session, net } = vi.hoisted(() => ({
   session: { user: { userId: "user-1", name: "Ana", email: null } as { userId: string } | null, ready: true },
   net: { authedFetch: vi.fn() },
@@ -62,7 +62,7 @@ const TURNS = [
   turn({ id: "t2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
 ];
 
-test("a conversa carregada mostra as mensagens com a hora e as respostas, em ordem, e o Assistente no topo", async () => {
+test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respostas, em ordem, e o Assistente no topo", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
 
@@ -71,32 +71,10 @@ test("a conversa carregada mostra as mensagens com a hora e as respostas, em ord
   const log = screen.getByRole("log");
   const items = within(log).getAllByRole("listitem").map((item) => item.textContent);
   expect(items).toEqual([
-    "07:42 · vocêMonte meus treinos da semana", "Criei os três treinos.",
-    "08:03 · vocêPasse o de quinta para sexta", "Pronto: foi para sexta.",
+    "Monte meus treinos da semana", "Criei os três treinos.",
+    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
   ]);
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
-});
-
-test("a hora só aparece na primeira fala e depois de 10 minutos; noutro dia leva a data", async () => {
-  seed({
-    turns: [
-      turn({ id: "t1", text: "Primeira", message: "Ok 1" }),
-      turn({ id: "t2", text: "Logo depois", createdAt: "2026-11-28T07:47:00-03:00", message: "Ok 2" }),
-      turn({ id: "t3", text: "Mais tarde", createdAt: "2026-11-28T09:00:00-03:00", message: "Ok 3" }),
-      turn({ id: "t4", text: "No outro dia", createdAt: "2026-11-29T09:05:00-03:00", message: "Ok 4" }),
-    ],
-  });
-  render(<Harness />);
-
-  await act(async () => { await open(CHAT); });
-
-  const items = within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent);
-  expect(items).toEqual([
-    "07:42 · vocêPrimeira", "Ok 1",
-    "Logo depois", "Ok 2",
-    "09:00 · vocêMais tarde", "Ok 3",
-    "29 nov, 09:05 · vocêNo outro dia", "Ok 4",
-  ]);
 });
 
 test("Ver tarefa leva ao detalhe da mesma tarefa e fecha o painel", async () => {
@@ -104,9 +82,15 @@ test("Ver tarefa leva ao detalhe da mesma tarefa e fecha o painel", async () => 
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 
-  const link = screen.getByRole("link", { name: "Ver a tarefa “Treinos da semana”" });
+  const link = screen.getByRole("link", { name: "Ver tarefa" });
   expect(link).toHaveAttribute("href", `/user-1/tarefas/${CHAT}`);
-  expect(within(link).getByText("Ver tarefa")).toBeInTheDocument();
+  // Só o ícone: a barra com o título da conversa saiu.
+  expect(link).toHaveTextContent("");
+  expect(screen.queryByText("Treinos da semana")).not.toBeInTheDocument();
+  // No canto direito do topo, antes do "+", que fica na ponta.
+  const plus = screen.getByRole("button", { name: "Nova conversa" });
+  expect(link.parentElement).toBe(plus.parentElement);
+  expect(link.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(link);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
@@ -156,13 +140,36 @@ test("com um turno em andamento o passo vai na linha de status; o + continua ati
   expect(screen.getByRole("button", { name: "Nova conversa" })).toBeEnabled();
 });
 
-test("o + limpa a conversa e tira o link da tarefa", async () => {
+test("o + limpa a conversa e desabilita o botao da tarefa", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 
   fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
 
-  expect(screen.queryByRole("link", { name: /Ver a tarefa/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Ver tarefa" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ver tarefa" })).toBeDisabled();
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
+});
+
+test("na conversa nova o botao da tarefa fica desabilitado e habilita quando a primeira mensagem cria a tarefa", async () => {
+  seed({ turns: TURNS });
+  render(<Harness />);
+  expect(screen.getByRole("button", { name: "Ver tarefa" })).toBeDisabled();
+
+  const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  await waitFor(() => expect(textbox).toBeEnabled());
+  // O comando de modo nao vai ao servidor: nao ha tarefa, o botao segue desabilitado.
+  fireEvent.change(textbox, { target: { value: "/hermes" } });
+  fireEvent.submit(textbox.closest("form") as HTMLFormElement);
+  expect(screen.getByRole("button", { name: "Ver tarefa" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+
+  fireEvent.change(textbox, { target: { value: "criar um treino" } });
+  fireEvent.submit(textbox.closest("form") as HTMLFormElement);
+
+  const link = await screen.findByRole("link", { name: "Ver tarefa" });
+  const created = [...api.store.table<RequestDto>("requests").keys()].find((id) => id !== CHAT);
+  expect(link).toHaveAttribute("href", `/user-1/tarefas/${created}`);
+  expect(screen.queryByRole("button", { name: "Ver tarefa" })).not.toBeInTheDocument();
 });

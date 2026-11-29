@@ -25,7 +25,7 @@ class ChatConversationTest {
     @Test
     fun `the conversation view of every request matches the web's`() {
         val cases = list("cases")
-        assertEquals(6, cases.size)
+        assertEquals(7, cases.size)
         for (case in cases) {
             val name = case.getValue("name").jsonPrimitive.content
             val request = BraidJson.decodeFromJsonElement(RequestDto.serializer(), case.getValue("request")).toDomain()
@@ -38,6 +38,11 @@ class ChatConversationTest {
             val lastAt = expected["lastAt"]?.jsonPrimitive?.takeIf { it.isString }?.content
             assertEquals(name, lastAt?.let(Instant::parse), view.lastAt)
             assertEquals(name, expected["progress"]?.jsonPrimitive?.content, view.progress)
+            val models =
+                (case.getValue("models") as JsonArray).map { it.jsonObject }.map {
+                    Triple(it.text("provider"), it.text("model"), it.text("hermes").toBoolean())
+                }
+            assertEquals(name, models, modelsOf(request).map { Triple(it.provider.code, it.model, it.hermes) })
         }
     }
 

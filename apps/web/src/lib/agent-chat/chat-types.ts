@@ -15,7 +15,7 @@ export type AgentTraceView = Omit<AgentTraceDto, "route">;
 
 export type AgentChatMessage =
   /** `at` e a hora em que a mensagem foi enviada (ISO): a conversa a mostra na faixa da pessoa. */
-  | { id: string; role: "user"; text: string; failed?: boolean; at?: string }
+  | { id: string; role: "user"; text: string; failed?: boolean }
   /** `model` e a escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodape da resposta. */
   | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; model?: ModelSelection }
   /**
@@ -62,7 +62,7 @@ export interface AgentChatOther {
 }
 
 /**
- * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: o link "Ver tarefa" do topo a usa, e `model` e o que a
+ * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: `model` e o que a
  * conversa fixou no modo modelo (o nome dele e o titulo do chat).
  */
 export interface AgentChatConversation {

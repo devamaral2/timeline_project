@@ -23,7 +23,6 @@ import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
-import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionRepository
 import app.braid.mobile.domain.transcription.TranscriptionText
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +37,6 @@ internal class ChatSender(
     private val follower: ChatFollower,
     private val repository: ChatRepository,
     private val transcription: TranscriptionRepository,
-    private val clock: AppClock,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = store.mutableState
@@ -69,7 +67,7 @@ internal class ChatSender(
                 it.copy(
                     agentMode = null,
                     messages =
-                        it.messages + ChatMessage.User(id, trimmed, at = clock.now()) + notice(CHAT_LEAVE_TEXT),
+                        it.messages + ChatMessage.User(id, trimmed) + notice(CHAT_LEAVE_TEXT),
                 )
             }
             return true
@@ -79,7 +77,7 @@ internal class ChatSender(
                 it.copy(
                     agentMode = ChatAgent.Hermes,
                     messages =
-                        it.messages + ChatMessage.User(id, trimmed, at = clock.now()) + notice(HERMES_ENTER_TEXT),
+                        it.messages + ChatMessage.User(id, trimmed) + notice(HERMES_ENTER_TEXT),
                 )
             }
             return true
@@ -88,7 +86,7 @@ internal class ChatSender(
 
         val agent = mutableState.value.agentMode
         following += id
-        store.commit { it.copy(messages = it.messages + ChatMessage.User(id, trimmed, at = clock.now()), pending = ChatPending(id, null)) }
+        store.commit { it.copy(messages = it.messages + ChatMessage.User(id, trimmed), pending = ChatPending(id, null)) }
         // O link de um vídeo do YouTube sozinho, em qualquer modo, vai direto ao pedido de transcrição (spec #39).
         val videoLink = if (command == null) soleYouTubeVideoLink(trimmed) else null
         val run = {

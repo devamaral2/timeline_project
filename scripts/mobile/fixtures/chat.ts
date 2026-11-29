@@ -15,7 +15,6 @@ import {
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { hermesStepsOf } from "../../../apps/web/src/lib/agent-chat/hermes-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
-import { userMessageMeta } from "../../../apps/web/src/lib/agent-chat/user-message-time";
 import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
 } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
@@ -349,24 +348,6 @@ const PENDING_STEP_CASES: { messages: AgentChatMessage[]; pending: AgentChatPend
   { messages: [], pending: { id: "m1" } },
 ];
 
-/**
- * A linha em cima de cada fala da pessoa (`userMessageMeta`): a hora só na primeira e depois de 10 minutos, com a data
- * se mudou o dia. O resultado vai do id da fala ao texto da linha.
- */
-const said = (id: string, at?: string): AgentChatMessage => ({ id, role: "user", text: id, at });
-const answered = (id: string): AgentChatMessage => ({ id, role: "assistant", text: id, entities: [] });
-const USER_META_CASES: AgentChatMessage[][] = [
-  [],
-  [said("m1", "2026-11-20T10:42:00Z")],
-  [said("m1", "2026-11-20T10:00:00Z"), answered("a1"), said("m2", "2026-11-20T10:09:59Z")],
-  [said("m1", "2026-11-20T10:00:00Z"), said("m2", "2026-11-20T10:10:00Z")],
-  [said("m1", "2026-11-20T10:00:00Z"), said("m2", "2026-11-20T10:08:00Z"), said("m3", "2026-11-20T10:16:00Z")],
-  [said("m1", "2026-11-20T10:00:00Z"), said("m2", "2026-11-21T10:30:00Z")],
-  [said("m1", "2026-11-21T02:55:00Z"), said("m2", "2026-11-21T03:03:00Z")],
-  [said("m1", "2026-11-21T01:00:00Z"), said("m2", "2026-11-21T04:00:00Z")],
-  [said("m1"), said("m2", "2026-11-20T10:00:00Z"), said("m3", "2026-11-20T10:05:00Z")],
-];
-
 export function chatFixtures(): Record<string, unknown> {
   return {
     "chat-accepted": { requestId: FIRST },
@@ -427,7 +408,6 @@ export function chatFixtures(): Record<string, unknown> {
       ],
       providerOffText: (["anthropic", "openai", "openrouter"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
       failureText: FAILURE_CODES.map((code) => ({ args: [code], result: agentFailureText(code) })),
-      userMessageMeta: USER_META_CASES.map((messages) => ({ args: [messages], result: Object.fromEntries(userMessageMeta(messages)) })),
       pendingStepLabel: PENDING_STEP_CASES.map(({ messages, pending }) => ({ args: [messages, pending], result: pendingStepLabel(messages, pending) })),
     },
   };

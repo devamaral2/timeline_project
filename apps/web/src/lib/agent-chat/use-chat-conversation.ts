@@ -25,7 +25,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
   const {
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
     conversationRef, fixedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
-    rememberConversation, setMessages, setTraces, setOthers, setConversationModel, agentModeRef,
+    rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setTaskId, agentModeRef,
     reviewRef, reviewSavingRef, commitReview,
   } = session;
   const { applyView, followRequest, watchInBackground } = following;
@@ -48,6 +48,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     deferredRef.current = [];
     fixedRef.current = null;
     setConversationModel(undefined);
+    setTaskId(null);
     commitAgentMode(null);
     commitPending(null);
     commitConversation(null);
@@ -61,7 +62,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
   }, [
     commitAgentMode, commitConversation, commitPending, commitReview, conversationRef, deferredRef, epochRef, fixedRef, followingRef, messagesRef,
-    pendingRef, sessionRef, setConversationModel, setMessages, setTraces, tracesRef, watchInBackground,
+    pendingRef, sessionRef, setConversationModel, setMessages, setTaskId, setTraces, tracesRef, watchInBackground,
   ]);
 
   /** Comecar de novo e estado local e nunca trava. O seletor continua no campo; as opcoes sao lidas de novo, por tras. */
@@ -80,14 +81,8 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
   const openConversation = useCallback(
     async (id: string, hint: { hermes?: boolean } = {}): Promise<void> => {
       if (!userId) return;
-      if (sessionRef.current === id) {
-        // Ja esta na tela: so garante o link da tarefa no topo.
-        if (!conversationRef.current) {
-          const first = messagesRef.current.find((message) => message.role === "user");
-          commitConversation({ id, title: first?.role === "user" ? first.text : "" });
-        }
-        return;
-      }
+      // Já está na tela: não há o que carregar.
+      if (sessionRef.current === id) return;
       const epoch = epochRef.current;
       let view: RequestDto;
       try {
@@ -126,7 +121,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         const success = isSuccessAgentStatus(turn.status);
         const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
         const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
-        opened.push({ id: turn.id, role: "user", text: turn.text, at: turn.createdAt, ...(failed ? { failed: true } : {}) });
+        opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
           opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
@@ -162,7 +157,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       }
     },
     [
-      agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces, conversationRef,
+      agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
       disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, sessionRef, setMessages, setOthers, userId,
     ],
   );

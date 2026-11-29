@@ -1,4 +1,4 @@
-import type { RequestDto } from "@repo/contracts";
+import type { RequestDto, TurnResponderDto } from "@repo/contracts";
 import { dayKeyOf, formatTime } from "@repo/timeline";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { isOpenRequest } from "./agent-request-model";
@@ -31,6 +31,30 @@ export function chatConversationOf(request: RequestDto): ChatConversationView {
     lastAt: open ? null : (last?.finishedAt ?? request.updatedAt),
     progress: open ? request.progress : undefined,
   };
+}
+
+/** Um modelo que respondeu na conversa, pelo provedor dele; `hermes` quando quem o usou foi o Hermes. */
+export type ConversationModel = Required<TurnResponderDto>;
+
+/** O que distingue uma linha de modelo das outras. */
+export function modelKey({ provider, model, hermes }: ConversationModel): string {
+  return `${hermes ? "hermes/" : ""}${provider}/${model}`;
+}
+
+/**
+ * Os modelos da conversa: cada combinação de Hermes (ou não), provedor e modelo uma vez, na ordem em que apareceu nos
+ * turnos. O turno de que só se sabe o provedor fica de fora: provedor não é modelo.
+ */
+export function modelsOf(request: Pick<RequestDto, "turns">): ConversationModel[] {
+  const seen = new Map<string, ConversationModel>();
+  for (const { answeredBy } of request.turns ?? []) {
+    if (!answeredBy?.model) continue;
+    const { provider, model } = answeredBy;
+    const hermes = Boolean(answeredBy.hermes);
+    const key = modelKey({ provider, model, hermes });
+    if (!seen.has(key)) seen.set(key, { provider, model, hermes });
+  }
+  return [...seen.values()];
 }
 
 /** Só a hora ("07:42") quando é hoje; de outro dia, com o dia ("ontem, 21:12"). */

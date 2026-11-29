@@ -448,6 +448,7 @@ const requestTurnSchema = z.object({
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
+  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional(), hermes: z.boolean().optional() }).strict().optional(),
 }).strict();
 
 export const requestSchema = z.object({

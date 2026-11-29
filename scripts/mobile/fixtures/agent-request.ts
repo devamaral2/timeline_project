@@ -14,7 +14,7 @@ import {
   runningStepLabel,
   stepProgress,
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
-import { chatConversationOf, momentOfDay } from "../../../apps/web/src/lib/tasks/chat-conversation";
+import { chatConversationOf, modelsOf, momentOfDay } from "../../../apps/web/src/lib/tasks/chat-conversation";
 import { taskDetailFixtures } from "./task-detail";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
@@ -105,9 +105,29 @@ const conversationDone = request({
   situation: "reviewed",
   updatedAt: "2026-09-14T15:04:00.000Z",
   turns: [
-    conversation.turns?.[0],
-    { id: "m2", route: "steps", status: "completed", text: "e o de quinta?", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [] },
+    { ...conversation.turns?.[0], answeredBy: { provider: "openrouter" } },
+    { id: "m2", route: "steps", status: "completed", text: "e o de quinta?", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [], answeredBy: { provider: "anthropic", model: "claude-sonnet-5-5" } },
   ],
+});
+
+/** Uma conversa com varios provedores e modelos: pares repetidos, o mesmo modelo por outro provedor e um turno sem modelo. */
+const conversationMixed = request({
+  ...conversationDone,
+  turns: [
+    { provider: "anthropic", model: "claude-sonnet-5-5" },
+    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash" },
+    { provider: "anthropic", model: "claude-sonnet-5-5" },
+    undefined,
+    { provider: "openrouter", model: "claude-sonnet-5-5" },
+    { provider: "openrouter" },
+    // O mesmo provedor e modelo com o Hermes e sem ele sao duas linhas.
+    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true },
+    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true },
+    { provider: "openrouter", hermes: true },
+  ].map((answeredBy, index) => ({
+    id: `x${index}`, route: "steps", status: "completed", text: "mensagem", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [],
+    ...(answeredBy ? { answeredBy } : {}),
+  })),
 });
 
 /** O segundo turno rodando, com o passo em curso que o detalhe mostra na prévia. */
@@ -155,7 +175,7 @@ const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "
 const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
 const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
 
-const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen };
+const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
 
 /** Agora, para o "hoje" e o "ontem" da hora da última mensagem. */
 const CHAT_NOW = "2026-09-14T18:00:00.000Z";
@@ -259,10 +279,10 @@ export function agentRequestFixtures(): Record<string, unknown> {
       situation: "to_review",
       message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
     },
-    /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `momentOfDay`). */
+    /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `modelsOf`, `momentOfDay`). */
     "chat-conversation-text": {
       now: CHAT_NOW,
-      cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never) })),
+      cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never), models: modelsOf(input as never) })),
       moments: CHAT_MOMENTS.map((instant) => ({ instant, label: momentOfDay(instant, new Date(CHAT_NOW)) })),
     },
     "task-detail-agent-linked": { ...agentTask, parentTaskId: "task-parent", subtaskIds: ["task-sub-1"] },

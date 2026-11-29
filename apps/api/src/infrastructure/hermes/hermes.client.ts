@@ -1,5 +1,6 @@
 import { RetryableJobError } from "../jobs/jobs.service";
-import type { AgentTraceDto } from "@repo/contracts";
+import type { AgentTraceDto, ModelProvider } from "@repo/contracts";
+import { isModelProvider } from "../../api-core/dto/task.dto";
 import { HermesTraceTracker, type HermesTraceEvent } from "./hermes-trace";
 
 export interface HermesChatInput {
@@ -30,6 +31,8 @@ export interface HermesClientConfig {
   timeoutMs?: number;
   /** De quanto em quanto tempo consulta o resultado quando o stream de eventos cai. */
   pollMs?: number;
+  /** Quanto esperar pelo modelo configurado no Hermes; passado o prazo, o rastro fica sem ele. */
+  modelTimeoutMs?: number;
   fetch?: typeof fetch;
 }
 
@@ -51,6 +54,7 @@ export class HermesRunInterruptedError extends HermesRequestError {
 
 const DEFAULT_TIMEOUT_MS = 150_000;
 const DEFAULT_POLL_MS = 1_000;
+const MODEL_TIMEOUT_MS = 3_000;
 const TERMINAL = new Set(["completed", "failed", "cancelled", "interrupted"]);
 const INTERRUPTED = new Set(["cancelled", "interrupted"]);
 
@@ -76,16 +80,21 @@ export class HermesClient implements HermesChat {
     const trace = new HermesTraceTracker(text);
     const runId = await this.start(context ? `${text}\n\n${context}` : text, sessionId, combined, timeout, signal);
 
+    // O Hermes costuma fechar a execucao sem dizer o modelo: o configurado nele e lido em paralelo (a resposta o espera, no maximo o prazo da consulta).
+    const configured = this.configuredModel(combined);
+
     // Depois de iniciada, nada e repetido: o Hermes pode ter criado ou editado entidades. Toda falha vira definitiva.
     try {
-      return await this.follow(runId, combined, trace, onTrace);
+      const reply = await this.follow(runId, combined, trace, onTrace);
+      return { ...reply, trace: withModel(reply.trace, await configured) };
     } catch (error) {
       void this.stop(runId);
       // O rastro fecha com a falha: e o ultimo estado que o chat ve antes de o pedido falhar.
       const reason = signal?.aborted ? "A execução foi cancelada."
         : error instanceof HermesRequestError ? error.message
           : timeout.aborted ? "Hermes timed out" : "Lost the connection to Hermes";
-      onTrace?.(trace.finish({ error: reason }));
+      const failed = trace.finish({ error: reason });
+      onTrace?.(withModel(failed, await configured));
       if (signal?.aborted) throw error;
       if (error instanceof HermesRequestError) throw error;
       throw new HermesRequestError(reason);
@@ -159,6 +168,24 @@ export class HermesClient implements HermesChat {
     }
   }
 
+  /**
+   * O modelo e o provedor configurados no Hermes (`GET /api/model/options`), melhor esforco: sem resposta no prazo, sem
+   * modelo ou com um provedor que o app nao sabe nomear, nada. E o que esta configurado quando a execucao comeca, e nao
+   * uma confirmacao dela: se o Hermes trocar de modelo no meio, o nome pode nao ser o que respondeu.
+   */
+  private async configuredModel(signal: AbortSignal): Promise<ConfiguredModel | undefined> {
+    try {
+      const limit = AbortSignal.timeout(this.config.modelTimeoutMs ?? MODEL_TIMEOUT_MS);
+      const response = await this.request("GET", "/api/model/options?include_unconfigured=false", AbortSignal.any([signal, limit]));
+      if (!response.ok) return undefined;
+      const { model, provider } = (await response.json()) as { model?: unknown; provider?: unknown };
+      if (typeof model !== "string" || !model || !isModelProvider(provider)) return undefined;
+      return { model, provider };
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Melhor esforco: pedir ao Hermes que pare uma execucao que o app ja nao espera. */
   private async stop(runId: string): Promise<void> {
     try {
@@ -180,6 +207,21 @@ export class HermesClient implements HermesChat {
       signal,
     });
   }
+}
+
+type ConfiguredModel = { model: string; provider: ModelProvider };
+
+/** O rastro com o modelo configurado, quando a execucao nao disse o dela. */
+function withModel(trace: AgentTraceDto, configured: ConfiguredModel | undefined): AgentTraceDto {
+  if (!configured || trace.fields.some((field) => field.label === "Modelo")) return trace;
+  return {
+    ...trace,
+    fields: [
+      { label: "Modelo", value: configured.model },
+      { label: "Provedor", value: configured.provider },
+      ...trace.fields.filter((field) => field.label !== "Provedor"),
+    ],
+  };
 }
 
 /** Le os `data:` de um stream SSE, um objeto JSON por quadro; comentarios (`: keepalive`) e quadros invalidos saem. */
