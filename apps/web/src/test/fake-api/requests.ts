@@ -396,7 +396,7 @@ function setSkipReview(request: FakeRequest, store: FakeStore): FakeResult {
       skipReview,
       ...(next.situation ? { situation: next.situation } : {}),
       message: skipReview
-        ? "A revisão desta conversa passa a ser pulada: cada turno termina revisado."
+        ? "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado."
         : "A conversa está para revisão: a opção Pular revisão ficou desligada.",
     },
   };
@@ -412,8 +412,8 @@ function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   const cancelled = requestSchema.parse({
     ...current,
     status: "cancelled",
-    // Como a API: a conversa com "Pular revisão" ligada fecha revisada; o resto, para revisar.
-    situation: current.kind === "chat" && current.skipReview !== false ? "reviewed" : "to_review",
+    // Como a API: só o turno que termina bem pula a revisão; cancelar deixa para revisar, com a opção ligada ou não.
+    situation: "to_review",
     errorCode: "cancelled",
     updatedAt: new Date().toISOString(),
   }) as RequestDto;

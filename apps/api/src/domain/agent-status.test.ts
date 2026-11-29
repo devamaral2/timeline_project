@@ -145,18 +145,27 @@ describe("situacao da tarefa de agente", () => {
   });
 
   test("fechar um pedido deixa a situacao para revisar, menos nos tipos que nunca tem situacao", () => {
-    expect(situationOnClose("request")).toBe("to_review");
-    expect(situationOnClose("review_request")).toBe("to_review");
+    expect(situationOnClose("request", "completed")).toBe("to_review");
+    expect(situationOnClose("review_request", "completed")).toBe("to_review");
     for (const kind of (["step", "cron", "save_content", "save_content_with_transcription"] as const)) {
-      expect(situationOnClose(kind)).toBeUndefined();
+      expect(situationOnClose(kind, "completed")).toBeUndefined();
     }
   });
 
   test("a conversa de chat fecha revisada, a menos que a pessoa desligue \"Pular revisao\"", () => {
-    expect(situationOnClose("chat")).toBe("reviewed");
-    expect(situationOnClose("chat", true)).toBe("reviewed");
-    expect(situationOnClose("chat", false)).toBe("to_review");
-    expect(situationOnClose("request", true)).toBe("to_review");
+    expect(situationOnClose("chat", "completed")).toBe("reviewed");
+    expect(situationOnClose("chat", "completed", true)).toBe("reviewed");
+    expect(situationOnClose("chat", "completed", false)).toBe("to_review");
+    expect(situationOnClose("request", "completed", true)).toBe("to_review");
+  });
+
+  test("so o turno que terminou bem pula a revisao: falha, interrupcao e cancelamento vao para revisar, com a opcao ligada ou ausente", () => {
+    for (const status of FINAL_AGENT_STATUSES) {
+      const skipped = isSuccessAgentStatus(status) ? "reviewed" : "to_review";
+      expect({ status, situation: situationOnClose("chat", status) }).toEqual({ status, situation: skipped });
+      expect({ status, situation: situationOnClose("chat", status, true) }).toEqual({ status, situation: skipped });
+      expect({ status, situation: situationOnClose("chat", status, false) }).toEqual({ status, situation: "to_review" });
+    }
   });
 
   test("passo, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {

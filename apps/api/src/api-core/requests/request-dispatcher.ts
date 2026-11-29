@@ -1,11 +1,13 @@
 import { Logger } from "../../common/logger";
 import type { ModelSelection } from "@repo/contracts";
+import { isChatKind } from "../../domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";
 import type { CandidateQuery } from "./request-candidates";
-import { dispatchConfig } from "./request-config";
+import type { ConversationActions } from "./conversation-actions";
+import { dispatchConfig, type ChoiceQuestion } from "./request-config";
 import { askedAt, type DispatchRecord, type NewStep, type RequestRecord, type RequestStore } from "./request-store";
 import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
-import { CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, type DispatchRoute } from "./request-steps";
+import { CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, type ConversationRoute, type DispatchRoute } from "./request-steps";
 import { formatNow } from "../agent/time";
 
 export interface RequestDispatcherOptions {
@@ -16,6 +18,11 @@ export interface RequestDispatcherOptions {
    * ele. O pedido que ja traz a escolha do usuario usa a dele no lugar do padrao.
    */
   model?: (userId: string) => Promise<ModelSelection | undefined>;
+  /**
+   * O que a rota por passos faz sozinha com a propria conversa: pô-la num projeto e mandá-la para revisão. Sem isto, o
+   * JEV nem recebe as duas perguntas e o pedido segue o caminho de sempre (o Hermes, pelas ferramentas).
+   */
+  conversation?: ConversationActions;
 }
 
 /**
@@ -25,6 +32,9 @@ export interface RequestDispatcherOptions {
  * - `write`: o pedido so cria ou atualiza entidades. Um passo do agente de escrita, que recebe a lista curta do que
  *   ja existe e decide sozinho o que criar, o que alterar e o que ligar.
  * - `config`: o pedido trata da configuracao do app, do modelo ou do provedor. Passa para a rota do modo modelo.
+ * - `conversation_project` e `conversation_review`, so numa conversa (`chat`): o pedido e para pôr a propria conversa num
+ *   projeto ou mandá-la para revisao. A API faz isso aqui mesmo e responde em texto, sem passo, sem Hermes e sem
+ *   modelo (ADR 0026).
  *
  * Sem nenhum `yes`, o pedido e uma tarefa de agente e passa para a rota do Hermes. Um `yes` incerto, mais de um
  * `yes`, JEV fora do ar ou modo modelo indisponivel tambem vao ao Hermes, como fallback (ADR 0018). Um pedido
@@ -53,6 +63,8 @@ export class RequestDispatcher {
       return;
     }
 
+    const routes = this.routesOf(request);
+    const questions = Object.fromEntries(routes.map((name) => [name, dispatchConfig.questions[name]])) as Record<string, ChoiceQuestion>;
     let result: JevResult;
     try {
       result = await this.jev.ask(dispatchConfig, {
@@ -60,7 +72,7 @@ export class RequestDispatcher {
         screen: request.context ?? null,
         now: asked.toISOString(),
         nowLocal: formatNow(asked),
-      }, dispatchConfig.questions, signal);
+      }, questions, signal);
     } catch (error) {
       if (signal?.aborted) throw error;
       const reason = error instanceof JevUnavailableError ? `jev_${error.reason}` : "jev_error";
@@ -70,17 +82,21 @@ export class RequestDispatcher {
     }
 
     const record: DispatchRecord = { model: result.model, latencyMs: result.latencyMs, answers: {}, uncertain: [] };
-    for (const name of DISPATCH_ROUTES) {
+    for (const name of routes) {
       const answer = result.answers[name];
       if (answer) record.answers[name] = { choice: answer.choice, confidence: answer.confidence, probability: answer.probability };
     }
 
-    const route = this.routeOf(result, record);
+    const route = this.routeOf(result, record, routes);
     if (!route) {
       await this.toHermes(request, record, record.uncertain.length > 0 ? "uncertain" : undefined);
       return;
     }
     record.route = route;
+    if (isConversationRoute(route)) {
+      await this.actOnConversation(request, record, route);
+      return;
+    }
     switch (route) {
       case "query":
         await this.begin(request, record, { id: newOrderedId(), agent: "query", expected: "one" });
@@ -106,11 +122,37 @@ export class RequestDispatcher {
   }
 
   /**
+   * As perguntas que este pedido faz ao JEV: as do despacho e, so numa conversa (`chat`) com as acoes da conversa
+   * ligadas, as duas que agem sobre ela. Um pedido que nao e conversa nao tem o que pôr num projeto nem o que revisar.
+   */
+  private routesOf(request: RequestRecord): readonly DispatchRoute[] {
+    const onConversation = this.options.conversation !== undefined && isChatKind(request.kind);
+    return DISPATCH_ROUTES.filter((name) => onConversation || !isConversationRoute(name));
+  }
+
+  /**
+   * O pedido e sobre a propria conversa: a API faz o que ele pede, chamando os casos de uso das ferramentas, e o turno
+   * termina com a resposta em texto. Vem antes de gravar o despacho: se a acao falha, o job tenta de novo com o pedido
+   * ainda `preparing` (as duas sao idempotentes). O despacho entra sem passo nenhum e o turno fecha na hora; o fim do
+   * turno le "Pular revisao" ja desligada e deixa `to_review`.
+   */
+  private async actOnConversation(request: RequestRecord, record: DispatchRecord, route: ConversationRoute): Promise<void> {
+    const actions = this.options.conversation;
+    if (!actions) return;
+    const message = route === "conversation_project"
+      ? await actions.setProject(request.id, request.userId, request.prompt)
+      : await actions.sendToReview(request.id, request.userId);
+    this.logDispatch(request.id, record, `conversa: ${route}`);
+    await this.store.beginSteps(request, [], record);
+    await this.store.finish(request.id, "completed", { ...(request.turnId ? { turnId: request.turnId } : {}), message });
+  }
+
+  /**
    * O destino e a unica pergunta respondida `yes`, quando a resposta passa da certeza minima. Mais de um `yes`, ou
    * um `yes` incerto, deixa o destino em duvida (as perguntas ficam em `uncertain`); nenhum `yes` e o Hermes.
    */
-  private routeOf(result: JevResult, record: DispatchRecord): DispatchRoute | undefined {
-    const yes = DISPATCH_ROUTES.filter((name) => result.answers[name]?.choice === "yes");
+  private routeOf(result: JevResult, record: DispatchRecord, routes: readonly DispatchRoute[]): DispatchRoute | undefined {
+    const yes = routes.filter((name) => result.answers[name]?.choice === "yes");
     const [only] = yes;
     if (!only) return undefined;
     if (yes.length === 1 && isAccepted(result.answers[only], dispatchConfig.minCertainty)) return only;
@@ -152,8 +194,10 @@ export class RequestDispatcher {
    * escolhas, confiancas e nomes: o texto do pedido nao vai para o log.
    */
   private logDispatch(requestId: string, record: DispatchRecord, outcome: string): void {
-    const width = Math.max(...DISPATCH_ROUTES.map((name) => name.length));
-    const rows = DISPATCH_ROUTES.map((name) => {
+    // As perguntas da conversa so aparecem quando foram feitas: um pedido que nao e conversa nao as tem.
+    const asked = DISPATCH_ROUTES.filter((name) => !isConversationRoute(name) || record.answers[name]);
+    const width = Math.max(...asked.map((name) => name.length));
+    const rows = asked.map((name) => {
       const answer = record.answers[name];
       const verdict = record.uncertain.includes(name) ? "incerta" : name === record.route ? "destino" : "";
       const given = answer

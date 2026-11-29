@@ -53,17 +53,21 @@ encontra na lista de tarefas e se reabre pelo detalhe.
    carregada (as mensagens e as respostas dela), e o campo continua a mesma conversa. No topo do chat, "Ver tarefa"
    volta ao detalhe. O desenho está no artefato de design "Tarefa de chat".
 9. **Revisão pulada por padrão.** Cada conversa tem a opção "Pular revisão", que nasce ligada. Ligada, todo
-   turno que termina deixa a situação em `reviewed` e a conversa vai para Finalizadas. Desligada, o turno que termina
-   deixa `to_review`, e a conversa fica em Para agora até a pessoa marcar. Para mandar uma conversa para revisão, a
+   turno que termina bem deixa a situação em `reviewed` e a conversa vai para Finalizadas. Desligada, o turno que termina
+   deixa `to_review`, e a conversa fica em Para agora até a pessoa marcar. Um turno que falhou ou foi interrompido deixa
+   `to_review` mesmo com a opção ligada: uma falha nunca some da vista por causa do "Pular revisão". Para mandar uma conversa para revisão, a
    pessoa pede no próprio chat ("manda esta conversa para revisão") ou desliga a opção no detalhe; os dois desligam a
-   opção e põem a situação em `to_review` na hora.
+   opção e põem a situação em `to_review` na hora. A rota por passos atende o pedido do chat sozinha, na própria API,
+   sem o Hermes (duas perguntas do roteador, só numa conversa): ela não depende do Hermes para agir sobre a própria
+   conversa. Com o Hermes ou o modelo, o pedido segue pelas ferramentas do MCP.
 10. **Modo e modelo são da conversa inteira.** O primeiro turno fixa a rota (assistente da agenda, Hermes ou modelo) e,
     no modo modelo, o provedor, o modelo e o esforço; eles ficam em `data` da tarefa e valem para todos os turnos. A
     linha da conversa e o detalhe mostram a marca do provedor e, numa conversa com o Hermes, o robô do Hermes ao lado
     dela, para se ver de longe que é uma conversa com o Hermes.
 11. **Projeto só quando a pessoa pede.** A conversa nasce em `personal`. Ela passa a um projeto específico quando a
     pessoa pede no chat ("coloque esta conversa no projeto Casa"); o agente grava o projeto da tarefa e responde
-    qual ficou.
+    qual ficou. Na rota por passos isso também é feito pela própria API, sem o Hermes (a pessoa diz o projeto,
+    o servidor o acha entre os dela; se não existe, a resposta lista os que existem).
 
 ## API
 

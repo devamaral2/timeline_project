@@ -19,7 +19,7 @@ import {
 import type { AgentTaskStatus } from "../../../domain";
 import { enqueueJobInTransaction, type JobTransaction } from "../../jobs/job-context";
 import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
-import { IN_PROGRESS, ON_CLOSE_SITUATION, STOPPED_STATUS } from "../requests/agent-status-sql";
+import { IN_PROGRESS, onCloseSituation, STOPPED_STATUS } from "../requests/agent-status-sql";
 import { appendEntry } from "../requests/request-rows";
 import type { Db, Tx } from "../shared/tx";
 
@@ -178,7 +178,7 @@ export class SqliteTranscriptionRequests implements TranscriptionRequests {
   async cancel(tx: unknown, input: { requestId: string; userId: string; at: Date; where: TranscriptionPlace }): Promise<void> {
     const transaction = tx as Tx;
     const updated = await transaction.execute(sql`
-      UPDATE tasks SET status = ${STOPPED_STATUS}, situation = ${ON_CLOSE_SITUATION}, finished_at = ${input.at},
+      UPDATE tasks SET status = ${STOPPED_STATUS}, situation = ${onCloseSituation(STOPPED_STATUS)}, finished_at = ${input.at},
         updated_at = ${NOW}, data = ${jsonMerge(sql.raw("data"), { errorCode: "cancelled", ...placeData(input.where) })}
       WHERE id = ${input.requestId} AND user_id = ${input.userId} AND actor = 'agent'
         AND kind = 'save_content_with_transcription' AND status IN ${IN_PROGRESS}

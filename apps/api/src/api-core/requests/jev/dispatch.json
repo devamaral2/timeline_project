@@ -1,15 +1,15 @@
 {
-  "_when": "JEV de entrada do pedido do chat: uma chamada com três perguntas de sim ou não, respondidas em paralelo pelo provedor. É a única coisa que o JEV decide; o que criar, alterar ou ligar é do agente de escrita.",
+  "_when": "JEV de entrada do pedido do chat: uma chamada com perguntas de sim ou não, respondidas em paralelo pelo provedor (três, e mais duas numa conversa de chat). É a única coisa que o JEV decide; o que criar, alterar ou ligar é do agente de escrita.",
   "endpoint": "https://api.typesafe.ai/v1/systemone",
   "model": "jev-latest",
   "timeoutMs": 8000,
   "_minCertainty": "Certeza mínima de um `yes` (confiança e probabilidade da escolha). Numa pergunta de sim ou não a confiança é 2p - 1, então 0,7 pede probabilidade acima de 0,85. Medido no JEV em 115 frases, em duas execuções: nenhum destino errado foi aceito, e o `yes` errado mais forte ficou em 0,71 de probabilidade (ADR 0020).",
   "minCertainty": 0.7,
-  "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades e `config` ao modo modelo. Três `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes.",
+  "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo e, só numa conversa de chat, `conversation_project` e `conversation_review` agem sobre a própria conversa na API, sem passo, sem Hermes e sem modelo. Três `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes.",
   "questions": {
     "query": {
       "type": "choice",
-      "instructions": "O usuário quer APENAS consultar dados que já estão registrados no banco de dados do app (tarefas, agenda, refeições, treinos, sono, séries e anotações)? Responda 'yes' só quando o pedido é uma pergunta ou um pedido de ver, listar, contar ou resumir o que já está registrado ('o que tenho amanhã?', 'quanto treinei esta semana?', 'o que falta fazer?', 'quantas calorias comi hoje?', 'mostra minhas anotações', 'eu paguei o aluguel?'). Responda 'no' para afirmações e relatos, que registram algo ('amanhã tenho dentista às 9h', 'corri 5km'), para o que altera algo, para o que mistura consulta com registro ('o que comi ontem? registra igual hoje'), para análise com sugestões, conselho, pesquisa fora do app e conversa, e para a configuração do app.",
+      "instructions": "O usuário quer APENAS consultar dados que já estão registrados no banco de dados do app (tarefas, agenda, refeições, treinos, sono, séries e anotações)? Responda 'yes' só quando o pedido é uma pergunta ou um pedido de ver, listar, contar ou resumir o que já está registrado ('o que tenho amanhã?', 'quanto treinei esta semana?', 'o que falta fazer?', 'quantas calorias comi hoje?', 'mostra minhas anotações', 'eu paguei o aluguel?'). Responda 'no' para afirmações e relatos, que registram algo ('amanhã tenho dentista às 9h', 'corri 5km'), para o que altera algo (inclusive pôr esta conversa num projeto ou mandá-la para revisão), para o que mistura consulta com registro ('o que comi ontem? registra igual hoje'), para análise com sugestões, conselho, pesquisa fora do app e conversa, e para a configuração do app.",
       "criteria": {
         "yes": "Só quer consultar ou resumir dados já registrados no app.",
         "no": "Quer outra coisa, ou mais do que consultar."
@@ -25,10 +25,26 @@
     },
     "config": {
       "type": "choice",
-      "instructions": "O usuário quer configurar o próprio aplicativo ou tratar de como a IA do app funciona por dentro? Responda 'yes' para: saber ou trocar o modelo, o provedor ou o esforço em uso ('qual modelo você está usando?', 'troca para o Claude', 'quero usar o GPT', 'usa o OpenRouter', 'aumenta o esforço'), preferências e ajustes do app ('como mudo o tema?', 'ativa as notificações'), informações sobre o próprio app ('qual a versão do app?') e dúvidas sobre o funcionamento interno do assistente ('que modelo responde quando crio uma tarefa?', 'como funciona o roteamento dos pedidos?'). Responda 'no' para registrar, alterar ou consultar dados da agenda e para tarefas de agente: conversa, perguntas gerais, pesquisa, planejamento, automações e integrações com outros serviços ('quero me conectar ao gmail').",
+      "instructions": "O usuário quer configurar o próprio aplicativo ou tratar de como a IA do app funciona por dentro? Responda 'yes' para: saber ou trocar o modelo, o provedor ou o esforço em uso ('qual modelo você está usando?', 'troca para o Claude', 'quero usar o GPT', 'usa o OpenRouter', 'aumenta o esforço'), preferências e ajustes do app ('como mudo o tema?', 'ativa as notificações'), informações sobre o próprio app ('qual a versão do app?') e dúvidas sobre o funcionamento interno do assistente ('que modelo responde quando crio uma tarefa?', 'como funciona o roteamento dos pedidos?'). Responda 'no' para registrar, alterar ou consultar dados da agenda, para pôr ou mudar esta conversa de projeto, para mandar esta conversa para revisão e para tarefas de agente: conversa, perguntas gerais, pesquisa, planejamento, automações e integrações com outros serviços ('quero me conectar ao gmail').",
       "criteria": {
         "yes": "Quer configurar o app ou tratar do modelo, do provedor ou do funcionamento interno.",
         "no": "O pedido não é sobre a configuração nem sobre o funcionamento interno do app."
+      }
+    },
+    "conversation_project": {
+      "type": "choice",
+      "instructions": "O usuário está pedindo para pôr ou mudar ESTA conversa (a conversa do chat em que ele está falando agora) num projeto? Responda 'yes' só quando o pedido é sobre esta conversa e traz ou pede um projeto ('coloque esta conversa no projeto Casa', 'põe essa conversa no projeto Trabalho', 'move esta conversa para o projeto Estudos', 'esta conversa é do projeto Casa', 'muda esta conversa para o projeto Diário'). Responda 'no' para criar ou alterar tarefas, artefatos e séries, para consultar dados, para mandar esta conversa para revisão, para a configuração do app e para qualquer conversa, pergunta ou tarefa de agente que não peça para pôr esta conversa num projeto.",
+      "criteria": {
+        "yes": "Pede para pôr esta conversa num projeto.",
+        "no": "Não pede para pôr esta conversa num projeto."
+      }
+    },
+    "conversation_review": {
+      "type": "choice",
+      "instructions": "O usuário está pedindo para mandar ESTA conversa (a conversa do chat em que ele está falando agora) para revisão, isto é, deixá-la para revisar? Responda 'yes' só quando o pedido é sobre esta conversa ('manda esta conversa para revisão', 'deixa esta conversa para revisar', 'quero revisar esta conversa', 'marca esta conversa para revisão'). Responda 'no' para criar ou alterar tarefas, artefatos e séries (inclusive 'me lembra de revisar o relatório'), para consultar dados, para pôr esta conversa num projeto, para a configuração do app e para qualquer conversa, pergunta ou tarefa de agente que não peça para mandar esta conversa para revisão.",
+      "criteria": {
+        "yes": "Pede para mandar esta conversa para revisão.",
+        "no": "Não pede para mandar esta conversa para revisão."
       }
     }
   }

@@ -271,7 +271,7 @@ export class InMemoryRequestStore implements RequestStore {
     const request = this.requests.get(requestId);
     if (!request || !canTransitionAgentStatus(request.status, status)) return;
     request.status = status;
-    request.situation = situationOnClose(request.kind, request.skipReview);
+    request.situation = situationOnClose(request.kind, status, request.skipReview);
     request.finishedAt = this.clock();
     request.updatedAt = this.clock();
     if (outcome.failedSteps?.length) request.failedSteps = outcome.failedSteps;
@@ -299,7 +299,7 @@ export class InMemoryRequestStore implements RequestStore {
     const request = this.requests.get(requestId);
     if (!request || !isOpenAgentStatus(request.status)) return [];
     request.status = stoppedStatusOf(request.status);
-    request.situation = situationOnClose(request.kind, request.skipReview);
+    request.situation = situationOnClose(request.kind, request.status, request.skipReview);
     request.errorCode = "cancelled";
     request.finishedAt = this.clock();
     const steps = this.stepRecords.filter((step) => step.requestId === requestId);

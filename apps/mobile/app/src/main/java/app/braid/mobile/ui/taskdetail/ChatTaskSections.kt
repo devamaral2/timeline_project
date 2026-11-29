@@ -215,7 +215,7 @@ private fun SkipReviewRow(
     onToggle: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val hint = if (skipReview) "Cada turno termina revisado." else "Cada turno termina para revisar."
+    val hint = if (skipReview) "Cada turno concluído termina revisado." else "Cada turno termina para revisar."
     Row(
         Modifier
             .fillMaxWidth()

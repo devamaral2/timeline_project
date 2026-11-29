@@ -11,7 +11,7 @@ export interface ConversationSkipReviewResult {
 }
 
 /**
- * "Pular revisao" da conversa de chat (ADR 0026): nasce ligada, e cada turno que termina deixa a situacao `reviewed`.
+ * "Pular revisao" da conversa de chat (ADR 0026): nasce ligada, e o turno que termina bem deixa a situacao `reviewed` (um que falha ou e interrompido deixa `to_review`).
  * Desligar (pelo detalhe, ou a pessoa pedindo no chat "manda esta conversa para revisao") poe a situacao em `to_review`
  * na hora, se a conversa ja terminou o turno.
  */
@@ -24,7 +24,7 @@ export class SetConversationSkipReviewUseCase {
     return {
       ...result,
       message: result.skipReview
-        ? "A revisão desta conversa passa a ser pulada: cada turno termina revisado."
+        ? "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado."
         : "A conversa está para revisão: a opção Pular revisão ficou desligada.",
     };
   }

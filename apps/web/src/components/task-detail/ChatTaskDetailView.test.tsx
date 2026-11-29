@@ -169,12 +169,12 @@ test("a conversa de um turno so", async () => {
   expect(await screen.findByText("1 turno")).toBeInTheDocument();
 });
 
-test("Pular revisao: a linha das informacoes vem ligada, com a dica de que cada turno termina revisado", async () => {
+test("Pular revisao: a linha das informacoes vem ligada, com a dica de que cada turno concluído termina revisado", async () => {
   view(seed({}, {}));
   const info = await screen.findByRole("region", { name: "Informações" });
 
   expect(within(info).getByRole("switch", { name: "Pular revisão" })).toBeChecked();
-  expect(within(info).getByText("Cada turno termina revisado.")).toBeInTheDocument();
+  expect(within(info).getByText("Cada turno concluído termina revisado.")).toBeInTheDocument();
 });
 
 test("Pular revisao: desligar poe a situacao em para revisar na hora e grava na API; ligar de novo so liga a opcao", async () => {
@@ -191,7 +191,7 @@ test("Pular revisao: desligar poe a situacao em para revisar na hora e grava na 
   fireEvent.click(chave);
 
   expect(chave).toBeChecked();
-  expect(screen.getByText("Cada turno termina revisado.")).toBeInTheDocument();
+  expect(screen.getByText("Cada turno concluído termina revisado.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Para revisar. Mudar situação" })).toBeInTheDocument();
   await waitFor(async () => expect(await getRequest("chat-1")).toMatchObject({ skipReview: true, situation: "to_review" }));
 });

@@ -60,9 +60,21 @@ export type Expected = "one" | "many";
  * As perguntas de sim ou nao do JEV de entrada, uma por destino: `query` e a consulta ao banco, `write` a criacao
  * e a atualizacao de entidades e `config` a configuracao do app, que vai ao modo modelo. Sem nenhum `yes`, o
  * pedido e uma tarefa de agente e vai ao Hermes.
+ *
+ * As duas ultimas valem so numa conversa (`chat`) e so a rota por passos as responde, sem o Hermes e sem MCP: pedir
+ * "poe esta conversa no projeto X" (`conversation_project`) e "manda esta conversa para revisao"
+ * (`conversation_review`) age sobre a propria conversa, chamando na propria API os casos de uso de sempre.
  */
-export const DISPATCH_ROUTES = ["query", "write", "config"] as const;
+export const DISPATCH_ROUTES = ["query", "write", "config", "conversation_project", "conversation_review"] as const;
 export type DispatchRoute = (typeof DISPATCH_ROUTES)[number];
+
+/** Os destinos que agem sobre a propria conversa e respondem em texto, sem passo, sem Hermes e sem modelo. */
+export const CONVERSATION_ROUTES = ["conversation_project", "conversation_review"] as const satisfies readonly DispatchRoute[];
+export type ConversationRoute = (typeof CONVERSATION_ROUTES)[number];
+
+export function isConversationRoute(route: string | undefined): route is ConversationRoute {
+  return route !== undefined && (CONVERSATION_ROUTES as readonly string[]).includes(route);
+}
 
 /** O que o agente de escrita pode alterar: as entidades de sempre ou uma serie (recorrencia). */
 export type CandidateKind = EntityKind | "recurrence";

@@ -104,7 +104,7 @@ export interface RequestRecord {
   project: ProjectDto;
   /** O que o usuario decidiu do pedido; o fechamento grava `to_review` (numa conversa com "Pular revisao" ligada, `reviewed`). Ausente enquanto o pedido esta aberto. */
   situation?: Situation;
-  /** So numa conversa (`kind: "chat"`): "Pular revisao", que nasce ligada. Ligada, cada turno fecha `reviewed`; desligada, `to_review`. */
+  /** So numa conversa (`kind: "chat"`): "Pular revisao", que nasce ligada. Ligada, o turno que termina bem fecha `reviewed`; desligada, e em todo turno que falha ou e interrompido, `to_review`. */
   skipReview?: boolean;
   /** O que o usuario escreveu ou falou, inteiro. Numa conversa, a mensagem do turno. */
   prompt: string;

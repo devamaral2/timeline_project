@@ -22,7 +22,7 @@ function commonParams(config: { endpoint: string; model: string; timeoutMs: numb
 
 /**
  * O artefato `router` do JEV de entrada, escrito a partir dos mesmos parametros que o servidor usa. E o unico JEV do
- * chat: as tres perguntas que escolhem o destino do pedido.
+ * chat: as perguntas que escolhem o destino do pedido.
  */
 export function jevRouterArtifacts(): RouterArtifactSpec[] {
   const questions = Object.entries(dispatchConfig.questions)
@@ -34,7 +34,7 @@ export function jevRouterArtifacts(): RouterArtifactSpec[] {
       tags: ["jev", "despacho"],
       body: [
         "# JEV · Despacho",
-        "Parâmetros de `jev/dispatch.json`. Uma chamada com três perguntas de sim ou não, respondidas em paralelo. Um único `yes` certo escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades e `config` ao modo modelo. Sem nenhum `yes`, com um `yes` incerto ou com mais de um, o pedido vai ao Hermes.",
+        "Parâmetros de `jev/dispatch.json`. Uma chamada com perguntas de sim ou não, respondidas em paralelo (três, e mais duas numa conversa de chat). Um único `yes` certo escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo e, só numa conversa, `conversation_project` e `conversation_review` agem sobre a própria conversa na API. Sem nenhum `yes`, com um `yes` incerto ou com mais de um, o pedido vai ao Hermes.",
         commonParams(dispatchConfig),
         "## Perguntas",
         questions,
