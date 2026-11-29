@@ -4,6 +4,9 @@ import { composeReadingArticle, type ReadingArticle } from "../tasks/daily-readi
 /** O nome do documento até a formatação conhecer o título real do vídeo. */
 export const provisionalVideoTitle = (videoId: string): string => `Vídeo do YouTube (${videoId})`;
 
+/** O nome do documento quando o título do vídeo já é conhecido. */
+export const videoDocumentTitle = (title: string): string => `Transcrição do vídeo ${title}`;
+
 /**
  * O documento de um vídeo na Leitura diária: a linha da fonte ("Fonte: [YouTube](endereço)") e o texto. Sem `title`,
  * o nome é o provisório. `null` quando o endereço não é `http(s)`.
@@ -13,9 +16,10 @@ export function composeVideoArticle(
   markdown: string,
   extra: { title?: string; byline?: string } = {},
 ): ReadingArticle | null {
+  const title = extra.title?.trim();
   return composeReadingArticle({
     url: video.url,
-    title: extra.title?.trim() || provisionalVideoTitle(video.videoId),
+    title: title ? videoDocumentTitle(title) : provisionalVideoTitle(video.videoId),
     markdown,
     siteName: "YouTube",
     ...(extra.byline ? { byline: extra.byline } : {}),
