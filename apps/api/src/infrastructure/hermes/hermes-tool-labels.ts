@@ -35,11 +35,17 @@ const MCP_LABELS: Record<string, string> = {
   create_project: "Criou um projeto",
 };
 
-/** O nome de uma ferramenta vira um rotulo legivel; as do MCP da agenda (`mcp_braid_*`) ficam em portugues. */
+/**
+ * Uma ferramenta do MCP da agenda, como o Hermes a nomeia: `mcp__braid__create_task` hoje e `mcp_braid_create_task`
+ * nas versoes anteriores. A imagem segue a `stable` e se atualiza em tempos diferentes em cada ambiente.
+ */
+const AGENDA_MCP_TOOL = /^mcp(_{1,2})braid\1(?!_)(.+)$/;
+
+/** O nome de uma ferramenta vira um rotulo legivel; as do MCP da agenda ficam em portugues. */
 export function toolLabel(tool: string): string {
   const exact = EXACT_LABELS[tool];
   if (exact) return exact;
-  const mcp = /^mcp_braid_(.+)$/.exec(tool)?.[1];
+  const mcp = AGENDA_MCP_TOOL.exec(tool)?.[2];
   if (mcp && MCP_LABELS[mcp]) return MCP_LABELS[mcp];
   return `Usou ${tool.replace(/_/g, " ")}`;
 }

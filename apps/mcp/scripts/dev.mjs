@@ -11,6 +11,16 @@ import { fileURLToPath } from "node:url";
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const loader = resolve(appDir, "../../scripts/onepassword/exec.mjs");
 
+// A mesma faixa de `scripts/worktree/lib.sh`: so ela o firewall abre para o container do Hermes.
+const port = Number(process.env.MCP_PORT || 3900);
+if (!(port >= 3900 && port <= 3999)) {
+  console.warn(
+    `[mcp] nao iniciou: MCP_PORT=${process.env.MCP_PORT} esta fora da faixa 3900-3999. Em uma worktree, rode ` +
+      "pnpm worktree:provision; na principal, tire o MCP_PORT do .env.local.",
+  );
+  process.exit(0);
+}
+
 const child = spawn(process.execPath, [loader, "tsx", "watch", "src/main.ts"], {
   cwd: appDir,
   stdio: "inherit",

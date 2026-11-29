@@ -10,7 +10,7 @@ com validação e rollback.
 Navegador → web → API ──(rede interna, Bearer HERMES_API_KEY)──→ Hermes :8642
                                                                    ├─ volume /opt/data
                                                                    │  (config, memória, cron)
-                      API ←── MCP :3003 ←──(Bearer MCP_TOKEN)──────┘
+                      API ←── MCP :3900+ ←──(Bearer MCP_TOKEN)─────┘
                       (cria entidades como o dono, com Idempotency-Key)
 ```
 
@@ -141,15 +141,20 @@ já o iniciam. Para subir só ele (com a API já rodando): `pnpm dev:mcp`.
   proteção, então não deixe o `pnpm dev` rodando em rede que você não controla.
 - **Aponta para a API da worktree em que roda** (`API_PORT` do `.env.local`), então
   cada worktree fala com a própria API.
-- **Porta:** a principal usa `MCP_PORT` do `.env.local` ou, sem ele, `3003`. Worktrees
-  novas recebem uma porta livre em `MCP_PORT`. Se a `3003` estiver ocupada por outra
-  worktree, defina `MCP_PORT=<porta livre>` no `.env.local` da principal. O
-  `config.yaml` do Hermes aponta para uma porta só: ao trocar a worktree ativa,
-  ajuste a porta na `url` do servidor `braid` e reinicie o Hermes.
-- **`MCP_OWNER_USER_ID` por worktree:** cada worktree tem o próprio banco de auth, logo
-  o próprio id do `admin@admin.com`. Em uma worktree, ponha o id dela em
-  `MCP_OWNER_USER_ID=` no `.env.local` (o valor local vence o do 1Password), senão as
-  entidades criadas ficam invisíveis para o admin dessa worktree.
+- **Porta: sempre entre 3900 e 3999.** A principal usa a `3900` (o padrão, sem `MCP_PORT` no `.env.local`); cada
+  worktree recebe uma porta livre da faixa em `MCP_PORT`. `pnpm worktree:provision` move para a faixa a worktree
+  criada antes dela, e o MCP não sobe com uma porta de fora. A produção não muda (a imagem fixa a `3003`).
+- **Firewall (uma vez por máquina).** O container só alcança o computador pelas portas que o `ufw` abrir para a
+  sub-rede fixa dele. Abra a faixa, e só ela:
+
+  ```bash
+  sudo ufw allow from 172.29.250.0/24 to any port 3900:3999 proto tcp comment 'Hermes -> MCP das worktrees'
+  ```
+
+  Se havia uma regra só para a `3003`, apague-a (`sudo ufw status numbered` e `sudo ufw delete <número>`).
+- **`MCP_OWNER_USER_ID` por worktree:** cada worktree tem o próprio banco de auth, logo o próprio id do
+  `admin@admin.com`. `pnpm worktree:provision` grava esse id no `.env.local` (o valor local vence o do 1Password);
+  sem ele, o que o Hermes cria ficaria invisível para o admin da worktree. Na principal vale o do 1Password.
 - **Opcional:** sem `MCP_TOKEN` ou `MCP_OWNER_USER_ID` no 1Password o MCP não sobe, avisa
   no log (`[mcp] nao iniciou`) e o `pnpm dev` segue com web, API e auth.
 
@@ -157,7 +162,7 @@ Teste o MCP sozinho (deve listar as 13 ferramentas):
 
 ```bash
 ONEPASSWORD_SCOPE=mcp-runtime pnpm secrets:exec -- sh -c \
-  'curl -fsS -X POST http://127.0.0.1:3003/mcp \
+  'curl -fsS -X POST http://127.0.0.1:3900/mcp \
      -H "Authorization: Bearer $MCP_TOKEN" \
      -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
      -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"'
@@ -174,7 +179,7 @@ e acrescente (ou una à chave `mcp_servers:` se ela já existir):
 ```yaml
 mcp_servers:
   braid:
-    url: http://host.docker.internal:3003/mcp
+    url: http://host.docker.internal:3900/mcp
     headers:
       Authorization: "Bearer ${MCP_TOKEN}"
     tools:
@@ -200,8 +205,34 @@ mcp_servers:
 `${MCP_TOKEN}` vem do ambiente do container; o token não é escrito no arquivo.
 Reinicie (`docker restart braid-hermes`) e confira nos logs
 (`pnpm hermes:logs`) que o servidor `braid` conectou e registrou as ferramentas
-`mcp_braid_*`. Se `host.docker.internal` não resolver, confirme que o
+`mcp__braid__*`. Se `host.docker.internal` não resolver, confirme que o
 `docker-compose.hermes.yml` tem o `extra_hosts` e recrie com `pnpm hermes:up`.
+
+#### Cada pedido usa o MCP da worktree que o fez
+
+Há um Hermes só e a conexão dele com o MCP é uma, a da `url` acima. Para o pedido de uma worktree não gravar na agenda
+de outra, a API de desenvolvimento manda em **cada requisição** a URL do próprio MCP
+(`http://host.docker.internal:<MCP_PORT>/mcp`, assinada com o `MCP_TOKEN`), e o plugin
+[`braid-mcp-por-requisicao`](../../ops/hermes/plugins/braid-mcp-por-requisicao/__init__.py) chama esse endereço em
+toda ferramenta `mcp__braid__*` do pedido, inclusive nas dos subagentes. Instale (e reinstale quando o plugin mudar):
+
+```bash
+pnpm hermes:mcp-plugin
+```
+
+O comando copia o plugin para o volume, liga-o, põe a `url` do `config.yaml` na `3900` (só se ela responder) e
+**reinicia o `braid-hermes`**, interrompendo o que estiver rodando. Testes do plugin, sem o Hermes:
+`pnpm hermes:plugin:test`.
+
+- A API só manda a URL com o Hermes no loopback e fora de produção (`HERMES_MCP_URL` a troca, se precisar). Na VPS
+  nada muda.
+- Se o MCP da URL não responder, a ferramenta devolve erro: **nunca** cai no MCP do `config.yaml`. Um pedido sem URL
+  (o Hermes usado por fora do app) segue para o `config.yaml`.
+- A **lista** de ferramentas e os esquemas delas continuam vindo do MCP do `config.yaml`: ele precisa estar no ar, e
+  uma ferramenta nova só aparece depois de existir nele e no `include`.
+- Como conferir: `pnpm hermes:logs` mostra `braid-mcp: sessão … -> <url>` e `braid-mcp: <ferramenta> -> <url>`.
+  Faça isso depois de `pnpm hermes:update`: o plugin envolve o `registry.dispatch`, um ponto interno do Hermes. Se as
+  linhas sumirem, os pedidos voltaram a ir para a `url` do `config.yaml`.
 
 ### 1.2 Falar com o Hermes pela aplicação (local)
 
@@ -442,7 +473,7 @@ kubectl -n braid rollout status deployment/hermes --timeout=300s
 kubectl -n braid logs deploy/hermes --tail=50 | grep -i mcp
 ```
 
-Esperado: conexão com o servidor `braid` e as ferramentas `mcp_braid_*`
+Esperado: conexão com o servidor `braid` e as ferramentas `mcp__braid__*`
 registradas. O arquivo `config.yaml` está no PVC e sobrevive às atualizações.
 
 ### 2.8 Provar a criação de uma entidade

@@ -19,7 +19,7 @@ describe("readConfig", () => {
     const config = readConfig(env);
     expect(config.API_SERVICE_URL).toBe("http://api.test:3001");
     expect(config.MCP_HOST).toBe("127.0.0.1");
-    expect(config.MCP_PORT).toBe(3003);
+    expect(config.MCP_PORT).toBe(3900);
   });
 
   test("refuses a short token and names the field, never the value", () => {

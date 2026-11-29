@@ -45,8 +45,8 @@ volumes:
 
 networks:
   default:
-    # Sub-rede fixa: o ufw do host libera so ela para a porta do MCP, e uma sub-rede
-    # sorteada pelo Docker a cada recriacao quebraria essa regra.
+    # Sub-rede fixa: o ufw do host libera so ela para as portas do MCP (3900-3999, uma por
+    # worktree), e uma sub-rede sorteada pelo Docker a cada recriacao quebraria essa regra.
     ipam:
       config:
         - subnet: 172.29.250.0/24

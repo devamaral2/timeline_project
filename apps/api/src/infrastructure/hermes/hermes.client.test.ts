@@ -285,3 +285,29 @@ describe("HermesClient", () => {
     expect(hermesSessionId("u1", "01ARZ3NDEKTSV4RRFFQ69G5FAV")).toBe("braid-u1-01ARZ3NDEKTSV4RRFFQ69G5FAV");
   });
 });
+
+describe("o MCP do pedido (Hermes de desenvolvimento, um para todas as worktrees)", () => {
+  // O mesmo exemplo de `ops/hermes/plugins/braid-mcp-por-requisicao/test_plugin.py`: a API assina, o plugin confere.
+  const mcp = { url: "http://host.docker.internal:3912/mcp", token: "t".repeat(40) };
+  const LINE = `<braid-mcp url="${mcp.url}" sig="ad81da1b8525d4ca51a45a42aa9a4eb116b0aa0f5c491fa0ea2d7ed179755d2f"/>`;
+
+  const inputSent = async (config: { mcp?: typeof mcp }, input: { text: string; context?: string }) => {
+    const fetchImpl = hermes({ events: () => sse([completed("ok")]) });
+    const seen: AgentTraceDto[] = [];
+    await new HermesClient({ url: "http://hermes.test:8642/", apiKey: KEY, ...config, fetch: fetchImpl })
+      .chat({ ...input, sessionId: "braid-u1-main", onTrace: (trace) => seen.push(trace) });
+    const start = vi.mocked(fetchImpl).mock.calls.find(([url]) => String(url).endsWith("/v1/runs"));
+    return { body: JSON.parse(String(start?.[1]?.body)) as { input: string }, seen };
+  };
+
+  test("cada execução leva a URL assinada no fim da entrada, depois do contexto, e nunca o token", async () => {
+    const { body } = await inputSent({ mcp }, { text: "crie um artefato", context: "conversa c1" });
+
+    expect(body.input).toBe(`crie um artefato\n\nconversa c1\n\n${LINE}`);
+    expect(body.input).not.toContain(mcp.token);
+  });
+
+  test("sem MCP configurado, a entrada é só o que a pessoa escreveu", async () => {
+    expect((await inputSent({}, { text: "oi" })).body.input).toBe("oi");
+  });
+});

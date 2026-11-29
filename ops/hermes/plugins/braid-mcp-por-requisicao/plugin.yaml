@@ -1,0 +1,6 @@
+name: braid-mcp-por-requisicao
+version: 1.0.0
+description: "Desenvolvimento: as ferramentas mcp__braid__* chamam o MCP que veio no pedido (a worktree que fez a requisição)."
+author: "Braid"
+provides_hooks:
+  - pre_llm_call
