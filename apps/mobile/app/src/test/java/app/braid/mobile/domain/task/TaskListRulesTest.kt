@@ -5,8 +5,6 @@ import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -16,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
-/** As séries, os quandos e os filtros da lista de Tarefas, conferidos contra as funções do web rodando sobre os mesmos cartões. */
+/** As séries, os quandos e a ordem das prioridades da lista de Tarefas, conferidos contra as funções do web rodando sobre os mesmos cartões. */
 class TaskListRulesTest {
     private val fixture = Fixtures.json("task-list-rules").jsonObject
     private val now = Instant.parse(fixture.getValue("now").jsonPrimitive.content)
@@ -99,30 +97,7 @@ class TaskListRulesTest {
     }
 
     @Test
-    fun `filter counts and query parameters match the web`() {
-        for (entry in fixture.getValue("filterCases").jsonArray) {
-            val case = entry.jsonObject
-            val raw = case.getValue("filters").jsonObject
-            val filters =
-                TaskFilters(
-                    tag = raw["tag"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content,
-                    priorities = strings(raw.getValue("priorities")).map(TaskPriority::fromCode).toSet(),
-                    query = raw.getValue("query").jsonPrimitive.content,
-                )
-            val expected: JsonObject = case.getValue("query").jsonObject
-            val query = trackedQuery(filters)
-
-            assertEquals("$raw count", case.getValue("count").jsonPrimitive.int, filters.count)
-            assertEquals("$raw tag", expected["tag"]?.jsonPrimitive?.content, query.tag)
-            assertEquals("$raw priority", expected["priority"]?.let(::strings).orEmpty(), query.priorities.map { it.code })
-            assertEquals("$raw q", expected["q"]?.jsonPrimitive?.content, query.query)
-        }
-    }
-
-    @Test
-    fun `the priority order is the web's and tags sort by use, then by name`() {
+    fun `the priority order is the web's`() {
         assertEquals(strings(fixture.getValue("priorityOrder")), TaskPriority.entries.map { it.code })
-        assertEquals(strings(fixture.getValue("tagsByUse")), tagsByUse(cards))
-        assertEquals(mapOf("trabalho" to 3, "saúde" to 1, "casa" to 2, "áurea" to 1), tagCounts(cards))
     }
 }

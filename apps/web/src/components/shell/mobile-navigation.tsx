@@ -96,6 +96,9 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, da
   // Menu de opções: aberto por tocar na aba já selecionada; a aba que abriu recebe o foco ao fechar com Esc.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTabRef = useRef<HTMLElement | null>(null);
+  // Com o menu aberto e o teclado na tela (a busca), a barra sobe para cima dele.
+  const navRef = useRef<HTMLElement>(null);
+  useKeyboardViewport(navRef, menuOpen);
   const menuId = useId();
   const section: SectionId = onTasks ? "tasks" : onNotes ? "notes" : "agenda";
   const sectionTitle = onTasks ? "Tarefas" : onNotes ? "Artefatos" : "Agenda";
@@ -113,8 +116,9 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, da
   // a IA responde e mostra o desfecho (✓ ou !) por um instante.
   const lastMessageRole = (agendaChat.chat.messages ?? []).at(-1)?.role;
   const botState = useHermesBotState({ pending: Boolean(agendaChat.chat.pending), failed: lastMessageRole === "error" });
-  // A cor do modo pinta a aba selecionada nas três telas.
+  // Quem está escolhido (Você ou Agentes) também é filtro: acende o ponto da aba, como uma ficha ou a busca.
   const viewMode = useViewMode();
+  const sectionFiltered = Boolean(sectionMenu?.filtered) || viewMode.id !== "all";
   const startNewConversationRef = useRef(agendaChat.chat.startNewConversation);
   startNewConversationRef.current = agendaChat.chat.startNewConversation;
 const openConversationRef = useRef(agendaChat.chat.openConversation);
@@ -397,18 +401,18 @@ openConversationRef.current = agendaChat.chat.openConversation;
     <>
       <div className={styles.bottomFade} aria-hidden />
       <button type="button" className={styles.navScrim} data-open={menuOpen ? "" : undefined} aria-label="Fechar menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />
-      <nav className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-list-mode={viewMode.id} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={flight?.kind === "dock" && flight.late ? undefined : flight?.kind}>
+      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={flight?.kind === "dock" && flight.late ? undefined : flight?.kind}>
         <div className={styles.navDock}>
         <SectionMenu id={menuId} section={section} title={sectionTitle} open={menuOpen} onClose={() => setMenuOpen(false)} structuredSettings={Boolean(userId)} />
         <div className={styles.navTabs}>
           {tasksHref ? (
-            <Link href={tasksHref} aria-label="Tarefas" aria-current={onTasks ? "page" : undefined} aria-expanded={onTasks ? menuOpen : undefined} aria-controls={onTasks ? menuId : undefined} data-no-motion={onTasks ? "" : undefined} onClick={event => tabClick(event, onTasks)}><NavFace label="Tarefas" dot={onTasks && sectionMenu?.filtered}><TasksNavIcon /></NavFace></Link>
+            <Link href={tasksHref} aria-label="Tarefas" aria-current={onTasks ? "page" : undefined} aria-expanded={onTasks ? menuOpen : undefined} aria-controls={onTasks ? menuId : undefined} data-no-motion={onTasks ? "" : undefined} onClick={event => tabClick(event, onTasks)}><NavFace label="Tarefas" dot={onTasks && sectionFiltered}><TasksNavIcon /></NavFace></Link>
           ) : (
             <button type="button" aria-label="Tarefas" onClick={() => openPanel("Tarefa")} aria-haspopup="dialog" aria-expanded={panel === "Tarefa"} aria-controls={dialogId}><NavFace label="Tarefas"><TasksNavIcon /></NavFace></button>
           )}
-          <Link href={userId ? `/${userId}` : "/mockups/tarefas"} aria-label="Agenda" aria-current={onAgenda ? "page" : undefined} aria-expanded={onAgenda ? menuOpen : undefined} aria-controls={onAgenda ? menuId : undefined} data-no-motion={onAgenda ? "" : undefined} onClick={event => tabClick(event, onAgenda)}><NavFace label="Agenda" dot={onAgenda && sectionMenu?.filtered}><AgendaNavIcon /></NavFace></Link>
+          <Link href={userId ? `/${userId}` : "/mockups/tarefas"} aria-label="Agenda" aria-current={onAgenda ? "page" : undefined} aria-expanded={onAgenda ? menuOpen : undefined} aria-controls={onAgenda ? menuId : undefined} data-no-motion={onAgenda ? "" : undefined} onClick={event => tabClick(event, onAgenda)}><NavFace label="Agenda" dot={onAgenda && sectionFiltered}><AgendaNavIcon /></NavFace></Link>
           {notesHref ? (
-            <Link href={notesHref} aria-label="Artefatos" aria-current={onNotes ? "page" : undefined} aria-expanded={onNotes ? menuOpen : undefined} aria-controls={onNotes ? menuId : undefined} data-no-motion={onNotes ? "" : undefined} onClick={event => tabClick(event, onNotes)}><NavFace label="Artefatos" dot={onNotes && sectionMenu?.filtered}><ArtifactsNavIcon /></NavFace></Link>
+            <Link href={notesHref} aria-label="Artefatos" aria-current={onNotes ? "page" : undefined} aria-expanded={onNotes ? menuOpen : undefined} aria-controls={onNotes ? menuId : undefined} data-no-motion={onNotes ? "" : undefined} onClick={event => tabClick(event, onNotes)}><NavFace label="Artefatos" dot={onNotes && sectionFiltered}><ArtifactsNavIcon /></NavFace></Link>
           ) : (
             <button type="button" aria-label="Artefatos" onClick={() => openPanel("Nota")} aria-haspopup="dialog" aria-expanded={panel === "Nota"} aria-controls={dialogId}><NavFace label="Artefatos"><ArtifactsNavIcon /></NavFace></button>
           )}

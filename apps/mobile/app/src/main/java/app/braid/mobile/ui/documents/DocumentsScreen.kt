@@ -69,6 +69,7 @@ import app.braid.mobile.ui.shell.MainTab
 import app.braid.mobile.ui.shell.PublishSectionMenu
 import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
+import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import app.braid.mobile.ui.tasks.agentStatusIcon
 import app.braid.mobile.ui.tasks.agentStatusLabel
@@ -99,12 +100,14 @@ fun DocumentsScreen(
         onClear = viewModel::clearFilters,
         onRefresh = viewModel::pull,
     )
-    // O menu da seção: a busca só aparece quando há artefato; as listas são as de executor, do shell.
+    // O menu da seção: as fichas e a busca (que só aparece quando há artefato); a escolha de executor é do shell.
     PublishSectionMenu(
         tab = MainTab.Documents,
         model =
             SectionMenuModel(
                 count = state.shown?.size,
+                total = if (state.facetsOn) state.owned?.size else null,
+                facets = sectionFacets(state.facetRows, viewModel::toggleFacet),
                 search = if (state.hasArtifacts) SectionSearch("Buscar nos artefatos", state.query, viewModel::search) else null,
                 filtered = state.filtered,
                 onClear = viewModel::clearFilters,

@@ -141,6 +141,8 @@ data class TaskCard(
     val longRunning: Boolean,
     val tags: List<String>,
     val revision: Int,
+    /** Os tipos dos artefatos ligados à tarefa; só a faceta "Com artefato" da gaveta de filtros olha se há algum. */
+    val artifactTypes: List<String> = emptyList(),
     val priority: TaskPriority = TaskPriority.Medium,
     val recurrence: TaskRecurrence? = null,
     /** A tarefa principal, quando esta é subtarefa (ADR 0016); a lista só a usa se a principal também veio. */

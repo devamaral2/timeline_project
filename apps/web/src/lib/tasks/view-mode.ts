@@ -2,9 +2,11 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Modo de visualização das listas (agenda e lista de tarefas). Três modos fixos:
- * as suas tarefas, as tarefas dos agentes e todos. O modo em uso vai como filtro
- * de executor (`actor`) nas consultas e fica guardado no navegador. Sem escolha
- * guardada, ou com o armazenamento bloqueado, vale "Todas as tarefas".
+ * as suas tarefas, as tarefas dos agentes e todos. Na gaveta de filtros é a fileira
+ * "Quem" (Você, Agentes; sem escolha valem os dois). O modo em uso vai como filtro
+ * de executor (`actor`) nas consultas e fica guardado no navegador. A barra inferior
+ * não muda de cor com ele. Sem escolha guardada, ou com o armazenamento bloqueado,
+ * vale "Todas as tarefas".
  */
 
 export type ViewModeId = "human" | "agent" | "all";
@@ -14,14 +16,12 @@ export interface ViewMode {
   label: string;
   /** Executor que vai à consulta; `undefined` deixa a API devolver os dois. */
   actor: "human" | "agent" | undefined;
-  /** Variável CSS da cor da aba selecionada (`apps/web/src/styles/globals.css`). */
-  colorVar: "--mode-human" | "--mode-agent" | "--mode-all";
 }
 
 export const VIEW_MODES: readonly ViewMode[] = [
-  { id: "human", label: "Todas as suas tarefas", actor: "human", colorVar: "--mode-human" },
-  { id: "agent", label: "Todas as tarefas de agentes", actor: "agent", colorVar: "--mode-agent" },
-  { id: "all", label: "Todas as tarefas", actor: undefined, colorVar: "--mode-all" },
+  { id: "human", label: "Todas as suas tarefas", actor: "human" },
+  { id: "agent", label: "Todas as tarefas de agentes", actor: "agent" },
+  { id: "all", label: "Todas as tarefas", actor: undefined },
 ];
 
 export const DEFAULT_VIEW_MODE_ID: ViewModeId = "all";

@@ -1,11 +1,7 @@
 package app.braid.mobile.domain.task
 
-import java.text.Collator
-import java.util.Locale
-
 /*
- * Port de `apps/web/src/lib/tasks/task-groups.ts` (uma linha por série e `nestSubtasks`, a gaveta de subtarefas, ADR 0017)
- * e de `task-filters.ts` (filtros da lista): funções puras conferidas contra as fixtures geradas pelas funções TS
+ * Port de `apps/web/src/lib/tasks/task-groups.ts` (uma linha por série e `nestSubtasks`, a gaveta de subtarefas, ADR 0017): funções puras conferidas contra as fixtures geradas pelas funções TS
  * (`TaskListRulesTest`, `SubtaskNestingTest`). As gavetas da lista moram em `TaskDrawers.kt`.
  */
 
@@ -83,47 +79,4 @@ private fun isPreferredOccurrence(
     val currentOpen = current.status in OPEN_STATUSES
     if (candidateOpen != currentOpen) return candidateOpen
     return candidate.recurrence?.occurrenceOn.orEmpty() < current.recurrence?.occurrenceOn.orEmpty()
-}
-
-/** Os filtros da lista; a tela os manda como parâmetros da consulta, não filtra na mão. */
-data class TaskFilters(
-    /** Uma tag só, como a API aceita. */
-    val tag: String? = null,
-    /** Vários níveis ao mesmo tempo; vazio quer dizer todos. */
-    val priorities: Set<TaskPriority> = emptySet(),
-    /** Texto já aplicado, sem espaços nas pontas. */
-    val query: String = "",
-) {
-    /** Quantos filtros estão ativos: o ponto da aba e o "Limpar filtros". */
-    val count: Int get() = (if (tag != null) 1 else 0) + (if (priorities.isNotEmpty()) 1 else 0) + (if (query.isNotEmpty()) 1 else 0)
-}
-
-/** Os parâmetros de `GET /api/tasks/tracked`; lista e texto vazios não vão à rede. */
-data class TrackedQuery(
-    val tag: String?,
-    /** Na ordem urgente, alta, média, baixa; vazio some da consulta. */
-    val priorities: List<TaskPriority>,
-    val query: String?,
-)
-
-fun trackedQuery(filters: TaskFilters): TrackedQuery =
-    TrackedQuery(
-        tag = filters.tag,
-        priorities = TaskPriority.entries.filter { it in filters.priorities },
-        query = filters.query.ifEmpty { null },
-    )
-
-/** As tags da lista sem filtro, da mais usada para a menos usada; no empate, pelo nome em português. */
-fun tagsByUse(cards: List<TaskCard>): List<String> {
-    val uses = LinkedHashMap<String, Int>()
-    for (card in cards) for (tag in card.tags) uses[tag] = (uses[tag] ?: 0) + 1
-    val collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
-    return uses.keys.sortedWith(compareByDescending<String> { uses.getValue(it) }.thenComparator { a, b -> collator.compare(a, b) })
-}
-
-/** Quantas tarefas usam cada tag, na lista sem filtro. */
-fun tagCounts(cards: List<TaskCard>): Map<String, Int> {
-    val counts = LinkedHashMap<String, Int>()
-    for (card in cards) for (tag in card.tags) counts[tag] = (counts[tag] ?: 0) + 1
-    return counts
 }

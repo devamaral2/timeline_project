@@ -119,6 +119,36 @@ test("the free windows between tasks stay, computed on the new data", async () =
   expect(within(dayOf(TODAY)).getByRole("button", { name: "Planejar com o Hermes a janela livre das 13:30 às 24:00" })).toBeInTheDocument();
 });
 
+test("as fichas do menu saem das tarefas lidas e estreitam a agenda na tela, sem nova consulta", async () => {
+  window.localStorage.setItem("braid-agenda-free-time", "on");
+  const api = installApi();
+  render(<><AgendaScreen userId="user-1" todayKey={TODAY} /><SectionMenu id="menu-agenda" section="agenda" title="Agenda" open onClose={() => {}} /></>);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+  const menu = within(screen.getByRole("region", { name: "Opções de agenda" }));
+  const group = (name: string) => within(menu.getByRole("group", { name }));
+  const reads = api.calls.length;
+
+  // A tela publica as fichas num efeito, que pode rodar depois de as linhas já estarem no DOM.
+  await menu.findByRole("group", { name: "Tipo" });
+  // A agenda não tem a faceta Quando: o dia é escolhido pela navegação.
+  expect(menu.queryByRole("group", { name: "Quando" })).not.toBeInTheDocument();
+  expect(group("Tipo").getAllByRole("button").map((button) => button.textContent)).toEqual(["Padrão", "Refeição", "Pedido"]);
+  expect(group("Status").getByRole("button", { name: "Só agenda" })).toBeInTheDocument();
+
+  fireEvent.click(group("Tipo").getByRole("button", { name: "Refeição" }));
+
+  await waitFor(() => expect(taskHrefsOn(TODAY)).toEqual(["/user-1/tarefas/ev-4", "/user-1/tarefas/ev-2"]));
+  expect(api.calls).toHaveLength(reads);
+  // Com ficha escolhida, o tempo livre some, como na busca.
+  expect(within(dayOf(TODAY)).queryByRole("button", { name: /Planejar com o Hermes/ })).not.toBeInTheDocument();
+
+  fireEvent.click(group("Status").getByRole("button", { name: "Não realizado" }));
+  await waitFor(() => expect(taskHrefsOn(TODAY)).toEqual(["/user-1/tarefas/ev-4"]));
+
+  fireEvent.click(menu.getByRole("button", { name: "Limpar filtros" }));
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+});
+
 test("a day without tasks shows the empty state", async () => {
   installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);

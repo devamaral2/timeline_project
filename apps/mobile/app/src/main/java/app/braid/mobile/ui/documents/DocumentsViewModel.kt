@@ -11,8 +11,15 @@ import app.braid.mobile.domain.artifact.artifactActor
 import app.braid.mobile.domain.artifact.artifactCountLabel
 import app.braid.mobile.domain.artifact.artifactDrawerStartsOpen
 import app.braid.mobile.domain.artifact.artifactDrawersOf
+import app.braid.mobile.domain.artifact.artifactFacetDefs
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.executor.ViewModeRepository
+import app.braid.mobile.domain.filters.FacetSelection
+import app.braid.mobile.domain.filters.FacetView
+import app.braid.mobile.domain.filters.facetSelectionCount
+import app.braid.mobile.domain.filters.facetViews
+import app.braid.mobile.domain.filters.filterByFacets
+import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -22,7 +29,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
+import app.braid.mobile.domain.filters.toggleFacet as toggledFacet
 
 /** Espera depois da última tecla antes de consultar a API pelo texto. */
 const val SEARCH_DEBOUNCE_MS = 250L
@@ -34,7 +43,8 @@ enum class EmptyKind { NoneYet, NothingFound }
 
 /**
  * [artifacts] são os artefatos como a API os devolveu para a [search]; a escolha de executor separa aqui, na
- * tela, porque a API não filtra por dono. [query] é o que está digitado e [search] o texto já lido (aparado e depois da espera).
+ * tela, porque a API não filtra por dono, e as fichas da gaveta de filtros ([selection]) estreitam o que sobra.
+ * [query] é o que está digitado e [search] o texto já lido (aparado e depois da espera).
  */
 data class DocumentsUiState(
     val artifacts: List<Artifact>? = null,
@@ -42,6 +52,10 @@ data class DocumentsUiState(
     val query: String = "",
     val search: String = "",
     val viewMode: ViewMode = ViewMode.Default,
+    /** As fichas escolhidas na gaveta de filtros, por faceta. */
+    val selection: FacetSelection = emptyMap(),
+    /** O instante da última leitura: a faceta "Atualizado" mede os dias a partir dele. */
+    val now: Instant = Instant.EPOCH,
     /** Há artefato na lista sem filtro: só então a busca do menu aparece. */
     val hasArtifacts: Boolean = false,
     /** Um puxar para recarregar está em curso: o indicador gira; as leituras automáticas não acendem isto. */
@@ -50,21 +64,36 @@ data class DocumentsUiState(
     val notice: String? = null,
     /** O que a pessoa abriu ou fechou na lista inteira. */
     val browsedDrawers: Map<ArtifactType, Boolean> = emptyMap(),
-    /** O que ela abriu ou fechou com a busca [narrowedSearch]; outra busca começa do zero. */
+    /** O que ela abriu ou fechou com a busca e as fichas de [narrowedKey]; outro recorte começa do zero. */
     val narrowedDrawers: Map<ArtifactType, Boolean> = emptyMap(),
-    val narrowedSearch: String = "",
+    val narrowedKey: Pair<String, FacetSelection>? = null,
 ) {
-    val shown: List<Artifact>? =
+    /** Há ficha escolhida na gaveta de filtros. */
+    val facetsOn: Boolean get() = facetSelectionCount(selection) > 0
+
+    /** Quantos filtros estão ativos: as fichas e a busca; o ponto da aba e o "Limpar". */
+    val activeFilters: Int get() = facetSelectionCount(selection) + (if (search.isNotEmpty()) 1 else 0)
+
+    /** Os artefatos depois da escolha de executor: é de onde saem as fichas e o "de 18" do título. */
+    val owned: List<Artifact>? =
         artifacts?.let { all -> viewMode.actor?.let { actor -> all.filter { artifactActor(it.type) == actor } } ?: all }
 
+    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { artifactFacetDefs(now) }
+
+    /** O que está à vista: os artefatos do executor, estreitados pelas fichas. */
+    val shown: List<Artifact>? by lazy(LazyThreadSafetyMode.NONE) { owned?.let { filterByFacets(it, facetDefs, selection) } }
+
+    /** As fileiras da gaveta, calculadas sobre [owned]. */
+    val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(owned.orEmpty(), facetDefs, selection) }
+
     /** Uma gaveta por tipo do que está à vista. */
-    val drawers: List<ArtifactDrawer> = artifactDrawersOf(shown.orEmpty())
+    val drawers: List<ArtifactDrawer> by lazy(LazyThreadSafetyMode.NONE) { artifactDrawersOf(shown.orEmpty()) }
 
     private val drawerChoices: Map<ArtifactType, Boolean>
         get() =
-            when (search) {
-                "" -> browsedDrawers
-                narrowedSearch -> narrowedDrawers
+            when {
+                activeFilters == 0 -> browsedDrawers
+                narrowedKey == search to selection -> narrowedDrawers
                 else -> emptyMap()
             }
 
@@ -74,14 +103,18 @@ data class DocumentsUiState(
     /** Abre a gaveta fechada e fecha a aberta. */
     fun toggled(drawer: ArtifactDrawer): DocumentsUiState {
         val choices = drawerChoices + (drawer.type to !isExpanded(drawer))
-        return if (search.isEmpty()) copy(browsedDrawers = choices) else copy(narrowedDrawers = choices, narrowedSearch = search)
+        return if (activeFilters == 0) {
+            copy(browsedDrawers = choices)
+        } else {
+            copy(narrowedDrawers = choices, narrowedKey = search to selection)
+        }
     }
 
     /** A legenda no topo: "Artefatos" até a lista chegar, depois a contagem. */
     val caption: String get() = shown?.let { artifactCountLabel(it.size) } ?: "Artefatos"
 
-    /** Há busca ativa: a aba ganha o ponto (a escolha de executor não conta, como no web). */
-    val filtered: Boolean get() = search.isNotEmpty()
+    /** Há busca ou ficha ativa: a aba ganha o ponto (a escolha de executor o shell soma). */
+    val filtered: Boolean get() = activeFilters > 0
 
     val empty: EmptyKind? =
         if (shown?.isEmpty() !=
@@ -101,8 +134,9 @@ class DocumentsViewModel
     constructor(
         private val artifacts: ArtifactRepository,
         private val modes: ViewModeRepository,
+        private val clock: AppClock,
     ) : ViewModel() {
-        private val mutableState = MutableStateFlow(DocumentsUiState())
+        private val mutableState = MutableStateFlow(DocumentsUiState(now = clock.now()))
         val state: StateFlow<DocumentsUiState> = mutableState.asStateFlow()
 
         private var loadJob: Job? = null
@@ -128,11 +162,17 @@ class DocumentsViewModel
                 }
         }
 
-        /** "Limpar filtros": apaga a busca; a escolha de executor continua, como no web. */
+        /** Marca ou desmarca uma ficha da gaveta de filtros. Estreita o que a leitura trouxe: não lê nada da rede. */
+        fun toggleFacet(
+            facetId: String,
+            value: String,
+        ) = mutableState.update { it.copy(selection = toggledFacet(it.selection, facetId, value)) }
+
+        /** "Limpar": apaga a busca e as fichas; o executor volta ao padrão pelo botão do menu, que é do shell. */
         fun clearFilters() {
             debounceJob?.cancel()
             val hadSearch = mutableState.value.search.isNotEmpty()
-            mutableState.update { it.copy(query = "", search = "") }
+            mutableState.update { it.copy(query = "", search = "", selection = emptyMap()) }
             if (hadSearch) load(silent = true)
         }
 
@@ -175,6 +215,7 @@ class DocumentsViewModel
                             // As opções (a legenda do menu) vêm da lista sem filtro, para não sumirem quando a busca estreita o resultado.
                             it.copy(
                                 artifacts = read,
+                                now = clock.now(),
                                 hasArtifacts = if (search.isEmpty()) read.isNotEmpty() else it.hasArtifacts,
                                 failed = false,
                                 refreshing = false,

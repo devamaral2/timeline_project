@@ -6,11 +6,9 @@ import app.braid.mobile.domain.task.StatusPatch
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskChanges
-import app.braid.mobile.domain.task.TaskFilters
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
-import app.braid.mobile.domain.task.trackedQuery
 import app.braid.mobile.domain.timeline.toIsoMillis
 import retrofit2.HttpException
 import java.time.Instant
@@ -38,20 +36,16 @@ class DefaultTaskRepository
         }
 
         override suspend fun tracked(
-            filters: TaskFilters,
+            query: String?,
             actor: TaskActor?,
             statuses: Set<TaskStatus>,
-        ): List<TaskCard> {
-            val query = trackedQuery(filters)
-            return api
+        ): List<TaskCard> =
+            api
                 .tracked(
                     actor?.code,
-                    query.priorities.takeIf { it.isNotEmpty() }?.joinToString(",") { it.code },
-                    query.tag,
-                    query.query,
+                    query?.takeIf { it.isNotEmpty() },
                     statuses.takeIf { it.isNotEmpty() }?.joinToString(",") { it.code },
                 ).map(TaskCardDto::toDomain)
-        }
 
         override suspend fun setSituation(
             taskId: String,

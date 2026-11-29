@@ -11,7 +11,6 @@ import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.request.RequestStarted
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskFilters
 import app.braid.mobile.domain.task.TaskRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -98,7 +97,7 @@ class ExecutionDrawerViewModel
         private suspend fun refresh() {
             val request = ++latestRequest
             try {
-                val cards = tasks.tracked(TaskFilters(), TaskActor.Agent, EXECUTION_STATUS_FILTER)
+                val cards = tasks.tracked(actor = TaskActor.Agent, statuses = EXECUTION_STATUS_FILTER)
                 if (request != latestRequest) return
                 mutableState.update { it.copy(runs = executionRunsOf(cards)) }
                 syncPolling()

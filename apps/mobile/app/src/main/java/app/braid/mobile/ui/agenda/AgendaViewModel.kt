@@ -7,6 +7,11 @@ import app.braid.mobile.domain.agenda.FreeTimeRepository
 import app.braid.mobile.domain.agenda.agendaRowsOf
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.executor.ViewModeRepository
+import app.braid.mobile.domain.filters.FacetSelection
+import app.braid.mobile.domain.filters.FacetView
+import app.braid.mobile.domain.filters.facetSelectionCount
+import app.braid.mobile.domain.filters.facetViews
+import app.braid.mobile.domain.filters.passesFacets
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.TaskActor
@@ -15,8 +20,9 @@ import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.agendaTasksByDay
 import app.braid.mobile.domain.task.hasOpenAgentTask
-import app.braid.mobile.domain.task.matchingSearch
+import app.braid.mobile.domain.task.nameMatchesSearch
 import app.braid.mobile.domain.task.statusPatch
+import app.braid.mobile.domain.task.taskFacetDefs
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.dayKeyOf
 import app.braid.mobile.domain.timeline.dayKeyRange
@@ -35,6 +41,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import javax.inject.Inject
+import app.braid.mobile.domain.filters.toggleFacet as toggledFacet
 
 /** Onde está a leitura da semana do dia escolhido. */
 enum class AgendaLoad {
@@ -82,8 +89,10 @@ data class AgendaUiState(
     val notice: String? = null,
     /** De quem são as tarefas lidas: vem da escolha do menu, que vale para as três seções. */
     val viewMode: ViewMode = ViewMode.Default,
-    /** O texto da busca do menu: filtra pelo nome as tarefas já lidas, sem nova leitura. */
+    /** O texto da busca do menu: filtra pelo nome as tarefas já lidas, sem nova leitura; as fichas ([selection]) também. */
     val search: String = "",
+    /** As fichas escolhidas na gaveta de filtros, por faceta. */
+    val selection: FacetSelection = emptyMap(),
     /** "Por dia" (padrão a cada abertura) ou "Em sequência". */
     val mode: AgendaMode = AgendaMode.Day,
     /** O dia em que a janela da lista contínua se ancora; a rolagem muda o [selectedDay], não ele. */
@@ -104,14 +113,37 @@ data class AgendaUiState(
                 AgendaMode.Sequence -> dayKeyRange(shiftDayKey(anchorDay, -before), before + after + 1)
             }
 
-    /** Há texto na busca: o tempo livre sai da agenda enquanto se busca. */
+    /** Há texto na busca. */
     val searching: Boolean get() = search.isNotBlank()
 
-    /** As tarefas do dia que a busca deixa ver; `null` enquanto o dia não chegou. Um dia sem resultado fica visível, vazio. */
-    fun shownOn(dayKey: String): List<TaskCard>? = tasksByDay[dayKey]?.matchingSearch(search)
+    /** Há ficha escolhida na gaveta de filtros. */
+    val facetsOn: Boolean get() = facetSelectionCount(selection) > 0
 
-    /** As linhas do dia, com o tempo livre entre as tarefas de pessoa; sem ele quando desligado ou durante a busca. */
-    fun rowsOn(dayKey: String): List<AgendaRow>? = shownOn(dayKey)?.let { agendaRowsOf(it, dayKey, showFreeTime && !searching) }
+    /** Busca ou ficha: o tempo livre sai da agenda enquanto se filtra. */
+    val narrowed: Boolean get() = searching || facetsOn
+
+    /** As tarefas já lidas (a janela em volta do dia à vista); a que cai em mais de um dia conta uma vez. */
+    private val loadedCards: List<TaskCard> by lazy(LazyThreadSafetyMode.NONE) {
+        val cards = LinkedHashMap<String, TaskCard>()
+        for (dayCards in tasksByDay.values) for (card in dayCards) cards.putIfAbsent(card.id, card)
+        cards.values.toList()
+    }
+
+    /** Na Agenda o dia já é escolhido pela navegação: as facetas não têm "Quando". */
+    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(loadedCards) }
+
+    /** As fileiras da gaveta, calculadas sobre as tarefas já lidas. */
+    val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(loadedCards, facetDefs, selection) }
+
+    /**
+     * As tarefas do dia que a busca e as fichas deixam ver, juntas; `null` enquanto o dia não chegou. Um dia sem
+     * resultado fica visível, vazio.
+     */
+    fun shownOn(dayKey: String): List<TaskCard>? =
+        tasksByDay[dayKey]?.filter { nameMatchesSearch(it.name, search) && (!facetsOn || passesFacets(it, facetDefs, selection)) }
+
+    /** As linhas do dia, com o tempo livre entre as tarefas de pessoa; sem ele quando desligado ou enquanto se filtra. */
+    fun rowsOn(dayKey: String): List<AgendaRow>? = shownOn(dayKey)?.let { agendaRowsOf(it, dayKey, showFreeTime && !narrowed) }
 }
 
 const val STALE_STATUS_NOTICE = "Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira e tente de novo."
@@ -208,6 +240,15 @@ class AgendaViewModel
 
         /** O texto da busca do menu. */
         fun search(text: String) = mutableState.update { it.copy(search = text) }
+
+        /** Marca ou desmarca uma ficha da gaveta de filtros. Estreita as tarefas já lidas: não lê nada da rede. */
+        fun toggleFacet(
+            facetId: String,
+            value: String,
+        ) = mutableState.update { it.copy(selection = toggledFacet(it.selection, facetId, value)) }
+
+        /** Limpa a busca e as fichas; o executor volta ao padrão pelo botão do menu, que é do shell. */
+        fun clearFilters() = mutableState.update { it.copy(search = "", selection = emptyMap()) }
 
         /** Escolhe o dia (faixa da semana, mês, "Hoje" ou swipe); um dia de semana ainda não lida a lê. */
         fun selectDay(dayKey: String) {

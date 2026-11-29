@@ -380,6 +380,40 @@ class AgendaSequenceViewModelTest {
         }
 
     @Test
+    fun `a chip narrows the day like the search does, takes the free time away, and has no when`() =
+        runTest {
+            serveFreeDay()
+            val viewModel = newViewModel(Instant.parse("2026-09-16T12:00:00.000Z"))
+            viewModel.selectDay(freeDay())
+            viewModel.setFreeTime(true)
+            val state = viewModel.settled()
+            val all = state.rowsOn(freeDay())!!
+            assertTrue(all.any { it is AgendaRow.Free })
+            assertTrue(state.facetRows.none { it.id == "when" })
+
+            val facet = state.facetRows.first()
+            val option = facet.options.first()
+            viewModel.toggleFacet(facet.id, option.id)
+            val narrowed = viewModel.state.value
+
+            assertTrue(narrowed.facetsOn)
+            val rows = narrowed.rowsOn(freeDay())!!
+            assertTrue(rows.all { it is AgendaRow.Task })
+            assertTrue(rows.size <= all.count { it is AgendaRow.Task })
+            // A busca e a ficha se somam: um nome que não existe não deixa passar ninguém.
+            viewModel.search("zzzz-nenhuma")
+            assertTrue(
+                viewModel.state.value
+                    .rowsOn(freeDay())!!
+                    .isEmpty(),
+            )
+
+            viewModel.clearFilters()
+            assertEquals(all, viewModel.state.value.rowsOn(freeDay()))
+            assertFalse(viewModel.state.value.narrowed)
+        }
+
+    @Test
     fun `a free window carries what the chat needs to plan it`() =
         runTest {
             serveFreeDay()

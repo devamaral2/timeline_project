@@ -52,6 +52,7 @@ import app.braid.mobile.ui.shell.SectionChoice
 import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.SectionSetting
+import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.tasks.TaskStatusSheet
 import kotlin.math.abs
 
@@ -98,11 +99,12 @@ fun AgendaScreen(
             onDismiss = viewModel::dismissStatusPicker,
         )
     }
-    // O menu da seção (tocar de novo na aba Agenda): a busca filtra as tarefas já lidas pelo nome.
+    // O menu da seção (tocar de novo na aba Agenda): as fichas e a busca estreitam as tarefas já lidas.
     PublishSectionMenu(
         tab = MainTab.Agenda,
         model =
             SectionMenuModel(
+                facets = sectionFacets(state.facetRows, viewModel::toggleFacet),
                 settings =
                     listOf(
                         SectionSetting.Segment(
@@ -123,8 +125,8 @@ fun AgendaScreen(
                         ),
                     ),
                 search = SectionSearch(label = "Buscar na agenda", value = state.search, onChange = viewModel::search),
-                filtered = state.searching,
-                onClear = { viewModel.search("") },
+                filtered = state.narrowed,
+                onClear = viewModel::clearFilters,
             ),
     )
 }

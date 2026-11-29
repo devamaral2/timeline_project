@@ -121,12 +121,6 @@ class TasksSituationViewModelTest {
                     .card("sit-review")
                     .situation,
             )
-            assertEquals(
-                TaskSituation.Reviewed,
-                viewModel.state.value.facets!!
-                    .first { it.id == "sit-review" }
-                    .situation,
-            )
             release.countDown()
             viewModel.state.first { !it.savingSituation }
             assertEquals("reviewed", putBody().getValue("situation").jsonPrimitive.content)
@@ -174,7 +168,6 @@ class TasksSituationViewModelTest {
 
             assertEquals(TaskDrawerKey.Now, after.drawerOfRow("sit-review"))
             assertEquals(TaskSituation.ToReview, after.card("sit-review").situation)
-            assertEquals(TaskSituation.ToReview, after.facets!!.first { it.id == "sit-review" }.situation)
             assertEquals(FAILED_SITUATION_NOTICE, after.notice)
         }
 

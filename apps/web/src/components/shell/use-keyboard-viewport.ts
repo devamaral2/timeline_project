@@ -1,7 +1,7 @@
 import { type RefObject, useEffect } from "react";
 
 /** Abaixo disso a diferença é a barra de endereço que encolhe, não o teclado. */
-const KEYBOARD_MIN_PX = 100;
+export const KEYBOARD_MIN_PX = 100;
 
 /**
  * Prende o painel à parte visível da tela enquanto o teclado está aberto.

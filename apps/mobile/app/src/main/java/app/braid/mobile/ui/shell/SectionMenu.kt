@@ -8,15 +8,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,15 +38,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +66,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -67,49 +82,36 @@ import app.braid.mobile.core.designsystem.scaledSpring
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.executor.ViewMode
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** A mola padrão do `fadeIn` e do `fadeOut` (`StiffnessMediumLow`), na escala do Motion. */
 private val FadeSpring = scaledSpring<Float>(Spring.StiffnessMediumLow)
 
-/** A linha escolhida acende antes de o menu fechar. */
-private const val PICK_CLOSE_DELAY_MS = Motion.MENU_PICK_CLOSE_MS.toLong()
-
 /** A configuração só volta ao início depois de o menu fechar, para não trocar de corpo no meio da saída. */
 private const val SETTINGS_RESET_DELAY_MS = Motion.MENU_SETTLE_MS.toLong()
 
-private val Layers =
-    listOf(
-        SvgPart("M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"),
-        SvgPart("M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"),
-        SvgPart("M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"),
-    )
-private val User = listOf(SvgPart("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"), SvgPart(svgCircle(12f, 7f, 4f)))
 private val SearchGlyph = listOf(SvgPart("m21 21-4.34-4.34"), SvgPart(svgCircle(11f, 11f, 8f)))
 
 /** A engrenagem de duas linhas do web (`TwoLineSliders`). */
 private val Sliders = listOf(SvgPart("M3 8h7M14 8h7M14 6v4"), SvgPart("M3 16h7M14 16h7M10 14v4"))
 
-/** De quem são as tarefas: três linhas como as outras listas, cada uma com o ponto da cor do seu modo. */
-private data class ModeRow(
-    val mode: ViewMode,
-    val name: String,
-    val description: String,
-    val documentsDescription: String,
-    val icon: List<SvgPart>,
-)
+/** A coluna com o nome da faceta, a rolagem das fileiras e a ponta apagada do trilho, como no `section-menu.module.css`. */
+private val FacetLabelWidth = 100.dp
+private val FacetRowHeight = 44.dp
+private val FacetsMaxHeight = 352.dp
 
-private val ModeRows =
-    listOf(
-        ModeRow(ViewMode.All, "Todos", "você e agentes", "você e agentes", Layers),
-        ModeRow(ViewMode.Human, "Você", "só as suas tarefas", "só os seus artefatos", User),
-        ModeRow(ViewMode.Agent, "Agentes", "só tarefas de agentes", "só artefatos de agentes", BraidIcons.bot),
-    )
+/** O que a gaveta deixa da altura da tela para o resto (o cabeçalho, a busca e as abas), como o `100dvh - 300px` do web. */
+private val FacetsReservedHeight = 300.dp
+private val ChipHeight = 36.dp
+private val RailFade = 28.dp
+private const val EMPTY_CHIP_ALPHA = 0.45f
+
+/** A fileira "Quem" é do shell: Você e Agentes, o modo de visualização que vale para as três seções. */
+private const val WHO_FACET_ID = "who"
 
 /**
- * O corpo do menu da seção, que a dock mostra acima das abas quando se toca de novo na aba atual:
- * o nome da seção com a contagem, a engrenagem, as listas (Todos, Você, Agentes e as da tela) e a busca.
- * Escolher uma lista fecha o menu; a engrenagem troca o corpo pela configuração.
+ * O corpo do menu da seção, que a dock mostra acima das abas quando se toca de novo na aba atual: o nome da seção com a
+ * contagem, "Limpar", a engrenagem, uma fileira de fichas por faceta (a primeira, "Quem", é do shell) e a busca.
+ * Marcar uma ficha não fecha o menu, para a pessoa combinar várias; a engrenagem troca o corpo pela configuração.
  */
 @Composable
 fun SectionMenuBody(
@@ -119,29 +121,58 @@ fun SectionMenuBody(
     open: Boolean,
     onSelectMode: (ViewMode) -> Unit,
     onClose: () -> Unit,
+    /** O campo de busca tem o foco: o teclado sobe e o corpo mostra só os filtros escolhidos e o campo. */
+    searching: Boolean,
+    onSearchingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    /** Tira o foco do campo e esconde o teclado: a gaveta volta inteira. */
+    fun collapseKeyboard() {
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val settings = model?.settings.orEmpty()
     val lower = tab.label.lowercase()
 
+    // Fechar a gaveta sempre tira o foco do campo e esconde o teclado.
     LaunchedEffect(open) {
         if (!open) {
+            collapseKeyboard()
             delay(SETTINGS_RESET_DELAY_MS)
             settingsOpen = false
         }
     }
-    // Sem configuração (a tela mudou) o corpo volta às listas.
+    // O teclado que subiu e sumiu sozinho (voltar do sistema, a tecla dele, um teclado flutuante dispensado) leva o foco junto.
+    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var keyboardSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(searching, keyboardOpen) {
+        val track = trackKeyboard(searching, keyboardOpen, keyboardSeen)
+        keyboardSeen = track.seen
+        if (track.collapse) collapseKeyboard()
+    }
+    // Sem configuração (a tela mudou) o corpo volta às fichas.
     if (settings.isEmpty() && settingsOpen) settingsOpen = false
 
-    fun pick(action: () -> Unit) {
-        action()
-        scope.launch {
-            delay(PICK_CLOSE_DELAY_MS)
-            onClose()
-        }
-    }
+    // Sem escolha valem os dois; tocar na ficha escolhida volta a esse estado.
+    fun pickWho(picked: ViewMode) = onSelectMode(if (mode == picked) ViewMode.All else picked)
+    val who =
+        SectionFacet(
+            id = WHO_FACET_ID,
+            label = "Quem",
+            options =
+                listOf(
+                    SectionFacetOption("human", "Você", mode == ViewMode.Human, empty = false) { pickWho(ViewMode.Human) },
+                    SectionFacetOption("agent", "Agentes", mode == ViewMode.Agent, empty = false) { pickWho(ViewMode.Agent) },
+                ),
+        )
+    val allFacets = listOf(who) + model?.facets.orEmpty()
+    val filtered = model?.filtered == true || mode != ViewMode.All
+    val count =
+        model?.count?.let { shown -> model.total?.let { "$shown de $it" } ?: shown.toString() }
 
     Column(
         modifier
@@ -149,29 +180,40 @@ fun SectionMenuBody(
             .semantics { contentDescription = "Opções de $lower" }
             .padding(9.dp),
     ) {
-        Header(
-            title = tab.label,
-            count = model?.count,
-            hasSettings = settings.isNotEmpty(),
-            settingsOpen = settingsOpen,
-            lower = lower,
-            onToggleSettings = { settingsOpen = !settingsOpen },
-        )
+        // No modo de busca o cabeçalho sai: sobram o trilho dos filtros escolhidos e o campo.
+        if (!searching) {
+            Header(
+                title = tab.label,
+                count = count,
+                hasSettings = settings.isNotEmpty(),
+                settingsOpen = settingsOpen,
+                filtered = filtered,
+                lower = lower,
+                onToggleSettings = { settingsOpen = !settingsOpen },
+                onClear = {
+                    model?.onClear?.invoke()
+                    onSelectMode(ViewMode.All)
+                },
+            )
+        }
         AnimatedContent(
             targetState = settingsOpen,
             transitionSpec = { fadeIn(FadeSpring) togetherWith fadeOut(FadeSpring) },
             label = "menuPane",
         ) { inSettings ->
             if (inSettings) {
-                SettingsPane(settings = settings, model = model)
+                SettingsPane(settings = settings)
             } else {
-                ListsPane(
-                    tab = tab,
-                    model = model,
-                    mode = mode,
-                    onPickMode = { picked -> pick { onSelectMode(picked) } },
-                    onPickList = { list -> pick(list.onPick) },
-                    onClose = onClose,
+                FiltersPane(
+                    facets = allFacets,
+                    search = model?.search,
+                    searching = searching,
+                    onSearchingChange = onSearchingChange,
+                    onCollapse = ::collapseKeyboard,
+                    onSubmit = {
+                        collapseKeyboard()
+                        onClose()
+                    },
                 )
             }
         }
@@ -181,11 +223,13 @@ fun SectionMenuBody(
 @Composable
 private fun Header(
     title: String,
-    count: Int?,
+    count: String?,
     hasSettings: Boolean,
     settingsOpen: Boolean,
+    filtered: Boolean,
     lower: String,
     onToggleSettings: () -> Unit,
+    onClear: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -195,7 +239,7 @@ private fun Header(
     ) {
         if (settingsOpen) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconCircle(BraidIcons.chevronLeft, "Voltar para as listas", outlined = true, onClick = onToggleSettings)
+                IconCircle(BraidIcons.chevronLeft, "Voltar para os filtros", outlined = true, onClick = onToggleSettings)
                 Text(
                     text = "Configurar $lower".uppercase(),
                     modifier = Modifier.semantics { heading() },
@@ -220,7 +264,7 @@ private fun Header(
                 )
                 if (count != null) {
                     Text(
-                        text = count.toString(),
+                        text = count,
                         modifier = Modifier.padding(bottom = 4.dp),
                         color = scheme.onSurfaceVariant,
                         fontFamily = BraidMonoFont,
@@ -230,10 +274,33 @@ private fun Header(
                     )
                 }
             }
-            if (hasSettings) {
-                IconCircle(Sliders, "Configurar $lower", outlined = false, onClick = onToggleSettings)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (filtered) ClearButton(onClear)
+                if (hasSettings) IconCircle(Sliders, "Configurar $lower", outlined = false, onClick = onToggleSettings)
             }
         }
+    }
+}
+
+/** "Limpar": o botão de texto do cabeçalho, na cor de destaque da marca; o nome para o leitor de tela é "Limpar filtros". */
+@Composable
+private fun ClearButton(onClear: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClear)
+            .semantics { contentDescription = "Limpar filtros" }
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Limpar",
+            modifier = Modifier.clearAndSetSemantics {},
+            color = braidTokens().brandAccent,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -278,139 +345,175 @@ private fun IconCircle(
 }
 
 @Composable
-private fun ListsPane(
-    tab: MainTab,
-    model: SectionMenuModel?,
-    mode: ViewMode,
-    onPickMode: (ViewMode) -> Unit,
-    onPickList: (SectionList) -> Unit,
-    onClose: () -> Unit,
+private fun FiltersPane(
+    facets: List<SectionFacet>,
+    search: SectionSearch?,
+    searching: Boolean,
+    onSearchingChange: (Boolean) -> Unit,
+    onCollapse: () -> Unit,
+    onSubmit: () -> Unit,
 ) {
+    // Como o `max-height: min(352px, 100dvh - 300px - safe-area)` do web: a altura da tela manda quando ela é pouca.
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val navigationBar = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val maxHeight = minOf(FacetsMaxHeight, screenHeight - FacetsReservedHeight - navigationBar).coerceAtLeast(FacetRowHeight)
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 296.dp)
-                .verticalScroll(rememberScrollState())
-                .semantics { contentDescription = "Listas" },
-        ) {
-            SectionLabel("Listas", Modifier.padding(horizontal = 10.dp).padding(top = 8.dp, bottom = 6.dp))
-            for (row in ModeRows) {
-                val description = if (tab == MainTab.Documents) row.documentsDescription else row.description
-                MenuItem(
-                    name = row.name,
-                    description = description,
-                    icon = row.icon,
-                    selected = mode == row.mode,
-                    dot = modeDotColor(row.mode),
-                    count = null,
-                    onClick = { onPickMode(row.mode) },
-                )
-            }
-            for (list in model?.lists.orEmpty()) {
-                MenuItem(
-                    name = list.name,
-                    description = list.description,
-                    icon = list.icon,
-                    selected = list.selected,
-                    dot = null,
-                    count = list.count,
-                    onClick = { onPickList(list) },
-                )
+        if (searching) {
+            ChosenRail(chosenOptions(facets))
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight)
+                    .verticalScroll(rememberScrollState())
+                    .semantics { contentDescription = "Filtros" },
+            ) {
+                for (facet in facets) FacetRow(facet)
             }
         }
-        model?.search?.let { SearchField(it, onSubmit = onClose) }
-        // No web o botão mora na configuração; só uma seção sem engrenagem o mostra aqui, para não ficar inalcançável.
-        if (model != null && model.settings.isEmpty() && model.filtered && model.onClear != null) ClearFilters(model.onClear)
+        // O campo fica no mesmo lugar da árvore nos dois modos: o foco (e o teclado) sobrevivem à troca de corpo.
+        search?.let { field ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchField(field, onFocusChange = onSearchingChange, onSubmit = onSubmit, modifier = Modifier.weight(1f))
+                if (searching) CollapseKeyboardButton(onCollapse)
+            }
+        }
     }
 }
 
+/** O trilho dos filtros escolhidos de todas as facetas; cada ficha tem um X e tirá-la não fecha o teclado. Sem escolha, não há trilho. */
 @Composable
-private fun modeDotColor(mode: ViewMode): Color =
-    when (mode) {
-        ViewMode.All -> braidTokens().modeAll
-        ViewMode.Human -> MaterialTheme.colorScheme.primary
-        ViewMode.Agent -> MaterialTheme.colorScheme.tertiary
-    }
-
-@Composable
-private fun SectionLabel(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text.uppercase(),
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontFamily = BraidMonoFont,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.1.em,
-    )
-}
-
-@Composable
-private fun MenuItem(
-    name: String,
-    description: String?,
-    icon: List<SvgPart>,
-    selected: Boolean,
-    dot: Color?,
-    count: Int?,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
+private fun ChosenRail(chosen: List<ChosenOption>) {
+    if (chosen.isEmpty()) return
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(if (selected) scheme.secondaryContainer else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = if (selected) "Selecionado" else "" }
-            .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .fadeRightEdge(RailFade)
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 2.dp, end = 24.dp)
+            .semantics { contentDescription = "Filtros escolhidos" },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.size(24.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            SvgIcon(icon, size = 19.dp, color = if (selected) scheme.onBackground else scheme.onSurfaceVariant, strokeWidth = 1.75f)
+        for (item in chosen) FacetChip(item.option, removable = true)
+    }
+}
+
+/** O botão redondo à direita do campo: tira o foco, esconde o teclado e a gaveta volta inteira. */
+@Composable
+private fun CollapseKeyboardButton(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(scheme.secondary, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Recolher o teclado" },
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(BraidIcons.chevronDown, size = 20.dp, color = scheme.onBackground, strokeWidth = 1.75f)
+    }
+}
+
+/** Uma fileira: o nome da faceta numa coluna fixa e, ao lado, o trilho de fichas que rola de lado e some na ponta direita. */
+@Composable
+private fun FacetRow(facet: SectionFacet) {
+    val scheme = MaterialTheme.colorScheme
+    val on = facet.options.any { it.selected }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(FacetRowHeight)
+            .semantics { contentDescription = facet.label },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = facet.label.uppercase(),
+            modifier = Modifier.width(FacetLabelWidth).padding(start = 10.dp).clearAndSetSemantics {},
+            color = if (on) scheme.onBackground else braidTokens().faint,
+            fontFamily = BraidMonoFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            letterSpacing = 0.08.em,
+            maxLines = 1,
+        )
+        Row(
+            Modifier
+                .weight(1f)
+                .fadeRightEdge(RailFade)
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 2.dp, end = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (option in facet.options) FacetChip(option)
         }
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    }
+}
+
+/** A ponta direita do trilho some num degradê: diz que há mais fichas para o lado. */
+private fun Modifier.fadeRightEdge(width: Dp): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val fade = width.toPx()
+        drawRect(
+            brush = Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - fade, endX = size.width),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/**
+ * A ficha: 36 dp de desenho dentro de 44 dp de toque. Escolhida, ganha a borda e o fundo da marca; "vazia" (não traria
+ * nada com as outras escolhas) fica a 45% e ainda pode ser tocada.
+ */
+@Composable
+private fun FacetChip(
+    option: SectionFacetOption,
+    removable: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val selected = option.selected
+    Box(
+        Modifier
+            .height(FacetRowHeight)
+            .alpha(if (option.empty) EMPTY_CHIP_ALPHA else 1f)
+            .clip(RoundedCornerShape(FacetRowHeight / 2))
+            .clickable(role = Role.Button, onClick = option.onToggle)
+            .semantics {
+                this.selected = selected
+                if (removable) contentDescription = removeChosenLabel(option)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .height(ChipHeight)
+                .clip(CircleShape)
+                .background(if (selected) braidTokens().brandSoft else Color.Transparent, CircleShape)
+                .border(1.dp, if (selected) braidBrand() else scheme.outline, CircleShape)
+                .padding(horizontal = 13.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = name,
-                    color = scheme.onBackground,
-                    fontSize = 15.sp,
+                    text = option.label,
+                    modifier = if (removable) Modifier.clearAndSetSemantics {} else Modifier,
+                    color = if (selected) scheme.onBackground else scheme.onSurfaceVariant,
+                    fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                if (dot != null) Box(Modifier.size(7.dp).background(dot, CircleShape).clearAndSetSemantics {})
+                if (removable) {
+                    SvgIcon(
+                        BraidIcons.close,
+                        size = 14.dp,
+                        color = scheme.onBackground,
+                        strokeWidth = 2f,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
             }
-            if (description != null) {
-                Text(
-                    text = description,
-                    color = scheme.onSurfaceVariant,
-                    fontFamily = BraidMonoFont,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (count != null) {
-            Text(
-                text = count.toString(),
-                color = scheme.onSurfaceVariant,
-                fontFamily = BraidMonoFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-            )
         }
     }
 }
@@ -418,13 +521,15 @@ private fun MenuItem(
 @Composable
 private fun SearchField(
     search: SectionSearch,
+    onFocusChange: (Boolean) -> Unit,
     onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     var focused by remember { mutableStateOf(false) }
     val tint = if (focused) MaterialTheme.colorScheme.tertiary else scheme.onSurfaceVariant
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
             .clip(CircleShape)
@@ -444,6 +549,7 @@ private fun SearchField(
                         .fillMaxWidth()
                         .onFocusChanged {
                             focused = it.isFocused
+                            onFocusChange(it.isFocused)
                         }.semantics { contentDescription = search.label },
                 singleLine = true,
                 textStyle = TextStyle(color = scheme.onBackground, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
@@ -466,26 +572,7 @@ private fun SearchField(
 }
 
 @Composable
-private fun ClearFilters(onClear: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .heightIn(min = 44.dp)
-            .clip(CircleShape)
-            .border(1.dp, scheme.outline, CircleShape)
-            .clickable(role = Role.Button, onClick = onClear)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("Limpar filtros", color = scheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun SettingsPane(
-    settings: List<SectionSetting>,
-    model: SectionMenuModel?,
-) {
+private fun SettingsPane(settings: List<SectionSetting>) {
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         for (setting in settings) {
             when (setting) {
@@ -494,7 +581,6 @@ private fun SettingsPane(
                 is SectionSetting.Toggles -> ChoiceSetting(setting.label, setting.options, segmented = false)
             }
         }
-        if (model != null && model.filtered && model.onClear != null) ClearFilters(model.onClear)
     }
 }
 

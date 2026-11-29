@@ -259,29 +259,41 @@ class TasksSubtasksViewModelTest {
         }
 
     @Test
-    fun `without the parent in the list the subtask is a row again, by filter, by executor or by having no status`() =
+    fun `without the parent in the rows the subtask is a row again, by chip, by executor or by having no status`() =
         runTest {
             backend.route("GET", listPath) { request ->
-                when {
-                    request.requestUrl!!.queryParameter("actor") == "agent" -> fixture("task-list-subtasks-agents")
-                    request.requestUrl!!.queryParameter("tag") != null -> fixture("task-list-subtasks-no-parent")
-                    else -> fixture("task-list-subtasks")
+                if (request.requestUrl!!.queryParameter("actor") ==
+                    "agent"
+                ) {
+                    fixture("task-list-subtasks-agents")
+                } else {
+                    fixture("task-list-subtasks")
                 }
             }
             val viewModel = newViewModel()
             viewModel.settled()
+            val reads = backend.requestsTo("GET", listPath).size
 
-            viewModel.toggleTag("viagem")
-            val filtered = viewModel.state.first { it.tag == "viagem" && it.cards!!.none { c -> c.id == "trip" } }
+            // As fichas estreitam no aparelho: a principal ("Em curso") sai, e as subtarefas viram linhas sem nova leitura.
+            viewModel.toggleFacet("status", "A fazer")
+            viewModel.toggleFacet("status", "Feito")
+            val filtered = viewModel.state.value
             val rows = filtered.drawers.flatMap { it.cards }.map { it.id }
             assertTrue("sub-2" in rows)
             assertTrue("sub-1" in rows)
             // A sub-4 continua dentro da sub-2, que agora é linha.
             assertEquals(listOf("sub-4"), filtered.tree.subtasksOf("sub-2").map { it.id })
             assertFalse("sub-4" in rows)
+            assertFalse("trip" in rows)
+            assertEquals(reads, backend.requestsTo("GET", listPath).size)
 
-            viewModel.toggleTag("viagem")
-            viewModel.state.first { it.tag == null && it.cards!!.any { c -> c.id == "trip" } }
+            viewModel.toggleFacet("status", "A fazer")
+            viewModel.toggleFacet("status", "Feito")
+            assertTrue(
+                viewModel.state.value.drawers
+                    .flatMap { it.cards }
+                    .any { it.id == "trip" },
+            )
             viewModes.repository.select(ViewMode.Agent)
             val agents = viewModel.state.first { it.viewMode == ViewMode.Agent && it.cards?.map { c -> c.id } == listOf("sub-3") }
 
