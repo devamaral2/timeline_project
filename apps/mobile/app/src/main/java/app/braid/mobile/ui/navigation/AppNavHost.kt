@@ -237,9 +237,12 @@ fun AppNavHost(
     var lastTab by remember { mutableStateOf(currentTab) }
     if (currentTab != null) SideEffect { lastTab = currentTab }
     val undocking = flight.current?.kind == FlightKind.Undock
-    LaunchedEffect(currentTab != null, undocking) {
+    // No detalhe a barra sai, menos com o chat aberto por cima ("Continuar de onde parou" da tarefa de chat): aí ela
+    // volta, com o botão que fecha o chat, como em qualquer tela. O web faz o mesmo (`shell.module.css`).
+    val barShown = currentTab != null || chatState.open
+    LaunchedEffect(barShown, undocking) {
         when {
-            currentTab == null -> barAlpha.animateTo(0f, tween(BAR_AWAY_MS))
+            !barShown -> barAlpha.animateTo(0f, tween(BAR_AWAY_MS))
             undocking -> {
                 barAlpha.snapTo(0f)
                 delay(BAR_RETURN_DELAY_MS)
@@ -369,7 +372,7 @@ fun AppNavHost(
                 }
             }
             if (session is SessionState.SignedIn) ReminderPrompts(Modifier.align(Alignment.TopCenter))
-            val barTab = currentTab ?: lastTab.takeIf { barAlpha.value > 0f }
+            val barTab = currentTab ?: (lastTab ?: MainTab.entries.first()).takeIf { barAlpha.value > 0f }
             if (barTab != null) {
                 if (menuOpen && currentTab != null) {
                     // Tocar fora do menu o fecha; o scrim não pinta nada.
