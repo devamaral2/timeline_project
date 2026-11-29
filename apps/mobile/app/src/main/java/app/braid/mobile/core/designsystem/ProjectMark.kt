@@ -115,20 +115,26 @@ fun ProjectMark(
     }
 }
 
-/** A linha do projeto: a marca e o nome em mono. Os detalhes da tarefa e o formulário a usam; a linha da lista só leva a marca. */
+/**
+ * A linha do projeto: o nome em mono e a marca à direita, nos detalhes da tarefa. Com [markFirst] (a folha de escolha
+ * do formulário, alinhada à esquerda) a marca abre a linha. A linha das listas de tarefas só leva a marca.
+ */
 @Composable
 fun ProjectLine(
     project: Project,
     modifier: Modifier = Modifier,
+    markFirst: Boolean = false,
 ) {
     Row(
         modifier.defaultMinSize(minHeight = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProjectMark(project)
+        if (markFirst) ProjectMark(project)
         Text(
             text = project.name,
+            // O nome longo encolhe e deixa a marca inteira.
+            modifier = Modifier.weight(1f, fill = false),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
             fontSize = 12.sp,
@@ -136,5 +142,6 @@ fun ProjectLine(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (!markFirst) ProjectMark(project)
     }
 }

@@ -15,7 +15,7 @@ test("o documento do vídeo tem o título provisório, a fonte YouTube e o texto
 
 test("o título real e o canal entram quando vêm; título em branco volta ao provisório", () => {
   expect(composeRequestArticle(video, "Texto", { title: " Entrevista ", byline: "Canal" })).toMatchObject({
-    name: "Entrevista",
+    name: "Transcrição do vídeo Entrevista",
     body: `Fonte: [YouTube](${video.url}) · Canal\n\nTexto\n`,
   });
   expect(composeRequestArticle(video, "Texto", { title: "  ", byline: "" }).name).toBe("Vídeo do YouTube (dQw4w9WgXcQ)");

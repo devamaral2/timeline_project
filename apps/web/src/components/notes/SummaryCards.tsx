@@ -186,8 +186,9 @@ function TextGroup({ section, labelId }: { section: Extract<SummarySection, { ki
  * O texto de notícias, de resumo de e-mail e de transcrição em fichas: os números no topo, a abertura, e
  * cada grupo do markdown como fichas (um título por ficha), linhas (uma lista) ou texto. A transcrição
  * fica recolhida atrás de "Ler a transcrição"; um link para um trecho (`#t-125`) a abre e rola até ele.
+ * Sem `fill` (dentro da tarefa, onde pode haver vários artefatos), nenhuma ação sai preenchida.
  */
-export function SummaryCards({ document }: { document: SummaryDocument }) {
+export function SummaryCards({ document, fill = true }: { document: SummaryDocument; fill?: boolean }) {
   const root = useRef<HTMLElement>(null);
   const baseId = useId();
   const [transcriptOpen, setTranscriptOpen] = useState(false);
@@ -223,11 +224,11 @@ export function SummaryCards({ document }: { document: SummaryDocument }) {
 
   const video = document.source ? youtubeVideoOf(document.source.href) : null;
   // Uma ação preenchida por tela: "Ler a transcrição" quando há transcrição; senão, a primeira ação da primeira ficha.
-  let fillNext = !hasTranscript;
+  let fillNext = fill && !hasTranscript;
   let leadNext = true;
 
   return (
-    <article ref={root} className={styles.cards} aria-label="Conteúdo da nota">
+    <article ref={root} className={styles.cards} data-summary-cards aria-label="Conteúdo da nota">
       {document.source && video ? (
         <div className={styles.player}><YouTubePlayer href={document.source.href} label={document.source.label} video={video} byline={document.source.byline} /></div>
       ) : null}
@@ -256,7 +257,7 @@ export function SummaryCards({ document }: { document: SummaryDocument }) {
                   <div className={styles.card}><div className={styles.main}><MarkdownView source={section.body} className={styles.text} /></div></div>
                 </>
               ) : null}
-              <button type="button" className={transcriptOpen ? styles.wide : `${styles.wide} ${styles.primary}`} aria-expanded={transcriptOpen} onClick={() => setTranscriptOpen((value) => !value)}>
+              <button type="button" className={transcriptOpen || !fill ? styles.wide : `${styles.wide} ${styles.primary}`} aria-expanded={transcriptOpen} onClick={() => setTranscriptOpen((value) => !value)}>
                 {transcriptOpen ? "Recolher a transcrição" : "Ler a transcrição"}
               </button>
             </section>

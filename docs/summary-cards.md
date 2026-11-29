@@ -1,10 +1,11 @@
 # Fichas de notícias, de resumo de e-mail e de transcrição
 
 Notícias (`news`), Resumo de e-mail (`email_summary`) e Transcrição (`youtube_transcript`) continuam
-guardando um texto em markdown (`{ body }`), que a pessoa lê e edita como nota. No detalhe do artefato,
-quando o texto tem títulos, a tela o mostra em **fichas**: os números no topo e um cartão por item. Um
-texto sem título nenhum aparece como o markdown de sempre. Dentro da tarefa, onde o artefato já é um
-cartão, fica o markdown.
+guardando um texto em markdown (`{ body }`), que a pessoa lê e edita como nota. No detalhe do artefato
+e dentro da tarefa, quando o texto tem títulos, a tela o mostra em **fichas**: os números no topo e um
+cartão por item. Um texto sem título nenhum aparece como o markdown de sempre. Dentro da tarefa, onde
+pode haver vários artefatos, nenhuma ação das fichas sai preenchida, e no web elas assentam sobre o
+plano para se destacar do cartão da tarefa.
 
 Cada um é um tipo de artefato próprio, com gaveta, rótulo e ícone seus na lista. O documento que o
 pedido de transcrição grava na Leitura diária nasce `youtube_transcript`, já com "Transcrição na fila"; a

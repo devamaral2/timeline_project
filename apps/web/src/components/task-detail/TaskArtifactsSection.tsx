@@ -62,7 +62,8 @@ const INLINE_TYPES: ReadonlySet<ArtifactType> = new Set([...TEXT_BODY_ARTIFACT_T
  * (`1 · text · uses`); o que a tarefa criou (`creates`) não está na lista e vem sem
  * posição. “catálogo global” aparece só no artefato do catálogo. Dentro do cartão vem
  * o conteúdo, para os tipos de `INLINE_TYPES` (o alimento no desenho próprio da
- * tarefa, `TaskMealContent`; os demais com o `ArtifactContent` do detalhe): começa
+ * tarefa, `TaskMealContent`; os demais com o `ArtifactContent` do detalhe, com as mesmas
+ * fichas dos resumos): começa
  * aberto, e a seta no fim do cabeçalho recolhe e estende. Tocar no nome abre o
  * detalhe do artefato. Tarefa sem artefato não mostra a seção, a não ser que o detalhe ligue
  * artefatos (`onAddArtifact`): aí a seção fica, com a ação embaixo da lista.
@@ -158,7 +159,7 @@ function ArtifactRow({ link, position, userId }: { link: TaskArtifactDto; positi
       </div>
       {hasContent ? (
         <div className={styles.content} id={contentId} hidden={!open}>
-          {artifact.type === "food" ? <TaskMealContent data={artifact.data} /> : <div className={styles.pad}><ArtifactContent artifact={artifact} /></div>}
+          {artifact.type === "food" ? <TaskMealContent data={artifact.data} /> : <div className={styles.pad}><ArtifactContent artifact={artifact} embedded /></div>}
         </div>
       ) : null}
     </li>

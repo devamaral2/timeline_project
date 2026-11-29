@@ -135,7 +135,7 @@ describe("formatar a transcrição entregue", () => {
     await kit.format.run(created.requestId, actor.userId);
 
     expect(await bodyOf(kit, created.artifactId)).toBe(FULL_BODY);
-    expect((await kit.artifactRepository.findById(created.artifactId))?.name).toBe("Entrevista longa");
+    expect((await kit.artifactRepository.findById(created.artifactId))?.name).toBe("Transcrição do vídeo Entrevista longa");
     const request = await kit.taskRepository.findById(created.requestId);
     expect(request?.status).toBe("completed");
     expect(request?.finishedAt).toBeInstanceOf(Date);
@@ -327,7 +327,7 @@ describe("formatar a transcrição entregue", () => {
     expect(request).toMatchObject({ status: "failed", data: { failureCode: "failed" } });
     expect(request?.finishedAt).toBeInstanceOf(Date);
     expect(await bodyOf(kit, created.artifactId)).toBe(`Fonte: [YouTube](${VIDEO}) · Canal\n\nTranscrição indisponível: a formatação do resultado falhou.\n`);
-    expect((await kit.artifactRepository.findById(created.artifactId))?.name).toBe("Entrevista longa");
+    expect((await kit.artifactRepository.findById(created.artifactId))?.name).toBe("Transcrição do vídeo Entrevista longa");
     const revised = await kit.taskRepository.findById(created.taskId);
     expect(revised).toMatchObject({ status: "todo" });
     expect(revised?.finishedAt).toBeUndefined();

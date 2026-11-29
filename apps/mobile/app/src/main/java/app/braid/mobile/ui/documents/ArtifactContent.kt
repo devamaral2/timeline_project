@@ -87,22 +87,22 @@ const val MODEL_ESTIMATE_MESSAGE = "Estimativa nutricional gerada por IA."
  * catálogo com categoria e situação. É o mesmo componente do detalhe do artefato e do da tarefa. Skill e agente
  * são o arquivo do Hermes (`AgentFileSection`).
  *
- * Com [cards] (o detalhe do artefato), notícias, resumo de e-mail e transcrição saem em fichas quando o texto tem
- * títulos (`docs/summary-cards.md`); a nota que é a transcrição de um vídeo da Leitura diária também. Dentro da tarefa
- * o artefato já é um cartão: fica o markdown.
+ * Notícias, resumo de e-mail e transcrição saem em fichas quando o texto tem títulos (`docs/summary-cards.md`); a
+ * nota que é a transcrição de um vídeo da Leitura diária também. Com [embedded] (dentro da tarefa) as fichas são as
+ * mesmas, sem ação preenchida.
  */
 @Composable
 fun ArtifactContent(
     artifact: Artifact,
     modifier: Modifier = Modifier,
-    cards: Boolean = false,
+    embedded: Boolean = false,
 ) {
     when (val data = artifact.data) {
         is TextData -> {
             val body = markdownBodyOf(artifact)
-            val summary = remember(cards, artifact.type, body) { if (cards) summaryCardsFor(artifact.type, body) else null }
+            val summary = remember(artifact.type, body) { summaryCardsFor(artifact.type, body) }
             if (summary != null) {
-                SummaryCardsView(summary, modifier)
+                SummaryCardsView(summary, modifier, fill = !embedded)
             } else if (body.isNotEmpty()) {
                 MarkdownView(body, modifier)
             }

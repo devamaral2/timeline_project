@@ -149,7 +149,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
       }
     >
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
-      <ArtifactContent artifact={artifact} cards />
+      <ArtifactContent artifact={artifact} />
 
       {/* Sem tarefa (ou artefato global), a seção some: só aparece quando há o que mostrar. */}
       {!artifact.global && tasks.length ? (
