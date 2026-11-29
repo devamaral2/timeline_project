@@ -35,9 +35,10 @@ function endsBeforeStart(startedAt: string | undefined, estimatedFinishAt: strin
 const resolved = async (places: Places, said: string): Promise<string> => (await places?.resolve(said)) ?? said;
 
 /**
- * As tarefas novas, na ordem dada. Toda refeicao nasce com o alimento dela, ja ligado, no mesmo lote: com o nome e
- * os alimentos ditos ou, sem eles, o nome da refeicao. O lugar dito e procurado no mapa; sem lugar dito, a tarefa
- * nasce sem local. Devolve o id de cada tarefa, na ordem da lista, e os alimentos ligados as refeicoes.
+ * As tarefas novas, na ordem dada. Toda refeicao nasce com o alimento dela, ja ligado, no mesmo lote, e os dois tem o
+ * mesmo nome: o titulo que o agente deu ao que foi comido (`foodName`) ou, sem ele, o nome da refeicao. O lugar dito
+ * e procurado no mapa; sem lugar dito, a tarefa nasce sem local. Devolve o id de cada tarefa, na ordem da lista, e os
+ * alimentos ligados as refeicoes.
  */
 export async function stageNewTasks(
   session: AgentChangeSession, tasks: readonly NewTask[], places: Places,
@@ -50,8 +51,11 @@ export async function stageNewTasks(
     const before = new Set(session.result().created.filter((entry) => entry.kind === "artifact").map((entry) => entry.id));
     const startedAt = validInstant(item.startedAt);
     const estimatedFinishAt = validInstant(item.estimatedFinishAt);
+    const meal = item.kind === "meal";
+    // A refeicao leva o nome do que foi comido, como o alimento dela; sem ele dito, o que o agente deu a refeicao.
+    const name = meal ? item.foodName?.trim() || item.name : item.name;
     const result = await session.createTask({
-      name: item.name,
+      name,
       kind: item.kind,
       status: item.status ?? undefined,
       priority: item.priority ?? undefined,
@@ -61,10 +65,9 @@ export async function stageNewTasks(
       description: item.description ?? undefined,
       tags: item.tags,
       ...(location ? { location } : {}),
-      ...(item.kind === "meal" ? { artifacts: [{
+      ...(meal ? { artifacts: [{
         type: "food" as const,
-        // O alimento leva o nome do que foi comido; sem ele dito, o da refeicao.
-        name: item.foodName?.trim() || item.name,
+        name,
         data: { inputText: item.foods?.trim() ?? "" },
       }] } : {}),
     }, { derivedArtifacts: false });
