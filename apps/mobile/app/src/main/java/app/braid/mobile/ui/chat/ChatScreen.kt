@@ -280,8 +280,8 @@ fun ChatScreen(
 }
 
 /**
- * O topo do chat: o nome de quem responde no centro e, no canto direito, a tarefa da conversa (o ícone da aba Tarefas) e
- * o "+" da conversa nova. A tarefa fica apagada até a API aceitar a primeira mensagem, que é quando a tarefa existe.
+ * O topo do chat: a tarefa da conversa (o ícone da aba Tarefas) na ponta esquerda, o nome de quem responde no centro e o
+ * "+" da conversa nova na ponta direita. A tarefa fica apagada até a API aceitar a primeira mensagem, que é quando a tarefa existe.
  */
 @Composable
 private fun ChatHeader(
@@ -296,8 +296,8 @@ private fun ChatHeader(
     Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
         Text(
             text = state.responderName.uppercase(),
-            // A folga dos dois botões, dos dois lados, mantém o nome no centro.
-            modifier = Modifier.padding(horizontal = 92.dp).semantics { heading() },
+            // A folga de um botão, dos dois lados, mantém o nome no centro.
+            modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() },
             color = scheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
             fontSize = 12.sp,
@@ -305,13 +305,15 @@ private fun ChatHeader(
             letterSpacing = 0.1.em,
             textAlign = TextAlign.Center,
         )
-        Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.align(Alignment.CenterStart)) {
             ChatHeaderButton(BraidIcons.tasksNav, "Ver tarefa", enabled = taskId != null && openTask != null, strokeWidth = 1.75f) {
                 if (taskId != null && openTask != null) {
                     onClose()
                     openTask(taskId)
                 }
             }
+        }
+        Box(Modifier.align(Alignment.CenterEnd)) {
             // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
             ChatHeaderButton(
                 BraidIcons.plus,
@@ -510,7 +512,8 @@ private fun CommandList(
 @Composable
 private fun Conversation(
     state: ChatUiState,
-    status: ChatStatus,
+    /** Nula com a conversa parada. */
+    status: ChatStatus?,
     links: ChatEntityLinks,
     onChoose: (String) -> Unit,
     onRetry: (String) -> Unit,
@@ -522,9 +525,9 @@ private fun Conversation(
     val lastId = last?.id
     val free = state.pending == null
     val shown = remember(state.messages) { state.messages.filter { it.inConversation() } }
-    // A linha de status é sempre o último item; os ícones de situação, quando aparecem, vêm logo antes dela.
+    // A linha de status, quando aparece, é o último item; os ícones de situação vêm logo antes dela.
     val marks = state.review?.takeIf { state.reviewMarksShown }
-    val count = shown.size + 1 + if (marks != null) 1 else 0
+    val count = shown.size + (if (marks != null) 1 else 0) + (if (status != null) 1 else 0)
     // Rola até o fim a cada mensagem nova.
     LaunchedEffect(lastId, count) {
         if (count > 0) listState.animateScrollToItem(count - 1)
@@ -559,8 +562,8 @@ private fun Conversation(
         }
         // Revisada e Guardada, embaixo da última resposta, à direita.
         marks?.let { choice -> item(key = "review") { ReviewMarks(choice, onToggleReview) } }
-        // O status (esperando, ouvindo, o passo do pedido) fica logo abaixo da última mensagem.
-        item(key = "status") { HermesStatusLine(status.mark, status.text, role = MarkRole.Chat, plain = true) }
+        // O status (ouvindo, o passo do pedido) fica logo abaixo da última mensagem; com a conversa parada não existe.
+        status?.let { item(key = "status") { HermesStatusLine(it.mark, it.text, role = MarkRole.Chat, plain = true) } }
     }
 }
 
@@ -570,7 +573,8 @@ private data class ChatStatus(
     val text: String,
 )
 
-private fun chatStatus(state: ChatUiState): ChatStatus {
+private fun chatStatus(state: ChatUiState): ChatStatus? {
+    if (!state.statusShown) return null
     val lastIsError = state.messages.lastOrNull() is ChatMessage.Error
     val listening = state.voice.listening
     val mark =
@@ -586,6 +590,7 @@ private fun chatStatus(state: ChatUiState): ChatStatus {
             // Enquanto o pedido roda, a linha diz o passo em que o agente está (a conversa não mostra o andamento).
             state.pending != null -> "${pendingStepLabel(state.messages, state.pending)}…"
             lastIsError -> "Não deu certo"
+            // O convite só existe antes da primeira mensagem (`statusShown`).
             else -> "Esperando o seu pedido"
         }
     return ChatStatus(mark, text)
@@ -594,7 +599,7 @@ private fun chatStatus(state: ChatUiState): ChatStatus {
 @Composable
 private fun ChatField(
     state: ChatUiState,
-    /** A linha de status em cima do campo; nula quando ela está na conversa, abaixo da última mensagem. */
+    /** A linha de status em cima do campo; nula quando ela está na conversa, abaixo da última mensagem, ou com a conversa parada. */
     status: ChatStatus?,
     prompt: String,
     onPrompt: (String) -> Unit,

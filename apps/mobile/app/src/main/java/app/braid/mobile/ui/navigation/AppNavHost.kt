@@ -125,7 +125,7 @@ fun AppNavHost(
     flight.reduced = rememberReducedMotion()
     // Abrir o chat manda o botão voar até o status; fechar o traz de volta, com o painel à vista até o pouso.
     remember(chatState.open) {
-        if (chatState.open) flight.chatOpened() else flight.chatClosed()
+        if (chatState.open) flight.chatOpened(marked = chatState.statusShown) else flight.chatClosed()
         chatState.open
     }
     val navController = rememberNavController()

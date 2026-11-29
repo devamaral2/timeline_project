@@ -92,7 +92,8 @@ private fun AgentCore(
                 delay(CLOSE_ENTER_DELAY_MS)
                 core.animateTo(1f, tween(CLOSE_ENTER_MS, easing = CloseEnterEasing))
             }
-            FlightKind.Back -> core.animateTo(0f, tween(CORE_AWAY_MS))
+            // Sem disco na volta o botão fica no lugar.
+            FlightKind.Back -> if (!flight.bare) core.animateTo(0f, tween(CORE_AWAY_MS))
             else -> Unit
         }
     }

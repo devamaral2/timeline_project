@@ -103,7 +103,8 @@ test("in the conversation the status line sits right below the last message, not
   await answer(1, finished);
 
   const log = screen.getByRole("log");
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Esperando o seu pedido"));
+  // Depois da resposta a linha fica vazia: nem a frase do início, nem o robô.
+  await waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement());
   const status = screen.getByRole("status");
   expect(log.nextElementSibling).toBe(status);
   expect(status.parentElement).toBe(log.parentElement);
@@ -334,7 +335,7 @@ test("com o Hermes ligado, /hermes manda a mensagem a ele: a linha de status diz
 
   advanceRequest(api, id, { status: "completed", message: "São 18h." });
   await waitFor(() => expect(within(log).getByText("São 18h.")).toBeInTheDocument());
-  expect(screen.getByRole("status")).toHaveTextContent("Esperando o seu pedido");
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
   expect(screen.getByText("Hermes", { selector: "h2" })).toBeInTheDocument();
   // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.
   expect(within(log).queryByText("Hermes")).not.toBeInTheDocument();
