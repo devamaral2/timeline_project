@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.artifact
 
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
@@ -26,6 +27,8 @@ data class Artifact(
     val typeCode: String = type.code,
     /** A IA que escreveu o artefato; ausente no que uma pessoa fez e quando a API não sabe quem foi. */
     val model: ArtifactModel? = null,
+    /** O projeto do artefato com dono; ausente no global. */
+    val project: Project? = null,
 )
 
 /** O provedor e o id do modelo no provedor. */

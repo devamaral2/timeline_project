@@ -73,6 +73,7 @@ describe("MCP over HTTP", () => {
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "create_artifact",
+      "create_project",
       "create_recurrence",
       "create_task",
       "get_artifact",
@@ -80,6 +81,7 @@ describe("MCP over HTTP", () => {
       "get_task",
       "list_agenda_tasks",
       "list_artifacts",
+      "list_projects",
       "list_recurrences",
       "list_tracked_tasks",
       "search_places",
@@ -91,9 +93,56 @@ describe("MCP over HTTP", () => {
     ]);
     for (const tool of tools) {
       expect(Object.keys(tool.inputSchema.properties ?? {})).not.toContain("userId");
-      if (tool.name.startsWith("create_")) expect(tool.inputSchema.required).toContain("idempotencyKey");
+      // O projeto nao pede chave: o nome ja e unico, e repetir devolve o que existe.
+      if (tool.name.startsWith("create_") && tool.name !== "create_project") expect(tool.inputSchema.required).toContain("idempotencyKey");
       if (tool.name.startsWith("update_")) expect(tool.inputSchema.required).toContain("expectedRevision");
     }
+    await client.close();
+  });
+
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const requested = () => fetchApi.mock.calls.map(([url, init]) => `${init?.method} ${String(url).replace("http://api.test:3001", "")}`);
+
+  test("create_project creates by name, and a name that exists returns that project", async () => {
+    const casa = { id: "p-casa", name: "Casa", personal: false };
+    fetchApi
+      .mockResolvedValueOnce(reply(casa, 201))
+      .mockResolvedValueOnce(reply({ message: "Project already exists: casa" }, 409))
+      .mockResolvedValueOnce(reply([{ id: "p-0", name: "diario", personal: true }, casa]));
+    const client = await connect();
+
+    const created = await client.callTool({ name: "create_project", arguments: { name: "Casa" } });
+    const repeated = await client.callTool({ name: "create_project", arguments: { name: "casa" } });
+
+    expect(created.content).toEqual([{ type: "text", text: JSON.stringify({ ...casa, created: true }) }]);
+    expect(repeated.content).toEqual([{ type: "text", text: JSON.stringify({ ...casa, created: false }) }]);
+    expect(requested()).toEqual(["POST /api/projects", "POST /api/projects", "GET /api/projects"]);
+    await client.close();
+  });
+
+  test("the lists filter by project, and creating and editing send the projectId", async () => {
+    fetchApi.mockImplementation(async (_url, init) => (init?.method === "PATCH" ? new Response(null, { status: 204 }) : reply([])));
+    const client = await connect();
+
+    await client.callTool({ name: "list_projects", arguments: {} });
+    await client.callTool({ name: "list_tracked_tasks", arguments: { projectId: "p-casa", status: ["todo", "doing"] } });
+    await client.callTool({ name: "list_artifacts", arguments: { projectId: "p-casa" } });
+    await client.callTool({ name: "list_agenda_tasks", arguments: { projectId: "p-casa" } });
+    await client.callTool({ name: "create_task", arguments: { name: "Pintar", projectId: "p-casa", idempotencyKey: "k-1" } });
+    await client.callTool({ name: "create_artifact", arguments: { body: "Tintas", projectId: "p-casa", idempotencyKey: "k-2" } });
+    await client.callTool({ name: "update_artifact", arguments: { artifactId: "a-1", expectedRevision: 1, projectId: null } });
+
+    expect(requested()).toEqual([
+      "GET /api/projects",
+      "GET /api/tasks/tracked?projectId=p-casa&status=todo%2Cdoing",
+      "GET /api/artifacts?projectId=p-casa",
+      "GET /api/tasks?projectId=p-casa&limit=20",
+      "POST /api/tasks",
+      "POST /api/artifacts",
+      "PATCH /api/artifacts/a-1",
+    ]);
+    const bodies = fetchApi.mock.calls.slice(4).map(([, init]) => JSON.parse(init?.body as string) as { projectId?: unknown });
+    expect(bodies.map((body) => body.projectId)).toEqual(["p-casa", "p-casa", null]);
     await client.close();
   });
 

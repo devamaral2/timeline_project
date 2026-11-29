@@ -39,11 +39,12 @@ const artifact = (id: string, type: string) => ({
   id, userId: "owner", name: id, type, schemaVersion: 1, data: { body: "texto" }, isGlobal: false, derived: false,
   tags: [], revision: 1, createdAt: new Date(0), updatedAt: new Date(0),
 });
+const projects = { byIds: async () => new Map() };
 const artifacts = [artifact("nota", "text"), artifact("roteador", "router"), artifact("skill", "skill"), artifact("agente", "agent")];
 const links = { linksOf: async () => new Map([["nota", [link("human"), link("agent")]]]) };
 
 describe("o que o visitante lê dos artefatos", () => {
-  const list = new ListArtifactsUseCase({ listByUserId: async () => artifacts, listGlobal: async () => [] } as never, links as never);
+  const list = new ListArtifactsUseCase({ listByUserId: async () => artifacts, listGlobal: async () => [] } as never, links as never, projects);
 
   test("não vê a configuração do agente nem as tarefas de agente ligadas", async () => {
     const seen = await list.execute({}, visitor);
@@ -54,7 +55,7 @@ describe("o que o visitante lê dos artefatos", () => {
   });
 
   test("abrir por id um artefato do agente responde como inexistente", async () => {
-    const get = new GetArtifactUseCase({ findById: async (id: string) => artifacts.find((item) => item.id === id) } as never, links as never);
+    const get = new GetArtifactUseCase({ findById: async (id: string) => artifacts.find((item) => item.id === id) } as never, links as never, projects);
     await expect(get.execute({ artifactId: "skill" }, visitor)).resolves.toBeNull();
     await expect(get.execute({ artifactId: "nota" }, visitor)).resolves.toMatchObject({ tasks: [{ taskId: "human-task" }] });
   });

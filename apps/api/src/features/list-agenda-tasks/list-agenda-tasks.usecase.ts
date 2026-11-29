@@ -17,6 +17,7 @@ export interface ListAgendaTasksInput {
   actor?: Actor;
   kind?: string;
   tag?: string;
+  projectId?: string;
   cursor?: string;
   limit?: number;
 }
@@ -40,6 +41,7 @@ export class ListAgendaTasksUseCase {
       actor: actor.shared ? "human" : input.actor,
       kind: input.kind,
       tag: input.tag,
+      projectId: input.projectId,
       cursor: input.cursor,
       limit: input.limit ?? DEFAULT_LIMIT,
     });

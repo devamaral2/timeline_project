@@ -10,8 +10,10 @@ import app.braid.mobile.domain.artifact.ArtifactNotFoundException
 import app.braid.mobile.domain.artifact.ArtifactRepository
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.TextContent
+import app.braid.mobile.domain.task.Clearable
 import app.braid.mobile.domain.task.StaleRevisionException
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -45,6 +47,7 @@ class DefaultArtifactRepository
             draft: ArtifactDraft,
             idempotencyKey: String,
             taskIds: List<String>?,
+            projectId: String?,
         ): String {
             val body =
                 when (draft) {
@@ -55,12 +58,14 @@ class DefaultArtifactRepository
                             put("tags", draft.content.tags.toJsonArray())
                             put("data", buildJsonObject { put("body", draft.content.body) })
                             taskIds?.let { put("taskIds", it.toJsonArray()) }
+                            projectId?.let { put("projectId", it) }
                         }
                     is ArtifactDraft.Meal ->
                         buildJsonObject {
                             put("type", "food")
                             put("data", buildJsonObject { put("inputText", draft.description) })
                             taskIds?.let { put("taskIds", it.toJsonArray()) }
+                            projectId?.let { put("projectId", it) }
                         }
                 }
             return api.create(idempotencyKey, body).artifactId
@@ -72,6 +77,7 @@ class DefaultArtifactRepository
             text: TextContent,
             type: ArtifactType,
             taskIds: List<String>?,
+            projectId: Clearable<String>?,
         ) {
             val body =
                 buildJsonObject {
@@ -81,6 +87,7 @@ class DefaultArtifactRepository
                     put("type", type.code)
                     put("data", buildJsonObject { put("body", text.body) })
                     taskIds?.let { put("taskIds", it.toJsonArray()) }
+                    projectId?.let { put("projectId", it.value?.let(::JsonPrimitive) ?: JsonNull) }
                 }
             try {
                 api.update(id, body)

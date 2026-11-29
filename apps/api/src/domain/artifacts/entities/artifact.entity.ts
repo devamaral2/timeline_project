@@ -23,6 +23,11 @@ export interface ArtifactCreateProps {
   derived?: boolean;
   /** A IA que escreveu o conteudo; ausente no que uma pessoa fez. */
   model?: ArtifactModel;
+  /**
+   * O projeto do artefato (ADR 0028). Num artefato novo, `undefined` deixa a gravacao resolver (a tarefa em que ele
+   * nasce, o pedido que o cria e, por fim, `diario`) e `null` pede o `diario`. O global nao tem.
+   */
+  projectId?: string | null;
 }
 
 export interface ArtifactRehydrateProps extends ArtifactCreateProps {
@@ -40,6 +45,8 @@ export interface ArtifactReviseChanges {
   schemaVersion?: number;
   data?: unknown;
   tags?: string[];
+  /** Ausente nao muda; `null` devolve o artefato a `diario`. */
+  projectId?: string | null;
 }
 
 interface ArtifactBuildProps {
@@ -52,6 +59,7 @@ interface ArtifactBuildProps {
   tags: string[];
   derived: boolean;
   model: ArtifactModel | undefined;
+  projectId: string | null | undefined;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -84,6 +92,7 @@ export class Artifact {
   readonly tags: string[];
   readonly derived: boolean;
   readonly model: ArtifactModel | undefined;
+  readonly projectId: string | null | undefined;
   readonly revision: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -100,6 +109,7 @@ export class Artifact {
     this.tags = props.tags;
     this.derived = props.derived;
     this.model = props.model;
+    this.projectId = props.projectId;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -150,6 +160,7 @@ export class Artifact {
         tags: props.tags ?? [],
         derived: props.derived ?? false,
         model: props.model,
+        projectId: props.projectId,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -173,6 +184,7 @@ export class Artifact {
         tags: props.tags ?? [],
         derived: props.derived ?? false,
         model: props.model,
+        projectId: props.projectId,
         revision: props.revision,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
@@ -241,6 +253,7 @@ export class Artifact {
       {
         id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
         data: this.data, tags: this.tags, derived: this.derived, model: Object.freeze({ ...model }),
+        projectId: this.projectId,
         revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
       },
       this.registry,
@@ -264,6 +277,7 @@ export class Artifact {
         tags: changes.tags ?? this.tags,
         derived: this.derived,
         model: this.model,
+        projectId: changes.projectId === undefined ? this.projectId : changes.projectId,
         revision: this.revision + 1,
         createdAt: this.createdAt,
         updatedAt: new Date(),

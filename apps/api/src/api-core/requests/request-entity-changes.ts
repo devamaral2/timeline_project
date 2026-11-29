@@ -1,8 +1,9 @@
-import type { ArtifactModel } from "../../domain";
+import { ProjectValidationError, type ArtifactModel } from "../../domain";
 import type { AgentChangeSession } from "../agent/services/agent-change-session";
 import { TIME_ZONE } from "../agent/time";
 import type { PlaceResolver } from "../tasks/services/place-resolver.service";
 import type { ArtifactEdit, NewArtifact, NewSeries, NewTask, SeriesEdit, TaskEdit } from "./request-agent-schemas";
+import type { ProjectPlan } from "../projects/project-plan";
 import { changesNothing, planSeriesEdit, RuleError, seriesInput } from "./request-recurrence";
 import { StepFailure, validInstant } from "./request-step-common";
 import type { LinkRecord } from "./request-store";
@@ -27,6 +28,16 @@ const date = (value: string | null): Date | undefined => {
   return valid ? new Date(valid) : undefined;
 };
 
+/** O id do projeto dito, que pode ser um projeto a criar no lote. Um nome que nao serve derruba o passo. */
+function projectIdOf(projects: ProjectPlan, spoken: string | null): string | undefined {
+  try {
+    return projects.idOf(spoken);
+  } catch (error) {
+    if (error instanceof ProjectValidationError) throw new StepFailure("rejected");
+    throw error;
+  }
+}
+
 /** Um fim antes do inicio faria a entidade recusar a tarefa: melhor nascer sem fim, e o servidor estima um. */
 function endsBeforeStart(startedAt: string | undefined, estimatedFinishAt: string | undefined): boolean {
   return startedAt !== undefined && estimatedFinishAt !== undefined
@@ -42,7 +53,7 @@ const resolved = async (places: Places, said: string): Promise<string> => (await
  * alimentos ligados as refeicoes.
  */
 export async function stageNewTasks(
-  session: AgentChangeSession, tasks: readonly NewTask[], places: Places,
+  session: AgentChangeSession, tasks: readonly NewTask[], places: Places, projects: ProjectPlan,
 ): Promise<{ ids: string[]; links: LinkRecord[] }> {
   const ids: string[] = [];
   const links: LinkRecord[] = [];
@@ -55,7 +66,10 @@ export async function stageNewTasks(
     const meal = item.kind === "meal";
     // A refeicao leva o nome do que foi comido, como o alimento dela; sem ele dito, o que o agente deu a refeicao.
     const name = meal ? item.foodName?.trim() || item.name : item.name;
+    // A subtarefa sem projeto proprio fica no da principal que vem na mesma lista.
+    const projectId = projectIdOf(projects, item.project ?? (item.subtaskOf === null ? null : tasks[item.subtaskOf]?.project ?? null));
     const result = await session.createTask({
+      ...(projectId ? { projectId } : {}),
       name,
       kind: item.kind,
       status: item.status ?? undefined,
@@ -104,19 +118,25 @@ export async function stageNewArtifacts(
    * Pede a transcrição de um vídeo e devolve o id do documento dele. Um artefato que só guarda um vídeo do YouTube
    * (`youtubeSaveOf`) vira esse pedido, como pela extensão, em vez de uma nota com o link.
    */
-  transcribe?: (url: string) => Promise<string>,
+  transcribe: ((url: string) => Promise<string>) | undefined,
   /** O modelo dos agentes que escreveram os textos. */
-  writer?: ArtifactModel,
+  writer: ArtifactModel | undefined,
+  projects: ProjectPlan,
 ): Promise<{ links: LinkRecord[]; videos: string[] }> {
   const links: LinkRecord[] = [];
   const videos: string[] = [];
   for (const item of artifacts) {
     const video = transcribe ? youtubeSaveOf("text", item.content) : null;
+    const projectId = projectIdOf(projects, item.project);
     const created = video && transcribe
       ? { ok: true as const, id: await transcribe(video.url) }
-      : await session.createArtifact({ name: item.name, content: item.content }, writer);
+      : await session.createArtifact({ name: item.name, content: item.content, projectId }, writer);
     if (!created.ok) throw new StepFailure("rejected");
-    if (video) videos.push(created.id);
+    if (video) {
+      videos.push(created.id);
+      // O documento do video ja foi gravado na Leitura diaria: o projeto dito o tira de la.
+      if (projectId) await session.reviseArtifactById(created.id, (current) => current.revise({ projectId }));
+    }
     if (item.taskIndex === null && item.taskId === null) continue;
     if (item.taskIndex !== null && item.taskId !== null) throw new StepFailure("rejected");
     const taskId = item.taskIndex !== null ? newTaskIds[item.taskIndex] : item.taskId;
@@ -134,7 +154,9 @@ export async function stageNewArtifacts(
  * template nao traz artefatos, nem o alimento de uma refeicao. O lugar dito e procurado no mapa, e toda ocorrencia
  * nasce com ele; sem lugar dito, a serie fica sem local.
  */
-export async function stageNewSeries(session: AgentChangeSession, series: readonly NewSeries[], places: Places): Promise<void> {
+export async function stageNewSeries(
+  session: AgentChangeSession, series: readonly NewSeries[], places: Places, projects: ProjectPlan,
+): Promise<void> {
   const today = session.todayIn(TIME_ZONE);
   for (const item of series) {
     const said = item.location?.trim();
@@ -146,7 +168,9 @@ export async function stageNewSeries(session: AgentChangeSession, series: readon
       if (error instanceof RuleError) throw new StepFailure("rejected");
       throw error;
     }
-    const result = await session.createRecurrence(input, { derivedArtifacts: false });
+    const projectId = projectIdOf(projects, item.project);
+    const placed = projectId ? { ...input, template: { ...input.template, projectId } } : input;
+    const result = await session.createRecurrence(placed, { derivedArtifacts: false });
     if (!result.ok) throw new StepFailure("rejected");
   }
 }
@@ -155,11 +179,16 @@ export async function stageNewSeries(session: AgentChangeSession, series: readon
  * O lugar novo e procurado no mapa; `""` tira o local. As subtarefas novas nascem no mesmo lote, a fazer quando o
  * agente nao deu status, e entram sob a tarefa editada, depois das que ela ja tinha.
  */
-export async function applyTaskEdits(session: AgentChangeSession, edits: readonly TaskEdit[], places: Places): Promise<void> {
+export async function applyTaskEdits(
+  session: AgentChangeSession, edits: readonly TaskEdit[], places: Places, projects?: ProjectPlan,
+): Promise<void> {
   for (const edit of edits) {
     const said = edit.location?.trim();
     const location = said ? await resolved(places, said) : said;
+    // A edicao pela tela de detalhe nao move de projeto: sem o plano, o campo nao vale.
+    const projectId = projects ? projectIdOf(projects, edit.project) : undefined;
     const changes = {
+      projectId,
       name: edit.name ?? undefined, kind: edit.kind ?? undefined, status: edit.status ?? undefined,
       priority: edit.priority ?? undefined, description: edit.description ?? undefined, tags: edit.tags ?? undefined,
       startedAt: date(edit.startedAt), estimatedFinishAt: date(edit.estimatedFinishAt), finishedAt: date(edit.finishedAt),
@@ -169,6 +198,8 @@ export async function applyTaskEdits(session: AgentChangeSession, edits: readonl
       const result = await session.reviseTask(edit.id, (current) => current.revise(changes));
       if (!result.ok) throw new StepFailure("rejected");
     }
+    // A subtarefa nova fica no projeto da principal, ja com a mudanca de projeto desta mesma edicao.
+    const parentProjectId = edit.subtasks.length > 0 ? await session.projectIdOfTask(edit.id) : undefined;
     for (const subtask of edit.subtasks) {
       const created = await session.createTask({
         name: subtask.name,
@@ -178,6 +209,7 @@ export async function applyTaskEdits(session: AgentChangeSession, edits: readonl
         startedAt: validInstant(subtask.startedAt),
         estimatedFinishAt: validInstant(subtask.estimatedFinishAt),
         description: subtask.description ?? undefined,
+        ...(parentProjectId ? { projectId: parentProjectId } : {}),
       }, { derivedArtifacts: false });
       if (!created.ok) throw new StepFailure("rejected");
       const linked = await session.addSubtask(edit.id, created.id);
@@ -186,9 +218,12 @@ export async function applyTaskEdits(session: AgentChangeSession, edits: readonl
   }
 }
 
-export async function applyArtifactEdits(session: AgentChangeSession, edits: readonly ArtifactEdit[]): Promise<void> {
+export async function applyArtifactEdits(
+  session: AgentChangeSession, edits: readonly ArtifactEdit[], projects?: ProjectPlan,
+): Promise<void> {
   for (const edit of edits) {
-    const changes = { name: edit.name ?? undefined, content: edit.content ?? undefined, tags: edit.tags ?? undefined };
+    const projectId = projects ? projectIdOf(projects, edit.project) : undefined;
+    const changes = { name: edit.name ?? undefined, content: edit.content ?? undefined, tags: edit.tags ?? undefined, projectId };
     if (Object.values(changes).every((value) => value === undefined)) continue;
     const result = await session.updateArtifact(edit.id, changes);
     if (!result.ok) throw new StepFailure("rejected");

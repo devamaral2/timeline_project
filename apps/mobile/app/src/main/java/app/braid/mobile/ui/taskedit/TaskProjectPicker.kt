@@ -40,9 +40,10 @@ data class ProjectPicker(
 )
 
 /**
- * A escolha do projeto da tarefa (o `ProjectPickerDialog` do web): a folha de seleção com a lista (`diario` primeiro, os
- * outros por nome), a busca pelo nome e, embaixo, a criação de um projeto com o texto digitado. Escolher ou criar entrega
- * o projeto a quem abriu a folha e a fecha; um nome repetido mostra a mensagem e deixa a folha aberta.
+ * A escolha do projeto nos formulários da tarefa e do artefato (o `ProjectPickerDialog` do web): a folha de seleção com
+ * a lista (`diario` primeiro, os outros por nome), a busca pelo nome e, embaixo, a criação de um projeto com o texto
+ * digitado. Escolher ou criar entrega o projeto a quem abriu a folha e a fecha; um nome repetido mostra a mensagem e
+ * deixa a folha aberta.
  */
 class TaskProjectPicker(
     private val scope: CoroutineScope,

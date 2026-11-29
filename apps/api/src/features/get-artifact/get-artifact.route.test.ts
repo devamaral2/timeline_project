@@ -1,3 +1,4 @@
+import { InMemoryProjectQuery } from "../../api-core/projects/testing/in-memory-project.query";
 import { expect, test } from "vitest";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
@@ -18,7 +19,7 @@ function setup(artifacts: Artifact[], tasks: Task[] = []) {
     app,
     [
       getArtifactRoute(
-        new GetArtifactUseCase(kit.artifactRepository, new InMemoryArtifactTaskLinkQuery(kit.database)),
+        new GetArtifactUseCase(kit.artifactRepository, new InMemoryArtifactTaskLinkQuery(kit.database), new InMemoryProjectQuery()),
       ),
     ],
     { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },

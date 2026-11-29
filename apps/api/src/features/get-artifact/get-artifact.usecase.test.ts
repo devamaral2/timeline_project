@@ -1,3 +1,4 @@
+import { InMemoryProjectQuery } from "../../api-core/projects/testing/in-memory-project.query";
 import { expect, test } from "vitest";
 import { Artifact, ArtifactOwnershipError, Task } from "../../domain";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
@@ -10,7 +11,7 @@ const totals = { totalCaloriesKcal: 89, totalProteinGrams: 1, totalCarbohydrateG
 
 function useCaseOf(artifacts: Artifact[], tasks: Task[] = []) {
   const database = new InMemoryTaskDatabase(tasks, artifacts);
-  return new GetArtifactUseCase(new InMemoryArtifactRepository(database.artifacts), new InMemoryArtifactTaskLinkQuery(database));
+  return new GetArtifactUseCase(new InMemoryArtifactRepository(database.artifacts), new InMemoryArtifactTaskLinkQuery(database), new InMemoryProjectQuery());
 }
 
 function linked(id: string, relation: "creates" | "uses" | "updates", overrides: Partial<Parameters<typeof Task.create>[0]> = {}): Task {

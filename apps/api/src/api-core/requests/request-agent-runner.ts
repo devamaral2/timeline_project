@@ -132,6 +132,11 @@ export function describeRequest(
   ].join("\n");
 }
 
+/** Os projetos da pessoa, com o nome como esta gravado: o agente copia dali o que ela disse de outro jeito. */
+export function describeProjects(names: readonly string[]): string {
+  return `Projetos da pessoa (JSON): ${JSON.stringify(names)}`;
+}
+
 const LOOKUP_ROWS = 50;
 const LOOKUP_CHARS = 8000;
 
@@ -145,6 +150,7 @@ export function describeEntityRequest(
   candidates: readonly EditCandidate[],
   lookup?: Pick<RequestQueryResult, "columns" | "rows">,
   history: readonly PriorTurn[] = [],
+  projects: readonly string[] = [],
 ): string {
   // Os horarios vao no fuso do usuario, como o agente os devolve: em UTC ele erra a conta de "as 21h".
   const local = (instant: string) => isoNow(new Date(instant));
@@ -161,6 +167,7 @@ export function describeEntityRequest(
         ...history.flatMap((priorTurn) => [`Usuário: ${priorTurn.prompt}`, `Assistente: ${priorTurn.answer}`]), ""]
       : []),
     describeRequest(prompt, undefined, context),
+    ...(projects.length > 0 ? ["", describeProjects(projects)] : []),
     "",
     "Candidatos (JSON):",
     JSON.stringify({ tasks: of("task"), artifacts: of("artifact"), series: of("recurrence") }),

@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.task
 
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.project.projectIdChange
 import app.braid.mobile.domain.timeline.dayKeyOf
 import app.braid.mobile.domain.timeline.formatTime
 import app.braid.mobile.domain.timeline.zonedDayStart
@@ -281,10 +282,7 @@ fun buildTaskPatch(
             subtaskIds = draft.subtaskIds.takeIf { it != base.subtaskIds },
             artifacts = if (sameArtifactLinks(draft.artifacts, base.artifacts)) null else artifactLinkInputs(draft.artifacts),
             // Voltar ao `diario` manda `null`; outro projeto manda o id. Rascunho sem projeto não mexe.
-            projectId =
-                draft.project
-                    ?.takeIf { it.id != base.project?.id }
-                    ?.let { Clearable(if (it.personal) null else it.id) },
+            projectId = projectIdChange(draft.project, base.project),
         )
     return patch.takeUnless { it.isEmpty }
 }

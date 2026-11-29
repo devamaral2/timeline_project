@@ -31,6 +31,7 @@ export function listTrackedTasksRoute(listTrackedTasks: ListTrackedTasksUseCase)
           status: parseEnumList<TaskStatus>("status", query.status as string | undefined, TASK_STATUSES),
           priority: parseEnumList<TaskPriority>("priority", query.priority as string | undefined, PRIORITIES),
           tag: (query.tag as string | undefined)?.trim().toLowerCase() || undefined,
+          projectId: (query.projectId as string | undefined) || undefined,
           q: normalizeSearch(query.q as string | undefined),
           from: parseInstant("from", query.from as string | undefined),
           to: parseInstant("to", query.to as string | undefined),

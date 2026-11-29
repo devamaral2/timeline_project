@@ -59,6 +59,7 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
     if (params.actor) conditions.push(sql`e.actor = ${params.actor}`);
     if (params.kind) conditions.push(sql`e.kind = ${params.kind}`);
     if (params.tag) conditions.push(hasTag(params.userId, params.tag));
+    if (params.projectId) conditions.push(sql`e.project_id = ${params.projectId}`);
     if (params.cursor) {
       const cursor = decodeAgendaCursor(params.cursor);
       conditions.push(sql`(e.started_at, e.id) < (${cursor.startedAt}, ${cursor.id})`);
@@ -105,6 +106,7 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
     if (params.status?.length) conditions.push(sql`e.status IN ${sql.in(params.status)}`);
     if (params.priority?.length) conditions.push(sql`e.priority IN ${sql.in(params.priority)}`);
     if (params.tag) conditions.push(hasTag(params.userId, params.tag));
+    if (params.projectId) conditions.push(sql`e.project_id = ${params.projectId}`);
     if (params.q) conditions.push(sql`lower(e.name) LIKE ${`%${escapeLike(params.q)}%`} ESCAPE '\\'`);
     if (params.from) conditions.push(sql`coalesce(e.started_at, e.estimated_finish_at) >= ${params.from}`);
     if (params.to) conditions.push(sql`coalesce(e.started_at, e.estimated_finish_at) <= ${params.to}`);

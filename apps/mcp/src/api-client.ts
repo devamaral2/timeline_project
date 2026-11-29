@@ -32,7 +32,7 @@ export class ApiClient {
     return new ApiClient(this.config, this.fetchImpl, forwarded);
   }
 
-  async post<T>(path: string, body: unknown, idempotencyKey: string): Promise<T> {
+  async post<T>(path: string, body: unknown, idempotencyKey?: string): Promise<T> {
     return this.request<T>("POST", path, { body, idempotencyKey });
   }
 

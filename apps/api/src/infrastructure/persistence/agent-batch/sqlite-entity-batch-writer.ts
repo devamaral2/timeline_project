@@ -13,8 +13,11 @@ import type {
   StagedChange,
 } from "../../../domain/ports";
 import { completeCurrentJob } from "../../jobs/job-context";
+import { projects } from "../database/tables";
+import { ensurePersonalProject } from "../projects/resolve-project";
 import {
   insertArtifact,
+  inheritTaskProject,
   insertDerivations,
   softDeleteArtifact,
   updateArtifactAggregate,
@@ -47,9 +50,12 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       await lockTargets(tx, "tasks", batch.userId, batch.tasks);
       await lockTargets(tx, "artifacts", batch.userId, batch.artifacts);
 
+      // Os projetos antes de tudo: as entidades apontam para eles.
+      await insertProjects(tx, batch.userId, batch.projects ?? []);
+
       // Artefatos primeiro: as relacoes de uma tarefa apontam para eles.
       for (const artifact of created(batch.artifacts)) {
-        await insertArtifact(tx, artifact);
+        await insertArtifact(tx, artifact, scope);
       }
       for (const change of batch.artifacts) {
         if (change.op === "update") {
@@ -80,6 +86,8 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
         }
         // Depois de todas as tarefas: uma ponta da hierarquia pode ser uma tarefa nova do lote.
         await applySubtaskChanges(tx, batch.userId, batch.subtasks ?? []);
+        // Com as relacoes gravadas, o artefato novo sem projeto escolhido vai para o da tarefa em que nasceu.
+        await inheritTaskProject(tx, created(batch.artifacts));
       } catch (error) {
         // Um alvo de relacao que sumiu entre preparar e gravar: o lote inteiro volta.
         if (error instanceof TaskValidationError && /not found/.test(error.message)) {
@@ -100,6 +108,20 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       await completeCurrentJob(tx);
       return {};
     });
+  }
+}
+
+/**
+ * Os projetos novos do lote. Se outro pedido criou um com o mesmo nome entre o agente ler o catalogo e esta
+ * gravacao, o lote volta inteiro e o passo falha com `conflict`; pedir de novo acha o projeto que ficou.
+ */
+async function insertProjects(tx: Tx, userId: string, created: readonly { id: string; name: string }[]): Promise<void> {
+  if (created.length === 0) return;
+  await ensurePersonalProject(tx, userId);
+  for (const project of created) {
+    const taken = await tx.get(sql`SELECT id FROM projects WHERE user_id = ${userId} AND lower(name) = lower(${project.name})`);
+    if (taken) throw new EntityBatchConflictError(`O projeto ${project.name} ja existe`);
+    await tx.execute(projects.insert({ id: project.id, userId, name: project.name, personal: false }));
   }
 }
 

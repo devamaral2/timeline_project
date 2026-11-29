@@ -13,6 +13,7 @@ import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes
 import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
 import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
 import { artifactDrawersOf, artifactDrawerStartsOpen, artifactRowFacts } from "../../../apps/web/src/lib/artifacts/artifact-drawers";
+import { TIMELINE_PROJECT } from "./project";
 
 /** Cópia literal de `macroShares` em `components/notes/NoteBody.tsx`. */
 function macroShares(totals: { totalProteinGrams: number; totalCarbohydrateGrams: number; totalFatGrams: number }): [number, number, number] {
@@ -214,6 +215,7 @@ export function documentsFixtures(): Record<string, unknown> {
     "documents-detail-unknown": { ...futureWithBody, tasks: DETAIL_TASKS },
     "documents-detail-unknown-no-body": futureWithoutBody,
     "documents-detail-text": withTasks,
+    "documents-detail-text-in-project": artifactSchema.parse({ ...withTasks, project: TIMELINE_PROJECT }),
     "documents-detail-text-single-task": { ...documents[0], tasks: [DETAIL_TASKS[0]] },
     "documents-detail-text-global": { ...documents[0], id: "doc-text-global", global: true, tasks: DETAIL_TASKS },
     "documents-detail-news": documentOf("news"),

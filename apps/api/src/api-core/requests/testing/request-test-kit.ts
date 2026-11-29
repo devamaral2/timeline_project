@@ -1,3 +1,4 @@
+import { InMemoryProjectQuery } from "../../projects/testing/in-memory-project.query";
 import { vi } from "vitest";
 import type { ScopedSqlOutcome } from "../../../domain/ports";
 import { AgentFileNotFoundError } from "../../agent/config/agent-files.service";
@@ -140,9 +141,9 @@ export function setupRequest(prompt = "pedido", sqlOutcome?: ScopedSqlOutcome) {
   const deps = { store, runner, batchWriter: kit.batchWriter, repositories, createTask: kit.createTask, places };
   return {
     ...kit, recurrences, repositories, store, gateway, runner, request, sql, foodParsing, files, places,
-    worker: new RequestEntityWorker({ ...deps, sql }),
+    worker: new RequestEntityWorker({ ...deps, sql, projects: new InMemoryProjectQuery() }),
     editWorker: new RequestEditWorker(deps),
-    queryWorker: new RequestQueryWorker({ store, runner, sql }),
+    queryWorker: new RequestQueryWorker({ store, runner, sql, projects: new InMemoryProjectQuery() }),
     targetEditWorker: new RequestTargetEditWorker({ ...deps, foodParsing, artifactBuilder: kit.artifactBuilder, files }),
     editTargetWorker: new RequestEditTargetWorker({
       store, repositories, files, failureText: (code) => uiConfig.targetFailed[code],

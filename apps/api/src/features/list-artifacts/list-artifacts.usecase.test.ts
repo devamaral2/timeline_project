@@ -1,3 +1,4 @@
+import { InMemoryProjectQuery } from "../../api-core/projects/testing/in-memory-project.query";
 import { describe, expect, test } from "vitest";
 import { Artifact, Task } from "../../domain";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
@@ -29,7 +30,7 @@ function stored(id: string, minute: number, props: { userId?: string; type?: str
 
 function setup(artifacts: Artifact[], tasks: Task[] = []) {
   const database = new InMemoryTaskDatabase(tasks, artifacts);
-  const useCase = new ListArtifactsUseCase(new InMemoryArtifactRepository(database.artifacts), new InMemoryArtifactTaskLinkQuery(database));
+  const useCase = new ListArtifactsUseCase(new InMemoryArtifactRepository(database.artifacts), new InMemoryArtifactTaskLinkQuery(database), new InMemoryProjectQuery());
   const ids = async (filter?: ListArtifactsFilter, as = actor) => (await useCase.execute(filter, as)).map((artifact) => artifact.id);
   return { useCase, ids };
 }

@@ -53,6 +53,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
+import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.tagColors
@@ -329,8 +330,10 @@ private fun ReadyContent(
         )
         Text(text = artifact.name, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineLarge)
     }
-    if (artifact.tags.isNotEmpty() || artifact.global || artifact.model != null) {
+    if (artifact.project != null || artifact.tags.isNotEmpty() || artifact.global || artifact.model != null) {
         Column {
+            // Só leitura: o projeto troca pela edição.
+            artifact.project?.let { project -> FactBlock("Projeto") { ProjectLine(project) } }
             artifact.model?.let { writer ->
                 FactBlock("Provedor") { ProviderValue(writer.provider) }
                 FactBlock("Modelo") { ModelValue(writer.provider, writer.model) }

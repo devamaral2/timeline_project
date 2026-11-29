@@ -159,6 +159,7 @@ const limit = (max: number, fallback?: number): QueryDoc => ({
   type: "integer", minimum: 1, maximum: max, ...(fallback === undefined ? {} : { default: fallback }),
 });
 const tag: QueryDoc = { description: "Só os que têm esta tag." };
+const projectFilter: QueryDoc = { description: "Só os deste projeto: o `id` de `GET /api/projects`." };
 const search: QueryDoc = { description: "Texto a procurar no nome e na descrição." };
 
 const invalid = "Entrada inválida; `error` diz o campo.";
@@ -181,6 +182,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
       actor: { description: "De quem é a tarefa.", enum: ACTORS },
       kind: { description: "Só tarefas deste tipo.", enum: [...AGENDA_KINDS] },
       tag,
+      projectId: projectFilter,
       cursor: { description: "O `nextCursor` da página anterior." },
       limit: limit(100, 50),
     },
@@ -196,6 +198,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
       status: { description: `Um ou mais status, separados por vírgula: ${TASK_STATUSES.join(", ")}.` },
       priority: { description: `Uma ou mais prioridades, separadas por vírgula: ${PRIORITIES.join(", ")}.` },
       tag,
+      projectId: projectFilter,
       q: search,
       from: instant("Só tarefas a partir deste instante."),
       to: instant("Só tarefas até este instante."),
@@ -316,6 +319,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
       tag,
       q: search,
       taskId: { description: "Só os artefatos que aparecem nesta tarefa." },
+      projectId: projectFilter,
       limit: limit(100),
     },
     success: { status: 200, description: "Os artefatos que passam nos filtros.", schema: "Artifact", list: true },
@@ -324,7 +328,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/artifacts": {
     tag: "Artefatos",
     summary: "Cria um artefato",
-    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois.",
+    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`.",
     body: "CreateArtifactRequest",
     success: { status: 201, description: "O artefato foi criado.", schema: "CreatedArtifact" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },

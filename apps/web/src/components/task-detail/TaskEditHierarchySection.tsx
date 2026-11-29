@@ -38,6 +38,8 @@ export function TaskEditHierarchySection({ taskId, userId, draft, onChange }: Ta
   const [cards, setCards] = useState<Record<string, TaskCardDto>>({});
   const [loadFailed, setLoadFailed] = useState(false);
 
+  // O que se cria por aqui nasce no projeto da tarefa em edição.
+  const projectId = draft.project && !draft.project.personal ? draft.project.id : undefined;
   const linked = draft.parentTaskId ? [draft.parentTaskId, ...draft.subtaskIds] : draft.subtaskIds;
   const missing = [...new Set(linked)].filter((id) => !cards[id]);
   const missingKey = missing.join(",");
@@ -72,6 +74,7 @@ export function TaskEditHierarchySection({ taskId, userId, draft, onChange }: Ta
           <DetailMessage alert>A tarefa principal não carregou.</DetailMessage>
         ) : null}
         <LinkedTasksPicker
+          projectId={projectId}
           title="Tarefa principal"
           addLabel="Escolher a tarefa principal"
           searchLabel="Buscar tarefa principal"
@@ -101,6 +104,7 @@ export function TaskEditHierarchySection({ taskId, userId, draft, onChange }: Ta
           <DetailMessage alert>Algumas subtarefas não carregaram.</DetailMessage>
         ) : null}
         <LinkedTasksPicker
+          projectId={projectId}
           title="Subtarefas"
           addLabel="Adicionar subtarefa"
           searchLabel="Buscar subtarefa"
@@ -145,13 +149,14 @@ interface LinkedTasksPickerProps {
   /** As tarefas que entram: uma da busca, ou as que a criação fez. */
   onPick: (cards: TaskCardDto[]) => void;
   onDrop: (id: string) => void;
+  projectId?: string;
 }
 
 /**
  * As tarefas ligadas de um lado da hierarquia e o seu "+": o modal de seleção abre com a busca de tarefas e, embaixo,
  * a criação de uma tarefa nova com o texto da busca.
  */
-function LinkedTasksPicker({ title, addLabel, searchLabel, removeLabel, emptyLabel, ids, canAdd, excluded, cards, loadFailed, now, userId, onPick, onDrop }: LinkedTasksPickerProps) {
+function LinkedTasksPicker({ title, addLabel, searchLabel, removeLabel, emptyLabel, ids, canAdd, excluded, cards, loadFailed, now, userId, projectId, onPick, onDrop }: LinkedTasksPickerProps) {
   const [picking, setPicking] = useState(false);
 
   return (
@@ -192,6 +197,7 @@ function LinkedTasksPicker({ title, addLabel, searchLabel, removeLabel, emptyLab
           excluded={excluded}
           now={now}
           userId={userId}
+          projectId={projectId}
           onPick={onPick}
           onClose={() => setPicking(false)}
         />

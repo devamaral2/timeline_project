@@ -271,9 +271,9 @@ describe("list filters", () => {
 
 describe("the fields each body knows come from the contract schemas", () => {
   test("a schema, or a union of schemas, gives the union of its keys", () => {
-    expect([...bodyFieldsOf(createArtifactRequestSchema)].sort()).toEqual(["data", "name", "tags", "taskIds", "type"]);
+    expect([...bodyFieldsOf(createArtifactRequestSchema)].sort()).toEqual(["data", "name", "projectId", "tags", "taskIds", "type"]);
     expect([...bodyFieldsOf(updateArtifactRequestSchema)].sort()).toEqual([
-      "data", "expectedRevision", "name", "schemaVersion", "tags", "taskIds", "type",
+      "data", "expectedRevision", "name", "projectId", "schemaVersion", "tags", "taskIds", "type",
     ]);
     expect(bodyFieldsOf(createTaskInputSchema).has("parentTaskId")).toBe(true);
     expect(bodyFieldsOf(updateTaskInputSchema).has("expectedRevision")).toBe(true);

@@ -238,7 +238,6 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
       "task_artifact_relation",
       "artifact_artifact_relation",
       "tags",
-      "projects",
       "recurrence_exceptions",
       "idempotency_keys",
       "sqlite_master",

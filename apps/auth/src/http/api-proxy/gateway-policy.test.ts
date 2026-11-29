@@ -8,6 +8,7 @@ describe("policyFor", () => {
   it.each([
     ["/api/tasks", "task"],
     ["/api/tasks/task-1", "task"],
+    ["/api/projects", "task"],
     ["/api/tags", "tag"],
     ["/api/artifacts", "artifact"],
     ["/api/artifacts/artifact-1", "artifact"],

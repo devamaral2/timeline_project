@@ -1,7 +1,7 @@
 ---
 name: personal-tasks-and-timeline
 description: "Braid MCP: user's tasks, artifacts, recurrences."
-version: 2.0.0
+version: 2.1.0
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -35,7 +35,8 @@ a work tracker such as GitHub or Jira.
 
 ## Vocabulary
 
-There are two things: **tasks** and **artifacts**.
+There are two things: **tasks** and **artifacts**. Both live in a **project**;
+without a choice, in the default `diario`.
 
 - A task **without** `status` only marks a time in the agenda.
 - A task **with** `status` is something to be done, tracked until it is finished.
@@ -56,11 +57,23 @@ without `status`; a note is an artifact of type `text`. There is no delete tool.
 | Venue or address | `search_places` first, then pass the returned `label` as `location` |
 | Create / read artifacts | `create_artifact`, `get_artifact` (`id`), `list_artifacts` |
 | Rewrite an artifact | `update_artifact` (`artifactId`, `expectedRevision`; `body` replaces the whole text) |
+| Projects | `list_projects`, `create_project` (`name`) |
 | Recurring series | `create_recurrence`, `get_recurrence` (`id`), `update_recurrence` (`recurrenceId`, `expectedRevision`), `list_recurrences` |
 
 If these tools are not available in the session, say so and stop. Do not call the
 MCP server over HTTP by hand: the allowlist in the configuration is the owner's
 decision.
+
+## Projects
+
+When the user names a project ("no projeto Casa"), call `list_projects` and
+match the name ignoring case and accents. To create or move something, pass the
+project `id` as `projectId` (`create_task`, `create_artifact`,
+`create_recurrence`, `update_task`, `update_artifact`); `null` on an update
+moves it back to `diario`. Call `create_project` when they want a project that
+does not exist yet, and never guess another one. To answer a question about a
+project, filter `list_tracked_tasks`, `list_agenda_tasks` or `list_artifacts`
+by `projectId`; "not finished" is `status: ["todo","toDefine","doing","inHold"]`.
 
 ## Fields of a task
 

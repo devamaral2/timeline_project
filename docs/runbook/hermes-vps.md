@@ -384,6 +384,8 @@ mcp_servers:
         - list_artifacts
         - list_recurrences
         - search_places
+        - list_projects
+        - create_project
         - get_task
         - get_artifact
         - get_recurrence

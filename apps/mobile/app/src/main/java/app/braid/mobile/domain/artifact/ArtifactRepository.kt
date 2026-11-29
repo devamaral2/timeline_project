@@ -1,5 +1,7 @@
 package app.braid.mobile.domain.artifact
 
+import app.braid.mobile.domain.task.Clearable
+
 /** O que a lista pede à API. Tudo ausente traz todos os artefatos do usuário. */
 data class ArtifactFilters(
     val type: ArtifactType? = null,
@@ -21,12 +23,14 @@ interface ArtifactRepository {
 
     /**
      * Cria o artefato e devolve o id. [idempotencyKey] é a chave do formulário: repetir a mesma não cria outro. [taskIds]
-     * liga o artefato a essas tarefas; nulo não manda o campo.
+     * liga o artefato a essas tarefas; nulo não manda o campo. [projectId] é o projeto escolhido; sem ele a API põe o
+     * artefato no projeto da tarefa em que nasce ou em `diario`.
      */
     suspend fun create(
         draft: ArtifactDraft,
         idempotencyKey: String,
         taskIds: List<String>? = null,
+        projectId: String? = null,
     ): String
 
     /**
@@ -34,6 +38,7 @@ interface ArtifactRepository {
      * corrigir o texto de um resumo de e-mail não o transforma em nota. Revisão velha (409) sobe como
      * [app.braid.mobile.domain.task.StaleRevisionException]; qualquer outra falha sobe como exceção. [taskIds] troca as
      * tarefas de pessoa ligadas ao artefato por essas; nulo não manda o campo e deixa as ligações como estão.
+     * [projectId] muda o projeto: nulo não manda o campo; `Clearable(null)` devolve o artefato a `diario`.
      */
     suspend fun updateText(
         id: String,
@@ -41,6 +46,7 @@ interface ArtifactRepository {
         text: TextContent,
         type: ArtifactType = ArtifactType.Text,
         taskIds: List<String>? = null,
+        projectId: Clearable<String>? = null,
     )
 
     /** Exclui o artefato. */

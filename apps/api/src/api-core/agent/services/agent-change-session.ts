@@ -54,6 +54,8 @@ export interface ArtifactFields {
   /** O texto do artefato (`type` text). */
   content?: string;
   tags?: string[];
+  /** O projeto do artefato; ausente, o da tarefa em que nasce ou o do pedido (ADR 0028). */
+  projectId?: string;
 }
 
 interface Owned {
@@ -166,6 +168,13 @@ export class AgentChangeSession {
     });
   }
 
+  /** O projeto de uma tarefa de pessoa, ja com o que este pedido mudou nela; nada quando ela nao tem um. */
+  async projectIdOfTask(id: string): Promise<string | undefined> {
+    const task = this.tasks.get(id)?.change;
+    const current = task && task.op !== "delete" ? task.entity : await this.findTask(id);
+    return current?.projectId ?? undefined;
+  }
+
   /**
    * Faz `subtaskId` subtarefa de `parentId`; se ela estava sob outra principal, sai de la. Nenhuma das duas e
    * revisada, e qualquer uma pode ser tarefa de agente. O resultado e a subtarefa. Repetir a ligacao nao faz nada.
@@ -214,6 +223,7 @@ export class AgentChangeSession {
       if (!fields.content) throw new StagingError("content é obrigatório para criar um artefato de texto.");
       const artifact = Artifact.create({
         userId: this.userId, name: fields.name, type: "text", data: { body: fields.content }, tags: fields.tags,
+        projectId: fields.projectId,
         ...(writer ? { model: writer } : {}),
       });
       this.stageNewArtifact(artifact);
@@ -231,6 +241,7 @@ export class AgentChangeSession {
         return current.revise({
           name: fields.name,
           tags: fields.tags,
+          projectId: fields.projectId,
           data: fields.content !== undefined ? { body: fields.content } : undefined,
         });
       });

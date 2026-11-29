@@ -14,6 +14,9 @@ const priority = z.enum(PRIORITIES);
 /** A posicao de outro item da mesma lista. */
 const position = z.number().int().min(0);
 
+/** O nome do projeto que a pessoa disse (ADR 0028); `null` quando ela nao citou nenhum. */
+const project = z.string().nullable().default(null);
+
 /** Uma tarefa nova. */
 const newTask = z.object({
   name: z.string().min(1),
@@ -28,6 +31,7 @@ const newTask = z.object({
   /** O lugar que o usuario disse, como ele disse: o servidor procura no mapa o endereco de um lugar que existe. */
   location: z.string().nullable().default(null),
   tags,
+  project,
   /** A posicao, nesta mesma lista, da tarefa principal desta: ela e subtarefa daquela. */
   subtaskOf: position.nullable().default(null),
   /** Na refeicao, os alimentos e quantidades como o usuario disse: viram o alimento ligado a ela. */
@@ -40,6 +44,7 @@ const newTask = z.object({
 const newArtifact = z.object({
   name: z.string().min(1),
   content: z.string().min(1),
+  project,
   /** A tarefa NOVA desta resposta em que o artefato aparece: a posicao dela em `tasks`. */
   taskIndex: position.nullable().default(null),
   /** A tarefa que JA EXISTE em que o artefato aparece: o `id` de um candidato. */
@@ -73,6 +78,8 @@ const taskEdit = z.object({
   /** O lugar novo, como o usuario disse (o servidor procura o endereco no mapa); `""` tira o local da tarefa. */
   location: z.string().nullable().default(null),
   tags: z.array(z.string()).nullable(),
+  /** O projeto para onde a tarefa vai; `null` nao muda. */
+  project,
   /** Tarefas novas que nascem como subtarefas desta, quando o pedido a divide em partes. Vazio na maioria dos pedidos. */
   subtasks: z.array(newSubtask).default([]),
 });
@@ -82,6 +89,8 @@ const artifactEdit = z.object({
   name: z.string().min(1).nullable(),
   content: z.string().min(1).nullable(),
   tags: z.array(z.string()).nullable(),
+  /** O projeto para onde o artefato vai; `null` nao muda. */
+  project,
 });
 
 /** A edicao de uma tarefa aberta na tela de detalhe (ADR 006): o alvo e conhecido, entao `query` vem sempre `null`. */
@@ -180,6 +189,7 @@ const newSeries = z.object({
   /** O lugar que o usuario disse, como ele disse: o servidor procura no mapa o endereco de um lugar que existe. */
   location: z.string().nullable().default(null),
   tags,
+  project,
   ...cadence,
 });
 

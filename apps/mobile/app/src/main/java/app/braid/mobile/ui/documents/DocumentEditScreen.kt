@@ -74,7 +74,10 @@ import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.ui.picker.EntityPickerSheet
 import app.braid.mobile.ui.taskedit.AddButton
+import app.braid.mobile.ui.taskedit.ProjectPickerHost
+import app.braid.mobile.ui.taskedit.ProjectRow
 import app.braid.mobile.ui.taskedit.TaskChoice
+import app.braid.mobile.ui.taskedit.TaskProjectPicker
 import app.braid.mobile.ui.tasks.TaskKindMark
 import java.time.Instant
 
@@ -171,6 +174,11 @@ interface DocumentEditActions {
 
     fun unlinkTask(taskId: String)
 
+    /** O campo "Projeto": a folha de escolha. */
+    val projectPicker: TaskProjectPicker
+
+    fun openProjectPicker()
+
     fun save()
 }
 
@@ -213,6 +221,11 @@ private fun FormBody(
             )
         }
     }
+    Column {
+        SectionLabel("Informações")
+        ProjectRow(form.shownProject, actions::openProjectPicker, enabled = !form.saving)
+    }
+    ProjectPickerHost(actions.projectPicker)
     if (form.isMeal) {
         MealSection(form, actions)
     } else {

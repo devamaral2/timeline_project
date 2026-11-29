@@ -31,6 +31,8 @@ const MCP_LABELS: Record<string, string> = {
   list_artifacts: "Listou os artefatos",
   list_recurrences: "Listou as recorrências",
   search_places: "Buscou um lugar",
+  list_projects: "Listou os projetos",
+  create_project: "Criou um projeto",
 };
 
 /** O nome de uma ferramenta vira um rotulo legivel; as do MCP da agenda (`mcp_braid_*`) ficam em portugues. */

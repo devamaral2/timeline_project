@@ -23,6 +23,7 @@ export interface AgendaQueryParams {
   actor?: Actor;
   kind?: string;
   tag?: string;
+  projectId?: string;
   cursor?: string;
   limit: number;
 }
@@ -39,6 +40,7 @@ export interface TrackedQueryParams {
   status?: TaskStatus[];
   priority?: TaskPriority[];
   tag?: string;
+  projectId?: string;
   /** Busca no nome, sem diferenciar maiusculas. Ja normalizada (minuscula). */
   q?: string;
   /** Janela sobre o inicio planejado, ou o fim planejado quando nao ha inicio. Tarefa sem as duas datas fica de fora. */

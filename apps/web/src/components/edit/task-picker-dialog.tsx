@@ -13,6 +13,8 @@ interface TaskPickerDialogProps {
   now: Date | null;
   /** Quem pede ao Hermes. Sem ele, o rodapé só oferece a criação manual. */
   userId?: string;
+  /** O projeto em que nasce o que o rodapé cria. */
+  projectId?: string;
   /** As tarefas que entram: uma escolhida na busca, ou as que a criação fez. */
   onPick: (cards: TaskCardDto[]) => void;
   onClose: () => void;
@@ -23,7 +25,7 @@ interface TaskPickerDialogProps {
  * criação de uma tarefa nova com o texto da busca (só com o nome, ou pelo Hermes). Serve à edição, que guarda a
  * escolha no rascunho, e ao detalhe, que grava na hora.
  */
-export function TaskPickerDialog({ title, searchLabel, excluded, now, userId, onPick, onClose }: TaskPickerDialogProps) {
+export function TaskPickerDialog({ title, searchLabel, excluded, now, userId, projectId, onPick, onClose }: TaskPickerDialogProps) {
   return (
     <EntityPickerDialog<TaskCardDto>
       title={title}
@@ -36,7 +38,9 @@ export function TaskPickerDialog({ title, searchLabel, excluded, now, userId, on
       onPick={(card) => onPick([card])}
       onClose={onClose}
       failedMessage="Não foi possível buscar tarefas. Tente de novo."
-      footer={(text, close) => <TaskCreateActions text={text} userId={userId} onCreated={onPick} close={close} />}
+      footer={(text, close) => (
+        <TaskCreateActions text={text} userId={userId} projectId={projectId} onCreated={onPick} close={close} />
+      )}
     />
   );
 }

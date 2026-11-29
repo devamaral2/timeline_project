@@ -12,6 +12,7 @@ const PROJECTS: ProjectRef[] = [
   { id: "p-saude", name: "Saúde", personal: false },
 ];
 const projects: ProjectQuery = {
+  byIds: async () => new Map(),
   list: async () => PROJECTS,
   ofTasks: async () => new Map(),
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import type { ArtifactDto, TaskCardDto, TaskKind } from "@repo/contracts";
+import type { ArtifactDto, ProjectDto, TaskCardDto, TaskKind } from "@repo/contracts";
 import { isFreeTextArtifact } from "@repo/contracts/artifact-types";
 import { DetailFrame, DetailMessage, DetailSection, detailStyles } from "@/components/detail/detail-parts";
 import { AddButton, EditBar, EditCaret, EditFieldSection, EditFooter, EditSelect, RemoveButton, editStyles as edit } from "@/components/edit/edit-parts";
@@ -11,6 +11,7 @@ import { TaskChoiceView, searchHumanTasks } from "@/components/edit/task-choice"
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { MarkdownEditor, type MarkdownEditorMode } from "@/components/notes/MarkdownEditor";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
+import { ProjectField } from "@/components/projects/ProjectField";
 import { createArtifact, editArtifact, getArtifact } from "@/lib/api/artifacts";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { artifactVisualType } from "@/lib/artifacts/artifact-model";
@@ -33,6 +34,8 @@ interface LinkedTask {
   kind: TaskKind;
   startedAt?: string;
   relation?: string;
+  /** O projeto da tarefa, quando ela foi ligada aqui: o artefato novo sem escolha fica nele. */
+  project?: ProjectDto;
 }
 
 interface ArtifactEditViewProps {
@@ -73,6 +76,7 @@ export function ArtifactEditView({ existing, initialName, onSaved, onLeave }: Ar
   const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
   const [initialTasks] = useState(() => linkedTasksOf(existing));
   const [tasks, setTasks] = useState<LinkedTask[]>(initialTasks);
+  const [project, setProject] = useState<ProjectDto | undefined>(existing?.project);
   const [picking, setPicking] = useState(false);
   const [revision, setRevision] = useState(existing?.revision ?? 0);
   const [mode, setMode] = useState<MarkdownEditorMode>("write");
@@ -114,12 +118,17 @@ export function ArtifactEditView({ existing, initialName, onSaved, onLeave }: Ar
     const title = name.trim() || undefined;
     // As tarefas só vão no corpo quando a pessoa escolheu algum (criação) ou mexeu na lista (edição).
     const links = tasksChanged ? { taskIds } : {};
+    // Na criação, o projeto vai sempre que a pessoa escolheu um, também o `diario`: sem ele, o artefato fica no projeto
+    // da tarefa em que nasce ou em `diario`. Na edição, só quando mudou, e `null` volta para `diario`.
+    const chosenProject = project ? { projectId: project.id } : {};
+    const movedProject =
+      project && project.id !== existing?.project?.id ? { projectId: project.personal ? null : project.id } : {};
 
     if (existing) {
       try {
         // O texto novo vai com o tipo do próprio artefato: editar notícias ou um resumo não os transforma em nota.
         const ownType = isFreeTextArtifact(existing) ? existing.type : "text";
-        await editArtifact(existing.id, { expectedRevision: revision, name: title, tags, type: ownType, data: { body: content }, ...links });
+        await editArtifact(existing.id, { expectedRevision: revision, name: title, tags, type: ownType, data: { body: content }, ...links, ...movedProject });
         onSaved(existing.id);
       } catch (cause) {
         if (cause instanceof ApiRequestError && cause.kind === "stale_revision") {
@@ -134,8 +143,8 @@ export function ArtifactEditView({ existing, initialName, onSaved, onLeave }: Ar
 
     try {
       const artifactId = food
-        ? await createArtifact({ type: "food", data: { inputText: foodText.trim() }, ...links }, { idempotencyKey: idempotencyKeys.food })
-        : await createArtifact({ type: "text", name: title, tags, data: { body: content }, ...links }, { idempotencyKey: idempotencyKeys.text });
+        ? await createArtifact({ type: "food", data: { inputText: foodText.trim() }, ...links, ...chosenProject }, { idempotencyKey: idempotencyKeys.food })
+        : await createArtifact({ type: "text", name: title, tags, data: { body: content }, ...links, ...chosenProject }, { idempotencyKey: idempotencyKeys.text });
       onSaved(artifactId);
     } catch {
       fail(food ? "Não foi possível criar o alimento. Tente novamente." : "Não foi possível criar a nota. Tente novamente.");
@@ -143,7 +152,10 @@ export function ArtifactEditView({ existing, initialName, onSaved, onLeave }: Ar
   }
 
   function link(card: TaskCardDto) {
-    setTasks((current) => [...current, { taskId: card.id, name: card.name, kind: card.kind, startedAt: card.startedAt }]);
+    setTasks((current) => [
+      ...current,
+      { taskId: card.id, name: card.name, kind: card.kind, startedAt: card.startedAt, project: card.project },
+    ]);
   }
 
   const typeMark = (
@@ -205,6 +217,13 @@ export function ArtifactEditView({ existing, initialName, onSaved, onLeave }: Ar
           void save();
         }}
       >
+        <DetailSection title="Informações" labelId="artifact-edit-info">
+          <div className={edit.rows}>
+            {/* Na criação sem escolha, o campo mostra onde o artefato vai ficar: o projeto da primeira tarefa. */}
+            <ProjectField project={project ?? (existing ? undefined : tasks[0]?.project)} onPick={setProject} />
+          </div>
+        </DetailSection>
+
         {food ? (
           <EditFieldSection title="O que você comeu" labelId="artifact-edit-food">
             <textarea

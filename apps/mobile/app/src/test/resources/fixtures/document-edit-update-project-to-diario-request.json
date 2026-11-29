@@ -1,0 +1,13 @@
+{
+  "name": "Ideias revisadas",
+  "tags": [
+    "trabalho",
+    "ideias"
+  ],
+  "expectedRevision": 1,
+  "projectId": null,
+  "type": "text",
+  "data": {
+    "body": "# Ideias\n\nTexto novo"
+  }
+}

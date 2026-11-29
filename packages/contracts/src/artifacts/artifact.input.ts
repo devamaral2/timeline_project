@@ -10,6 +10,11 @@ export interface FoodCreateInput {
 
 interface ArtifactInputBase {
   name?: string;
+  /**
+   * O projeto do artefato, que precisa ser do usuario. Ausente, ele fica no projeto da tarefa em que nasce; sem
+   * tarefa, em `diario`.
+   */
+  projectId?: string;
   tags?: string[];
 }
 
@@ -47,6 +52,8 @@ export type CreateArtifactRequest = CreateArtifactInput & {
 
 interface UpdateArtifactBase {
   artifactId: string;
+  /** O projeto do artefato, que precisa ser do usuario. Ausente nao muda; `null` devolve o artefato a `diario`. */
+  projectId?: string | null;
   expectedRevision: number;
   name?: string;
   tags?: string[];

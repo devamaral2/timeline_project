@@ -57,20 +57,37 @@ const visibleTask = (alias: string, userId: string) =>
 
 const TABLES: readonly LogicalTable[] = [
   {
+    name: "projects",
+    description:
+      "Projetos do usuario. Toda tarefa e todo artefato dele fica em um; a coluna `project` de tasks e de artifacts traz o nome.",
+    columns: [
+      { name: "id", type: "text" },
+      { name: "name", type: "text" },
+      { name: "personal", type: "boolean", description: "o projeto padrao, `diario`" },
+    ],
+    select: (userId) => sql`SELECT p.id, p.name, p.personal FROM projects p WHERE p.user_id = ${userId}`,
+  },
+  {
     name: "tasks",
     description:
       "Tarefas do usuario (passado, agora ou futuro; podem se sobrepor). Com status, a tarefa e acompanhada na lista de tarefas; sem status, e tarefa de referencia e so marca um horario na agenda.",
     columns: [
       { name: "id", type: "text" },
       { name: "name", type: "text" },
-      { name: "project", type: "text", description: "nome do projeto da tarefa; `diario` quando nenhum foi escolhido" },
+      {
+        name: "project",
+        type: "text",
+        description:
+          "nome do projeto da tarefa; `diario` quando nenhum foi escolhido. Compare com o nome exato da lista de projetos da pessoa (lower() e LIKE nao igualam letras acentuadas)",
+      },
       { name: "description", type: "text" },
       { name: "location", type: "text", description: "onde a tarefa acontece; nulo se ninguem informou" },
       { name: "kind", type: "text", description: "common | meal | sleep | training" },
       {
         name: "status",
         type: "text",
-        description: "nulo = tarefa de referencia, que so marca um horario; senao todo | toDefine | doing | inHold | done | cancel | missed (nao realizado)",
+        description:
+          "nulo = tarefa de referencia, que so marca um horario; senao todo | toDefine | doing | inHold | done | cancel | missed (nao realizado). Finalizadas sao done, cancel e missed; nao finalizadas (em aberto) sao todo, toDefine, doing e inHold",
       },
       { name: "priority", type: "text", description: "urgent | high | medium | low" },
       { name: "started_at", type: "timestamp", description: "inicio planejado; nulo se nao tem" },
@@ -168,14 +185,16 @@ const TABLES: readonly LogicalTable[] = [
       { name: "name", type: "text" },
       { name: "type", type: "text", description: "text | news | email_summary | youtube_transcript | food | sleep | training | workout" },
       { name: "data", type: "json", description: ARTIFACT_DATA_DESCRIPTION },
+      { name: "project", type: "text", description: "nome do projeto do artefato; nulo no global" },
       { name: "global", type: "boolean", description: "sem dono: alimento ou exercicio que todos leem" },
       { name: "derived", type: "boolean", description: "copia de um alimento, feita para a tarefa em que foi comido" },
       { name: "created_at", type: "timestamp" },
       { name: "updated_at", type: "timestamp" },
     ],
     select: (userId) => sql`
-      SELECT a.id, a.name, a.type, a.data, a.user_id IS NULL AS global, a.derived, a.created_at, a.updated_at
-      FROM artifacts a
+      SELECT a.id, a.name, a.type, a.data, pr.name AS project, a.user_id IS NULL AS global, a.derived, a.created_at,
+             a.updated_at
+      FROM artifacts a LEFT JOIN projects pr ON pr.id = a.project_id
       WHERE ${visibleArtifact(userId)}`,
   },
   {
