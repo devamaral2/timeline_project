@@ -11,11 +11,16 @@
 # Ao terminar, mude para a pasta da worktree (`cd <caminho absoluto>`): o script
 # roda num subshell e nao consegue alterar o diretorio de quem o chamou, entao
 # o resumo final imprime o `cd` pronto. Dai em diante, rode tudo da worktree.
+#
+# No fim deixa a marca de "abrir o app logado" e imprime esse passo, que e de
+# quem rodou o comando: so o agente controla o navegador interno.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./lib.sh
 source "$SCRIPT_DIR/lib.sh"
+# shellcheck source=./hook-lib.sh
+source "$SCRIPT_DIR/hook-lib.sh"
 
 if [ "$#" -lt 1 ]; then
   echo "Uso: $0 <caminho> [args do git worktree add...]" >&2
@@ -43,3 +48,15 @@ pnpm install --frozen-lockfile --prefer-offline
 # Usa o comando da propria worktree nova, que injeta o ambiente do 1Password e
 # mantém apenas os overrides locais não secretos no .env.local.
 pnpm worktree:provision
+
+mark_open_app_pending
+
+cat <<NEXT
+
+FALTA UM PASSO (agente): abrir esta worktree ja logada no navegador interno,
+antes de mudar a sessao de pasta e de responder ao usuario:
+  1. cd $(pwd) && pnpm --silent app:open
+  2. abra o LOGIN_URL no navegador interno (no T3 Code, preview_open) e confira o login
+  3. rm $(pwd)/$OPEN_APP_MARKER
+Detalhes: $(pwd)/.agents/skills/abrir-app/SKILL.md
+NEXT

@@ -30,6 +30,5 @@ acquire_provision_lock
 pnpm install --frozen-lockfile --prefer-offline 9>&-
 pnpm worktree:provision 9>&-
 
-mkdir -p "$(dirname "$OPEN_APP_MARKER")"
-: >"$OPEN_APP_MARKER"
+mark_open_app_pending
 echo "Worktree pronta. O proximo agente nela abre o app logado."

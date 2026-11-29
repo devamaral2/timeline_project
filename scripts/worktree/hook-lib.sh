@@ -1,9 +1,16 @@
 # Helpers dos hooks de worktree (Claude Code e T3 Code). Precisa ser "sourced",
 # depois do lib.sh.
 
-# Marca deixada por uma worktree recem-criada: o proximo agente nela abre o app
-# ja logado e apaga o arquivo (AGENTS.md e claude-hook-session-start.sh).
+# Marca deixada por uma worktree recem-criada: quem a criou, ou o proximo agente
+# nela, abre o app ja logado e apaga o arquivo (AGENTS.md e
+# claude-hook-session-start.sh).
 OPEN_APP_MARKER=".agents/runtime/abrir-app-pendente"
+
+# Deixa a marca na worktree da pasta atual.
+mark_open_app_pending() {
+  mkdir -p "$(dirname "$OPEN_APP_MARKER")"
+  : >"$OPEN_APP_MARKER"
+}
 
 # Quem chama um hook pode entregar um ambiente reduzido (o app desktop do Claude
 # so passa PATH e variaveis CLAUDE*): completa o PATH e busca o acesso ao

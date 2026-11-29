@@ -8,8 +8,9 @@ disable-model-invocation: true
 
 O trabalho está em `pnpm app:open` (`scripts/worktree/open-app.sh`); esta skill roda, abre e confere.
 
-1. **Rodar** pela raiz da worktree atual, com timeout de 5 minutos (a primeira subida do `pnpm dev`
-   demora): `pnpm --silent app:open`. Concluído quando a saída termina em `APP_URL=…` e
+1. **Rodar** pela raiz da worktree a abrir (a recém-criada, mesmo que a sessão esteja na principal),
+   com timeout de 5 minutos (a primeira subida do `pnpm dev` demora):
+   `cd <worktree> && pnpm --silent app:open`. Concluído quando a saída termina em `APP_URL=…` e
    `LOGIN_URL=…`.
    O script sobe os servidores que faltam (`scripts/worktree/start-dev.sh`) e deixa um servidor de
    login de uso único (`scripts/worktree/login-link.mjs`) que faz o login com a senha do 1Password e
@@ -18,7 +19,8 @@ O trabalho está em `pnpm app:open` (`scripts/worktree/open-app.sh`); esta skill
    Se sair `Esta worktree ainda nao foi provisionada`, rode `pnpm worktree:provision` em segundo
    plano e repita este passo.
 2. **Abrir** o `LOGIN_URL` no navegador interno, com a ferramenta que a sessão tiver. Ela pode
-   precisar ser carregada antes (busque por `preview`).
+   precisar ser carregada antes (busque por `preview`). No opencode, as do T3 Code ficam no servidor
+   MCP `t3-code-…` e são chamadas pelo `execute`; chame-as antes de um `session.move`.
 
    | Onde | Abrir | Conferir |
    |---|---|---|
