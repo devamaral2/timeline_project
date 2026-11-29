@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown, Hash, ListChecks } from "lucide-react";
+import { ChevronDown, ListChecks } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { TaskCardDto, TaskPriority, HumanTaskStatus, TaskSituation } from "@repo/contracts";
+import type { TaskCardDto, HumanTaskStatus, TaskSituation } from "@repo/contracts";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { TaskRow } from "@/components/tasks/task-row";
 import { TaskSituationPicker } from "@/components/tasks/task-situation-picker";
@@ -13,10 +13,10 @@ import { ApiRequestError } from "@/lib/api/client-request";
 import { listTrackedTasks, setTaskSituation, updateTask } from "@/lib/api/tasks";
 import { hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
 import { statusPatch } from "@/lib/tasks/task-read-model";
-import { taskPriorityLabels } from "@/components/tasks/task-priority-mark";
-import { PRIORITY_ORDER, taskFilterCount, tagsByUse, trackedFilters } from "@/lib/tasks/task-filters";
+import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
+import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
-import { usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { useViewMode } from "@/lib/tasks/view-mode";
@@ -45,16 +45,15 @@ const SEARCH_DEBOUNCE_MS = 250;
  * execução do shell. Cada
  * linha é a `TaskRow`; a subtarefa com a principal na lista não vira linha: fica
  * na gaveta embaixo da principal. O glifo de uma tarefa de pessoa abre a escolha dos
- * status, e a linha muda de gaveta com o status escolhido (a de agente, com a situação). Tag, prioridade e texto são parâmetros da consulta: a
- * tela não filtra na mão. As opções de tag vêm da lista sem filtro. No celular os
- * filtros moram no menu de opções da barra inferior (tocar na aba Tarefas já
- * selecionada): cada tag é uma lista, a prioridade fica na engrenagem. Recarregar
+ * status, e a linha muda de gaveta com o status escolhido (a de agente, com a situação). O texto buscado e o
+ * executor são parâmetros da consulta; as fichas (status, tipo, projeto, tag, prioridade, quando e outros) estreitam
+ * na tela a lista que a consulta devolveu (`lib/tasks/task-facets.ts`), e por isso cada ficha sabe se traria algo. Os
+ * filtros moram no menu de opções da barra inferior (tocar na aba Tarefas já selecionada). Recarregar
  * sozinha, sem o estado de carregando, enquanto houver tarefa de agente em aberto.
  */
 export function TaskListScreen({ userId }: { userId: string }) {
   const now = useNow();
   const [cards, setCards] = useState<TaskCardDto[] | null>(null);
-  const [facets, setFacets] = useState<TaskCardDto[] | null>(null);
   const [error, setError] = useState(false);
   /** As gavetas que a pessoa virou: cada toque inverte o estado de partida da gaveta (aberta ou fechada). */
   const [flipped, setFlipped] = useState<ListDrawerKey[]>([]);
@@ -67,8 +66,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const [statusAnchor, setStatusAnchor] = useState<HTMLElement | null>(null);
   const [situationCard, setSituationCard] = useState<TaskCardDto | null>(null);
   const [situationAnchor, setSituationAnchor] = useState<HTMLElement | null>(null);
-  const [tag, setTag] = useState<string | null>(null);
-  const [priorities, setPriorities] = useState<TaskPriority[]>([]);
+  /** As fichas escolhidas na gaveta de filtros. */
+  const [selection, setSelection] = useState<FacetSelection>({});
   const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
   /** Só a resposta da consulta mais recente entra na tela: filtro trocado no meio não deixa lista velha. */
@@ -82,8 +81,8 @@ export function TaskListScreen({ userId }: { userId: string }) {
     return () => clearTimeout(timer);
   }, [typed]);
 
-  const filters = useMemo(() => ({ tag, priorities, query }), [tag, priorities, query]);
-  const activeFilters = taskFilterCount(filters);
+  const facetsOn = facetSelectionCount(selection) > 0;
+  const activeFilters = facetSelectionCount(selection) + (query ? 1 : 0);
 
   /**
    * Relê a lista com os filtros atuais. Falha vira o aviso de carregamento com "Tentar de novo". Releitura
@@ -94,19 +93,17 @@ export function TaskListScreen({ userId }: { userId: string }) {
   const refresh = useCallback(async (quiet = false): Promise<boolean> => {
     const request = ++latestRequest.current;
     try {
-      const list = await listTrackedTasks({ ...trackedFilters(filters), actor: viewMode.actor });
+      const list = await listTrackedTasks({ q: query || undefined, actor: viewMode.actor });
       if (request !== latestRequest.current) return true;
       setCards(list);
       setError(false);
-      // Sem filtro, a lista inteira é também a fonte das opções de tag.
-      if (taskFilterCount(filters) === 0) setFacets(list);
       return true;
     } catch {
       if (request !== latestRequest.current) return true;
       if (!quiet) setError(true);
       return false;
     }
-  }, [filters, viewMode.actor]);
+  }, [query, viewMode.actor]);
 
   useEffect(() => {
     void refresh();
@@ -130,8 +127,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
   }, [refresh]);
 
   function clearFilters() {
-    setTag(null);
-    setPriorities([]);
+    setSelection({});
     setTyped("");
     setQuery("");
   }
@@ -179,7 +175,6 @@ export function TaskListScreen({ userId }: { userId: string }) {
     const apply = (list: TaskCardDto[] | null) =>
       list?.map((item) => (item.id === taskId && (onlyIf === undefined || item.situation === onlyIf) ? { ...item, situation } : item)) ?? null;
     setCards(apply);
-    setFacets(apply);
   }
 
   /**
@@ -202,39 +197,23 @@ export function TaskListScreen({ userId }: { userId: string }) {
 
   // Uma série aparece uma vez; a subtarefa com a principal na lista vai para a gaveta dela.
   // O que o agente ainda faz sai antes: a subtarefa dele, com a principal fora, continua linha.
-  const rows = useMemo(() => listedCards(oneRowPerSeries(cards ?? [])), [cards]);
+  const listed = useMemo(() => listedCards(oneRowPerSeries(cards ?? [])), [cards]);
+  // As fichas estreitam o que a consulta devolveu. A subtarefa que passa sem a principal vira linha.
+  const facetDefs = useMemo(() => taskFacetDefs(listed, now ?? undefined), [listed, now]);
+  const rows = useMemo(() => filterByFacets(listed, facetDefs, selection), [listed, facetDefs, selection]);
   const tree = useMemo(() => nestSubtasks(rows), [rows]);
   const drawers = useMemo(() => drawersOf(tree.roots), [tree]);
   const toggleSubtasks = (taskId: string) => setClosedSubtasks((current) => toggleIn(current, taskId));
   /** Nada na lista, mas o agente ainda trabalha: a tela não convida a criar a primeira tarefa. */
   const onlyAgentWork = (cards ?? []).some((card) => drawerOf(card) === "execution");
   const toNow = drawers.find((drawer) => drawer.key === "now")?.cards.length ?? 0;
-  const tags = useMemo(() => tagsByUse(facets ?? []), [facets]);
 
-  // O menu da barra inferior: uma lista por tag, a busca e, na engrenagem, a prioridade.
-  const tagCounts = new Map<string, number>();
-  for (const card of facets ?? []) for (const name of card.tags) tagCounts.set(name, (tagCounts.get(name) ?? 0) + 1);
+  // O menu da barra inferior: as fichas e a busca. Com ficha escolhida, o título diz quantas tarefas passaram.
   usePublishSectionMenu("tasks", {
-    count: cards && now ? toNow : undefined,
-    lists: tags.map((name) => ({
-      id: `tag:${name}`,
-      name,
-      desc: `#${name}`,
-      Icon: Hash,
-      count: tagCounts.get(name) ?? 0,
-      selected: tag === name,
-      onPick: () => setTag((current) => (current === name ? null : name)),
-    })),
+    count: !cards || !now ? undefined : facetsOn ? rows.length : toNow,
+    total: cards && now && facetsOn ? listed.length : undefined,
+    facets: sectionFacets(facetViews(listed, facetDefs, selection), (facetId, value) => setSelection((current) => toggleFacet(current, facetId, value))),
     search: { label: "Buscar nas tarefas", value: typed, onChange: setTyped },
-    settings: [{
-      kind: "toggles",
-      label: "Prioridade",
-      options: PRIORITY_ORDER.map((level) => ({
-        label: taskPriorityLabels[level],
-        selected: priorities.includes(level),
-        onPick: () => setPriorities((current) => toggleIn(current, level)),
-      })),
-    }],
     filtered: activeFilters > 0,
     onClear: clearFilters,
   });

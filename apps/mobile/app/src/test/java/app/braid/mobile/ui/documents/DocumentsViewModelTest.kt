@@ -5,6 +5,7 @@ import app.braid.mobile.data.artifacts.DefaultArtifactRepository
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeLabel
 import app.braid.mobile.domain.executor.ViewMode
+import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -33,10 +34,14 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelTest {
     private val path = "/api/artifacts"
+
+    /** 14 de setembro de 2026, 12:00 em São Paulo: o dia dos artefatos da fixture. */
+    private val now = Instant.parse("2026-09-14T15:00:00.000Z")
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -63,7 +68,8 @@ class DocumentsViewModelTest {
     }
 
     private fun newViewModel(): DocumentsViewModel =
-        DocumentsViewModel(DefaultArtifactRepository(graph.apis.create(ArtifactsApi::class.java)), viewModes.repository).also(created::add)
+        DocumentsViewModel(DefaultArtifactRepository(graph.apis.create(ArtifactsApi::class.java)), viewModes.repository, AppClock { now })
+            .also(created::add)
 
     private suspend fun DocumentsViewModel.loaded(): DocumentsUiState = state.first { it.artifacts != null || it.failed }
 
@@ -285,6 +291,62 @@ class DocumentsViewModelTest {
             assertTrue(
                 viewModel.state.value.shown!!
                     .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `a chip narrows the executor's documents on the device, with the total, and clearing brings them back`() =
+        runTest {
+            backend.route("GET", path, fixture("documents-list"))
+            val viewModel = newViewModel()
+            val loaded = viewModel.loaded()
+            val all = loaded.shown!!.size
+            assertFalse(loaded.facetsOn)
+            assertEquals(listOf("type", "tag", "updated", "other"), loaded.facetRows.map { it.id })
+
+            viewModel.toggleFacet("type", "text")
+            viewModel.toggleFacet("type", "news")
+            val narrowed = viewModel.state.value
+
+            assertEquals(listOf(ArtifactType.Text, ArtifactType.News), narrowed.shown!!.map { it.type })
+            assertEquals(all, narrowed.owned!!.size)
+            assertTrue(narrowed.filtered)
+            assertEquals(1, narrowed.activeFilters)
+            // Nada foi lido de novo, e a gaveta sozinha de um recorte abre sem outro toque.
+            assertEquals(1, reads())
+            assertTrue(narrowed.drawers.all { narrowed.isExpanded(it) })
+
+            // O que se abre e fecha com o recorte vale só para aquele recorte.
+            val closed = narrowed.toggled(narrowed.drawers.first())
+            assertFalse(closed.isExpanded(closed.drawers.first()))
+            assertTrue(closed.copy(selection = mapOf("type" to listOf("text"))).isExpanded(closed.drawers.first()))
+
+            viewModel.clearFilters()
+            val cleared = viewModel.state.value
+            assertEquals(all, cleared.shown!!.size)
+            assertFalse(cleared.filtered)
+            assertEquals(1, reads())
+        }
+
+    @Test
+    fun `the executor and the chips add up, and the total is what the executor leaves`() =
+        runTest {
+            backend.route("GET", path, fixture("documents-list"))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            chooseMode(viewModel, ViewMode.Human)
+
+            viewModel.toggleFacet("type", "food")
+            val state = viewModel.state.value
+
+            assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
+            assertEquals(8, state.owned!!.size)
+            // Com "Você" escolhido, as fichas de tipo são só as dos tipos da pessoa.
+            assertTrue(
+                state.facetRows
+                    .first { it.id == "type" }
+                    .options
+                    .none { it.id == "skill" },
             )
         }
 

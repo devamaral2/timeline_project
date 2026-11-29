@@ -7,7 +7,7 @@ import {
 import type { TaskCardDto, HumanTaskStatus } from "@repo/contracts";
 import { motionMs } from "@repo/theme";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { TaskStatusPicker } from "@/components/tasks/task-status-picker";
 import { WeekStrip } from "@/components/tasks/WeekStrip";
 import { requestHubOpen } from "@/components/hub/hub-open";
@@ -20,11 +20,13 @@ import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { slideIn } from "@/lib/motion/enter";
 import { reflow } from "@/lib/motion/view-transition";
 import { briefDate } from "@/lib/dates/day-labels";
+import { type FacetSelection, facetSelectionCount, facetViews, passesFacets, toggleFacet } from "@/lib/filters/facets";
 import { plainText } from "@/lib/tasks/agenda-search";
+import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { useNow } from "@/lib/tasks/use-now";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
-import { usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useSessionState } from "@/lib/session/use-session";
 import { AgendaDay } from "./agenda-day";
 import { agendaTasksByDay } from "./agenda-data";
@@ -90,6 +92,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   const [showFreeTime, setShowFreeTime] = useState(false);
   // A busca do menu da barra inferior: filtra pelo nome as tarefas já carregadas (a rota da agenda não tem texto).
   const [search, setSearch] = useState("");
+  /** As fichas escolhidas na gaveta de filtros. */
+  const [selection, setSelection] = useState<FacetSelection>({});
   const [selectedDay, setSelectedDay] = useState(todayKey);
   const [navigation, setNavigation] = useState({ dayKey: todayKey });
   const [dayRange, setDayRange] = useState({ before: 0, after: 0 });
@@ -356,10 +360,19 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     setRefreshVersion((version) => version + 1);
   }), Boolean(userId && user && ready) && mode === "day");
 
-  // O menu da barra inferior (tocar na aba Agenda já selecionada): a busca e, na engrenagem, o que antes
+  // As fichas saem das tarefas já lidas (a janela em volta do dia à vista); cada tarefa conta uma vez.
+  const loadedCards = useMemo(() => {
+    const cards = new Map<string, TaskCardDto>();
+    for (const tasks of Object.values(tasksByDay)) for (const task of tasks) if (task.card) cards.set(task.card.id, task.card);
+    return [...cards.values()];
+  }, [tasksByDay]);
+  const facetDefs = useMemo(() => taskFacetDefs(loadedCards), [loadedCards]);
+  const facetsOn = facetSelectionCount(selection) > 0;
+
+  // O menu da barra inferior (tocar na aba Agenda já selecionada): as fichas, a busca e, na engrenagem, o que antes
   // ficava no botão de opções do celular.
   usePublishSectionMenu("agenda", {
-    lists: [],
+    facets: sectionFacets(facetViews(loadedCards, facetDefs, selection), (facetId, value) => setSelection((current) => toggleFacet(current, facetId, value))),
     search: { label: "Buscar na agenda", value: search, onChange: setSearch },
     settings: [
       { kind: "segment", label: "Visualização", options: [
@@ -368,11 +381,19 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
       ] },
       { kind: "switch", label: "Tempo livre", on: showFreeTime, onToggle: () => changeShowFreeTime(!showFreeTime) },
     ],
-    filtered: search.trim() !== "",
-    onClear: () => setSearch(""),
+    filtered: search.trim() !== "" || facetsOn,
+    onClear: () => {
+      setSearch("");
+      setSelection({});
+    },
   });
   const needle = plainText(search.trim());
-  const matching = (tasks: ExampleTask[]) => (needle ? tasks.filter((task) => plainText(task.name).includes(needle)) : tasks);
+  // O nome casa com a busca e o cartão passa nas fichas. A tarefa da prévia não tem cartão: só a busca vale para ela.
+  const matching = (tasks: ExampleTask[]) =>
+    tasks.filter((task) =>
+      (!needle || plainText(task.name).includes(needle)) &&
+      (!facetsOn || (task.card !== undefined && passesFacets(task.card, facetDefs, selection))));
+  const narrowed = needle !== "" || facetsOn;
 
   if (userId && !ready) {
     return <main id="conteudo" className={page.frame}><p role="status" className={styles.status}>Carregando sua sessão…</p></main>;
@@ -448,7 +469,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
             if (dayKey) setSelectedDay(dayKey);
           }}
         >
-          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onStatusClick={openStatusPicker} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !needle} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
+          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onStatusClick={openStatusPicker} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !narrowed} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
         </section>
         {userId && loadState === "loading" ? <p role="status" className={styles.note}>Carregando sua agenda…</p> : null}
         {userId && loadState === "failed" ? <p role="alert" className={styles.note}>Não foi possível carregar a agenda. Tente novamente.</p> : null}

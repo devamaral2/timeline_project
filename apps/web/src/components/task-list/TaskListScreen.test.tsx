@@ -19,7 +19,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 const { TaskListScreen } = await import("./TaskListScreen");
 const { SectionMenu } = await import("@/components/shell/section-menu");
 
-/** A lista com o menu da barra inferior aberto: os filtros (tag, busca e prioridade) moram nele. */
+/** A lista com o menu da barra inferior aberto: os filtros (as fichas e a busca) moram nele. */
 function renderWithMenu() {
   render(
     <>
@@ -29,14 +29,6 @@ function renderWithMenu() {
   );
 }
 const menu = () => within(screen.getByRole("region", { name: "Opções de tarefas" }));
-/** A prioridade fica na configuração, atrás da engrenagem; a busca, fora dela. */
-function openSettings() {
-  fireEvent.click(menu().getByRole("button", { name: "Configurar tarefas" }));
-}
-function closeSettings() {
-  fireEvent.click(menu().getByRole("button", { name: "Fechar configuração" }));
-}
-
 /** Liga a tela à API falsa com estes tarefas e devolve a API, para conferir a rede. */
 function serve(tasks: TaskDto[]) {
   const api = createFakeApi({ areas: [tasksArea], seed: { tasks: tasks } });
@@ -496,7 +488,7 @@ function lastTrackedQuery(api: ReturnType<typeof serve>): Record<string, string>
   return tracked[tracked.length - 1]?.query ?? {};
 }
 
-test("a tag filtra pela consulta, e as outras tags continuam como opções", async () => {
+test("uma ficha estreita a lista na tela, sem ir à consulta, e as outras continuam como opções", async () => {
   const api = serve([
     taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo", tags: ["casa"] }),
     taskFixture({ id: "treino", name: "Treino de força", status: "todo", tags: ["saude"] }),
@@ -504,33 +496,62 @@ test("a tag filtra pela consulta, e as outras tags continuam como opções", asy
   renderWithMenu();
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
 
-  fireEvent.click(await menu().findByRole("button", { name: /#casa/ }));
+  fireEvent.click(await menu().findByRole("button", { name: "#casa" }));
 
-  await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ tag: "casa" }));
   await waitFor(() => expect(screen.queryByRole("link", { name: /Treino de força/ })).not.toBeInTheDocument());
   expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
-  expect(menu().getByRole("button", { name: /#casa/ })).toHaveAttribute("aria-pressed", "true");
-  expect(menu().getByRole("button", { name: /#saude/ })).toBeInTheDocument();
+  expect(lastTrackedQuery(api)).toEqual({});
+  expect(menu().getByRole("button", { name: "#casa" })).toHaveAttribute("aria-pressed", "true");
+  expect(menu().getByRole("button", { name: "#saude" })).toHaveAttribute("aria-pressed", "false");
+  // Com ficha escolhida, o título diz quantas tarefas passaram, e de quantas.
+  expect(menu().getByRole("heading", { name: /Tarefas/ })).toHaveTextContent("1 de 2");
 });
 
-test("prioridade aceita mais de um nível e os manda juntos, na ordem da escala", async () => {
-  const api = serve([
-    taskFixture({ id: "a", name: "Urgente da casa", status: "todo", priority: "urgent" }),
-    taskFixture({ id: "b", name: "Baixa do dia", status: "todo", priority: "low" }),
-    taskFixture({ id: "c", name: "Média do dia", status: "todo", priority: "medium" }),
+test("dentro de uma faceta as fichas somam; entre facetas, restringem", async () => {
+  serve([
+    taskFixture({ id: "a", name: "Urgente da casa", status: "todo", priority: "urgent", tags: ["casa"] }),
+    taskFixture({ id: "b", name: "Baixa do dia", status: "todo", priority: "low", tags: ["casa"] }),
+    taskFixture({ id: "c", name: "Média do dia", status: "todo", priority: "medium", tags: ["saude"] }),
   ]);
   renderWithMenu();
   await screen.findByRole("link", { name: /Média do dia/ });
 
-  openSettings();
-  fireEvent.click(menu().getByRole("button", { name: "Baixa" }));
+  fireEvent.click(await menu().findByRole("button", { name: "Baixa" }));
   fireEvent.click(menu().getByRole("button", { name: "Urgente" }));
 
-  await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ priority: "urgent,low" }));
   await waitFor(() => expect(screen.queryByRole("link", { name: /Média do dia/ })).not.toBeInTheDocument());
   expect(screen.getByRole("link", { name: /Urgente da casa/ })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Baixa do dia/ })).toBeInTheDocument();
-  expect(menu().getByRole("button", { name: "Alta" })).toHaveAttribute("aria-pressed", "false");
+  // Com Urgente e Baixa escolhidas, #saude não traria nada: a ficha fica apagada, e ainda pode ser tocada.
+  expect(menu().getByRole("button", { name: "#saude" })).toHaveAttribute("data-empty");
+  expect(menu().getByRole("button", { name: "#casa" })).not.toHaveAttribute("data-empty");
+
+  fireEvent.click(menu().getByRole("button", { name: "#saude" }));
+
+  expect(await screen.findByRole("heading", { name: "Nenhuma tarefa passou no filtro" })).toBeInTheDocument();
+});
+
+test("as fichas vêm do que está na lista: status, tipo, projeto, quando e outros", async () => {
+  serve([
+    taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo", startedAt: "2026-09-13T00:00:00-03:00" }),
+    taskFixture({ id: "treino", name: "Treino de força", kind: "training", status: "doing", startedAt: "2026-09-14T07:00:00-03:00" }),
+    taskFixture({ id: "resumo", name: "Resumo da semana", actor: "agent", kind: "request", status: "completed" }),
+  ]);
+  renderWithMenu();
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  const group = (name: string) => within(menu().getByRole("group", { name }));
+  await menu().findByRole("group", { name: "Status" });
+  expect(group("Quem").getAllByRole("button").map((button) => button.textContent)).toEqual(["Você", "Agentes"]);
+  expect(group("Status").getAllByRole("button").map((button) => button.textContent)).toEqual(["A fazer", "Em curso", "Concluído"]);
+  expect(group("Tipo").getAllByRole("button").map((button) => button.textContent)).toEqual(["Padrão", "Treino", "Pedido"]);
+  expect(group("Quando").getByRole("button", { name: "Atrasadas" })).toBeInTheDocument();
+  expect(group("Quando").getByRole("button", { name: "Hoje" })).toBeInTheDocument();
+
+  fireEvent.click(group("Quando").getByRole("button", { name: "Atrasadas" }));
+
+  await waitFor(() => expect(screen.queryByRole("link", { name: /Treino de força/ })).not.toBeInTheDocument());
+  expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
 });
 
 test("a busca por texto espera a digitação parar, tira os espaços das pontas e manda q", async () => {
@@ -547,23 +568,25 @@ test("a busca por texto espera a digitação parar, tira os espaços das pontas 
   await waitFor(() => expect(screen.queryByRole("link", { name: /Pagar conta de luz/ })).not.toBeInTheDocument());
 });
 
-test("Limpar filtros manda a consulta sem filtro e volta à lista inteira", async () => {
+test("Limpar tira as fichas, a busca e a escolha de quem, e volta à lista inteira", async () => {
   const api = serve(tasks);
   renderWithMenu();
   await screen.findByRole("link", { name: /Pagar conta de luz/ });
+  expect(menu().queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
 
   fireEvent.change(menu().getByRole("searchbox", { name: "Buscar nas tarefas" }), { target: { value: "viagem" } });
-  openSettings();
-  fireEvent.click(menu().getByRole("button", { name: "Média" }));
-  await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ priority: "medium", q: "viagem" }));
+  await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ q: "viagem" }));
+  fireEvent.click(await menu().findByRole("button", { name: "Sem dia" }));
+  fireEvent.click(menu().getByRole("button", { name: "Você" }));
+  await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ actor: "human", q: "viagem" }));
 
   fireEvent.click(menu().getByRole("button", { name: "Limpar filtros" }));
 
   await waitFor(() => expect(lastTrackedQuery(api)).toEqual({}));
-  expect(menu().getByRole("button", { name: "Média" })).toHaveAttribute("aria-pressed", "false");
-  closeSettings();
+  expect(menu().getByRole("button", { name: "Você" })).toHaveAttribute("aria-pressed", "false");
   expect(menu().getByRole("searchbox", { name: "Buscar nas tarefas" })).toHaveValue("");
   expect(await screen.findByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
+  expect(menu().queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
 });
 
 test("com filtro ativo e nada encontrado, diz que nenhuma tarefa passou no filtro", async () => {

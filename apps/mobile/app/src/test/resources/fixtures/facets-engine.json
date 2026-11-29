@@ -1,0 +1,1506 @@
+{
+  "definitions": [
+    {
+      "id": "color",
+      "label": "Cor",
+      "labels": {
+        "r": "Vermelho",
+        "g": "Verde",
+        "b": "Azul"
+      },
+      "order": [
+        "g",
+        "r"
+      ]
+    },
+    {
+      "id": "tag",
+      "label": "Tag",
+      "labels": {},
+      "prefix": "#"
+    },
+    {
+      "id": "size",
+      "label": "Tamanho",
+      "labels": {
+        "s": "Pequeno",
+        "m": "Médio",
+        "l": "Grande"
+      },
+      "order": [
+        "s",
+        "m",
+        "l"
+      ]
+    },
+    {
+      "id": "free",
+      "label": "Livre",
+      "labels": {}
+    }
+  ],
+  "items": [
+    {
+      "id": "i1",
+      "values": {
+        "color": [
+          "r"
+        ],
+        "tag": [
+          "casa",
+          "áurea"
+        ],
+        "size": [
+          "s"
+        ],
+        "free": [
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "i2",
+      "values": {
+        "color": [
+          "g"
+        ],
+        "tag": [
+          "casa"
+        ],
+        "size": [
+          "m"
+        ],
+        "free": [
+          "x",
+          "y"
+        ]
+      }
+    },
+    {
+      "id": "i3",
+      "values": {
+        "color": [
+          "g",
+          "b"
+        ],
+        "tag": [
+          "Casa",
+          "zeta"
+        ],
+        "size": [
+          "l"
+        ],
+        "free": []
+      }
+    },
+    {
+      "id": "i4",
+      "values": {
+        "color": [
+          "b"
+        ],
+        "tag": [
+          "abc"
+        ],
+        "size": [
+          "s"
+        ],
+        "free": [
+          "y"
+        ]
+      }
+    },
+    {
+      "id": "i5",
+      "values": {
+        "color": [
+          "r"
+        ],
+        "tag": [
+          "ágata",
+          "casa"
+        ],
+        "size": [
+          "s"
+        ],
+        "free": [
+          "z"
+        ]
+      }
+    },
+    {
+      "id": "i6",
+      "values": {
+        "color": [
+          "u"
+        ],
+        "tag": [],
+        "size": [
+          "xl"
+        ],
+        "free": [
+          "z"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "selection": {},
+      "count": 0,
+      "ids": [
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "color": [
+          "r"
+        ]
+      },
+      "count": 1,
+      "ids": [
+        "i1",
+        "i5"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "color": [
+          "r",
+          "g"
+        ]
+      },
+      "count": 1,
+      "ids": [
+        "i1",
+        "i2",
+        "i3",
+        "i5"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "color": [
+          "r"
+        ],
+        "size": [
+          "s"
+        ]
+      },
+      "count": 2,
+      "ids": [
+        "i1",
+        "i5"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "color": [
+          "b"
+        ],
+        "tag": [
+          "casa"
+        ]
+      },
+      "count": 2,
+      "ids": [],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "tag": [
+          "inexistente"
+        ]
+      },
+      "count": 1,
+      "ids": [],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "inexistente",
+              "label": "#inexistente",
+              "selected": true,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "tag": [
+          "casa",
+          "zeta"
+        ],
+        "size": [
+          "m",
+          "l"
+        ]
+      },
+      "count": 2,
+      "ids": [
+        "i2",
+        "i3"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": true,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "free": [
+          "x"
+        ],
+        "color": [
+          "g"
+        ],
+        "size": [
+          "m"
+        ]
+      },
+      "count": 3,
+      "ids": [
+        "i2"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": true,
+              "empty": false
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": false
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "selection": {
+        "color": [
+          "u"
+        ],
+        "size": [
+          "xl"
+        ]
+      },
+      "count": 2,
+      "ids": [
+        "i6"
+      ],
+      "views": [
+        {
+          "id": "color",
+          "label": "Cor",
+          "options": [
+            {
+              "id": "g",
+              "label": "Verde",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "r",
+              "label": "Vermelho",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "b",
+              "label": "Azul",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "u",
+              "label": "u",
+              "selected": true,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "tag",
+          "label": "Tag",
+          "options": [
+            {
+              "id": "casa",
+              "label": "#casa",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "abc",
+              "label": "#abc",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "ágata",
+              "label": "#ágata",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "áurea",
+              "label": "#áurea",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "Casa",
+              "label": "#Casa",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "zeta",
+              "label": "#zeta",
+              "selected": false,
+              "empty": true
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Tamanho",
+          "options": [
+            {
+              "id": "s",
+              "label": "Pequeno",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "m",
+              "label": "Médio",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "l",
+              "label": "Grande",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "xl",
+              "label": "xl",
+              "selected": true,
+              "empty": false
+            }
+          ]
+        },
+        {
+          "id": "free",
+          "label": "Livre",
+          "options": [
+            {
+              "id": "x",
+              "label": "x",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "y",
+              "label": "y",
+              "selected": false,
+              "empty": true
+            },
+            {
+              "id": "z",
+              "label": "z",
+              "selected": false,
+              "empty": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "toggles": [
+    {
+      "facet": "color",
+      "value": "r",
+      "selection": {
+        "color": [
+          "r"
+        ]
+      },
+      "count": 1
+    },
+    {
+      "facet": "color",
+      "value": "g",
+      "selection": {
+        "color": [
+          "r",
+          "g"
+        ]
+      },
+      "count": 1
+    },
+    {
+      "facet": "tag",
+      "value": "casa",
+      "selection": {
+        "color": [
+          "r",
+          "g"
+        ],
+        "tag": [
+          "casa"
+        ]
+      },
+      "count": 2
+    },
+    {
+      "facet": "color",
+      "value": "r",
+      "selection": {
+        "tag": [
+          "casa"
+        ],
+        "color": [
+          "g"
+        ]
+      },
+      "count": 2
+    },
+    {
+      "facet": "color",
+      "value": "g",
+      "selection": {
+        "tag": [
+          "casa"
+        ]
+      },
+      "count": 1
+    },
+    {
+      "facet": "tag",
+      "value": "casa",
+      "selection": {},
+      "count": 0
+    },
+    {
+      "facet": "size",
+      "value": "s",
+      "selection": {
+        "size": [
+          "s"
+        ]
+      },
+      "count": 1
+    }
+  ]
+}

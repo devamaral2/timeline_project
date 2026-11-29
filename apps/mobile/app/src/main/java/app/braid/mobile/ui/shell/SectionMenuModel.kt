@@ -5,37 +5,56 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
-import app.braid.mobile.core.designsystem.SvgPart
+import app.braid.mobile.domain.filters.FacetView
 
 /**
- * O menu da seção mora no shell, mas quem sabe filtrar é a tela. Cada tela publica
- * aqui o que o menu dela mostra, como no web (`lib/navigation/section-menu.ts`): as
- * listas extras, a busca e a configuração. O estado fica na tela; o menu só chama
- * as funções que ela entrega. As listas Todos, Você e Agentes são do shell.
+ * O menu da seção mora no shell, mas quem sabe filtrar é a tela. Cada tela publica aqui o que o menu dela mostra, como
+ * no web (`lib/navigation/section-menu.ts`): as facetas (fileiras de fichas), a busca e a configuração. O estado fica
+ * na tela; o menu só chama as funções que ela entrega. A fileira "Quem" (Você, Agentes) é do shell.
  */
 data class SectionMenuModel(
     /** O número ao lado do nome da seção. */
     val count: Int? = null,
-    val lists: List<SectionList> = emptyList(),
+    /** De quantos as facetas tiraram [count]: com ele o título diz "4 de 18". */
+    val total: Int? = null,
+    val facets: List<SectionFacet> = emptyList(),
     val search: SectionSearch? = null,
     /** O que a engrenagem abre; sem nada, a engrenagem não aparece. */
     val settings: List<SectionSetting> = emptyList(),
-    /** Há busca ou filtro ativo: a aba ganha o ponto. A escolha de executor não conta, como no web. */
+    /** Há busca ou ficha escolhida: a aba ganha o ponto e o título, o "Limpar". A escolha de executor o shell soma. */
     val filtered: Boolean = false,
     val onClear: (() -> Unit)? = null,
 )
 
-/** Uma linha de "Listas": um filtro pronto que a tela sabe aplicar. */
-data class SectionList(
+/** Uma ficha de uma faceta: um valor que a tela sabe filtrar. */
+data class SectionFacetOption(
     val id: String,
-    val name: String,
-    /** Os parâmetros da lista, em mono (ex.: `#trabalho`). */
-    val description: String? = null,
-    val icon: List<SvgPart>,
-    val count: Int? = null,
+    val label: String,
     val selected: Boolean,
-    val onPick: () -> Unit,
+    /** Com as outras escolhas, esta ficha não traria nada: ela aparece apagada (45%) e ainda pode ser tocada. */
+    val empty: Boolean,
+    val onToggle: () -> Unit,
 )
+
+/** Uma fileira da gaveta: o nome da faceta e as fichas dela. */
+data class SectionFacet(
+    val id: String,
+    val label: String,
+    val options: List<SectionFacetOption>,
+)
+
+/** Liga as fileiras calculadas por `facetViews` à função da tela que marca e desmarca uma ficha. */
+fun sectionFacets(
+    views: List<FacetView>,
+    onToggle: (facetId: String, value: String) -> Unit,
+): List<SectionFacet> =
+    views.map { view ->
+        SectionFacet(
+            id = view.id,
+            label = view.label,
+            options = view.options.map { SectionFacetOption(it.id, it.label, it.selected, it.empty) { onToggle(view.id, it.id) } },
+        )
+    }
 
 data class SectionSearch(
     val label: String,

@@ -1,5 +1,4 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { Hash } from "lucide-react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { type SectionMenuModel, usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { MobileNavigation } from "./mobile-navigation";
@@ -38,13 +37,18 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // O que `touchScreen` põe no ambiente não passa para o teste seguinte.
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(window.navigator, "maxTouchPoints");
+});
 
 const bar = () => screen.getByRole("navigation", { name: "Navegação inferior" });
 const tab = (name: string) => within(bar()).getByRole("link", { name, hidden: true });
 const menu = (section: string) => bar().querySelector(`section[aria-label="Opções de ${section}"]`) as HTMLElement;
 const menuOpen = (section: string) => menu(section).hasAttribute("data-open");
-const list = (section: string, name: RegExp | string) => within(menu(section)).getByRole("button", { name, hidden: true });
+const chip = (section: string, name: RegExp | string) => within(menu(section)).getByRole("button", { name, hidden: true });
 
 /** Uma tela de mentira que publica o menu dela, como as telas de verdade fazem. */
 function Screen({ section, model }: { section: "tasks" | "agenda" | "notes"; model: SectionMenuModel }) {
@@ -94,57 +98,94 @@ test("tocar numa aba não selecionada só navega", () => {
   expect(menuOpen("tarefas")).toBe(false);
 });
 
-test("Agenda e Tarefas abrem com as listas de quem, e a do modo em uso fica marcada", () => {
+test("o menu abre com a fileira de quem, e a ficha do modo em uso fica marcada", () => {
   window.localStorage.setItem("braid-view-mode", "agent");
   nav.pathname = "/user-1/tarefas";
   render(<MobileNavigation userId="user-1" />);
 
   fireEvent.click(tab("Tarefas"));
 
-  expect(list("tarefas", /^Todos/)).toHaveAttribute("aria-pressed", "false");
-  expect(list("tarefas", /^Você/)).toHaveAttribute("aria-pressed", "false");
-  expect(list("tarefas", /^Agentes/)).toHaveAttribute("aria-pressed", "true");
+  const who = within(within(menu("tarefas")).getByRole("group", { name: "Quem", hidden: true }));
+  expect(who.getAllByRole("button", { hidden: true }).map((button) => button.textContent)).toEqual(["Você", "Agentes"]);
+  expect(chip("tarefas", "Você")).toHaveAttribute("aria-pressed", "false");
+  expect(chip("tarefas", "Agentes")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("escolher uma lista de quem grava o modo e fecha o menu", () => {
-  vi.useFakeTimers();
+test("marcar uma ficha de quem grava o modo e deixa o menu aberto; tocar de novo volta a valer os dois", () => {
   render(<MobileNavigation userId="user-1" />);
   fireEvent.click(tab("Agenda"));
 
-  fireEvent.click(list("agenda", /^Agentes/));
-  act(() => { vi.runAllTimers(); });
-  vi.useRealTimers();
+  fireEvent.click(chip("agenda", "Agentes"));
 
   expect(window.localStorage.getItem("braid-view-mode")).toBe("agent");
-  expect(menuOpen("agenda")).toBe(false);
-  expect(bar()).toHaveAttribute("data-list-mode", "agent");
+  expect(menuOpen("agenda")).toBe(true);
+
+  fireEvent.click(chip("agenda", "Você"));
+  expect(window.localStorage.getItem("braid-view-mode")).toBe("human");
+  expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "false");
+
+  fireEvent.click(chip("agenda", "Você"));
+  expect(window.localStorage.getItem("braid-view-mode")).toBe("all");
 });
 
-test("Artefatos abre o mesmo menu: as listas de quem, mais as listas e a busca que a tela publica", () => {
+test("a barra não muda com o modo: a pílula da aba atual é sempre a mesma", () => {
+  window.localStorage.setItem("braid-view-mode", "agent");
+  render(<MobileNavigation userId="user-1" />);
+
+  expect(bar()).not.toHaveAttribute("data-list-mode");
+});
+
+test("Artefatos abre o mesmo menu: a fileira de quem, mais as facetas e a busca que a tela publica", () => {
   nav.pathname = "/user-1/notas";
-  const onPick = vi.fn();
+  const onToggle = vi.fn();
   const onChange = vi.fn();
   render(<>
-    <Screen section="notes" model={{ count: 7, lists: [{ id: "tag:saude", name: "saude", desc: "#saude", Icon: Hash, count: 3, selected: false, onPick }], search: { label: "Buscar nos artefatos", value: "", onChange }, filtered: false }} />
+    <Screen section="notes" model={{ count: 3, total: 7, facets: [{ id: "tag", label: "Tag", options: [
+      { id: "saude", label: "#saude", selected: true, empty: false, onToggle },
+      { id: "casa", label: "#casa", selected: false, empty: true, onToggle },
+    ] }], search: { label: "Buscar nos artefatos", value: "", onChange }, filtered: true }} />
     <MobileNavigation userId="user-1" />
   </>);
 
   fireEvent.click(tab("Artefatos"));
 
   expect(menuOpen("artefatos")).toBe(true);
-  expect(list("artefatos", /^Todos/)).toHaveAttribute("aria-pressed", "true");
-  expect(list("artefatos", /^Você/)).toBeInTheDocument();
-  expect(list("artefatos", /^Agentes/)).toBeInTheDocument();
-  fireEvent.click(list("artefatos", /saude/));
-  expect(onPick).toHaveBeenCalledTimes(1);
+  expect(within(menu("artefatos")).getByRole("heading", { name: /Artefatos/, hidden: true })).toHaveTextContent("3 de 7");
+  expect(chip("artefatos", "Você")).toBeInTheDocument();
+  expect(chip("artefatos", "Agentes")).toBeInTheDocument();
+  expect(chip("artefatos", "#saude")).toHaveAttribute("aria-pressed", "true");
+  expect(chip("artefatos", "#casa")).toHaveAttribute("data-empty");
+  fireEvent.click(chip("artefatos", "#casa"));
+  expect(onToggle).toHaveBeenCalledTimes(1);
+  expect(menuOpen("artefatos")).toBe(true);
   fireEvent.change(within(menu("artefatos")).getByRole("searchbox", { name: "Buscar nos artefatos", hidden: true }), { target: { value: "bowl" } });
   expect(onChange).toHaveBeenCalledWith("bowl");
 });
 
-test("a engrenagem troca as listas pela configuração da tela", () => {
+test("Limpar aparece com filtro da tela ou com alguém escolhido, e limpa os dois", () => {
+  nav.pathname = "/user-1/notas";
+  const onClear = vi.fn();
+  render(<>
+    <Screen section="notes" model={{ facets: [], filtered: false, onClear }} />
+    <MobileNavigation userId="user-1" />
+  </>);
+  fireEvent.click(tab("Artefatos"));
+  expect(within(menu("artefatos")).queryByRole("button", { name: "Limpar filtros", hidden: true })).toBeNull();
+
+  fireEvent.click(chip("artefatos", "Você"));
+  // A escolha de quem também é filtro: acende o ponto da aba.
+  expect(tab("Artefatos").querySelector("[data-on]")).not.toBeNull();
+  fireEvent.click(chip("artefatos", "Limpar filtros"));
+
+  expect(onClear).toHaveBeenCalledTimes(1);
+  expect(window.localStorage.getItem("braid-view-mode")).toBe("all");
+  expect(tab("Artefatos").querySelector("[data-on]")).toBeNull();
+});
+
+test("a engrenagem troca as facetas pela configuração da tela", () => {
   const onToggle = vi.fn();
   render(<>
-    <Screen section="agenda" model={{ lists: [], settings: [{ kind: "switch", label: "Tempo livre", on: true, onToggle }], filtered: false }} />
+    <Screen section="agenda" model={{ facets: [], settings: [{ kind: "switch", label: "Tempo livre", on: true, onToggle }], filtered: false }} />
     <MobileNavigation userId="user-1" />
   </>);
   fireEvent.click(tab("Agenda"));
@@ -161,7 +202,7 @@ test("a engrenagem troca as listas pela configuração da tela", () => {
 test("com filtro ativo na tela, a aba selecionada ganha o ponto", () => {
   nav.pathname = "/user-1/notas";
   render(<>
-    <Screen section="notes" model={{ lists: [], filtered: true }} />
+    <Screen section="notes" model={{ facets: [], filtered: true }} />
     <MobileNavigation userId="user-1" />
   </>);
 
@@ -174,7 +215,7 @@ test("Esc fecha o menu sem mudar o modo e devolve o foco à aba", () => {
   render(<MobileNavigation userId="user-1" />);
   fireEvent.click(tab("Agenda"));
 
-  fireEvent.keyDown(list("agenda", /^Você/), { key: "Escape" });
+  fireEvent.keyDown(chip("agenda", "Você"), { key: "Escape" });
 
   expect(menuOpen("agenda")).toBe(false);
   expect(window.localStorage.getItem("braid-view-mode")).toBe("human");
@@ -190,4 +231,107 @@ test("tocar fora do menu fecha sem mudar o modo", () => {
 
   expect(menuOpen("agenda")).toBe(false);
   expect(window.localStorage.getItem("braid-view-mode")).toBe("human");
+});
+
+/** A tela de toque e a `visualViewport`, que o jsdom não traz: o teste diz a altura visível e avisa a mudança. */
+function touchScreen() {
+  const listeners = new Set<() => void>();
+  const viewport = {
+    height: window.innerHeight,
+    offsetTop: 0,
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+  };
+  vi.stubGlobal("visualViewport", viewport);
+  Object.defineProperty(window.navigator, "maxTouchPoints", { configurable: true, value: 5 });
+  return {
+    /** O teclado cobre `covered` px da tela. */
+    keyboard(covered: number) {
+      viewport.height = window.innerHeight - covered;
+      act(() => { for (const listener of [...listeners]) listener(); });
+    },
+  };
+}
+
+function searchScreen(onToggle = vi.fn()) {
+  return (
+    <Screen section="tasks" model={{ facets: [{ id: "tag", label: "Tag", options: [
+      { id: "casa", label: "#casa", selected: true, empty: false, onToggle },
+      { id: "saude", label: "#saude", selected: false, empty: false, onToggle },
+    ] }], search: { label: "Buscar nas tarefas", value: "", onChange: vi.fn() }, filtered: true }} />
+  );
+}
+
+const searchbox = () => within(menu("tarefas")).getByRole("searchbox", { name: "Buscar nas tarefas", hidden: true });
+
+test("na tela de toque, focar a busca deixa a gaveta só com os filtros escolhidos e o campo", () => {
+  touchScreen();
+  window.localStorage.setItem("braid-view-mode", "human");
+  nav.pathname = "/user-1/tarefas";
+  const onToggle = vi.fn();
+  render(<>{searchScreen(onToggle)}<MobileNavigation userId="user-1" /></>);
+  fireEvent.click(tab("Tarefas"));
+  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
+
+  fireEvent.focus(searchbox());
+
+  expect(menu("tarefas")).toHaveAttribute("data-searching");
+  const chosen = within(within(menu("tarefas")).getByRole("group", { name: "Filtros escolhidos", hidden: true }));
+  // Só o que está escolhido, com a fileira de quem na frente; cada um sai ao toque.
+  expect(chosen.getAllByRole("button", { hidden: true }).map((button) => button.getAttribute("aria-label"))).toEqual(["Tirar Você", "Tirar #casa"]);
+  // O título e as fileiras de fichas saem da frente.
+  expect(within(menu("tarefas")).getByRole("heading", { name: /Tarefas/, hidden: true }).parentElement).toHaveAttribute("hidden");
+  expect(within(menu("tarefas")).getByRole("group", { name: "Tag", hidden: true }).parentElement).toHaveAttribute("hidden");
+
+  fireEvent.click(chosen.getByRole("button", { name: "Tirar #casa", hidden: true }));
+  expect(onToggle).toHaveBeenCalledTimes(1);
+  expect(menuOpen("tarefas")).toBe(true);
+});
+
+test("o botão ao lado do campo recolhe o teclado e a gaveta volta inteira", () => {
+  touchScreen();
+  nav.pathname = "/user-1/tarefas";
+  render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
+  fireEvent.click(tab("Tarefas"));
+  act(() => searchbox().focus());
+  expect(menu("tarefas")).toHaveAttribute("data-searching");
+
+  fireEvent.click(within(menu("tarefas")).getByRole("button", { name: "Recolher o teclado", hidden: true }));
+
+  expect(searchbox()).not.toHaveFocus();
+  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
+  expect(within(menu("tarefas")).queryByRole("group", { name: "Filtros escolhidos", hidden: true })).toBeNull();
+  expect(menuOpen("tarefas")).toBe(true);
+});
+
+test("com o teclado aberto a barra sobe para cima dele, e fechar o teclado por ele mesmo devolve a gaveta inteira", () => {
+  const screenTouch = touchScreen();
+  nav.pathname = "/user-1/tarefas";
+  render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
+  fireEvent.click(tab("Tarefas"));
+  act(() => searchbox().focus());
+
+  screenTouch.keyboard(300);
+
+  expect(bar()).toHaveAttribute("data-keyboard");
+  expect(bar().style.getPropertyValue("--vv-bottom")).toBe("300px");
+  expect(searchbox()).toHaveFocus();
+
+  // O voltar do sistema ou a tecla de recolher do teclado: a tela volta a ter a altura toda.
+  screenTouch.keyboard(0);
+
+  expect(bar()).not.toHaveAttribute("data-keyboard");
+  expect(searchbox()).not.toHaveFocus();
+  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
+});
+
+test("sem tela de toque, focar a busca não muda a gaveta", () => {
+  nav.pathname = "/user-1/tarefas";
+  render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
+  fireEvent.click(tab("Tarefas"));
+
+  fireEvent.focus(searchbox());
+
+  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
+  expect(within(menu("tarefas")).queryByRole("button", { name: "Recolher o teclado", hidden: true })).toBeNull();
 });

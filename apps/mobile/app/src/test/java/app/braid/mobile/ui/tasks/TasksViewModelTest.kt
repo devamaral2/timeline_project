@@ -5,7 +5,6 @@ import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawerKey
-import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.toNowLabel
 import app.braid.mobile.domain.time.AppClock
@@ -218,35 +217,38 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `a tag, priorities and a search are query parameters, in the order the web sends them`() =
+    fun `only the search and the executor are query parameters, and the chips narrow on the device without a read`() =
         runTest {
             backend.route("GET", listPath) { request ->
-                if (request.requestUrl!!.queryParameterNames.isEmpty()) fixture("task-list-all") else fixture("task-list-contrato")
+                if (request.requestUrl!!.queryParameter("q") == null) fixture("task-list-all") else fixture("task-list-contrato")
             }
             val viewModel = newViewModel()
             viewModel.settled()
+            val before = reads()
 
-            viewModel.toggleTag("trabalho")
-            viewModel.togglePriority(TaskPriority.Low)
-            viewModel.togglePriority(TaskPriority.Urgent)
+            viewModel.toggleFacet("tag", "trabalho")
+            viewModel.toggleFacet("priority", "low")
+            viewModel.toggleFacet("priority", "urgent")
+            // Um chip estreita a lista já lida: nenhuma leitura nova e nenhum parâmetro novo.
+            assertEquals(before, reads())
+            assertEquals(2, viewModel.state.value.activeFilters)
+            assertEquals(
+                listOf("task-2"),
+                viewModel.state.value.rows
+                    .map { it.id },
+            )
+
             viewModel.search("  contrato ")
             advanceTimeBy(250)
             runCurrent()
-            awaitReads(5)
+            awaitReads(before + 1)
             val filtered = viewModel.state.first { it.query == "contrato" && it.cards?.size == 1 }
 
-            // As leituras saem em sequência mas chegam ao servidor em qualquer ordem (cada uma abre a sua conexão): a que
-            // carrega a busca é a única com os três filtros, e o que ela manda vale, não qual chegou por último.
-            val url =
-                backend
-                    .requestsTo("GET", listPath)
-                    .map { it.requestUrl!! }
-                    .single { it.queryParameter("q") == "contrato" }
-            assertEquals("trabalho", url.queryParameter("tag"))
-            assertEquals("urgent,low", url.queryParameter("priority"))
-            assertEquals("contrato", url.queryParameter("q"))
-            assertEquals(3, filtered.filters.count)
+            assertEquals(setOf("q"), lastRead().queryParameterNames)
+            assertEquals("contrato", lastRead().queryParameter("q"))
+            assertEquals(3, filtered.activeFilters)
             assertEquals(listOf("task-2"), filtered.cards!!.map { it.id })
+            assertEquals(listOf("task-2"), filtered.rows.map { it.id })
         }
 
     @Test
@@ -274,30 +276,49 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `the tags of the menu come from the unfiltered list and survive a filter`() =
+    fun `the chips count the rows that pass out of the listed ones, and choosing a chip again takes it away`() =
         runTest {
-            backend.route("GET", listPath) { request ->
-                if (request.requestUrl!!.queryParameter("tag") == "trabalho") fixture("task-list-trabalho") else fixture("task-list-all")
-            }
+            backend.route("GET", listPath, fixture("task-list-all"))
             val viewModel = newViewModel()
             val unfiltered = viewModel.settled()
-            assertEquals(listOf("trabalho", "casa", "áurea", "saúde"), unfiltered.tags)
-            assertEquals(3, unfiltered.tagCounts.getValue("trabalho"))
+            val tags = unfiltered.facetRows.first { it.id == "tag" }
+            assertEquals(listOf("#trabalho", "#casa", "#áurea", "#saúde"), tags.options.map { it.label })
+            assertFalse(unfiltered.facetsOn)
+            assertEquals(unfiltered.listed, unfiltered.rows)
 
-            viewModel.toggleTag("trabalho")
-            val filtered = viewModel.state.first { it.tag == "trabalho" && it.cards?.size == 3 }
+            viewModel.toggleFacet("tag", "trabalho")
+            val filtered = viewModel.state.value
 
-            assertEquals(listOf("trabalho", "casa", "áurea", "saúde"), filtered.tags)
-            assertTrue(filtered.cards!!.all { it.tags.contains("trabalho") })
-            // Escolher de novo a tag escolhida a desmarca e a lista inteira volta.
-            viewModel.toggleTag("trabalho")
-            val back = viewModel.state.first { it.tag == null && (it.cards?.size ?: 0) > 3 }
-            assertNull(back.tag)
-            assertNull(lastRead().queryParameter("tag"))
+            assertTrue(filtered.facetsOn)
+            assertEquals(listOf("task-1", "task-2", "task-13"), filtered.rows.map { it.id })
+            assertTrue(filtered.listed.size > filtered.rows.size)
+            // O que a gaveta não traria com a escolha de agora fica "vazio", mas ainda pode ser tocado.
+            val priorities = filtered.facetRows.first { it.id == "priority" }.options
+            assertTrue(priorities.first { it.id == "low" }.empty)
+            assertFalse(priorities.first { it.id == "high" }.empty)
+            // Dentro da própria faceta nada fica vazio: as fichas dela somam.
+            assertFalse(
+                filtered.facetRows
+                    .first { it.id == "tag" }
+                    .options
+                    .first { it.id == "casa" }
+                    .empty,
+            )
+            assertTrue(
+                filtered.facetRows
+                    .first { it.id == "tag" }
+                    .options
+                    .first { it.id == "trabalho" }
+                    .selected,
+            )
+
+            viewModel.toggleFacet("tag", "trabalho")
+            assertEquals(unfiltered.listed, viewModel.state.value.rows)
+            assertEquals(1, reads())
         }
 
     @Test
-    fun `clearing the filters drops tag, priority and search but not the executor`() =
+    fun `clearing the filters drops chips and search but not the executor`() =
         runTest {
             backend.route("GET", listPath) { request ->
                 if (request.requestUrl!!.queryParameter("actor") == "human") fixture("task-list-human") else fixture("task-list-all")
@@ -305,18 +326,19 @@ class TasksViewModelTest {
             viewModes.repository.select(ViewMode.Human)
             val viewModel = newViewModel()
             viewModel.settled()
-            viewModel.toggleTag("casa")
-            viewModel.togglePriority(TaskPriority.High)
+            viewModel.toggleFacet("tag", "casa")
+            viewModel.toggleFacet("priority", "high")
             viewModel.search("banco")
             advanceTimeBy(250)
             runCurrent()
-            awaitReads(4)
+            awaitReads(2)
 
             viewModel.clearFilters()
-            val cleared = viewModel.state.first { it.filters.count == 0 && it.typed.isEmpty() }
-            awaitReads(5)
+            val cleared = viewModel.state.first { it.activeFilters == 0 && it.typed.isEmpty() }
+            awaitReads(3)
 
             assertEquals(ViewMode.Human, cleared.viewMode)
+            assertTrue(cleared.selection.isEmpty())
             assertEquals("human", lastRead().queryParameter("actor"))
             assertEquals(setOf("actor"), lastRead().queryParameterNames)
         }
@@ -330,13 +352,20 @@ class TasksViewModelTest {
 
             assertTrue(empty.drawers.isEmpty())
             assertFalse(empty.onlyAgentWork)
-            assertFalse(empty.hasTasks)
-            assertEquals(0, empty.filters.count)
+            assertEquals(0, empty.activeFilters)
 
-            viewModel.toggleTag("casa")
-            val filtered = viewModel.state.first { it.filters.count == 1 }
+            viewModel.toggleFacet("tag", "casa")
+            val filtered = viewModel.state.value
             assertTrue(filtered.drawers.isEmpty())
-            assertEquals(1, filtered.filters.count)
+            assertEquals(1, filtered.activeFilters)
+            // A ficha escolhida que a lista já não traz continua à vista, para a pessoa poder desmarcá-la.
+            val chip =
+                filtered.facetRows
+                    .single { it.id == "tag" }
+                    .options
+                    .single()
+            assertTrue(chip.selected)
+            assertEquals("#casa", chip.label)
         }
 
     @Test
@@ -590,27 +619,31 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `a pull keeps the current filters`() =
+    fun `a pull keeps the current search and chips`() =
         runTest {
             backend.route("GET", listPath) { request ->
-                if (request.requestUrl!!.queryParameter("tag") == "trabalho") fixture("task-list-trabalho") else fixture("task-list-all")
+                if (request.requestUrl!!.queryParameter("q") == "contrato") fixture("task-list-contrato") else fixture("task-list-all")
             }
             val viewModel = newViewModel()
             viewModel.settled()
-            viewModel.toggleTag("trabalho")
-            viewModel.state.first { it.tag == "trabalho" && it.cards?.size == 3 }
+            viewModel.toggleFacet("priority", "urgent")
+            viewModel.search("contrato")
+            advanceTimeBy(250)
+            runCurrent()
+            viewModel.state.first { it.query == "contrato" && it.cards?.size == 1 }
             val before = reads()
 
             viewModel.pull()
             viewModel.state.first { !it.refreshing }
 
             assertEquals(before + 1, reads())
-            assertEquals("trabalho", lastRead().queryParameter("tag"))
+            assertEquals("contrato", lastRead().queryParameter("q"))
             assertEquals(
-                3,
+                1,
                 viewModel.state.value.cards!!
                     .size,
             )
+            assertEquals(mapOf("priority" to listOf("urgent")), viewModel.state.value.selection)
         }
 
     @Test
@@ -659,24 +692,26 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun `changing a filter in the middle of a pull still ends the pull`() =
+    fun `changing the search in the middle of a pull still ends the pull`() =
         runTest {
             val gate = RequestGate()
             backend.route("GET", listPath) { request ->
                 gate.pass()
-                if (request.requestUrl!!.queryParameter("tag") == "trabalho") fixture("task-list-trabalho") else fixture("task-list-all")
+                if (request.requestUrl!!.queryParameter("q") == "contrato") fixture("task-list-contrato") else fixture("task-list-all")
             }
             val viewModel = newViewModel()
             viewModel.settled()
             gate.close()
 
             viewModel.pull()
-            viewModel.toggleTag("trabalho")
+            viewModel.search("contrato")
+            advanceTimeBy(250)
+            runCurrent()
             awaitReads(3)
             gate.open()
-            val after = viewModel.state.first { !it.refreshing && it.cards?.size == 3 }
+            val after = viewModel.state.first { !it.refreshing && it.cards?.size == 1 }
 
-            assertEquals("trabalho", after.tag)
+            assertEquals("contrato", after.query)
             assertFalse(after.refreshing)
         }
 

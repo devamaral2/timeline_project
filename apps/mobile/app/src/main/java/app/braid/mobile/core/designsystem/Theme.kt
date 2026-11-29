@@ -40,8 +40,6 @@ class BraidTokens(
     val routine: Color,
     val warning: Color,
     val success: Color,
-    /** `--mode-all`, a pílula da aba com "Todas as tarefas": no web é o mesmo âmbar nos dois temas. */
-    val modeAll: Color,
     /** `--on-primary-brand`: o ponto de hoje sobre o dia escolhido. */
     val onPrimaryBrand: Color,
     /** `--faint`: o texto de exemplo dos campos do Hermes. */
@@ -56,7 +54,6 @@ private val LightBraidTokens =
         routine = LightTokens.routine,
         warning = LightTokens.warning,
         success = LightTokens.success,
-        modeAll = DarkTokens.meal,
         onPrimaryBrand = LightTokens.strandDestaque,
         faint = LightTokens.faint,
     )
@@ -69,7 +66,6 @@ private val DarkBraidTokens =
         routine = DarkTokens.routine,
         warning = DarkTokens.warning,
         success = DarkTokens.success,
-        modeAll = DarkTokens.meal,
         onPrimaryBrand = DarkTokens.strandDestaque,
         faint = DarkTokens.faint,
     )

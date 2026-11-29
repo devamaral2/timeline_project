@@ -25,11 +25,6 @@ test("há três modos fixos, com nome e executor de cada um", () => {
   ]);
 });
 
-test("cada modo aponta para a sua variável de cor, e as três são diferentes", () => {
-  const colors = VIEW_MODES.map((mode) => mode.colorVar);
-  expect(colors).toEqual(["--mode-human", "--mode-agent", "--mode-all"]);
-});
-
 test("sem escolha guardada, o modo é Todas as tarefas", () => {
   expect(readViewMode()).toBe("all");
   expect(viewModeOf(null).id).toBe("all");
