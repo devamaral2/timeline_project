@@ -47,7 +47,8 @@ describe("tarefas novas", () => {
     expect(ctx.store.stepRecords[0]?.status).toBe("completed");
     const entities = await ctx.store.entities({ id: "r1" });
     expect(entities.map((entity) => [entity.kind, entity.operation, entity.summary.name])).toEqual([
-      ["task", "create", "Refeição"], ["artifact", "create", food?.name],
+      // A refeicao leva o nome do que foi comido, o mesmo do alimento, e nao o "Refeição" generico.
+      ["task", "create", "Arroz e feijão"], ["artifact", "create", "Arroz e feijão"],
       ["task", "create", "Nadar na praia"], ["task", "create", "Voltar para casa e ver o filme"],
     ]);
     // O alimento ja nasce ligado: entra finalizado, e a finalizacao nao o liga a mais nada.
@@ -68,11 +69,39 @@ describe("tarefas novas", () => {
 
     const batch = ctx.batchWriter.commits[0];
     expect(batch?.artifacts).toHaveLength(1);
-    // Sem o que foi comido, o alimento leva o nome da refeicao.
+    // Sem o que foi comido, a tarefa e o alimento levam o nome que o agente deu a refeicao.
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "meal", name: "Almoço" });
     expect(batch?.artifacts[0]).toMatchObject({ entity: { type: "food", name: "Almoço", data: { description: "Almoço" } } });
     expect(ctx.database.tasks[0]?.artifactLinks).toEqual([
       { artifactId: createdArtifact(batch?.artifacts[0])?.id, relation: "creates", fromRecurrence: false },
     ]);
+  });
+
+  test("a refeicao leva o nome que o agente deu ao que foi comido, e nao o do momento nem o do pedido", async () => {
+    const ctx = setupRequest("comi arroz, feijão e frango no almoço");
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [
+      task({ name: "Almoço", kind: "meal", foods: "arroz, feijão e frango", foodName: "Arroz, feijão e frango" }),
+    ] }));
+
+    await ctx.worker.run(payload);
+
+    // A tarefa e o alimento tem o mesmo nome: o titulo que o agente escreveu para a refeicao.
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "meal", name: "Arroz, feijão e frango" });
+    expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { type: "food", name: "Arroz, feijão e frango" } });
+    const entities = await ctx.store.entities({ id: "r1" });
+    expect(entities.map((entity) => entity.summary.name)).toEqual(["Arroz, feijão e frango", "Arroz, feijão e frango"]);
+  });
+
+  test("so a refeicao troca de nome: as outras tarefas ficam com o nome que o agente deu", async () => {
+    const ctx = setupRequest();
+    const payload = await addStep(ctx, "s1", "entity", "many");
+    // Um `foodName` fora de refeicao nao vale: so a refeicao tem alimento.
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({ name: "Nadar", kind: "training", foodName: "Arroz" })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "training", name: "Nadar" });
   });
 
   test("uma chamada so, com o pedido e os candidatos: o agente nao tem ferramentas nem pergunta", async () => {
@@ -130,7 +159,7 @@ describe("tarefas novas", () => {
     // A fazer e sem inicio: fica na lista de tarefas, fora da agenda, com hoje como data.
     expect(study).toMatchObject({ kind: "common", status: "todo", startedAt: undefined, estimatedFinishAt: new Date(iso(0)), longRunning: false });
     // A refeicao marca o instante do pedido e nasce com o alimento, de onde saem as calorias e a receita.
-    expect(meal).toMatchObject({ kind: "meal", status: undefined, startedAt: ctx.request.createdAt });
+    expect(meal).toMatchObject({ kind: "meal", name: "Macarrão", status: undefined, startedAt: ctx.request.createdAt });
     const food = createdArtifact(ctx.batchWriter.commits[0]?.artifacts[0]);
     expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { type: "food", name: "Macarrão", data: { description: "200g de macarrão" } } });
     expect(meal?.artifactLinks).toEqual([{ artifactId: food?.id, relation: "creates", fromRecurrence: false }]);

@@ -74,7 +74,7 @@ Datas e horas sempre em ISO-8601 com fuso -03:00, calculadas a partir de `Agora`
 
 ## `tasks`: tarefas novas
 
-- `name`: nome curto da tarefa, em português. Algo a fazer fica no imperativo ("Pagar o aluguel"). Para refeição, só o nome da refeição ("Almoço", "Café da manhã", "Refeição"); NUNCA liste alimentos nem quantidades na tarefa.
+- `name`: nome curto da tarefa, em português. Algo a fazer fica no imperativo ("Pagar o aluguel"). Para refeição, o momento dela ("Almoço", "Café da manhã", "Refeição"): é o nome que a tarefa leva só quando a pessoa não disse o que comeu; com `foodName`, a tarefa leva o `foodName`.
 - `kind`: `meal` (comida, bebida), `training` (exercício, treino, esporte, nadar, correr, caminhar), `sleep` (sono, cochilo) ou `common` (padrão: todo o resto: trabalho, estudo, reunião, deslocamento, lazer, algo a fazer).
 - `status`: `null` para a tarefa de referência, que só marca um horário na agenda, sem acompanhamento de status: o relato de algo que a pessoa fez, está fazendo ou vai fazer agora ou num horário ("vou caminhar agora", "almocei", "reunião às 15h"). Para algo a fazer que o usuário quer acompanhar, inclusive uma intenção sem horário ("quero estudar hoje", "preciso pagar o aluguel"): `todo` (a fazer), `toDefine` (ainda sem data), `doing` (em andamento), `inHold` (esperando por algo), `done` (já feito) ou `cancel`. Na dúvida entre os dois casos: tem horário, ou é um relato ou compromisso, `null`; é uma intenção ou pendência sem horário, `todo`.
 - `priority`: `urgent`, `high`, `medium` ou `low`; `null` se o usuário não disse.
@@ -86,7 +86,7 @@ Datas e horas sempre em ISO-8601 com fuso -03:00, calculadas a partir de `Agora`
 - `tags`: lista vazia, a menos que o usuário peça etiquetas.
 - `subtaskOf`: a posição (a partir de 0) da OUTRA tarefa desta mesma lista de que esta é subtarefa, quando o usuário diz que uma coisa a fazer é parte de outra maior ("pintar a casa: comprar a tinta e pintar a sala": "Comprar a tinta" e "Pintar a sala" têm `subtaskOf` 0). `null` nos demais casos, inclusive em atividades que só vêm uma depois da outra.
 - `foods`: só em `meal`: os alimentos e quantidades exatamente como o usuário disse, separados por vírgula ("200g de macarrão"). `null` se ele não disse o que comeu ("almocei") e em toda tarefa que não é refeição. NUNCA invente alimentos, quantidades nem calorias: o servidor calcula.
-- `foodName`: só em `meal` com `foods`: título curto do que foi comido, sem quantidades ("Macarrão", "Arroz e feijão", "Café com pão"). `null` nos demais casos.
+- `foodName`: só em `meal` com `foods`: título curto do que foi comido, sem quantidades ("Macarrão", "Arroz e feijão", "Café com pão"). É o nome da tarefa da refeição e do alimento dela, como aparece na agenda: escreva um título bom de ler, não uma cópia do pedido. `null` nos demais casos.
 
 ## `artifacts`: artefatos de texto novos
 

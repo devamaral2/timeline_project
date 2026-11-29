@@ -273,7 +273,8 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
   expect(view.steps.map((step) => [step.agent, step.label, step.status])).toEqual([
     ["entity", "Criando e atualizando registros", "completed"],
   ]);
-  const meal = view.entities.find((entity) => entity.kind === "task" && entity.name === "Refeição");
+  // A refeicao leva o nome que o agente deu ao que foi comido, o mesmo do alimento.
+  const meal = view.entities.find((entity) => entity.kind === "task" && entity.name === "Arroz");
   const swim = view.entities.find((entity) => entity.name === "Nadar na praia");
   const foods = view.entities.filter((entity) => entity.kind === "artifact");
   expect(foods).toHaveLength(1);
@@ -303,7 +304,7 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
 
   // Os pedidos e os passos nao aparecem na consulta do agente nem como tarefa de pessoa.
   const humans = await query("SELECT name FROM tasks WHERE actor = 'human' ORDER BY name");
-  expect(humans.rows.map((row) => row.name)).toEqual(["Nadar na praia", "Refeição"]);
+  expect(humans.rows.map((row) => row.name)).toEqual(["Arroz", "Nadar na praia"]);
 });
 
 test("a nota que o agente liga a tarefa nova nasce ligada, no mesmo lote, sem outro modelo", async () => {
