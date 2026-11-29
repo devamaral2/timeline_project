@@ -56,7 +56,6 @@ import app.braid.mobile.domain.request.TraceStatus
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
-import app.braid.mobile.domain.timeline.formatTime
 
 /** Para onde leva cada registro que a resposta tocou; `null` quando a tela de destino ainda não existe, e a linha é só texto. */
 class ChatEntityLinks(
@@ -88,10 +87,14 @@ internal fun Spinner(
 
 /**
  * A mensagem de quem escreve (canvas "Conversa da tarefa de chat no Assistente"): a faixa de largura inteira sobre o fundo
- * `secondary`, com a hora do envio ("07:42 · você") em cima do texto quando ela se sabe.
+ * `secondary`, com a linha da hora ("07:42 · você") em cima do texto quando [meta] a traz (`userMessageMeta`: só na primeira
+ * fala e depois de 10 minutos sem falar).
  */
 @Composable
-internal fun UserBubble(message: ChatMessage.User) {
+internal fun UserBubble(
+    message: ChatMessage.User,
+    meta: String?,
+) {
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier
@@ -100,9 +103,9 @@ internal fun UserBubble(message: ChatMessage.User) {
             .padding(horizontal = CHAT_MARGIN, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        message.at?.let { at ->
+        meta?.let { line ->
             Text(
-                text = "${formatTime(at)} · você",
+                text = line,
                 color = braidTokens().faint,
                 fontFamily = BraidMonoFont,
                 fontSize = 12.sp,
