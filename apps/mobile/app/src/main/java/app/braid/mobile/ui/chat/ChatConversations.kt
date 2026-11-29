@@ -7,6 +7,7 @@ import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.conversationModelText
+import app.braid.mobile.domain.chat.toggledReviewChoice
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.asTurn
@@ -14,6 +15,7 @@ import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
 import app.braid.mobile.domain.task.TaskDetailRepository
 import app.braid.mobile.domain.task.TaskKind
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
 import kotlinx.coroutines.CancellationException
@@ -154,6 +156,7 @@ internal class ChatConversations(
                 agentMode = shownMode,
                 conversation = OpenedConversation(id, view.title, view.model),
                 conversationModel = view.model,
+                review = view.reviewChoice,
                 // Um turno em andamento segue como um recém-enviado: o passo vai na linha de status.
                 pending =
                     tail?.let { open ->
@@ -181,6 +184,25 @@ internal class ChatConversations(
         val model = fixed?.model ?: return
         val text = conversationModelText(mutableState.value.model.options, model)
         store.commit { it.copy(messages = it.messages + ChatMessage.Assistant("${newMessageId()}-model-notice", text)) }
+    }
+
+    /** Um toque nos ícones de situação: a escolha nova já aparece e a gravação desfaz se falhar (ver [ChatViewModel.toggleReview]). */
+    fun toggleReview(tapped: TaskSituation) {
+        val id = sessionId ?: return
+        val before = mutableState.value.review ?: return
+        if (mutableState.value.savingReview) return
+        store.commit { it.copy(review = toggledReviewChoice(before, tapped), savingReview = true) }
+        scope.launch {
+            try {
+                repository.setReviewChoice(id, toggledReviewChoice(before, tapped))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: ChatRequestException) {
+                if (sessionId == id) store.commit { it.copy(review = before) }
+            } finally {
+                if (sessionId == id) store.commit { it.copy(savingReview = false) }
+            }
+        }
     }
 
     /** Deixa a conversa da tela: limpa tudo e entrega ao acompanhamento de fundo as conversas que ainda rodavam. */
@@ -219,6 +241,8 @@ internal class ChatConversations(
                 freeWindow = null,
                 conversation = null,
                 conversationModel = null,
+                review = null,
+                savingReview = false,
             )
         }
     }

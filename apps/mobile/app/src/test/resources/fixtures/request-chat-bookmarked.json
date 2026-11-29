@@ -2,21 +2,22 @@
   "id": "chat-1",
   "kind": "chat",
   "route": "steps",
-  "status": "running",
+  "status": "completed",
   "title": "Treinos da semana",
   "project": {
     "id": "project-personal",
     "name": "diario",
     "personal": true
   },
+  "situation": "bookmarked",
   "createdAt": "2026-09-14T14:48:00.000Z",
-  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "updatedAt": "2026-09-14T15:04:00.000Z",
   "text": "e o de quinta?",
   "steps": [],
   "entities": [],
-  "progress": "Editando a tarefa de quinta",
   "turnId": "m2",
   "skipReview": false,
+  "bookmarked": true,
   "turns": [
     {
       "id": "m1",
@@ -32,9 +33,10 @@
     {
       "id": "m2",
       "route": "steps",
-      "status": "queued",
+      "status": "completed",
       "text": "e o de quinta?",
       "createdAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:04:00.000Z",
       "steps": [],
       "entities": []
     }

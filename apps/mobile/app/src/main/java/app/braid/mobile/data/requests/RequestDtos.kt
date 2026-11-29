@@ -64,18 +64,22 @@ data class RequestDto(
     val turns: List<RequestTurnDto> = emptyList(),
     /** Só na conversa (`kind: "chat"`): "Pular revisão"; ausente vale ligada. */
     val skipReview: Boolean? = null,
+    /** Só na conversa (`kind: "chat"`): "Guardada"; ausente vale desligada. */
+    val bookmarked: Boolean? = null,
 )
 
-/** `PUT /api/requests/{id}/skip-review`. */
+/** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
 @Serializable
-data class SkipReviewBody(
-    val skipReview: Boolean,
+data class ReviewChoiceBody(
+    val choice: String,
 )
 
-/** A resposta do `PUT`: a opção que ficou, a situação (se o turno já terminou) e a frase que o agente lê; o app só olha o status. */
+/** A resposta do `PUT`: as flags e a escolha que ficaram, a situação (se o turno já terminou) e a frase que o agente lê; o app só olha o status. */
 @Serializable
 data class ConversationSkipReviewDto(
     val skipReview: Boolean,
+    val bookmarked: Boolean = false,
+    val choice: String = "",
     val situation: String? = null,
     val message: String = "",
 )
@@ -278,6 +282,7 @@ fun RequestDto.toDomain(): AgentRequest =
         situation = TaskSituation.fromCode(situation),
         turns = turns.map { it.toDomain() },
         skipReview = skipReview != false,
+        bookmarked = bookmarked == true,
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)

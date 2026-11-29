@@ -468,6 +468,7 @@ export const requestSchema = z.object({
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
   skipReview: z.boolean().optional(),
+  bookmarked: z.boolean().optional(),
   turns: z.array(requestTurnSchema).optional(),
 }).strict();
 

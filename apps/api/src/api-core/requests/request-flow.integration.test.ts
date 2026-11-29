@@ -1005,14 +1005,14 @@ test("chat: Pular revisao nasce ligada; desligada, o turno que termina deixa to_
   await drain();
   expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
 
-  expect(await store.setSkipReview(chat, "user-1", false)).toEqual({ skipReview: false, situation: "to_review" });
+  expect(await store.setReviewChoice(chat, "user-1", "to_review")).toEqual({ skipReview: false, bookmarked: false, situation: "to_review" });
   expect(await operations.view(chat, actor)).toMatchObject({ skipReview: false, situation: "to_review" });
 
   await say("e agora?", chat, "m2");
   await drain();
   expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", skipReview: false, situation: "to_review" });
 
-  await store.setSkipReview(chat, "user-1", true);
+  await store.setReviewChoice(chat, "user-1", "reviewed");
   await say("mais uma", chat, "m3");
   await drain();
   expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
@@ -1074,7 +1074,7 @@ test("chat: pedir no chat para mandar a conversa para revisao desliga Pular revi
 
   expect(await operations.view(chat, actor)).toMatchObject({
     status: "completed", skipReview: false, situation: "to_review",
-    turns: [{ id: "m1" }, { id: "m2", status: "completed", message: "A conversa está para revisão: a opção Pular revisão ficou desligada." }],
+    turns: [{ id: "m1" }, { id: "m2", status: "completed", message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas." }],
   });
   expect((await jobStatuses()).map((job) => job.kind)).not.toContain("hermes-turn");
 });

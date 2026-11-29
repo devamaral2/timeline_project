@@ -6,6 +6,7 @@ import {
   SUBTASK_RELATION,
   FINAL_AGENT_STATUSES,
   KINDS_WITHOUT_SITUATION,
+  reviewFlagsOf,
   type ArtifactLink,
   type ArtifactWrites,
   type Situation,
@@ -13,7 +14,7 @@ import {
 import type { TaskRepository } from "../../../../domain/ports";
 import { recurrenceExceptions, tasks, taskTags } from "../../database/tables";
 import { sqlList } from "../../database/schema/sets";
-import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
+import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
 import { writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { occurrenceColumnsOf } from "../../recurrences/mappers/occurrence-columns";
@@ -265,9 +266,11 @@ export class SqliteTaskRepository implements TaskRepository {
   }
 
   async setSituation(taskId: string, userId: string, situation: Situation): Promise<boolean> {
-    // O mesmo criterio de `acceptsSituation`, no comando: o status pode ter mudado desde a leitura.
+    // Numa conversa de chat a situacao e tambem a escolha dos proximos turnos (Revisada, Guardada ou nenhuma): o controle
+    // do topo e os icones do chat nunca discordam. O mesmo criterio de `acceptsSituation`, no comando: o status pode ter mudado desde a leitura.
     const updated = await this.db.execute(sql`
-      UPDATE tasks SET situation = ${situation}, revision = revision + 1, updated_at = ${NOW}
+      UPDATE tasks SET situation = ${situation}, revision = revision + 1, updated_at = ${NOW},
+        data = CASE WHEN kind = 'chat' THEN ${jsonMerge(sql.raw("data"), reviewFlagsOf(situation))} ELSE data END
       WHERE id = ${taskId} AND user_id = ${userId} AND deleted_at IS NULL
         AND actor = 'agent' AND kind NOT IN (${sqlList(KINDS_WITHOUT_SITUATION)})
         AND status IN (${sqlList(FINAL_AGENT_STATUSES)})

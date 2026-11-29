@@ -112,6 +112,29 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     pessoa pede no chat ("manda esta conversa para revisão"); o `conversationNote` e o prompt do modo modelo seguem o molde
     do projeto (item 14). Na rota por passos o pedido é atendido pela própria API (pergunta `conversation_review` do JEV,
     item 14): a opção é desligada antes de o turno fechar, então o próprio turno fecha `to_review`.
+16. **Revisada e Guardada: a escolha da conversa tem três estados** (rodada 3, canvas "Dois ícones sob a resposta"). A chave
+    "Pular revisão" saiu das Informações do detalhe e virou dois ícones, sem texto, embaixo da última resposta do chat do
+    Assistente (à direita, alvo de 44 px; o glifo de Revisada e o marcador de Guardada de `TaskSituationGlyph`; ligado em
+    `brand-accent`, desligado em `faint`, `aria-pressed` em cada um). Só aparecem numa conversa que já é tarefa `chat`, com o
+    turno fechado. A escolha é uma de três que se excluem: Revisada (o padrão: o turno concluído fecha `reviewed`, o que
+    falhou fecha `to_review`), Guardada (todo turno fecha `bookmarked`, até o que falhou ou foi interrompido: guardada
+    continua guardada) ou os dois desligados (todo turno fecha `to_review`). Ligar um desliga o outro; tocar no ligado
+    desliga os dois. **Onde mora:** duas flags em `tasks.data`, `skipReview` (a de antes, ausente vale ligada) e `bookmarked`
+    (ausente vale desligada); `reviewFlagsOf`/`reviewChoiceOf` (`domain/agent-status.ts`) convertem entre a escolha
+    (`ReviewChoice`, os mesmos três valores de `Situation`) e as flags, e quem grava uma escolha grava as duas (Guardada ligada
+    vence se um registro trouxer as duas). **A regra de fechamento** continua em dois lugares que o teste
+    `agent-status-sql.integration.test.ts` prova concordando em todas as combinações das flags: `situationOnClose(kind, status,
+    skipReview, bookmarked)` em TS e `onCloseSituation(status)` em SQL. **A rota** é a mesma, `PUT /api/requests/:id/skip-review`,
+    agora com `{ choice: "reviewed" | "bookmarked" | "to_review" }` ou, como antes, `{ skipReview }` (um dos dois, nunca os
+    dois; `false` é `to_review`, `true` é `reviewed`, então a ferramenta MCP `send_conversation_to_review` e a ação da rota
+    por passos seguem como estavam). Responde `{ skipReview, bookmarked, choice, situation?, message }`. Com a conversa num
+    status final a situação vira a escolha na mesma gravação (`RequestStore.setReviewChoice`, que substituiu `setSkipReview`);
+    com um turno em andamento só a escolha muda e o fim do turno grava a situação. `RequestDto` ganha `bookmarked` (só na
+    `chat`). **O controle do topo do detalhe** (`PUT /api/tasks/:id/situation`) numa conversa também regrava as duas flags
+    (`SqliteTaskRepository.setSituation`), para o chat e o detalhe nunca discordarem. O detalhe continua mostrando a situação
+    no topo. Web: `lib/agent-chat` (`review-choice.ts`, `toggleReview` do `useAgentChat`) e `ReviewMarks` em
+    `agent-chat-panel.tsx`; Android: `ChatUiState.review`, `ChatViewModel.toggleReview` e `ui/chat/ReviewMarks.kt`. Os ícones
+    mudam antes da gravação e voltam se ela falhar.
 
 ## Consequências
 

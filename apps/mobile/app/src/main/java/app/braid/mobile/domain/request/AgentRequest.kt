@@ -180,7 +180,22 @@ data class AgentRequest(
      * (Finalizadas); desligada, e num turno que falhou ou foi interrompido, `to_review` (Para agora). Ausente no contrato vale ligada (conversas antigas, outros pedidos).
      */
     val skipReview: Boolean = true,
-)
+    /** Só na conversa (`chat`): "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` e [skipReview] fica desligado. */
+    val bookmarked: Boolean = false,
+) {
+    /**
+     * A escolha da conversa para os próximos turnos: Revisada ([TaskSituation.Reviewed], o padrão), Guardada ([TaskSituation.Bookmarked]) ou os
+     * dois desligados ([TaskSituation.ToReview]); Guardada ligada vence. Nula no pedido que não é uma conversa.
+     */
+    val reviewChoice: TaskSituation?
+        get() =
+            when {
+                kind != TaskKind.Chat -> null
+                bookmarked -> TaskSituation.Bookmarked
+                skipReview -> TaskSituation.Reviewed
+                else -> TaskSituation.ToReview
+            }
+}
 
 /**
  * Um turno da conversa: a mensagem da pessoa, quando ele começou e terminou (ainda aberto: [finishedAt] nulo) e o que ele
@@ -243,15 +258,6 @@ interface AgentRequestRepository {
         entityId: String,
         selection: ModelSelection?,
     ): String
-
-    /**
-     * Liga ou desliga "Pular revisão" da conversa (`PUT /api/requests/{id}/skip-review`). Desligar com o turno terminado põe a
-     * situação em `to_review` no servidor; quem chama já mostrou isso e desfaz se a chamada falhar.
-     */
-    suspend fun setSkipReview(
-        id: String,
-        skipReview: Boolean,
-    )
 
     /** Cancela o que o agente não terminou e devolve o pedido. O pedido de alimento (409) sobe como [FoodRequestCancelException]. */
     suspend fun cancel(id: String): AgentRequest

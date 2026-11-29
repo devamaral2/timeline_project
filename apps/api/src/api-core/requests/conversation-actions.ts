@@ -1,4 +1,4 @@
-import type { ProjectRef } from "../../domain";
+import type { ProjectRef, ReviewChoice } from "../../domain";
 import type { ProjectQuery } from "../../domain/ports";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
@@ -11,7 +11,7 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 export interface ConversationActions {
   /** Poe a conversa no projeto que a pessoa disse na mensagem; se nao achar, a frase diz quais existem. */
   setProject(conversationId: string, userId: string, message: string): Promise<string>;
-  /** Desliga "Pular revisao" da conversa: ela fica para revisar. */
+  /** Desliga Revisada e Guardada da conversa: ela fica para revisar. */
   sendToReview(conversationId: string, userId: string): Promise<string>;
 }
 
@@ -53,7 +53,7 @@ interface Execute<Input, Output> {
 export class ConversationActionsFromUseCases implements ConversationActions {
   constructor(
     private readonly project: Execute<{ conversationId: string; project: string }, { message: string }>,
-    private readonly review: Execute<{ conversationId: string; skipReview: boolean }, { message: string }>,
+    private readonly review: Execute<{ conversationId: string; choice: ReviewChoice }, { message: string }>,
     private readonly projects: Pick<ProjectQuery, "list">,
   ) {}
 
@@ -64,6 +64,6 @@ export class ConversationActionsFromUseCases implements ConversationActions {
   }
 
   async sendToReview(conversationId: string, userId: string): Promise<string> {
-    return (await this.review.execute({ conversationId, skipReview: false }, { userId })).message;
+    return (await this.review.execute({ conversationId, choice: "to_review" }, { userId })).message;
   }
 }

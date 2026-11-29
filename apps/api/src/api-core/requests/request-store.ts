@@ -10,7 +10,7 @@ import type {
   RequestScreenContext,
 } from "@repo/contracts";
 import type { AgentTaskStatus, Situation } from "../../domain/sets";
-import type { ProjectRef } from "../../domain";
+import type { ProjectRef, ReviewChoice } from "../../domain";
 import type { EditCandidate } from "./request-candidates";
 import type { DispatchRoute, EntityKind, Expected, RequestAgent, RequestJobKind } from "./request-steps";
 
@@ -106,6 +106,8 @@ export interface RequestRecord {
   situation?: Situation;
   /** So numa conversa (`kind: "chat"`): "Pular revisao", que nasce ligada. Ligada, o turno que termina bem fecha `reviewed`; desligada, e em todo turno que falha ou e interrompido, `to_review`. */
   skipReview?: boolean;
+  /** So na conversa: "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` e `skipReview` fica desligado. */
+  bookmarked?: boolean;
   /** O que o usuario escreveu ou falou, inteiro. Numa conversa, a mensagem do turno. */
   prompt: string;
   /**
@@ -295,11 +297,12 @@ export interface RequestStore {
    */
   setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean>;
   /**
-   * Liga ou desliga "Pular revisao" da conversa. Desligar com a conversa ja num status final poe a situacao em
-   * `to_review` na mesma gravacao (com um turno em andamento, so a opcao muda: o fim do turno grava a situacao). Ligar
-   * so muda a opcao. So a tarefa `chat` do usuario; `undefined` quando ela nao existe ou nao e dele.
+   * Grava a escolha da conversa para os proximos turnos (Revisada, Guardada ou os dois desligados; ver `ReviewChoice`):
+   * as flags `skipReview` e `bookmarked` e, com a conversa ja num status final, a situacao `choice` na mesma gravacao
+   * (com um turno em andamento so a escolha muda: o fim do turno grava a situacao). So a tarefa `chat` do usuario;
+   * `undefined` quando ela nao existe ou nao e dele.
    */
-  setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined>;
+  setReviewChoice(requestId: string, userId: string, choice: ReviewChoice): Promise<{ skipReview: boolean; bookmarked: boolean; situation?: Situation } | undefined>;
   /**
    * A sessao do chat: o primeiro pedido e as continuacoes, do mais antigo para o mais novo, so os `limit` mais
    * recentes. O modo modelo recebe as trocas anteriores daqui (ADR 0019).

@@ -16,7 +16,6 @@ import app.braid.mobile.support.FakeMicrophone
 import app.braid.mobile.support.FakeSpeechRecognizer
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
-import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
@@ -26,10 +25,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
-import java.util.concurrent.CountDownLatch
 
 /** O detalhe da tarefa `chat` pela rede: a conversa que o pedido de mesmo id devolve, com os turnos, e nada além disso. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -118,128 +112,5 @@ class ChatTaskViewModelTest {
             backend.route("GET", "/api/requests/chat-1", fixture("request-running"))
 
             assertFalse(newViewModel().content().isChat)
-        }
-
-    private val skipReviewPath = "/api/requests/chat-1/skip-review"
-
-    private fun skipReviewBodies() =
-        backend.requestsTo("PUT", skipReviewPath).map { Json.parseToJsonElement(it.body.clone().readUtf8()).jsonObject }
-
-    private suspend fun AgentTaskViewModel.settled(): AgentTaskUiState.Content =
-        state.first { it is AgentTaskUiState.Content && !it.savingSkipReview } as AgentTaskUiState.Content
-
-    @Test
-    fun `skip review starts on and a conversation without the field counts as on`() =
-        runTest {
-            backend.route("GET", "/api/tasks/chat-1", fixture("task-detail-chat"))
-            backend.route("GET", "/api/requests/chat-1", fixture("request-chat-done"))
-            assertTrue(newViewModel().content().request.skipReview)
-        }
-
-    @Test
-    fun `turning skip review off sends the PUT and puts a finished conversation in review at once`() =
-        runTest {
-            backend.route("GET", "/api/tasks/chat-1", fixture("task-detail-chat"))
-            backend.route("GET", "/api/requests/chat-1", fixture("request-chat-done"))
-            val release = CountDownLatch(1)
-            backend.route("PUT", skipReviewPath) {
-                release.await()
-                fixture("chat-skip-review-off")
-            }
-            val viewModel = newViewModel()
-            assertEquals(TaskSituation.Reviewed, viewModel.content().request.situation)
-
-            viewModel.toggleSkipReview()
-
-            val optimistic = viewModel.content()
-            assertFalse(optimistic.request.skipReview)
-            assertEquals(TaskSituation.ToReview, optimistic.request.situation)
-            assertTrue(optimistic.savingSkipReview)
-            release.countDown()
-            val settled = viewModel.settled()
-            assertFalse(settled.request.skipReview)
-            assertEquals(TaskSituation.ToReview, settled.request.situation)
-            assertNull(settled.skipReviewError)
-            assertEquals(listOf(false), skipReviewBodies().map { it.getValue("skipReview").jsonPrimitive.boolean })
-        }
-
-    @Test
-    fun `turning skip review off while a turn runs changes only the option`() =
-        runTest {
-            backend.route("GET", "/api/tasks/chat-1", fixture("task-detail-chat"))
-            backend.route("GET", "/api/requests/chat-1", fixture("request-chat-running"))
-            backend.route("PUT", skipReviewPath, fixture("chat-skip-review-off-running"))
-            val viewModel = newViewModel()
-            viewModel.content()
-
-            viewModel.toggleSkipReview()
-
-            val settled = viewModel.settled()
-            assertFalse(settled.request.skipReview)
-            assertNull(settled.request.situation)
-            assertEquals(1, backend.requestsTo("PUT", skipReviewPath).size)
-        }
-
-    @Test
-    fun `turning skip review back on only turns the option on and leaves the situation`() =
-        runTest {
-            backend.route("GET", "/api/tasks/chat-1", fixture("task-detail-chat"))
-            backend.route("GET", "/api/requests/chat-1", fixture("request-chat-skip-off"))
-            backend.route("PUT", skipReviewPath, fixture("chat-skip-review-on"))
-            val viewModel = newViewModel()
-            assertFalse(viewModel.content().request.skipReview)
-
-            viewModel.toggleSkipReview()
-
-            val settled = viewModel.settled()
-            assertTrue(settled.request.skipReview)
-            assertEquals(TaskSituation.ToReview, settled.request.situation)
-            assertEquals(listOf(true), skipReviewBodies().map { it.getValue("skipReview").jsonPrimitive.boolean })
-        }
-
-    @Test
-    fun `when the API fails the option and the situation go back and the screen says so`() =
-        runTest {
-            backend.route("GET", "/api/tasks/chat-1", fixture("task-detail-chat"))
-            backend.route("GET", "/api/requests/chat-1", fixture("request-chat-done"))
-            val release = CountDownLatch(1)
-            backend.route("PUT", skipReviewPath) {
-                release.await()
-                status(500)
-            }
-            val viewModel = newViewModel()
-            viewModel.content()
-
-            viewModel.toggleSkipReview()
-            assertFalse(viewModel.content().request.skipReview)
-            release.countDown()
-            val failed = viewModel.state.first { it is AgentTaskUiState.Content && it.skipReviewError != null } as AgentTaskUiState.Content
-
-            assertEquals(SKIP_REVIEW_FAILED_TEXT, failed.skipReviewError)
-            assertEquals("Não foi possível mudar a opção. Tente novamente.", SKIP_REVIEW_FAILED_TEXT)
-            assertTrue(failed.request.skipReview)
-            assertEquals(TaskSituation.Reviewed, failed.request.situation)
-        }
-
-    @Test
-    fun `a second tap while the first is saving does nothing`() =
-        runTest {
-            backend.route("GET", "/api/tasks/chat-1", fixture("task-detail-chat"))
-            backend.route("GET", "/api/requests/chat-1", fixture("request-chat-done"))
-            val release = CountDownLatch(1)
-            backend.route("PUT", skipReviewPath) {
-                release.await()
-                fixture("chat-skip-review-off")
-            }
-            val viewModel = newViewModel()
-            viewModel.content()
-
-            viewModel.toggleSkipReview()
-            viewModel.toggleSkipReview()
-            release.countDown()
-            viewModel.settled()
-
-            assertEquals(1, backend.requestsTo("PUT", skipReviewPath).size)
-            assertFalse(viewModel.content().request.skipReview)
         }
 }

@@ -11,6 +11,7 @@ import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import java.time.Instant
 
@@ -147,8 +148,22 @@ data class ChatUiState(
      */
     val conversationModel: ModelSelection? = null,
     val voice: VoiceUiState = VoiceUiState(),
+    /**
+     * A escolha da conversa da tela para os próximos turnos (Revisada, Guardada ou nenhuma), lida do servidor a cada vista do
+     * pedido; nula enquanto a conversa não existe.
+     */
+    val review: TaskSituation? = null,
+    /** Um toque nos ícones está sendo gravado: o ícone já mostra a escolha nova e uma vista atrasada não a desfaz. */
+    val savingReview: Boolean = false,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
+
+    /** Os ícones Revisada e Guardada só existem numa conversa que já é tarefa `chat`, embaixo da última resposta e com o turno fechado. */
+    val reviewMarksShown: Boolean
+        get() =
+            review != null &&
+                pending == null &&
+                (messages.lastOrNull() is ChatMessage.Assistant || messages.lastOrNull() is ChatMessage.Process)
 
     /** Quem responde: o assistente da agenda, o Hermes ou, no modo modelo de uma conversa que fixou um, o nome dele. */
     val responderName: String

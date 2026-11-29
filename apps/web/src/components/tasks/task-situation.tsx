@@ -19,12 +19,14 @@ export function situationOptions(): { value: TaskSituation; label: string; icon:
 /**
  * O glifo da situação, no desenho do canvas: Para revisar é o círculo vazio de "A fazer" (cor apagada), Revisada é um
  * círculo com dois vistos (sucesso) e Guardada, um marcador (informação). Sem moldura: a cor sai do `data-situation`.
+ * `decorative` esconde o glifo dos leitores de tela, para quando o botão em volta já tem o nome.
  */
-export function TaskSituationGlyph({ situation, size = 22, className }: { situation: TaskSituation; size?: number; className?: string }) {
+export function TaskSituationGlyph({ situation, size = 22, className, decorative = false }: { situation: TaskSituation; size?: number; className?: string; decorative?: boolean }) {
   return (
     <svg
-      role="img"
-      aria-label={situationNames[situation]}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : situationNames[situation]}
+      aria-hidden={decorative || undefined}
       width={size}
       height={size}
       viewBox="0 0 24 24"

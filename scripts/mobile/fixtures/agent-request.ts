@@ -230,18 +230,35 @@ export function agentRequestFixtures(): Record<string, unknown> {
     }),
     /** A resposta de `POST /api/requests` que continua a conversa: o id é o da própria tarefa. */
     "chat-open-accepted": { requestId: "chat-1" },
-    /** A conversa terminada com "Pular revisão" desligada: cada turno termina para revisar. */
-    "request-chat-skip-off": request({ ...conversationDone, skipReview: false, situation: "to_review" }),
-    /** O turno rodando com a opção desligada: a situação só nasce quando ele termina. */
-    "request-chat-running-skip-off": request({ ...conversationRunning, skipReview: false }),
-    /** As respostas de `PUT /api/requests/{id}/skip-review` (`ConversationSkipReviewDto`): desligar põe a conversa terminada para revisar. */
-    "chat-skip-review-off": {
+    /** A conversa terminada, Revisada desligada (os dois ícones desligados): cada turno termina para revisar. */
+    "request-chat-skip-off": request({ ...conversationDone, skipReview: false, bookmarked: false, situation: "to_review" }),
+    /** A conversa terminada e guardada: Guardada ligada, Revisada desligada. */
+    "request-chat-bookmarked": request({ ...conversationDone, skipReview: false, bookmarked: true, situation: "bookmarked" }),
+    /** As conversas que o chat abre, na escolha de revisão: guardada, sem nenhum dos dois ícones e com o turno rodando. */
+    "chat-open-bookmarked": openConversation({ turns: openSteps, skipReview: false, bookmarked: true, situation: "bookmarked" }),
+    "chat-open-to-review": openConversation({ turns: openSteps, skipReview: false, bookmarked: false, situation: "to_review" }),
+    /** As respostas de `PUT /api/requests/{id}/skip-review` com `{ choice }` (`ConversationSkipReviewDto`): a escolha que ficou e a situação, na hora, num turno fechado. */
+    "chat-review-bookmarked": {
       skipReview: false,
-      situation: "to_review",
-      message: "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+      bookmarked: true,
+      choice: "bookmarked",
+      situation: "bookmarked",
+      message: "A conversa está guardada: cada turno termina guardado.",
     },
-    "chat-skip-review-off-running": { skipReview: false, message: "A conversa está para revisão: a opção Pular revisão ficou desligada." },
-    "chat-skip-review-on": { skipReview: true, message: "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado." },
+    "chat-review-reviewed": {
+      skipReview: true,
+      bookmarked: false,
+      choice: "reviewed",
+      situation: "reviewed",
+      message: "A conversa está revisada: cada turno concluído termina revisado.",
+    },
+    "chat-review-to-review": {
+      skipReview: false,
+      bookmarked: false,
+      choice: "to_review",
+      situation: "to_review",
+      message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
+    },
     /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `momentOfDay`). */
     "chat-conversation-text": {
       now: CHAT_NOW,

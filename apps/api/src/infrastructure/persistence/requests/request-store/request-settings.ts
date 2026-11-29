@@ -1,5 +1,5 @@
 import type { ProjectRef, Situation } from "../../../../domain";
-import { FINAL_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE } from "../../../../domain/agent-status";
+import { FINAL_AGENT_STATUSES, reviewFlagsOf, type ReviewChoice } from "../../../../domain/agent-status";
 import { sqlList } from "../../database/schema/sets";
 import { type Db, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { tasks } from "../../database/tables";
@@ -16,22 +16,20 @@ export async function setProject(database: Db, requestId: string, userId: string
   return moved.rows.length > 0;
 }
 
-export async function setSkipReview(
-  database: Db, requestId: string, userId: string, skipReview: boolean,
-): Promise<{ skipReview: boolean; situation?: Situation } | undefined> {
-  // Uma gravacao so: a opcao e, ao desligar numa conversa que ja terminou, a situacao `to_review` (o check do banco so
-  // deixa situacao em status final).
-  const situation = skipReview
-    ? sql`situation`
-    : sql`CASE WHEN status IN (${sqlList(FINAL_AGENT_STATUSES)}) THEN ${REVIEW_SITUATION_ON_CLOSE} ELSE situation END`;
+export async function setReviewChoice(
+  database: Db, requestId: string, userId: string, choice: ReviewChoice,
+): Promise<{ skipReview: boolean; bookmarked: boolean; situation?: Situation } | undefined> {
+  // Uma gravacao so: as duas flags da escolha e, numa conversa que ja terminou o turno, a situacao igual a escolha (o
+  // check do banco so deixa situacao em status final; com um turno aberto o fechamento grava).
+  const flags = reviewFlagsOf(choice);
   const changed = await database.execute(sql`
-    UPDATE tasks SET situation = ${situation}, revision = revision + 1, updated_at = ${NOW},
-      data = ${jsonMerge(sql.raw("data"), { skipReview })}
+    UPDATE tasks SET situation = CASE WHEN status IN (${sqlList(FINAL_AGENT_STATUSES)}) THEN ${choice} ELSE situation END,
+      revision = revision + 1, updated_at = ${NOW}, data = ${jsonMerge(sql.raw("data"), flags)}
     WHERE id = ${requestId} AND user_id = ${userId} AND actor = 'agent' AND kind = 'chat' AND deleted_at IS NULL
     RETURNING situation`, situationRow);
   const [row] = changed.rows;
   if (!row) return undefined;
-  return { skipReview, ...(row.situation ? { situation: row.situation as Situation } : {}) };
+  return { ...flags, ...(row.situation ? { situation: row.situation as Situation } : {}) };
 }
 
 /** Troca o nome da conversa so se ele ainda e `from`: o nome que a pessoa deu vale mais que o do modelo. */

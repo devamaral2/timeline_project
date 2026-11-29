@@ -338,7 +338,8 @@ test("com o Hermes ligado, /hermes manda a mensagem a ele: a linha de status diz
   expect(screen.getByText("Hermes", { selector: "h2" })).toBeInTheDocument();
   // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.
   expect(within(log).queryByText("Hermes")).not.toBeInTheDocument();
-  expect(within(log).queryByRole("button")).not.toBeInTheDocument();
+  // Os únicos botões da conversa são os ícones de situação embaixo da resposta.
+  expect(within(log).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Revisada", "Guardar"]);
 
   fireEvent.click(screen.getByRole("button", { name: /Processo/ }));
   const trace = within(screen.getByRole("region", { name: "Processo da IA" }));

@@ -45,6 +45,7 @@ fun TaskSituationGlyph(
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
     description: String = situationName(situation),
+    color: Color = situationColor(situation),
 ) {
     val parts =
         remember(situation) {
@@ -63,7 +64,7 @@ fun TaskSituationGlyph(
     SvgIcon(
         parts = parts,
         size = size,
-        color = situationColor(situation),
+        color = color,
         strokeWidth = SITUATION_STROKE,
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
     )

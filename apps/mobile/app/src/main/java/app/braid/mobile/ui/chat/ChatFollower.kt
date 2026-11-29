@@ -122,6 +122,8 @@ internal class ChatFollower(
             val pending = current.pending
             val label = agent?.let { store.pendingLabel(it, view) }
             current.copy(
+                // A escolha de revisão da conversa vem do servidor (ele a muda também pelo detalhe da tarefa e pelo Hermes).
+                review = if (current.savingReview) current.review else view.reviewChoice ?: current.review,
                 messages = messages,
                 turns =
                     current.turns.map {
