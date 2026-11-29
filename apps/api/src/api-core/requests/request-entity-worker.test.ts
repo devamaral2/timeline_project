@@ -89,7 +89,7 @@ describe("tarefas novas", () => {
     // A tarefa e o alimento tem o mesmo nome: o titulo que o agente escreveu para a refeicao.
     expect(ctx.database.tasks[0]).toMatchObject({ kind: "meal", name: "Arroz, feijão e frango" });
     expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { type: "food", name: "Arroz, feijão e frango" } });
-    const entities = await ctx.store.entities("r1");
+    const entities = await ctx.store.entities({ id: "r1" });
     expect(entities.map((entity) => entity.summary.name)).toEqual(["Arroz, feijão e frango", "Arroz, feijão e frango"]);
   });
 
