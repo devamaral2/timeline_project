@@ -380,7 +380,7 @@ class AgendaSequenceViewModelTest {
         }
 
     @Test
-    fun `a chip narrows the day like the search does, takes the free time away, and has no when`() =
+    fun `a chip narrows the day like the search does, takes the free time away, and has the when row`() =
         runTest {
             serveFreeDay()
             val viewModel = newViewModel(Instant.parse("2026-09-16T12:00:00.000Z"))
@@ -389,7 +389,7 @@ class AgendaSequenceViewModelTest {
             val state = viewModel.settled()
             val all = state.rowsOn(freeDay())!!
             assertTrue(all.any { it is AgendaRow.Free })
-            assertTrue(state.facetRows.none { it.id == "when" })
+            assertTrue(state.facetRows.any { it.id == "when" })
 
             val facet = state.facetRows.first()
             val option = facet.options.first()

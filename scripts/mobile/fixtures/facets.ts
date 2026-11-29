@@ -14,7 +14,7 @@ import "../css-stub";
 import { artifactSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { artifactFacetDefs } from "../../../apps/web/src/lib/artifacts/artifact-facets";
 import { type FacetDef, type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "../../../apps/web/src/lib/filters/facets";
-import { taskFacetDefs, taskStatusFacetValue } from "../../../apps/web/src/lib/tasks/task-facets";
+import { AGENDA_HIDDEN_KINDS, taskFacetDefs, taskStatusFacetValue } from "../../../apps/web/src/lib/tasks/task-facets";
 import { agentStatusNames } from "../../../apps/web/src/components/tasks/agent-status-names";
 import { humanStatusNames, REFERENCE_STATUS_NAME } from "../../../apps/web/src/components/tasks/human-status-names";
 import { ACAI_PROJECT, AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
@@ -93,6 +93,19 @@ function engineFixture() {
       views: facetViews(engineItems, defs, chosen),
     })),
     toggles,
+    /** O mesmo motor com um valor escondido por padrão numa faceta. */
+    hidden: {
+      facet: "color",
+      values: ["g"],
+      cases: engineSelections.map((chosen) => {
+        const hiding = defs.map((def) => (def.id === "color" ? { ...def, hiddenByDefault: ["g"] } : def));
+        return {
+          selection: chosen,
+          ids: filterByFacets(engineItems, hiding, chosen).map((item) => item.id),
+          views: facetViews(engineItems, hiding, chosen),
+        };
+      }),
+    },
   };
 }
 
@@ -184,6 +197,11 @@ const taskSelections: FacetSelection[] = [
   { priority: ["urgent"], status: ["Feito"] },
 ];
 
+/** A Agenda: os mesmos cartões e mais uma conversa com a IA, com uma tag que só ela tem. */
+const chatCard = card({ id: "t-agent-chat", name: "Conversa", actor: "agent", kind: "chat", status: "completed", project: ACAI_PROJECT, tags: ["só-da-conversa"], startedAt: "2026-09-14T11:00:00.000Z" });
+
+const agendaSelections: FacetSelection[] = [{}, { kind: ["chat"] }, { kind: ["chat", "request"] }, { tag: ["casa"] }, { tag: ["só-da-conversa"] }, { project: [ACAI_PROJECT.id] }, { kind: ["chat"], status: ["Cancelado"] }];
+
 function jsonOf<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
@@ -217,6 +235,17 @@ function tasksFixture() {
       };
     }),
     cases: [null, ...taskNows].flatMap((now) => taskSelections.map((chosen) => view(now, chosen))),
+    agenda: {
+      chatCard,
+      hiddenKinds: AGENDA_HIDDEN_KINDS,
+      cases: taskNows.flatMap((now) =>
+        agendaSelections.map((chosen) => {
+          const all = [...taskCards, chatCard];
+          const defs = taskFacetDefs(all, new Date(now), AGENDA_HIDDEN_KINDS);
+          return { now, selection: chosen, ids: filterByFacets(all, defs, chosen).map((item) => item.id), views: facetViews(all, defs, chosen) };
+        }),
+      ),
+    },
   };
 }
 

@@ -36,7 +36,9 @@ const keepFocus = (event: PointerEvent) => event.preventDefault();
  * busca logo acima das abas. Cada faceta é uma fileira de fichas, e as escolhas
  * se combinam: dentro de uma faceta somam, entre facetas restringem. A primeira
  * fileira, "Quem" (Você, Agentes), é do shell: é o modo de visualização, o mesmo
- * nas três telas; as outras vêm da tela (`lib/navigation/section-menu.ts`).
+ * nas três telas, e começa com as duas fichas marcadas; as outras vêm da tela
+ * (`lib/navigation/section-menu.ts`). Quando as fichas não cabem na largura, todas
+ * as fileiras rolam de lado juntas, e só os nomes das facetas ficam parados.
  * Marcar uma ficha não fecha o menu, para a pessoa combinar várias; a
  * engrenagem troca o corpo pela configuração.
  *
@@ -84,19 +86,23 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
     return () => window.clearTimeout(timer);
   }, [open]);
 
-  // Sem escolha valem os dois; tocar na ficha escolhida volta a esse estado.
-  const pickWho = (who: "human" | "agent") => () => writeViewMode(viewMode.id === who ? "all" : who);
+  // O padrão são os dois marcados. Com os dois, tocar numa ficha a desmarca e fica a outra; com um só, qualquer toque
+  // devolve os dois (ninguém marcado não existe).
+  const narrowedWho = viewMode.id !== "all";
+  const pickWho = (other: "human" | "agent") => () => writeViewMode(narrowedWho ? "all" : other);
   const who: SectionFacet = {
     id: "who",
     label: "Quem",
     options: [
-      { id: "human", label: "Você", selected: viewMode.id === "human", empty: false, onToggle: pickWho("human") },
-      { id: "agent", label: "Agentes", selected: viewMode.id === "agent", empty: false, onToggle: pickWho("agent") },
+      { id: "human", label: "Você", selected: viewMode.id !== "agent", empty: false, onToggle: pickWho("agent") },
+      { id: "agent", label: "Agentes", selected: viewMode.id !== "human", empty: false, onToggle: pickWho("human") },
     ],
   };
+  /** Se a faceta está estreitando a lista: o padrão de "Quem" tem fichas marcadas e não filtra nada. */
+  const narrows = (facet: SectionFacet) => (facet === who ? narrowedWho : facet.options.some((option) => option.selected));
   const facets = [...(readOnly ? [] : [who]), ...(model?.facets ?? [])];
-  const chosen = facets.flatMap((facet) => facet.options.filter((option) => option.selected).map((option) => ({ key: `${facet.id}:${option.id}`, option })));
-  const filtered = Boolean(model?.filtered) || viewMode.id !== "all";
+  const chosen = facets.filter(narrows).flatMap((facet) => facet.options.filter((option) => option.selected).map((option) => ({ key: `${facet.id}:${option.id}`, option })));
+  const filtered = Boolean(model?.filtered) || narrowedWho;
 
   function clear() {
     model?.onClear?.();
@@ -170,19 +176,21 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
                 </fieldset>
               ) : null}
               <div className={styles.facets} hidden={searching}>
-                {facets.map((facet) => {
-                  const labelId = `${id}-${facet.id}`;
-                  return (
-                    <fieldset key={facet.id} aria-labelledby={labelId} className={`${styles.facet} ${styles.st}`} style={cascade()}>
-                      <span id={labelId} className={styles.facetLabel} data-on={facet.options.some((option) => option.selected) ? "" : undefined}>{facet.label}</span>
-                      <div className={styles.rail}>
-                        {facet.options.map((option) => (
-                          <button key={option.id} type="button" className={styles.chip} aria-pressed={option.selected} data-empty={option.empty ? "" : undefined} onClick={option.onToggle}>{option.label}</button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  );
-                })}
+                <div className={styles.track}>
+                  {facets.map((facet) => {
+                    const labelId = `${id}-${facet.id}`;
+                    return (
+                      <fieldset key={facet.id} aria-labelledby={labelId} className={`${styles.facet} ${styles.st}`} style={cascade()}>
+                        <span id={labelId} className={styles.facetLabel} data-on={narrows(facet) ? "" : undefined}>{facet.label}</span>
+                        <div className={styles.rail}>
+                          {facet.options.map((option) => (
+                            <button key={option.id} type="button" className={styles.chip} aria-pressed={option.selected} data-empty={option.empty ? "" : undefined} onClick={option.onToggle}>{option.label}</button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    );
+                  })}
+                </div>
               </div>
               {model?.search ? (
                 <div className={`${styles.searchRow} ${styles.st}`} style={step(0)}>

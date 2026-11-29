@@ -22,7 +22,7 @@ import { reflow } from "@/lib/motion/view-transition";
 import { briefDate } from "@/lib/dates/day-labels";
 import { type FacetSelection, facetSelectionCount, facetViews, passesFacets, toggleFacet } from "@/lib/filters/facets";
 import { plainText } from "@/lib/tasks/agenda-search";
-import { taskFacetDefs } from "@/lib/tasks/task-facets";
+import { AGENDA_HIDDEN_KINDS, taskFacetDefs } from "@/lib/tasks/task-facets";
 import { useNow } from "@/lib/tasks/use-now";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -369,7 +369,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     for (const tasks of Object.values(tasksByDay)) for (const task of tasks) if (task.card) cards.set(task.card.id, task.card);
     return [...cards.values()];
   }, [tasksByDay]);
-  const facetDefs = useMemo(() => taskFacetDefs(loadedCards), [loadedCards]);
+  // As mesmas fileiras da lista de tarefas; a conversa com a IA só entra na agenda com a ficha dela marcada.
+  const facetDefs = useMemo(() => taskFacetDefs(loadedCards, realNow ?? undefined, AGENDA_HIDDEN_KINDS), [loadedCards, realNow]);
   const facetsOn = facetSelectionCount(selection) > 0;
 
   // O menu da barra inferior (tocar na aba Agenda já selecionada): as fichas, a busca e, na engrenagem, o que antes
@@ -391,11 +392,12 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     },
   });
   const needle = plainText(search.trim());
-  // O nome casa com a busca e o cartão passa nas fichas. A tarefa da prévia não tem cartão: só a busca vale para ela.
+  // O nome casa com a busca e o cartão passa nas fichas (sem escolha, só o tipo escondido por padrão fica de fora).
+  // A tarefa da prévia não tem cartão: só a busca vale para ela.
   const matching = (tasks: ExampleTask[]) =>
     tasks.filter((task) =>
       (!needle || plainText(task.name).includes(needle)) &&
-      (!facetsOn || (task.card !== undefined && passesFacets(task.card, facetDefs, selection))));
+      (task.card === undefined ? !facetsOn : passesFacets(task.card, facetDefs, selection)));
   const narrowed = needle !== "" || facetsOn;
 
   if (userId && !ready) {

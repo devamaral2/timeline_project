@@ -18,9 +18,11 @@ data class ChosenOption(
     val option: SectionFacetOption,
 )
 
-/** As fichas escolhidas em todas as facetas, na ordem da gaveta: o trilho "Filtros escolhidos" do modo de busca. */
+/** As fichas escolhidas nas facetas que filtram, na ordem da gaveta: o trilho "Filtros escolhidos" do modo de busca. */
 fun chosenOptions(facets: List<SectionFacet>): List<ChosenOption> =
-    facets.flatMap { facet -> facet.options.filter { it.selected }.map { ChosenOption("${facet.id}:${it.id}", it) } }
+    facets
+        .filter { it.narrowing }
+        .flatMap { facet -> facet.options.filter { it.selected }.map { ChosenOption("${facet.id}:${it.id}", it) } }
 
 /** O nome que o leitor de tela anuncia para tirar uma ficha escolhida. */
 fun removeChosenLabel(option: SectionFacetOption): String = "Tirar ${option.label}"

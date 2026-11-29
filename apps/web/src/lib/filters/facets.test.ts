@@ -70,3 +70,22 @@ test("a faceta sem valor nenhum não é desenhada", () => {
   expect(facetViews(untagged, defs, {}).map((view) => view.id)).toEqual(["color"]);
   expect(facetViews([], defs, {})).toEqual([]);
 });
+
+const hiding: FacetDef<Item>[] = [{ ...defs[0], hiddenByDefault: ["green"] }, defs[1]];
+const options = (selection: Record<string, string[]>, id: string) =>
+  facetViews(items, hiding, selection).find((facet) => facet.id === id)?.options.map((option) => [option.id, option.empty]);
+
+test("o valor escondido por padrão fica de fora até a faceta dele ter escolha, e a ficha dele continua lá", () => {
+  expect(names(filterByFacets(items, hiding, {}))).toEqual(["a", "b", "c"]);
+  expect(names(filterByFacets(items, hiding, { color: ["green"] }))).toEqual(["d"]);
+  expect(names(filterByFacets(items, hiding, { color: ["green", "red"] }))).toEqual(["a", "d"]);
+  // Escolher outra faceta não traz o escondido.
+  expect(names(filterByFacets(items, hiding, { tag: ["z"] }))).toEqual([]);
+  expect(options({}, "color")).toEqual([["green", false], ["red", false], ["blue", false]]);
+});
+
+test("as outras facetas não ganham ficha pelo que está escondido, e ganham quando ele é escolhido", () => {
+  expect(options({}, "tag")?.map(([id]) => id)).toEqual(["x", "y"]);
+  expect(options({ color: ["green"] }, "tag")).toEqual([["x", true], ["y", true], ["z", false]]);
+});
+

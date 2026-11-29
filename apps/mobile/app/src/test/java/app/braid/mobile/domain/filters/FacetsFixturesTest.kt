@@ -8,6 +8,7 @@ import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactFacetDefs
+import app.braid.mobile.domain.task.AGENDA_HIDDEN_KINDS
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.taskFacetDefs
 import app.braid.mobile.domain.task.taskStatusFacetValue
@@ -105,6 +106,46 @@ class FacetsFixturesTest {
     }
 
     @Test
+    fun `a value hidden by default stays out until its facet has a choice, as on the web`() {
+        val fixture = Fixtures.json("facets-engine").jsonObject
+        val items =
+            fixture.getValue("items").jsonArray.map { raw ->
+                Item(
+                    raw.jsonObject.text("id"),
+                    raw.jsonObject
+                        .getValue("values")
+                        .jsonObject
+                        .mapValues { it.value.strings() },
+                )
+            }
+        val hidden = fixture.getValue("hidden").jsonObject
+        val defs =
+            fixture.getValue("definitions").jsonArray.map { raw ->
+                val definition = raw.jsonObject
+                val id = definition.text("id")
+                val labels = definition.getValue("labels").jsonObject.mapValues { it.value.jsonPrimitive.content }
+                val prefix = definition["prefix"]?.jsonPrimitive?.content
+                FacetDef<Item>(
+                    id = id,
+                    label = definition.text("label"),
+                    valuesOf = { it.values[id].orEmpty() },
+                    labelOf = { value -> if (prefix != null) "$prefix$value" else labels[value] ?: value },
+                    order = definition["order"]?.strings(),
+                    hiddenByDefault = if (id == hidden.text("facet")) hidden.getValue("values").strings() else emptyList(),
+                )
+            }
+
+        val cases = hidden.getValue("cases").jsonArray
+        assertTrue(cases.size > 5)
+        for (raw in cases) {
+            val case = raw.jsonObject
+            val selection = selectionOf(case.getValue("selection"))
+            assertEquals("$selection ids", case.getValue("ids").strings(), filterByFacets(items, defs, selection).map { it.id })
+            assertEquals("$selection views", expectedViews(case.getValue("views")), render(facetViews(items, defs, selection)))
+        }
+    }
+
+    @Test
     fun `toggling marks and unmarks, and a facet left with no chip leaves the selection`() {
         val fixture = Fixtures.json("facets-engine").jsonObject
         var selection: FacetSelection = emptyMap()
@@ -177,6 +218,23 @@ class FacetsFixturesTest {
             val defs = taskFacetDefs(cards, now)
             assertEquals("$now $selection ids", case.getValue("ids").strings(), filterByFacets(cards, defs, selection).map { it.id })
             assertEquals("$now $selection views", expectedViews(case.getValue("views")), render(facetViews(cards, defs, selection)))
+        }
+    }
+
+    @Test
+    fun `the agenda hides the AI chat until its chip is chosen, as on the web`() {
+        val agenda = tasks.getValue("agenda").jsonObject
+        assertEquals(agenda.getValue("hiddenKinds").strings(), AGENDA_HIDDEN_KINDS)
+        val all = cards + BraidJson.decodeFromJsonElement(TaskCardDto.serializer(), agenda.getValue("chatCard")).toDomain()
+        val cases = agenda.getValue("cases").jsonArray
+        assertTrue(cases.size > 20)
+        for (raw in cases) {
+            val case = raw.jsonObject
+            val now = instantOf(case.getValue("now"))
+            val selection = selectionOf(case.getValue("selection"))
+            val defs = taskFacetDefs(all, now, AGENDA_HIDDEN_KINDS)
+            assertEquals("$now $selection ids", case.getValue("ids").strings(), filterByFacets(all, defs, selection).map { it.id })
+            assertEquals("$now $selection views", expectedViews(case.getValue("views")), render(facetViews(all, defs, selection)))
         }
     }
 
