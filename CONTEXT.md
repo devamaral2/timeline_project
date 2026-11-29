@@ -79,11 +79,11 @@ Objeto que guarda conteúdo e não é um fluxo: não tem status, horário nem ex
 _Avoid_: nota (como entidade; fica só como rótulo de tela do artefato de texto), anexo, documento
 
 **Notícias**, **Resumo de e-mail**, **Transcrição**:
-Três tipos de artefato com o mesmo dado da nota: um texto em markdown. Notícias (`news`) é um apanhado de notícias; Resumo de e-mail (`email_summary`) é o resumo de uma caixa de e-mail; Transcrição (`youtube_transcript`) é o texto de um vídeo do YouTube. Quem os cria é o agente; a pessoa os lê e edita como nota. Junto com a nota, são os **tipos de texto livre**.
+Três tipos de artefato com o mesmo dado da nota: um texto em markdown. Notícias (`news`) é um apanhado de notícias; Resumo de e-mail (`email_summary`) é o resumo de uma caixa de e-mail; Transcrição (`youtube_transcript`) é o texto de um vídeo do YouTube. Quem escreve Notícias e Resumo de e-mail é o agente; a Transcrição é o documento do pedido de transcrição, que já nasce com esse tipo, ainda na fila. A pessoa os lê e edita como nota. Junto com a nota, são os **tipos de texto livre**.
 _Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com tag)
 
 **Fichas**:
-O jeito como o detalhe mostra Notícias, Resumo de e-mail, Transcrição e a nota que a Leitura diária guarda de um vídeo, quando o texto tem títulos: os números no topo e um cartão por item (o remetente, o prazo, as fontes e as ações de cada um), em vez do texto corrido. São uma leitura do markdown, que continua sendo o único dado; o formato está em `docs/summary-cards.md`.
+O jeito como o detalhe mostra Notícias, Resumo de e-mail e Transcrição, quando o texto tem títulos: os números no topo e um cartão por item (o remetente, o prazo, as fontes e as ações de cada um), em vez do texto corrido. São uma leitura do markdown, que continua sendo o único dado; o formato está em `docs/summary-cards.md`.
 _Avoid_: cards, resumo estruturado (nada novo é guardado)
 
 **Relação**:

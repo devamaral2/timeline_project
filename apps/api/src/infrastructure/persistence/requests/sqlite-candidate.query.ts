@@ -1,3 +1,4 @@
+import { FREE_TEXT_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { dayKeyOf } from "@repo/timeline";
 import { describeRecurrenceRule } from "../../../api-core/recurrences/describe-recurrence-rule";
 import type { CandidateQuery, EditCandidate } from "../../../api-core/requests/request-candidates";
@@ -120,7 +121,7 @@ export class SqliteCandidateQuery implements CandidateQuery {
     const rows = await this.database.all(sql`
       SELECT id, name, type, substr(COALESCE(data->>'body', data->>'description', ''), 1, ${TEXT_PREVIEW_CHARS}) AS preview
       FROM artifacts
-      WHERE user_id = ${userId} AND deleted_at IS NULL AND NOT derived AND type IN ('text', 'food', 'sleep', 'training')
+      WHERE user_id = ${userId} AND deleted_at IS NULL AND NOT derived AND type IN (${sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training"])})
       ORDER BY updated_at DESC, id DESC LIMIT ${CANDIDATE_LIMITS.artifacts}`, artifactRow);
     return rows.map((row) => ({
       kind: "artifact" as const, id: row.id.trim(), name: row.name, artifactType: row.type,

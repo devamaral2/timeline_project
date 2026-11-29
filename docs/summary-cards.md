@@ -6,11 +6,14 @@ quando o texto tem títulos, a tela o mostra em **fichas**: os números no topo 
 texto sem título nenhum aparece como o markdown de sempre. Dentro da tarefa, onde o artefato já é um
 cartão, fica o markdown.
 
-A nota (`text`) que a Leitura diária guarda de um vídeo do YouTube também sai em fichas, lida como
-transcrição: é a que abre com a linha `Fonte:` de um vídeo do YouTube e tem trechos marcados
-(`{#t-125}`). Enquanto a transcrição não chega (ou quando ela falha), o documento do vídeo não tem
-trecho nenhum e segue como nota; a página de texto lida e a nota comum também. O tipo do artefato não
-muda: quem decide é `summaryCardsTypeOf`.
+Cada um é um tipo de artefato próprio, com gaveta, rótulo e ícone seus na lista. O documento que o
+pedido de transcrição grava na Leitura diária nasce `youtube_transcript`, já com "Transcrição na fila"; a
+página lida continua nota (`text`). A migration `0002_transcricao_do_youtube` mudou o tipo dos
+documentos de pedidos anteriores, que nasciam como nota.
+
+Por segurança, a nota que abre com a linha `Fonte:` de um vídeo do YouTube e tem trechos marcados
+(`{#t-125}`) também sai em fichas, lida como transcrição (`summaryCardsTypeOf`). Enquanto a transcrição
+não chega (ou quando ela falha), o documento do vídeo não tem trecho nenhum e aparece como markdown.
 
 Nada novo é guardado: as fichas são uma leitura do texto. Quem escreve é o agente, pelo MCP
 (`create_artifact`, `update_artifact`), e a descrição do campo `body` traz este formato.

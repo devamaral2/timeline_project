@@ -1,4 +1,4 @@
-import type { DailyReadingInput } from "@repo/contracts";
+import type { ArtifactType, DailyReadingInput } from "@repo/contracts";
 
 /** O nome da tarefa em que as páginas lidas no dia se juntam. */
 export const DAILY_READING_TASK_NAME = "Leitura diária";
@@ -7,6 +7,8 @@ const NAME_MAX = 200;
 
 /** O que guarda o artefato de uma página lida. */
 export interface ReadingArticle {
+  /** O tipo do artefato. Ausente, é a nota (`text`) de uma página lida; o documento de um vídeo é uma transcrição. */
+  type?: Extract<ArtifactType, "youtube_transcript">;
   name: string;
   /** A linha da fonte, uma linha em branco e o markdown da página. */
   body: string;
