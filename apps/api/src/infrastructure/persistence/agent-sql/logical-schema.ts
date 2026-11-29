@@ -1,3 +1,4 @@
+import { FREE_TEXT_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { type SqlFragment, sql } from "@repo/sqlite";
 
 /**
@@ -37,7 +38,7 @@ export interface LogicalTable {
 
 const ARTIFACT_DATA_DESCRIPTION = [
   "texto JSON (use json_extract ou ->>); formato depende de type:",
-  "text → {body};",
+  "text (nota), news (noticias), email_summary (resumo de e-mail) e youtube_transcript (transcricao de video do YouTube) → {body: markdown};",
   "sleep → {trackedSleepTime: minutos, score: 0-100};",
   "food → {description, quantity?: quanto foi comido, totals: {totalCaloriesKcal, totalProteinGrams, totalCarbohydrateGrams, totalFatGrams, totalFiberGrams},",
   "items: [{name, portion, approximateWeightGrams, caloriesKcal, macronutrients: {carbohydratesGrams, proteinsGrams, totalFatGrams, fiberGrams}}],",
@@ -48,7 +49,7 @@ const ARTIFACT_DATA_DESCRIPTION = [
 ].join(" ");
 
 /** Os tipos de artefato que guardam conteudo do usuario. Os arquivos do agente ficam de fora. */
-const VISIBLE_ARTIFACT_TYPES = sql.list(["text", "food", "sleep", "training", "workout"]);
+const VISIBLE_ARTIFACT_TYPES = sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "workout"]);
 const visibleArtifact = (userId: string) =>
   sql`a.deleted_at IS NULL AND (a.user_id = ${userId} OR a.user_id IS NULL) AND a.type IN (${VISIBLE_ARTIFACT_TYPES})`;
 const visibleTask = (alias: string, userId: string) =>
@@ -161,11 +162,11 @@ const TABLES: readonly LogicalTable[] = [
   {
     name: "artifacts",
     description:
-      "Artefatos: objetos que guardam conteudo (uma nota de texto, um alimento, um sono, um treino, um exercicio). Podem estar soltos ou ligados a tarefas (task_artifacts); o conteudo fica em data, conforme type.",
+      "Artefatos: objetos que guardam conteudo (uma nota de texto, noticias, um resumo de e-mail, a transcricao de um video, um alimento, um sono, um treino, um exercicio). Podem estar soltos ou ligados a tarefas (task_artifacts); o conteudo fica em data, conforme type.",
     columns: [
       { name: "id", type: "text" },
       { name: "name", type: "text" },
-      { name: "type", type: "text", description: "text | food | sleep | training | workout" },
+      { name: "type", type: "text", description: "text | news | email_summary | youtube_transcript | food | sleep | training | workout" },
       { name: "data", type: "json", description: ARTIFACT_DATA_DESCRIPTION },
       { name: "global", type: "boolean", description: "sem dono: alimento ou exercicio que todos leem" },
       { name: "derived", type: "boolean", description: "copia de um alimento, feita para a tarefa em que foi comido" },

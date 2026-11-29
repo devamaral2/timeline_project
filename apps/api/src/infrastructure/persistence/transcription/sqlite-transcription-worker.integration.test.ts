@@ -269,7 +269,7 @@ describe("servico local de transcricao no SQLite", () => {
       expect(request).toMatchObject({ status: "completed" });
       expect(artifactId).not.toBe(created.artifactId);
       expect(await bodyOf(artifactId)).toContain("## Transcrição");
-      expect(await countRows(ctx.db, "artifacts", "type = 'text' AND deleted_at IS NULL")).toBe(1);
+      expect(await countRows(ctx.db, "artifacts", "type = 'youtube_transcript' AND deleted_at IS NULL")).toBe(1);
       expect((await tasks.findById(created.taskId))?.artifactLinks.map((link) => link.artifactId)).toContain(artifactId);
     });
 

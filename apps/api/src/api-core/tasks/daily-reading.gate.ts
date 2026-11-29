@@ -124,7 +124,7 @@ export class DailyReadingGate {
   private async placeNow({ actor, article, day, artifactId, companion }: PlaceArticleInput): Promise<PlacedArticle> {
     const now = this.clock();
     const readingDay = day ?? dayKeyOf(now, TASK_TIME_ZONE);
-    const artifactInput = { type: "text" as const, name: article.name, data: { body: article.body } };
+    const artifactInput = { type: article.type ?? ("text" as const), name: article.name, data: { body: article.body } };
 
     const reading = await this.readingOf(actor.userId, readingDay);
     if (!reading) {
@@ -147,7 +147,7 @@ export class DailyReadingGate {
 
     const saved = await this.articleOf(reading, article.sourceUrl, actor.userId, artifactId);
     if (saved) {
-      const revised = saved.revise({ name: article.name, data: { body: article.body } });
+      const revised = saved.revise({ type: article.type, name: article.name, data: { body: article.body } });
       const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false });
       await this.commit(
         {
@@ -206,11 +206,11 @@ export class DailyReadingGate {
     return found.sort((left, right) => (left.startedAt as Date).getTime() - (right.startedAt as Date).getTime())[0];
   }
 
-  /** O artefato de texto da leitura que o chamador indicou ou, sem ele, o que guarda esta mesma fonte. */
+  /** A nota ou a transcrição da leitura que o chamador indicou ou, sem ele, a que guarda esta mesma fonte. */
   private async articleOf(reading: Task, sourceUrl: string, userId: string, preferredId?: string): Promise<Artifact | undefined> {
     const ids = reading.artifactLinks.map((link) => link.artifactId);
     if (ids.length === 0) return undefined;
-    const texts = (await this.artifactRepository.findByIds(ids)).filter((artifact) => artifact.userId === userId && artifact.type === "text");
+    const texts = (await this.artifactRepository.findByIds(ids)).filter((artifact) => artifact.userId === userId && (artifact.type === "text" || artifact.type === "youtube_transcript"));
     return (
       texts.find((artifact) => artifact.id === preferredId) ??
       texts.find((artifact) => readingSourceOf((artifact.data as { body: string }).body) === sourceUrl)
