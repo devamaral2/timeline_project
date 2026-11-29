@@ -5,13 +5,20 @@ import type { NextResponse } from "next/server";
  * nunca os le. Quem os transforma em `Authorization: Bearer` e o proxy do Next
  * (`src/proxy.ts`), no caminho de `/api/*` para o Nest.
  */
-export const ACCESS_TOKEN_COOKIE = "braid_access";
-export const REFRESH_TOKEN_COOKIE = "braid_refresh";
+/**
+ * Cookie nao separa por porta: sem isto, as worktrees abertas em `localhost:<porta>` dividem a mesma sessao, e o
+ * login numa delas derruba a das outras. No `next dev` o nome leva o slug da worktree (`.env.local`).
+ */
+const worktreeSuffix =
+  process.env.NODE_ENV === "development" && process.env.WORKTREE_SLUG ? `_${process.env.WORKTREE_SLUG}` : "";
+
+export const ACCESS_TOKEN_COOKIE = `braid_access${worktreeSuffix}`;
+export const REFRESH_TOKEN_COOKIE = `braid_refresh${worktreeSuffix}`;
 /**
  * O segredo do link da agenda de quem visita sem conta (ADR 0027). Nunca convive com uma sessao: entrar ou sair
  * apaga o cookie.
  */
-export const SHARE_TOKEN_COOKIE = "braid_share";
+export const SHARE_TOKEN_COOKIE = `braid_share${worktreeSuffix}`;
 const SHARE_COOKIE_SECONDS = 30 * 24 * 60 * 60;
 
 /**

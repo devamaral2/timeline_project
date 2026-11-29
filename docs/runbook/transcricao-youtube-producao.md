@@ -87,7 +87,7 @@ diz para onde o clique vai.
 | Produção | `https://timeline.SEUDOMINIO` | o mesmo que você abre no navegador |
 | Checkout principal (`pnpm dev`) | `https://main.braid.local:8443` | exige a CA do Caddy confiada |
 | Uma worktree | `https://<worktree>.braid.local:8443` | o link que o `pnpm worktree:new` informa |
-| Sem Caddy | `http://localhost:3000` | serve; o cookie de `localhost` vale para todas as portas, então duas worktrees em `localhost` dividem a mesma sessão |
+| Sem Caddy | `http://localhost:3000` | serve; o cookie de `localhost` vale para todas as portas, no `pnpm dev`, cada worktree grava os seus com o slug no nome (o checkout principal não tem slug), e as sessões não se misturam |
 
 Pré-requisitos do desenvolvimento, uma vez por máquina (já descritos no `AGENTS.md`):
 `sudo bash scripts/worktree/hosts-install.sh` e `pnpm caddy:trust`. Sem a CA confiada, o

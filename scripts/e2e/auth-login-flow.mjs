@@ -43,6 +43,12 @@ if (!EMAIL || !PASSWORD) {
   process.exit(2);
 }
 
+// Numa worktree, o web acrescenta o slug aos nomes dos cookies (apps/web/src/lib/session/session-cookies.ts).
+const slug = env("WORKTREE_SLUG", "");
+const cookieSuffix = slug ? `_${slug}` : "";
+const ACCESS_COOKIE = `braid_access${cookieSuffix}`;
+const REFRESH_COOKIE = `braid_refresh${cookieSuffix}`;
+
 const today = new Date();
 const from = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
 const to = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 0, 0, 0, -1).toISOString();
@@ -93,7 +99,7 @@ async function webFlow() {
   check("login nao devolve token no corpo", "accessToken" in body || "refreshToken" in body, false);
   const cookies = login.headers.getSetCookie().join("\n");
   check("cookies httpOnly", (cookies.match(/HttpOnly/gi) ?? []).length, 2);
-  check("refresh restrito a /api/session", /braid_refresh=[^;]+;.*Path=\/api\/session/i.test(cookies), true);
+  check("refresh restrito a /api/session", new RegExp(`${REFRESH_COOKIE}=[^;]+;.*Path=/api/session`, "i").test(cookies), true);
 
   check("GET /api/session com cookie", (await tab.fetch("/api/session")).status, 200);
   check("GET /api/tasks pelo proxy", (await tab.fetch(DAY)).status, 200);
@@ -106,7 +112,7 @@ async function webFlow() {
 
   const before = new Map(tab.jar);
   check("POST /api/session/refresh", (await tab.fetch("/api/session/refresh", { method: "POST" })).status, 204);
-  check("refresh rotacionou o token", tab.jar.get("braid_refresh") !== before.get("braid_refresh"), true);
+  check("refresh rotacionou o token", tab.jar.get(REFRESH_COOKIE) !== before.get(REFRESH_COOKIE), true);
   check("GET /api/tasks depois do refresh", (await tab.fetch(DAY)).status, 200);
 
   const replay = browser();
@@ -135,8 +141,8 @@ async function mobileFlow() {
   // cada login conta no rate limit por e-mail do apps/auth.
   console.log(`\n# logout pelo web, com a sessao do mobile`);
   const tab = browser();
-  tab.jar.set("braid_access", renewed.accessToken);
-  tab.jar.set("braid_refresh", renewed.refreshToken);
+  tab.jar.set(ACCESS_COOKIE, renewed.accessToken);
+  tab.jar.set(REFRESH_COOKIE, renewed.refreshToken);
   check("GET /api/session", (await tab.fetch("/api/session")).status, 200);
   check("POST /api/session/logout", (await tab.fetch("/api/session/logout", { method: "POST" })).status, 204);
   check("cookies limpos", tab.jar.size, 0);
