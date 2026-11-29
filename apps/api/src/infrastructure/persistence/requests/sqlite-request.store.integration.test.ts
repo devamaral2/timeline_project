@@ -525,7 +525,7 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
     const say = (text: string, turn: string, sessionId?: string) =>
       start(text, { kind: "chat", route: "hermes", job: "hermes-turn", clientMessageId: turn, ...(sessionId ? { sessionId } : {}) });
 
-    test("o fim do primeiro turno enfileira o job do titulo com o titulo provisorio, na mesma transacao do fim", async () => {
+    test("o fim de um turno que deu certo enfileira o job do titulo com o titulo por codigo, na mesma transacao do fim", async () => {
       const { requestId } = await say("Monte meus treinos da semana", "m1");
       expect(await titleJobs()).toEqual([]);
 
@@ -533,18 +533,49 @@ test("a sessao e a relacao `follow_up` do primeiro pedido para cada continuacao"
       await store.finish(requestId, "completed", { turnId: "m1", message: "Feito." });
 
       expect(await titleJobs()).toEqual([
-        { task_id: null, concurrency_key: null, payload: { requestId, provisional: "Monte meus treinos da semana" } },
+        { task_id: null, concurrency_key: null, payload: { requestId, turnId: "m1", provisional: "Monte meus treinos da semana" } },
       ]);
     });
 
-    test("o turno que falha tambem pede o titulo; os turnos seguintes nao pedem", async () => {
-      const { requestId } = await say("oi", "m1");
-      await store.finish(requestId, "failed", { turnId: "m1", errorCode: "internal" });
-      await say("e agora?", "m2", requestId);
-      await store.markRunning({ id: requestId, turnId: "m2" });
-      await store.finish(requestId, "completed", { turnId: "m2", message: "ok" });
+    test("o titulo por codigo tira saudacao e cortesia do comeco da primeira mensagem", async () => {
+      const { requestId } = await say("Oi, por favor, você pode montar meus treinos da semana?", "m1");
+      expect((await store.find(requestId))?.title).toBe("Montar meus treinos da semana");
+      // So a tarefa `chat`: o outro pedido segue com o comeco da mensagem.
+      const other = await start("Oi, crie uma tarefa", { route: "hermes", job: "hermes-turn" });
+      expect((await store.find(other.requestId))?.title).toBe("Oi, crie uma tarefa");
+    });
 
+    test("so a mensagem de saudacao deixa o comeco da mensagem como titulo", async () => {
+      const { requestId } = await say("Bom dia!", "m1");
+      expect((await store.find(requestId))?.title).toBe("Bom dia!");
+    });
+
+    test("o turno que falha ou e interrompido nao pede o titulo; o primeiro que da certo pede, e os seguintes nao", async () => {
+      const { requestId } = await say("Monte meus treinos", "m1");
+      await store.finish(requestId, "failed", { turnId: "m1", errorCode: "internal" });
+      expect(await titleJobs()).toEqual([]);
+      await say("de novo", "m2", requestId);
+      await store.markRunning({ id: requestId, turnId: "m2" });
+      await store.finish(requestId, "interrupted", { turnId: "m2" });
+      expect(await titleJobs()).toEqual([]);
+
+      await say("e agora?", "m3", requestId);
+      await store.markRunning({ id: requestId, turnId: "m3" });
+      await store.finish(requestId, "completed", { turnId: "m3", message: "ok" });
+      expect(await titleJobs()).toMatchObject([{ payload: { requestId, turnId: "m3", provisional: "Monte meus treinos" } }]);
+
+      await say("mais uma", "m4", requestId);
+      await store.markRunning({ id: requestId, turnId: "m4" });
+      await store.finish(requestId, "completed", { turnId: "m4", message: "ok" });
       expect(await titleJobs()).toHaveLength(1);
+    });
+
+    test("o nome que a pessoa deu, ou que o modelo ja trocou, nao pede titulo", async () => {
+      const { requestId } = await say("Monte meus treinos", "m1");
+      expect(await store.retitle(requestId, "Monte meus treinos", "Meu nome")).toBe(true);
+      await store.markRunning({ id: requestId, turnId: "m1" });
+      await store.finish(requestId, "completed", { turnId: "m1", message: "ok" });
+      expect(await titleJobs()).toEqual([]);
     });
 
     test("cancelar o primeiro turno nao pede titulo", async () => {

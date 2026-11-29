@@ -66,12 +66,22 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 12. **O cartão diz que a conversa é com o Hermes**: `TaskCardDto.hermes: true`, só numa tarefa `chat` com `data.mode ===
     "hermes"`. O `model` do cartão continua ausente nessas (o Hermes responde com o modelo dele); a lista do web desenha a
     marca do OpenRouter, por onde o Hermes roda, e o robô em contorno do botão do chat ao lado dela.
-13. **O título é reescrito pelo agente** (ticket 129): a conversa nasce com o começo da mensagem (`requestTitleOf`) e, quando o
-    primeiro turno fecha, `closeRequest` enfileira o job `chat-title` (payload `{requestId, provisional}`, sem `taskId`
-    e sem `concurrency_key`, `dedupe_key = <id da conversa>`). Como todo turno de toda rota fecha por `closeRequest`, o título sai
-    igual no Hermes, no modo modelo e na rota por passos. O `ChatTitleWorker` lê a mensagem e a resposta do primeiro turno, chama
-    o agente `chat-title` (o modelo dos agentes dos passos, não o que o usuário escolheu) e grava com `RequestStore.retitle`, que só
-    troca se o nome ainda é o provisório. Os turnos seguintes não enfileiram nada; se o job falha, o título provisório fica.
+13. **O título é misto: código na hora, modelo depois de um turno que deu certo** (ticket 129 e rodada 2). A conversa nasce com o
+    título por código da primeira mensagem (`chatTitleOf`, em `domain/chat-title.ts`, função pura): sem o comando do começo
+    (`/hermes`, `/model`), sem saudações e fórmulas de cortesia do começo ("oi", "por favor", "você pode", "me ajuda a",
+    "eu queria"…, em qualquer combinação), sem a pontuação do fim, com a primeira letra maiúscula e cortado em ~40 caracteres
+    numa fronteira de palavra, com "…". Se não sobra nada (a mensagem era só saudação), vale o começo da mensagem, como nos
+    outros pedidos (`chatRequestTitleOf`). Só a tarefa `chat` usa isso; os outros pedidos seguem com `requestTitleOf`.
+    Quando um turno fecha **com sucesso** (`closeRequest` com `completed`; turno que falhou ou foi interrompido não
+    enfileira) e o nome da conversa ainda é o título por código da primeira mensagem, `closeRequest` enfileira o job `chat-title`
+    (payload `{requestId, turnId, provisional}`, sem `taskId` e sem `concurrency_key`, `dedupe_key = <id da conversa>`): o
+    primeiro turno que dá certo, não necessariamente o primeiro. Como todo turno de toda rota fecha por `closeRequest`, o
+    título sai igual no Hermes, no modo modelo e na rota por passos. O `ChatTitleWorker` lê a primeira mensagem e a resposta
+    daquele turno, chama o agente `chat-title` (o modelo dos agentes dos passos, rápido e sem raciocínio, não o que o usuário
+    escolheu) e grava com `RequestStore.retitle`, que só troca se o nome ainda é o de código: o nome que a pessoa deu vale
+    mais. Se o modelo falha, o título por código fica. Por quê: o nome aparece na lista no instante em que a conversa
+    nasce, então tem de ser bom sem esperar pelo modelo (código, sem custo nem latência); e o modelo só trabalha quando há uma
+    resposta de verdade para nomear, em vez de gastar uma chamada, e nomear às cegas, numa conversa que nem começou a dar certo.
 14. **A conversa vai para um projeto só quando a pessoa pede** (ticket 130). Ela nasce em `diario` (ADR 0022) e ninguém a
     muda sozinho. O agente entende o pedido ("coloque esta conversa no projeto Casa") e chama a ferramenta
     `set_conversation_project` do MCP, que é `PUT /api/requests/:id/project {project}`: o servidor acha o projeto do

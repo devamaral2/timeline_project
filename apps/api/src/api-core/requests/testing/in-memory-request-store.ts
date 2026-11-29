@@ -2,7 +2,7 @@ import type { TokenUsage } from "../../agent/gateways/structured-completion.gate
 import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
 import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
-import { requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
+import { chatRequestTitleOf, requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
 import type { ProjectRef, Situation } from "../../../domain";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
 import { stepLabel } from "../request-config";
@@ -40,7 +40,8 @@ export class InMemoryRequestStore implements RequestStore {
     if (key) this.accepted.set(key, id);
     this.requests.set(id, {
       id, userId: input.userId, kind: input.kind ?? "request", route: input.route, status: input.route === "steps" ? "preparing" : "queued",
-      title: requestTitleOf(input.text), project: personalProjectOf(input.userId), prompt: input.text,
+      title: isChatKind(input.kind) ? chatRequestTitleOf(input.text) : requestTitleOf(input.text),
+      project: personalProjectOf(input.userId), prompt: input.text,
       ...(input.context ? { context: input.context } : {}),
       ...(input.target ? { target: input.target } : {}),
       ...(input.forceFallback ? { forceFallback: true } : {}),

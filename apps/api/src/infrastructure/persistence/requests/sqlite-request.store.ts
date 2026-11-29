@@ -32,7 +32,7 @@ import type {
   StepThought,
   TurnRef,
 } from "../../../api-core/requests/request-store";
-import type { EntryKind, EntryRole, ProjectRef, Situation } from "../../../domain";
+import { chatTitleOf, type EntryKind, type EntryRole, type ProjectRef, type Situation } from "../../../domain";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { taskArtifactRelation, taskEntries, tasks, taskTaskRelation, type TaskEntryRow } from "../database/tables";
 import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
@@ -107,6 +107,7 @@ const ownerRow = rowDecoder({ userId: tasks.columns.userId });
 const idRow = rowDecoder({ id: c.text });
 const situationRow = rowDecoder({ situation: tasks.columns.situation });
 const nameRow = rowDecoder({ name: tasks.columns.name });
+const contentRow = rowDecoder({ content: taskEntries.columns.content });
 
 /** A chave de idempotencia do reenvio da mesma mensagem (`idempotency_keys.scope`). */
 export const REQUEST_IDEMPOTENCY_SCOPE = "request";
@@ -125,6 +126,14 @@ const OPERATION: Record<string, RequestEntityRecord["operation"]> = {
 export function requestTitleOf(text: string): string {
   const line = text.trim().replace(/\s+/g, " ");
   return line.length <= TITLE_CHARS ? line : `${line.slice(0, TITLE_CHARS - 1)}…`;
+}
+
+/**
+ * O nome provisorio da conversa (tarefa `chat`): o titulo por codigo da primeira mensagem (`chatTitleOf`) e, se a
+ * mensagem era so saudacao ou comando e nao sobrou nada, o comeco dela como nos outros pedidos.
+ */
+export function chatRequestTitleOf(text: string): string {
+  return chatTitleOf(text) || requestTitleOf(text);
 }
 
 const iso = (value: Date | null): string | undefined => value?.toISOString();
@@ -217,7 +226,7 @@ export class SqliteRequestStore implements RequestStore {
           userId: input.userId,
           kind: "chat",
           status: startStatusOf(input.route),
-          name: requestTitleOf(input.text),
+          name: chatRequestTitleOf(input.text),
           // `mode` e a rota da conversa, fixada aqui e nunca mais mudada (`route` anda com o turno: o despacho pode passar o
           // turno ao Hermes ou ao modelo sem a conversa deixar de ser a do assistente).
           data: { mode: input.route, route: input.route, ...(input.model ? { model: input.model } : {}) },
@@ -744,25 +753,31 @@ export class SqliteRequestStore implements RequestStore {
     if (outcome.message) await this.append(tx, requestId, { kind: "message", role: "agent", content: outcome.message }, turn);
     if (turn) {
       await this.endTurn(tx, requestId, turn, now);
-      await this.enqueueTitle(tx, requestId, turn, task.userId);
+      await this.enqueueTitle(tx, requestId, turn, task.userId, status);
       await this.startNextTurnIn(tx, requestId);
     }
     return true;
   }
 
   /**
-   * O titulo da conversa: quando o primeiro turno termina (qualquer rota, porque todo turno fecha por aqui), um job curto
-   * pede ao agente um nome para trocar o provisorio. Os turnos seguintes nao enfileiram nada. O job nao leva `taskId`:
+   * O titulo da conversa: quando um turno termina com sucesso (qualquer rota, porque todo turno fecha por aqui) e o nome
+   * da conversa ainda e o titulo por codigo da primeira mensagem, um job curto pede ao modelo um nome melhor. O turno
+   * que falhou ou foi interrompido nao enfileira, e o primeiro que da certo pode ser o segundo ou o terceiro. Depois que
+   * o modelo troca o nome, ou que a pessoa da outro, o nome deixa de ser o de codigo e nada mais entra na fila. A chave
+   * do job e a conversa: ele entra uma vez so, e se o modelo falhar fica o titulo por codigo. O job nao leva `taskId`:
    * cancelar a conversa nao o cancela, e o progresso de um turno em andamento nao o enxerga.
    */
-  private async enqueueTitle(tx: Tx, requestId: string, turn: string, userId: string): Promise<void> {
-    const [first] = await this.turnMarks(tx, requestId);
-    if (first?.id !== turn) return;
+  private async enqueueTitle(tx: Tx, requestId: string, turn: string, userId: string, status: string): Promise<void> {
+    if (status !== "completed") return;
+    const first = await tx.get(sql`
+      SELECT content FROM task_entries
+      WHERE task_id = ${requestId} AND kind = 'message' AND role = 'user' AND data->>'turnId' IS NOT NULL
+      ORDER BY id LIMIT 1`, contentRow);
     const task = await tx.get(sql`SELECT name FROM tasks WHERE id = ${requestId}`, nameRow);
-    if (!task) return;
+    if (!first?.content || !task || task.name !== chatRequestTitleOf(first.content)) return;
     await enqueueJobInTransaction(tx, {
       kind: REQUEST_JOBS.chatTitle, userId, actorId: userId,
-      payload: { requestId, provisional: task.name }, dedupeKey: requestId,
+      payload: { requestId, turnId: turn, provisional: task.name }, dedupeKey: requestId,
     });
   }
 
