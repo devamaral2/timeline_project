@@ -14,26 +14,10 @@ exec 3>&1 1>&2
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./lib.sh
 source "$SCRIPT_DIR/lib.sh"
-# shellcheck source=./claude-hook-lib.sh
-source "$SCRIPT_DIR/claude-hook-lib.sh"
+# shellcheck source=./hook-lib.sh
+source "$SCRIPT_DIR/hook-lib.sh"
 
-# O app desktop roda o hook com um ambiente reduzido (PATH e variaveis CLAUDE*):
-# completa o PATH e busca o acesso ao 1Password no arquivo que a sessao grafica
-# usa. So essas duas variaveis saem de la; nada e impresso.
-command -v pnpm >/dev/null 2>&1 || export PATH="$HOME/.local/share/mise/shims:$PATH"
-OP_ENV_FILE="${BRAID_OP_ENV_FILE:-$HOME/.config/uwsm/env.d/90-secrets}"
-for var in OP_SERVICE_ACCOUNT_TOKEN OP_ENVIRONMENT_ID; do
-  if [ -z "${!var:-}" ] && [ -r "$OP_ENV_FILE" ]; then
-    # shellcheck source=/dev/null
-    value="$(set +eu; . "$OP_ENV_FILE" >/dev/null 2>&1; printf '%s' "${!var}")"
-    [ -z "$value" ] || export "$var=$value"
-  fi
-  if [ -z "${!var:-}" ]; then
-    echo "$var ausente: defina no ambiente ou em $OP_ENV_FILE (BRAID_OP_ENV_FILE troca o arquivo)." >&2
-    exit 1
-  fi
-done
-unset value
+load_hook_environment
 
 INPUT="$(cat)"
 NAME="$(jq -er '.name' <<<"$INPUT")"
@@ -48,14 +32,11 @@ cd "$MAIN_ROOT"
 
 DIR="$MAIN_ROOT/.claude/worktrees/$SLUG"
 BRANCH="claude/$SLUG"
-LOG_DIR="$(git rev-parse --path-format=absolute --git-common-dir)/braid-hooks"
-mkdir -p "$LOG_DIR"
+LOG_DIR="$(hook_log_dir)"
 LOG="$LOG_DIR/$SLUG.log"
 printf '\n=== %s WorktreeCreate %s\n' "$(date -Is)" "$INPUT" >>"$LOG"
 
-# Uma criacao por vez: em paralelo, disputariam portas, Caddyfile e /etc/hosts.
-exec 9>"$LOG_DIR/lock"
-flock -w 600 9 || { echo "Outra criacao de worktree segura a trava ha mais de 10 minutos." >&2; exit 1; }
+acquire_provision_lock
 
 # Fecha os fds 3 e 9 nos filhos: os servidores de dev sobrevivem ao hook e, se os
 # herdassem, o Claude ficaria esperando o stdout e a trava nunca seria solta.

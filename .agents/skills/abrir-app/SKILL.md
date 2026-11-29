@@ -1,6 +1,6 @@
 ---
 name: abrir-app
-description: Sobe web, API e auth da worktree atual e abre a app no Browser pane do Claude já logada como admin@admin.com, com a senha ADMIN_PASSWORD do 1Password.
+description: Sobe web, API e auth da worktree atual e abre a app no navegador interno (T3 Code ou app do Claude) já logada como admin@admin.com, com a senha ADMIN_PASSWORD do 1Password.
 disable-model-invocation: true
 ---
 
@@ -17,13 +17,23 @@ O trabalho está em `pnpm app:open` (`scripts/worktree/open-app.sh`); esta skill
    imprima.
    Se sair `Esta worktree ainda nao foi provisionada`, rode `pnpm worktree:provision` em segundo
    plano e repita este passo.
-2. **Abrir** o `LOGIN_URL` no Browser pane: `preview_start({ url: "<LOGIN_URL>" })`. Ele redireciona
-   para o `APP_URL` já com a sessão. O link vale uma visita, por 5 minutos; se ele já foi usado ou
-   expirou, repita o passo 1.
-3. **Conferir** com `read_page` que a página saiu da tela de login (sem os campos "E-mail" e
-   "Senha") e está em `APP_URL/<userId>`. Se o link mostrar `Login de admin@admin.com devolveu
-   HTTP …`, relate o status e o fim de `.agents/runtime/dev.log`.
-4. **Relatar** o `APP_URL` e que a sessão de admin@admin.com está aberta no Browser pane.
+2. **Abrir** o `LOGIN_URL` no navegador interno, com a ferramenta que a sessão tiver. Ela pode
+   precisar ser carregada antes (busque por `preview`).
+
+   | Onde | Abrir | Conferir |
+   |---|---|---|
+   | T3 Code, qualquer provider | `preview_open({ url: "<LOGIN_URL>" })` | `preview_snapshot` |
+   | App do Claude | `preview_start({ url: "<LOGIN_URL>" })` | `read_page` |
+
+   O link redireciona para o `APP_URL` já com a sessão. Ele vale uma única visita, por 5 minutos, e
+   essa visita é a do navegador: um `curl` gastaria o link e a sessão não chegaria à tela. Se ele já
+   foi usado ou expirou, repita o passo 1.
+   Sem navegador interno na sessão, pare aqui: informe o `APP_URL` e que o login não foi feito.
+3. **Conferir** que a página saiu da tela de login (sem os campos "E-mail" e "Senha") e está em
+   `APP_URL/<userId>`. Na primeira subida o `next dev` ainda compila e a tela pode vir vazia: espere
+   o conteúdo aparecer. Se o link mostrar `Login de admin@admin.com devolveu HTTP …`, relate o
+   status e o fim de `.agents/runtime/dev.log`.
+4. **Relatar** o `APP_URL` e que a sessão de admin@admin.com está aberta no navegador interno.
 
 O alias `https://<worktree>.braid.local:8443` é outra origem e não recebe esses cookies; esta skill
 usa sempre `localhost`.

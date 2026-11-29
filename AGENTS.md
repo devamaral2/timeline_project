@@ -22,15 +22,40 @@ Remova com `pnpm worktree:teardown <caminho>`. Pré-requisitos únicos por máqu
 Caddy; o alias sai em HTTPS porque o navegador só libera geolocalização em origem segura).
 Run development commands from the root, not from an individual app directory.
 
+## Worktrees criadas pelo T3 Code e abertura do app
+
+O T3 Code cria a worktree sozinho, sem os hooks do Claude Code. Para ela, o passo
+obrigatório é `bash scripts/worktree/t3-setup.sh`, que cumpre os mesmos itens acima.
+O `t3.json` declara essa ação (roda na criação da worktree, com `async` desligado, e
+segura o agente até terminar) e a que encerra a aplicação quando a conversa é
+encerrada. Elas só valem depois de importadas, uma vez, nas ações do T3 com o escopo
+deste projeto: no escopo global, a falta do script faria falhar a criação de conversas
+com worktree nos outros projetos.
+
+**No começo da conversa, numa worktree que não é a principal**, qualquer que seja o
+provider:
+
+1. Sem `WORKTREE_SLUG` no `.env.local`, rode `bash scripts/worktree/t3-setup.sh` e
+   espere terminar com sucesso.
+2. Se existir `.agents/runtime/abrir-app-pendente`, siga
+   `.agents/skills/abrir-app/SKILL.md` antes de atender o pedido, apague o arquivo
+   depois de confirmar o login e informe o link
+   `https://<WORKTREE_SLUG>.braid.local:8443`. Este é o pedido do dono do repo para
+   usar o navegador interno. Sem navegador interno na sessão, informe o link e
+   mantenha o arquivo.
+
+Subagente ou tarefa delegada deixa os dois passos com quem o chamou.
+
 ## Limpeza de worktrees com PR encerrada
 
 `pnpm worktree:pr-cleanup:install` (uma vez por máquina, na principal) liga um timer de
 usuário do systemd que roda `scripts/worktree/pr-cleanup.mjs` a cada 5 minutos. Quando o
 commit atual de uma worktree é o último de uma PR fechada ou com merge, ele encerra a
-aplicação dela e, se não houver mudança não commitada, chat não arquivado nem processo
-aberto na pasta, remove a worktree (os bancos SQLite saem junto; a branch local fica).
-`pnpm worktree:pr-cleanup --dry-run` mostra o que faria. O chat é arquivado pela opção do
-app desktop "Auto-archive sessions when their pull request closes". Os testes são
+aplicação dela e, se não houver mudança não commitada, chat aberto nem processo
+na pasta, remove a worktree (os bancos SQLite saem junto; a branch local fica).
+`pnpm worktree:pr-cleanup --dry-run` mostra o que faria. No app do Claude o chat deixa de
+contar quando é arquivado (opção "Auto-archive sessions when their pull request closes");
+no T3 Code, quando a conversa é encerrada (settle), arquivada ou apagada. Os testes são
 `pnpm worktree:test`.
 
 ## Paridade web ↔ mobile
