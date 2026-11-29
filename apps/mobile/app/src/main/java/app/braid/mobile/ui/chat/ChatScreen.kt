@@ -487,6 +487,7 @@ private fun Conversation(
     val lastId = last?.id
     val free = state.pending == null
     val shown = remember(state.messages) { state.messages.filter { it.inConversation() } }
+    val userMeta = remember(state.messages) { userMessageMeta(state.messages) }
     // A linha de status é sempre o último item.
     val count = shown.size + 1
     // Rola até o fim a cada mensagem nova.
@@ -507,7 +508,7 @@ private fun Conversation(
     ) {
         itemsIndexed(shown, key = { _, message -> message.id }) { _, message ->
             when (message) {
-                is ChatMessage.User -> UserBubble(message)
+                is ChatMessage.User -> UserBubble(message, userMeta[message.id])
                 is ChatMessage.Assistant ->
                     Column {
                         // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.

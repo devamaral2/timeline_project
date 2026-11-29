@@ -77,6 +77,28 @@ test("a conversa carregada mostra as mensagens com a hora e as respostas, em ord
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
 });
 
+test("a hora só aparece na primeira fala e depois de 10 minutos; noutro dia leva a data", async () => {
+  seed({
+    turns: [
+      turn({ id: "t1", text: "Primeira", message: "Ok 1" }),
+      turn({ id: "t2", text: "Logo depois", createdAt: "2026-11-28T07:47:00-03:00", message: "Ok 2" }),
+      turn({ id: "t3", text: "Mais tarde", createdAt: "2026-11-28T09:00:00-03:00", message: "Ok 3" }),
+      turn({ id: "t4", text: "No outro dia", createdAt: "2026-11-29T09:05:00-03:00", message: "Ok 4" }),
+    ],
+  });
+  render(<Harness />);
+
+  await act(async () => { await open(CHAT); });
+
+  const items = within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent);
+  expect(items).toEqual([
+    "07:42 · vocêPrimeira", "Ok 1",
+    "Logo depois", "Ok 2",
+    "09:00 · vocêMais tarde", "Ok 3",
+    "29 nov, 09:05 · vocêNo outro dia", "Ok 4",
+  ]);
+});
+
 test("Ver tarefa leva ao detalhe da mesma tarefa e fecha o painel", async () => {
   seed({ turns: TURNS });
   render(<Harness />);

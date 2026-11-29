@@ -22,7 +22,7 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val failed: Boolean = false,
-        /** Quando a mensagem foi enviada: a conversa a mostra na faixa da pessoa ("07:42 · você"). */
+        /** Quando a mensagem foi enviada: a conversa a mostra na faixa da pessoa ("07:42 · você") quando passou tempo (`userMessageMeta`). */
         val at: Instant? = null,
     ) : ChatMessage
 
