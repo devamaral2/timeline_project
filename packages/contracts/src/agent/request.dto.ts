@@ -126,8 +126,8 @@ export interface RequestDto {
   turns?: RequestTurnDto[];
   turnId?: string;
   /**
-   * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, cada turno que termina deixa a
-   * situacao `reviewed` e a conversa vai para Finalizadas; desligada, deixa `to_review`. Ausente nos demais pedidos.
+   * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, o turno que termina bem deixa a
+   * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.
    */
   skipReview?: boolean;
 }

@@ -40,7 +40,7 @@ describe("pular a revisão da conversa", () => {
 
     const result = await useCase.execute({ conversationId: "c1", skipReview: true }, actor);
 
-    expect(result).toMatchObject({ skipReview: true, situation: "to_review", message: "A revisão desta conversa passa a ser pulada: cada turno termina revisado." });
+    expect(result).toMatchObject({ skipReview: true, situation: "to_review", message: "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado." });
     expect(store.require("c1")).toMatchObject({ skipReview: true, situation: "to_review" });
   });
 

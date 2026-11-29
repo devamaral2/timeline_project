@@ -39,7 +39,7 @@ import { c, type Db, jsonMerge, NOW, rowDecoder, sql, type SqlExecutor, type Tx 
 import { agentStatusesBefore, isChatKind, CHAT_REOPENABLE_AGENT_STATUSES, FINAL_AGENT_STATUSES, isFinalAgentStatus, OPEN_AGENT_STATUSES, REVIEW_SITUATION_ON_CLOSE, startStatusOf } from "../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../domain/sets";
 import { sqlList } from "../database/schema/sets";
-import { IN_PROGRESS, ON_CLOSE_SITUATION, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, before } from "./agent-status-sql";
+import { IN_PROGRESS, onCloseSituation, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, before } from "./agent-status-sql";
 import { insertAgentTask, newOrderedId } from "./request-rows";
 
 type Row = Record<string, unknown>;
@@ -733,7 +733,7 @@ export class SqliteRequestStore implements RequestStore {
       ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}),
     };
     const closed = await tx.execute(sql`
-      UPDATE tasks SET status = ${status}, situation = ${ON_CLOSE_SITUATION}, finished_at = ${NOW}, updated_at = ${NOW},
+      UPDATE tasks SET status = ${status}, situation = ${onCloseSituation(sql`${status}`)}, finished_at = ${NOW}, updated_at = ${NOW},
         data = ${jsonMerge(sql.raw("data"), patch)}
       WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${before(status)}
       RETURNING id, data, status`, closedRow);
@@ -810,7 +810,7 @@ export class SqliteRequestStore implements RequestStore {
       // Numa conversa so o turno em andamento: o resto espera por `startNextTurn`, depois dos jobs cancelados.
       const [turn] = (await this.turnMarks(tx, requestId)).filter((mark) => !mark.closed);
       const cancelled = await tx.execute(sql`
-        UPDATE tasks SET status = ${STOPPED_STATUS}, situation = ${ON_CLOSE_SITUATION}, finished_at = ${NOW}, updated_at = ${NOW},
+        UPDATE tasks SET status = ${STOPPED_STATUS}, situation = ${onCloseSituation(STOPPED_STATUS)}, finished_at = ${NOW}, updated_at = ${NOW},
           data = ${jsonMerge(sql.raw("data"), { errorCode: "cancelled" satisfies RequestErrorCode })}
         WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step' AND status IN ${OPEN_REQUEST}
         RETURNING id, data, status`, closedRow);

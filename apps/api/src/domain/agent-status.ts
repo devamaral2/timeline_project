@@ -117,8 +117,10 @@ export const REVIEW_SITUATION_ON_CLOSE = "to_review" as const satisfies Situatio
  * mora nos contratos, onde o esquema do cartao e a gaveta de execucao do web a alcancam.
  */
 /**
- * A conversa de chat nasce com "Pular revisao" ligada (ADR 0026): cada turno que termina deixa a situacao `reviewed`, e
- * a conversa vai para Finalizadas. Desligada, o turno deixa `to_review`, como todo outro pedido.
+ * A conversa de chat nasce com "Pular revisao" ligada (ADR 0026): o turno que termina bem deixa a situacao `reviewed`, e
+ * a conversa vai para Finalizadas. Desligada, o turno deixa `to_review`, como todo outro pedido. So o fim com sucesso
+ * pula a revisao: um turno que falhou, foi interrompido ou cancelado fica para revisar mesmo com a opcao ligada, para
+ * uma falha nunca sumir da vista.
  */
 export const REVIEW_SITUATION_WHEN_SKIPPED = "reviewed" as const satisfies Situation;
 
@@ -128,16 +130,17 @@ export function isChatKind(kind: string | undefined): kind is "chat" {
 }
 
 /**
- * A situacao que o fechamento de um pedido deixa nele: nenhuma nos tipos que nunca tem (passo, agendada, conteudo
- * guardado). So a conversa de chat pula a revisao, e `skipReview` ausente vale ligado.
+ * A situacao que o fechamento de um pedido deixa nele, no status final `status`: nenhuma nos tipos que nunca tem (passo,
+ * agendada, conteudo guardado). So a conversa de chat que terminou bem (`completed`) pula a revisao, e `skipReview`
+ * ausente vale ligado; qualquer outro fim deixa `to_review`.
  *
- * A mesma regra existe em SQL, para o fechamento gravar tudo num comando so: `ON_CLOSE_SITUATION`
+ * A mesma regra existe em SQL, para o fechamento gravar tudo num comando so: `onCloseSituation`
  * (`infrastructure/persistence/requests/agent-status-sql.ts`). Mudou aqui, muda la; o teste
- * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo.
+ * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo e em todo status final.
  */
-export function situationOnClose(kind: AgentTaskKind, skipReview?: boolean): Situation | undefined {
+export function situationOnClose(kind: AgentTaskKind, status: AgentTaskStatus, skipReview?: boolean): Situation | undefined {
   if ((KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind)) return undefined;
-  return isChatKind(kind) && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
+  return isChatKind(kind) && isSuccessAgentStatus(status) && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
 }
 
 export { acceptsSituation, KINDS_WITHOUT_SITUATION } from "@repo/contracts";

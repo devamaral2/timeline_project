@@ -89,20 +89,29 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     tarefa `chat` (`RequestStore.setProject`). A resposta é `{moved, project | projects, message}`: um nome que não existe
     não muda nada (200, `moved: false`) e traz a lista dos que existem, para o agente dizer quais são. O agente sabe o id
     da conversa porque ele segue junto da mensagem (`conversationNote`): no contexto do modo modelo e no `input` do
-    Hermes, fora do texto da pessoa. Na rota por passos o JEV responde `no` a esse pedido (a pergunta `write` o exclui),
-    e ele cai no Hermes como qualquer pedido que os agentes da agenda não reconhecem. A lista e o detalhe já mostram o
-    projeto da tarefa, então nenhuma tela muda.
+    Hermes, fora do texto da pessoa. A lista e o detalhe já mostram o projeto da tarefa, então nenhuma tela muda.
+    **A rota por passos faz isso sozinha** (rodada 2). O JEV de entrada ganhou duas perguntas de sim ou não, só numa
+    conversa: `conversation_project` e `conversation_review`. Um único `yes` certo numa delas faz o `RequestDispatcher`
+    agir na própria API, chamando os casos de uso que as duas ferramentas MCP chamam (`SetConversationProjectUseCase`,
+    `SetConversationSkipReviewUseCase`, por `ConversationActionsFromUseCases`), sem passo, sem Hermes e sem MCP: o turno
+    responde em texto (qual projeto ficou, ou que não achou e quais existem; ou que a conversa está para revisão) e
+    fecha na hora. O nome do projeto sai da própria mensagem, comparado com o catálogo da pessoa (`projectSpokenIn`), porque
+    o JEV só responde sim ou não. O porquê: a rota por passos não precisa do Hermes para agir sobre a própria conversa, e
+    com o Hermes desligado o pedido não pode falhar. As rotas do Hermes e do modo modelo continuam pelas ferramentas
+    (`conversationNote`). Um sim incerto, ou os dois `yes` ao mesmo tempo, cai no Hermes como antes.
 15. **"Pular revisão" nasce ligada** (ticket 128). A opção é da conversa, `tasks.data.skipReview` (ausente vale ligada, então
     toda conversa anterior também vale). O fechamento do turno (`closeRequest`, e `cancel`) grava a situação por ela:
-    `reviewed` na conversa com a opção ligada, `to_review` na desligada e em todo outro pedido (`ON_CLOSE_SITUATION` no SQL,
-    `situationOnClose(kind, skipReview)` em memória). Vale para todo fim de turno, também `failed` e `interrupted`: a conversa
-    com a opção ligada cai em Finalizadas com o status que o turno teve. `PUT /api/requests/:id/skip-review {skipReview}`
+    `reviewed` na conversa com a opção ligada **cujo turno terminou bem (`completed`)**, `to_review` na desligada e em todo
+    outro pedido (`onCloseSituation(status)` no SQL, `situationOnClose(kind, status, skipReview)` em memória). Um turno
+    que falhou, foi interrompido ou cancelado fecha `to_review` mesmo com a opção ligada (rodada 2): uma falha nunca some da
+    vista por causa do "Pular revisão", e a conversa fica em Para agora até a pessoa olhar. `PUT /api/requests/:id/skip-review {skipReview}`
     (`RequestStore.setSkipReview`) liga e desliga: desligar com a conversa num status final põe `to_review` na mesma
     gravação; com um turno em andamento só a opção muda, e o fim do turno grava a situação (o check do banco só deixa
     situação em status final). Ligar só liga a opção, sem mexer na situação. `RequestDto.skipReview` (só na `chat`) leva a
     opção às telas. A ferramenta `send_conversation_to_review` do MCP chama a mesma rota com `skipReview: false` quando a
-    pessoa pede no chat ("manda esta conversa para revisão"); o `conversationNote`, o prompt do modo modelo e a pergunta
-    `write` do JEV (que responde `no`, e o pedido cai no Hermes) seguem o molde do projeto (item 14).
+    pessoa pede no chat ("manda esta conversa para revisão"); o `conversationNote` e o prompt do modo modelo seguem o molde
+    do projeto (item 14). Na rota por passos o pedido é atendido pela própria API (pergunta `conversation_review` do JEV,
+    item 14): a opção é desligada antes de o turno fechar, então o próprio turno fecha `to_review`.
 
 ## Consequências
 

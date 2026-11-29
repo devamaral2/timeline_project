@@ -26,7 +26,7 @@ const REVIEW_FAILURE = "Não foi possível mudar a opção. Tente novamente.";
 
 /**
  * A seção "Informações" da tarefa `chat`: provedor, criada, atualizada, projeto, tags e a chave "Pular revisão". A chave
- * nasce ligada (cada turno termina revisado). Desligar põe a situação em "para revisar" na hora, se o turno terminou; a
+ * nasce ligada (o turno que termina bem fica revisado; o que falha, não). Desligar põe a situação em "para revisar" na hora, se o turno terminou; a
  * mudança aparece antes da gravação e é desfeita se ela falhar. `onRequestChange` devolve ao detalhe o pedido novo.
  */
 export function ChatInfoSection({ task, request, onRequestChange }: { task: TaskDto; request: RequestDto; onRequestChange: (request: RequestDto) => void }) {
@@ -78,7 +78,7 @@ export function ChatInfoSection({ task, request, onRequestChange }: { task: Task
         <div className={styles.switchRow}>
           <div className={styles.switchText}>
             <label htmlFor="chat-skip-review">Pular revisão</label>
-            <span>{skipReview ? "Cada turno termina revisado." : "Cada turno termina para revisar."}</span>
+            <span>{skipReview ? "Cada turno concluído termina revisado." : "Cada turno termina para revisar."}</span>
           </div>
           <button
             id="chat-skip-review"

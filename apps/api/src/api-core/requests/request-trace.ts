@@ -34,6 +34,8 @@ const ROUTE_LABELS: Record<string, string> = {
   query: "consultar registros",
   write: "criar ou atualizar registros",
   config: "configuração do app (modo modelo)",
+  conversation_project: "pôr a conversa num projeto",
+  conversation_review: "mandar a conversa para revisão",
 };
 const AGENT_TASK = "tarefa de agente (Hermes)";
 
