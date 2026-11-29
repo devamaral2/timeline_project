@@ -1,0 +1,76 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "completed",
+  "title": "Treinos da semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true
+  },
+  "situation": "to_review",
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "passe o de quinta para sexta",
+  "steps": [],
+  "entities": [],
+  "message": "Pronto: foi para sexta.",
+  "turnId": "t2",
+  "skipReview": false,
+  "bookmarked": false,
+  "turns": [
+    {
+      "id": "t1",
+      "route": "steps",
+      "status": "completed",
+      "text": "monte meus treinos da semana",
+      "createdAt": "2026-09-14T14:53:00.000Z",
+      "finishedAt": "2026-09-14T14:53:40.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Criei os três treinos.",
+      "trace": {
+        "route": "steps",
+        "status": "done",
+        "fields": [],
+        "entries": [
+          {
+            "id": "e1",
+            "kind": "request",
+            "label": "Pedido",
+            "summary": "monte meus treinos da semana",
+            "status": "done",
+            "startedAt": "2026-09-14T14:53:05.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "route": "steps",
+      "status": "completed",
+      "text": "passe o de quinta para sexta",
+      "createdAt": "2026-09-14T14:58:00.000Z",
+      "finishedAt": "2026-09-14T14:58:40.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Pronto: foi para sexta.",
+      "trace": {
+        "route": "steps",
+        "status": "done",
+        "fields": [],
+        "entries": [
+          {
+            "id": "e2",
+            "kind": "request",
+            "label": "Pedido",
+            "summary": "passe o de quinta para sexta",
+            "status": "done",
+            "startedAt": "2026-09-14T14:58:05.000Z"
+          }
+        ]
+      }
+    }
+  ]
+}

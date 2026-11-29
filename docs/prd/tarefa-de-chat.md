@@ -54,14 +54,17 @@ encontra na lista de tarefas e se reabre pelo detalhe.
    tarefa `chat`, que não desenha a thread. Ele mostra o topo (tipo `chat`, título, situação e status), a seção
    Conversa com a prévia do primeiro pedido e "Continuar de onde parou" (com a hora da última mensagem, e o passo em
    curso enquanto um turno roda) e as Informações: provedor (com o robô do Hermes ao lado numa conversa com ele),
-   criada, atualizada, projeto, tags e "Pular revisão". A prévia é um link: abre o chat do Assistente com a conversa
+   criada, atualizada, projeto e tags. A prévia é um link: abre o chat do Assistente com a conversa
    carregada (as mensagens e as respostas dela), e o campo continua a mesma conversa. No topo do chat, "Ver tarefa"
    volta ao detalhe. O desenho está no artefato de design "Tarefa de chat".
-9. **Revisão pulada por padrão.** Cada conversa tem a opção "Pular revisão", que nasce ligada. Ligada, todo
+9. **Revisão pulada por padrão.** (Rodada 3: a opção "Pular revisão" virou os ícones Revisada e Guardada embaixo da última
+   resposta do chat, uma escolha de três estados; ver o item 16 da ADR 0026. Revisada ligada é o que o texto abaixo chama de
+   "Pular revisão" ligada; Guardada ligada fecha todo turno `bookmarked`, até o que falha; os dois desligados fecham `to_review`.
+   A chave saiu das Informações do detalhe.) Cada conversa tem a opção "Pular revisão", que nasce ligada. Ligada, todo
    turno que termina bem deixa a situação em `reviewed` e a conversa vai para Finalizadas. Desligada, o turno que termina
    deixa `to_review`, e a conversa fica em Para agora até a pessoa marcar. Um turno que falhou ou foi interrompido deixa
    `to_review` mesmo com a opção ligada: uma falha nunca some da vista por causa do "Pular revisão". Para mandar uma conversa para revisão, a
-   pessoa pede no próprio chat ("manda esta conversa para revisão") ou desliga a opção no detalhe; os dois desligam a
+   pessoa pede no próprio chat ("manda esta conversa para revisão") ou desliga Revisada no chat; os dois desligam a
    opção e põem a situação em `to_review` na hora. A rota por passos atende o pedido do chat sozinha, na própria API,
    sem o Hermes (duas perguntas do roteador, só numa conversa): ela não depende do Hermes para agir sobre a própria
    conversa. Com o Hermes ou o modelo, o pedido segue pelas ferramentas do MCP.

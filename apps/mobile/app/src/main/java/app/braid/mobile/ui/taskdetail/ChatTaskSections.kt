@@ -159,17 +159,14 @@ private fun ConversationStrip(
 }
 
 /**
- * "Informações": provedor (com o robô do Hermes ao lado), criada, atualizada, projeto, tags e a chave "Pular revisão".
- * [saving] trava a chave até a API responder; [failure] é o aviso de que a gravação falhou e a chave voltou.
+ * "Informações": provedor (com o robô do Hermes ao lado), criada, atualizada, projeto e tags. A escolha de revisão da
+ * conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
  */
 @Composable
 internal fun ChatInfoSection(
     task: TaskDetail,
     request: AgentRequest,
     now: Instant,
-    saving: Boolean = false,
-    failure: String? = null,
-    onToggleSkipReview: () -> Unit = {},
 ) {
     val provider = chatProviderOf(task)
     val moment = { instant: Instant? -> instant?.let { whenLabel(it, now) } ?: "sem data" }
@@ -190,61 +187,6 @@ internal fun ChatInfoSection(
                     lineHeight = 20.sp,
                 )
             }
-            SkipReviewRow(request.skipReview, saving, onToggleSkipReview)
-        }
-        failure?.let {
-            Text(
-                it,
-                modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Assertive },
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
-        }
-    }
-}
-
-/**
- * "Pular revisão": rótulo e dica à esquerda, chave de 44 x 26 dp à direita (trilha `primary` ligada, `input` desligada;
- * bolinha de 20 dp com 3 dp de folga, que anda 18 dp). A linha inteira é o alvo do toque.
- */
-@Composable
-private fun SkipReviewRow(
-    skipReview: Boolean,
-    saving: Boolean,
-    onToggle: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val hint = if (skipReview) "Cada turno concluído termina revisado." else "Cada turno termina para revisar."
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 60.dp)
-            .padding(vertical = 6.dp)
-            .toggleable(value = skipReview, enabled = !saving, role = Role.Switch, onValueChange = { onToggle() })
-            .semantics { stateDescription = if (skipReview) "Ligado" else "Desligado" },
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Pular revisão", color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            Text(hint, color = scheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
-        }
-        val knobOffset by animateDpAsState(if (skipReview) 18.dp else 0.dp, label = "skipReviewKnob")
-        Box(
-            Modifier
-                .size(width = 44.dp, height = 26.dp)
-                .clip(CircleShape)
-                .background(if (skipReview) scheme.primary else scheme.outlineVariant)
-                .clearAndSetSemantics {},
-        ) {
-            Box(
-                Modifier
-                    .padding(3.dp)
-                    .offset(x = knobOffset)
-                    .size(20.dp)
-                    .background(scheme.onPrimary, CircleShape),
-            )
         }
     }
 }

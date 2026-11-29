@@ -17,6 +17,7 @@
   "entities": [],
   "turnId": "m2",
   "skipReview": false,
+  "bookmarked": false,
   "turns": [
     {
       "id": "m1",

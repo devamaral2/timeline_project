@@ -5,6 +5,7 @@ import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.task.TaskSituation
 
 /** Por que um pedido falhou ou não chegou; cada código tem o seu texto em [chatFailureText]. */
 enum class ChatFailureCode(
@@ -83,4 +84,13 @@ interface ChatRepository {
     suspend fun recent(): List<AgentRequest>
 
     suspend fun cancel(id: String): AgentRequest
+
+    /**
+     * Grava a escolha da conversa (`PUT /api/requests/{id}/skip-review`): Revisada, Guardada ou os dois desligados. Com o turno
+     * terminado a situação muda no servidor na hora; quem chama já mostrou isso e desfaz se a chamada falhar.
+     */
+    suspend fun setReviewChoice(
+        id: String,
+        choice: TaskSituation,
+    )
 }

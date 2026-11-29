@@ -44,11 +44,11 @@ interface RequestsApi {
     @GET("api/requests")
     suspend fun recent(): List<RequestDto>
 
-    /** "Pular revisão" da conversa; 404 quando o pedido não é uma conversa do usuário. */
+    /** A escolha de revisão da conversa (Revisada, Guardada ou nenhuma); 404 quando o pedido não é uma conversa do usuário. */
     @PUT("api/requests/{id}/skip-review")
-    suspend fun setSkipReview(
+    suspend fun setReviewChoice(
         @Path("id") id: String,
-        @Body body: SkipReviewBody,
+        @Body body: ReviewChoiceBody,
     ): ConversationSkipReviewDto
 
     /** Responde o pedido (já cancelado ou no estado final em que estava); 409 é o pedido de alimento. */

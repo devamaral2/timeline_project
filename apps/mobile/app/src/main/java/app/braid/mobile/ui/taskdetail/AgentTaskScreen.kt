@@ -123,7 +123,6 @@ fun AgentTaskPage(
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
         onSituationPick = viewModel::chooseSituation,
-        onToggleSkipReview = viewModel::toggleSkipReview,
         onToggleVoice = viewModel::toggleVoice,
     )
 }
@@ -143,7 +142,6 @@ fun AgentTaskScreen(
     onCancel: () -> Unit,
     onToggleVoice: () -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
-    onToggleSkipReview: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -173,7 +171,7 @@ fun AgentTaskScreen(
                         Message(state.message, alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onOpenChat, onSituationPick, onToggleSkipReview)
+                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onOpenChat, onSituationPick)
                 }
             }
         }
@@ -191,7 +189,6 @@ private fun Body(
     onOpenArtifact: (String) -> Unit,
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
-    onToggleSkipReview: () -> Unit,
 ) {
     val request = content.request
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
@@ -200,7 +197,7 @@ private fun Body(
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
         ChatConversationSection(request, content.now) { onOpenChat(content.task.card.id, content.task.card.hermes) }
-        ChatInfoSection(content.task, request, content.now, content.savingSkipReview, content.skipReviewError, onToggleSkipReview)
+        ChatInfoSection(content.task, request, content.now)
         return
     }
     InfoSection(content.task, content.now)

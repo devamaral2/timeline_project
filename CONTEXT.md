@@ -171,7 +171,7 @@ Onde uma tarefa, de pessoa ou de agente, fica guardada. Toda tarefa pertence a u
 _Avoid_: pasta, espaço, workspace, repositório, tarefa longa (como sinônimo)
 
 **Situação**:
-O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente, nem passo nem execução agendada, num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine (a conversa de chat, com a opção Pular revisão ligada, que é o padrão, nasce Revisada); o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
+O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente, nem passo nem execução agendada, num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine (a conversa de chat, com Revisada ligada, que é o padrão, nasce Revisada; com Guardada ligada, nasce Guardada, até o turno que falha: os dois ícones embaixo da última resposta do chat escolhem, e um exclui o outro); o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
 _Avoid_: modo, estado de revisão, leitura, arquivada
 
 **Subtarefa**:

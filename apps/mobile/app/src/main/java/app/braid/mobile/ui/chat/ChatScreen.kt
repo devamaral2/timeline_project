@@ -71,6 +71,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidBrand
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.parseCommand
@@ -118,6 +119,7 @@ fun ChatOverlay(
         onSend = chat::submit,
         onChoose = { chat.send(it) },
         onRetry = chat::retry,
+        onToggleReview = chat::toggleReview,
         onNewConversation = chat::startNewConversation,
         onOpenOther = chat::openOther,
         onConversationModel = chat::showConversationModel,
@@ -170,6 +172,8 @@ fun ChatScreen(
     onDraft: (String) -> Unit = {},
     /** As trocas do seletor de modelo. */
     model: ModelActions = ModelActions(),
+    /** Um toque em Revisada ou Guardada, embaixo da última resposta. */
+    onToggleReview: (TaskSituation) -> Unit = {},
     composerActions: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -252,7 +256,7 @@ fun ChatScreen(
                             prompt = ""
                         }
                     state.pane == ChatPane.Process -> AgentTraceView(state.turns, Modifier.padding(top = 20.dp))
-                    else -> Conversation(state, status, links, onChoose, onRetry, onClose)
+                    else -> Conversation(state, status, links, onChoose, onRetry, onToggleReview, onClose)
                 }
             }
             ChatField(
@@ -480,6 +484,7 @@ private fun Conversation(
     links: ChatEntityLinks,
     onChoose: (String) -> Unit,
     onRetry: (String) -> Unit,
+    onToggleReview: (TaskSituation) -> Unit,
     onClose: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -488,8 +493,9 @@ private fun Conversation(
     val free = state.pending == null
     val shown = remember(state.messages) { state.messages.filter { it.inConversation() } }
     val userMeta = remember(state.messages) { userMessageMeta(state.messages) }
-    // A linha de status é sempre o último item.
-    val count = shown.size + 1
+    // A linha de status é sempre o último item; os ícones de situação, quando aparecem, vêm logo antes dela.
+    val marks = state.review?.takeIf { state.reviewMarksShown }
+    val count = shown.size + 1 + if (marks != null) 1 else 0
     // Rola até o fim a cada mensagem nova.
     LaunchedEffect(lastId, count) {
         if (count > 0) listState.animateScrollToItem(count - 1)
@@ -522,6 +528,8 @@ private fun Conversation(
                 is ChatMessage.Error -> ErrorBubble(message, onRetry = if (free) ({ onRetry(message.id) }) else null)
             }
         }
+        // Revisada e Guardada, embaixo da última resposta, à direita.
+        marks?.let { choice -> item(key = "review") { ReviewMarks(choice, onToggleReview) } }
         // O status (esperando, ouvindo, o passo do pedido) fica logo abaixo da última mensagem.
         item(key = "status") { HermesStatusLine(status.mark, status.text, role = MarkRole.Chat, plain = true) }
     }

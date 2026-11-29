@@ -47,13 +47,6 @@ class DefaultAgentRequestRepository
                 api.startEdit(StartEditBody(userId, text, entityType.code, entityId, selection?.toDto())).requestId
             }.also { started.notifyStarted() }
 
-        override suspend fun setSkipReview(
-            id: String,
-            skipReview: Boolean,
-        ) {
-            api.setSkipReview(id, SkipReviewBody(skipReview))
-        }
-
         override suspend fun cancel(id: String): AgentRequest =
             try {
                 api.cancel(id).toDomain()

@@ -16,6 +16,7 @@ import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.NoSpeechRecognizer
 import app.braid.mobile.domain.speech.SpeechRecognizer
 import app.braid.mobile.domain.task.TaskDetailRepository
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.dayKeyOf
 import app.braid.mobile.domain.transcription.TranscriptionRepository
@@ -185,6 +186,13 @@ class ChatViewModel
         fun chooseEffort(effort: ModelEffort) {
             viewModelScope.launch { models.chooseEffort(effort) }
         }
+
+        /**
+         * Um toque em Revisada ou Guardada (os ícones embaixo da última resposta): liga o que estava desligado ou, no que estava
+         * ligado, desliga os dois. A mudança aparece antes da gravação e volta se ela falhar; outro toque durante a gravação
+         * não faz nada.
+         */
+        fun toggleReview(tapped: TaskSituation) = conversations.toggleReview(tapped)
 
         // endregion
 

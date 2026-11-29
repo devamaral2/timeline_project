@@ -3,6 +3,7 @@ package app.braid.mobile.data.chat
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.translatingStartFailures
 import app.braid.mobile.data.requests.RequestsApi
+import app.braid.mobile.data.requests.ReviewChoiceBody
 import app.braid.mobile.data.requests.ScreenContextDto
 import app.braid.mobile.data.requests.StartHermesBody
 import app.braid.mobile.data.requests.StartModelBody
@@ -17,6 +18,7 @@ import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestStarted
+import app.braid.mobile.domain.task.TaskSituation
 import retrofit2.HttpException
 import javax.inject.Inject
 
@@ -90,6 +92,13 @@ class DefaultChatRepository
         override suspend fun recent(): List<AgentRequest> = call { api.recent().map { it.toDomain() } }
 
         override suspend fun cancel(id: String): AgentRequest = call { api.cancel(id).toDomain() }
+
+        override suspend fun setReviewChoice(
+            id: String,
+            choice: TaskSituation,
+        ) {
+            call { api.setReviewChoice(id, ReviewChoiceBody(choice.code)) }
+        }
 
         private suspend fun <T> call(block: suspend () -> T): T = translatingStartFailures(block)
     }
