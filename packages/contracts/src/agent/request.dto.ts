@@ -130,11 +130,22 @@ export interface RequestDto {
    * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.
    */
   skipReview?: boolean;
+  /**
+   * So numa conversa (`kind: "chat"`): "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` (ate o que falha) e
+   * `skipReview` fica desligado: Revisada e Guardada se excluem, e as duas desligadas deixam a conversa `to_review`
+   * (icones embaixo da ultima resposta do chat). Ausente nos demais pedidos.
+   */
+  bookmarked?: boolean;
 }
 
-/** `PUT /api/requests/:requestId/skip-review`: a opcao que ficou, a situacao da conversa (se ela ja terminou o turno) e a frase pronta. */
+/**
+ * `PUT /api/requests/:requestId/skip-review`, com `{ skipReview }` ou `{ choice }` (`reviewed`, `bookmarked` ou `to_review`):
+ * a escolha que ficou (as duas flags e `choice`), a situacao da conversa (se ela ja terminou o turno) e a frase pronta.
+ */
 export interface ConversationSkipReviewDto {
   skipReview: boolean;
+  bookmarked: boolean;
+  choice: TaskSituation;
   situation?: TaskSituation;
   message: string;
 }

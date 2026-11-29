@@ -238,9 +238,9 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "chat-skip-review-off": {
       skipReview: false,
       situation: "to_review",
-      message: "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+      message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
     },
-    "chat-skip-review-off-running": { skipReview: false, message: "A conversa está para revisão: a opção Pular revisão ficou desligada." },
+    "chat-skip-review-off-running": { skipReview: false, message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas." },
     "chat-skip-review-on": { skipReview: true, message: "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado." },
     /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `momentOfDay`). */
     "chat-conversation-text": {

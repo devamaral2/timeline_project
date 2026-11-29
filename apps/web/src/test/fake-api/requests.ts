@@ -397,7 +397,7 @@ function setSkipReview(request: FakeRequest, store: FakeStore): FakeResult {
       ...(next.situation ? { situation: next.situation } : {}),
       message: skipReview
         ? "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado."
-        : "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+        : "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
     },
   };
 }

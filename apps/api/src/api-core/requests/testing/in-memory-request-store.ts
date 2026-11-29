@@ -1,6 +1,6 @@
 import type { TokenUsage } from "../../agent/gateways/structured-completion.gateway";
 import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
-import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, situationOnClose, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
+import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, reviewFlagsOf, situationOnClose, type ReviewChoice, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { chatRequestTitleOf, requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
 import type { ProjectRef, Situation } from "../../../domain";
@@ -107,12 +107,14 @@ export class InMemoryRequestStore implements RequestStore {
     return true;
   }
 
-  async setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined> {
+  async setReviewChoice(requestId: string, userId: string, choice: ReviewChoice): Promise<{ skipReview: boolean; bookmarked: boolean; situation?: Situation } | undefined> {
     const request = this.requests.get(requestId);
     if (request?.userId !== userId || !isChatKind(request.kind)) return undefined;
-    request.skipReview = skipReview;
-    if (!skipReview && isFinalAgentStatus(request.status)) request.situation = "to_review";
-    return { skipReview, ...(request.situation ? { situation: request.situation } : {}) };
+    const flags = reviewFlagsOf(choice);
+    request.skipReview = flags.skipReview;
+    request.bookmarked = flags.bookmarked;
+    if (isFinalAgentStatus(request.status)) request.situation = choice;
+    return { ...flags, ...(request.situation ? { situation: request.situation } : {}) };
   }
 
   async sessionTurns(userId: string, sessionId: string, limit: number): Promise<RequestRecord[]> {
@@ -272,7 +274,7 @@ export class InMemoryRequestStore implements RequestStore {
     const request = this.requests.get(requestId);
     if (!request || !canTransitionAgentStatus(request.status, status)) return;
     request.status = status;
-    request.situation = situationOnClose(request.kind, status, request.skipReview);
+    request.situation = situationOnClose(request.kind, status, request.skipReview, request.bookmarked);
     request.finishedAt = this.clock();
     request.updatedAt = this.clock();
     if (outcome.failedSteps?.length) request.failedSteps = outcome.failedSteps;
@@ -300,7 +302,7 @@ export class InMemoryRequestStore implements RequestStore {
     const request = this.requests.get(requestId);
     if (!request || !isOpenAgentStatus(request.status)) return [];
     request.status = stoppedStatusOf(request.status);
-    request.situation = situationOnClose(request.kind, request.status, request.skipReview);
+    request.situation = situationOnClose(request.kind, request.status, request.skipReview, request.bookmarked);
     request.errorCode = "cancelled";
     request.finishedAt = this.clock();
     const steps = this.stepRecords.filter((step) => step.requestId === requestId);

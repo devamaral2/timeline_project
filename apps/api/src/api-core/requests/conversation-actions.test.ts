@@ -47,10 +47,10 @@ describe("os dois pedidos sobre a propria conversa, pelos casos de uso", () => {
     expect(project.execute).toHaveBeenCalledWith({ conversationId: "c1", project: "Marte" }, { userId: user });
   });
 
-  test("revisao: desliga Pular revisao e devolve a frase do caso de uso", async () => {
-    const review = { execute: vi.fn(async () => ({ skipReview: false, message: "A conversa está para revisão: a opção Pular revisão ficou desligada." })) };
+  test("revisao: desliga Revisada e Guardada e devolve a frase do caso de uso", async () => {
+    const review = { execute: vi.fn(async () => ({ message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas." })) };
     const actions = new ConversationActionsFromUseCases({ execute: vi.fn() }, review, { list: async () => [] });
-    await expect(actions.sendToReview("c1", user)).resolves.toBe("A conversa está para revisão: a opção Pular revisão ficou desligada.");
-    expect(review.execute).toHaveBeenCalledWith({ conversationId: "c1", skipReview: false }, { userId: user });
+    await expect(actions.sendToReview("c1", user)).resolves.toBe("A conversa está para revisão: Revisada e Guardada ficaram desligadas.");
+    expect(review.execute).toHaveBeenCalledWith({ conversationId: "c1", choice: "to_review" }, { userId: user });
   });
 });

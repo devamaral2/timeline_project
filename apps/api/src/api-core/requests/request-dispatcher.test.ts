@@ -278,7 +278,7 @@ describe("a conversa age sobre si mesma, sem Hermes e sem passo", () => {
 
     expect(store.require("c1")).toMatchObject({
       status: "completed", skipReview: false, situation: "to_review", dispatch: { route: "conversation_review" },
-      answer: "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+      answer: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
     });
   });
 

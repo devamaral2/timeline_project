@@ -70,6 +70,8 @@ type RequestData = {
   dispatch?: DispatchRecord; failedSteps?: FailedStep[]; errorCode?: RequestErrorCode;
   /** So na conversa: "Pular revisao"; ausente vale ligada. */
   skipReview?: boolean;
+  /** So na conversa: "Guardada"; ausente vale desligada. */
+  bookmarked?: boolean;
 };
 
 /**
@@ -79,7 +81,8 @@ type RequestData = {
  */
 export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wanted?: string): RequestRecord {
   let data = (row.data ?? {}) as RequestData;
-  const skipReview = data.skipReview !== false;
+  const bookmarked = data.bookmarked === true;
+  const skipReview = data.skipReview !== false && !bookmarked;
   let entries = allEntries;
   let status = row.status as RequestRecord["status"];
   let finishedAt: Date | null = row.finishedAt;
@@ -134,7 +137,7 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     title: row.name,
     project: { id: row.projectId, name: row.projectName, personal: row.projectPersonal },
     ...(situation ? { situation: situation as Situation } : {}),
-    ...(isChatKind(row.kind) ? { skipReview } : {}),
+    ...(isChatKind(row.kind) ? { skipReview, bookmarked } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
     ...(chat ?? {}),
     ...(data.context ? { context: data.context } : {}),

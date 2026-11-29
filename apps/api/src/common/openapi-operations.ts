@@ -473,11 +473,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "PUT /api/requests/{requestId}/skip-review": {
     tag: "Pedidos ao agente",
-    summary: "Liga ou desliga \"Pular revisão\" da conversa",
+    summary: "Grava a escolha da conversa: Revisada, Guardada ou nenhuma",
     description:
-      "A conversa de chat nasce com \"Pular revisão\" ligada: o turno que termina bem deixa a situação `reviewed` e a conversa vai para Finalizadas; o turno que falha ou é interrompido deixa `to_review`, com a opção ligada ou não. `skipReview: false` (a chave no detalhe, ou a pessoa pedindo no chat \"manda esta conversa para revisão\") desliga a opção e, se a conversa já terminou o turno, põe a situação em `to_review` na hora; com um turno em andamento só a opção muda, e o fim do turno grava `to_review`. `true` só liga a opção. Vale a última gravação.",
+      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. A situação mudada em `PUT /api/tasks/{taskId}/situation` numa conversa muda a escolha do mesmo jeito.",
     body: "SetConversationSkipReviewInput",
-    success: { status: 200, description: "A opção que ficou, a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
+    success: { status: 200, description: "A escolha que ficou (`skipReview`, `bookmarked`, `choice`), a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
   },
   "POST /api/requests/{requestId}/cancel": {

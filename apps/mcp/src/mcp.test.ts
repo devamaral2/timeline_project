@@ -230,7 +230,7 @@ describe("MCP over HTTP", () => {
   });
 
   test("send_conversation_to_review turns Pular revisão off on the conversation and returns the API's sentence", async () => {
-    const answer = { skipReview: false, situation: "to_review", message: "A conversa está para revisão: a opção Pular revisão ficou desligada." };
+    const answer = { skipReview: false, situation: "to_review", message: "A conversa está para revisão: Revisada e Guardada ficaram desligadas." };
     fetchApi.mockResolvedValue(new Response(JSON.stringify(answer), { status: 200 }));
     const client = await connect();
 

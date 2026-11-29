@@ -16,13 +16,13 @@ import type {
   StepThought,
   TurnRef,
 } from "../../../api-core/requests/request-store";
-import type { ProjectRef, Situation } from "../../../domain";
+import type { ProjectRef, ReviewChoice, Situation } from "../../../domain";
 import type { Db } from "@repo/sqlite";
 import { cancelRequest, closeRequest, completeVoice } from "./request-store/request-close";
 import { beginSteps, handToHermes, handToModel, markRunning, markStarting } from "./request-store/request-dispatch";
 import { readEntities } from "./request-store/request-entities";
 import { findRequest, listRequests, priorTurnsOf, readSteps, sessionTurnsOf, turnsOfRequest } from "./request-store/request-reads";
-import { retitle, setProject, setSkipReview } from "./request-store/request-settings";
+import { retitle, setProject, setReviewChoice } from "./request-store/request-settings";
 import { startNextTurn, startRequest } from "./request-store/request-start";
 import { inTransaction } from "./request-store/request-sql";
 import {
@@ -53,8 +53,8 @@ export class SqliteRequestStore implements RequestStore {
     return setProject(this.database, requestId, userId, project);
   }
 
-  setSkipReview(requestId: string, userId: string, skipReview: boolean): Promise<{ skipReview: boolean; situation?: Situation } | undefined> {
-    return setSkipReview(this.database, requestId, userId, skipReview);
+  setReviewChoice(requestId: string, userId: string, choice: ReviewChoice): Promise<{ skipReview: boolean; bookmarked: boolean; situation?: Situation } | undefined> {
+    return setReviewChoice(this.database, requestId, userId, choice);
   }
 
   retitle(requestId: string, from: string, to: string): Promise<boolean> {
