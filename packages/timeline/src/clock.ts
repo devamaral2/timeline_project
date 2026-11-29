@@ -40,7 +40,15 @@ export function subscribeToSeconds(notify: () => void): () => void {
  * Estavel entre os tiques de proposito: `useSyncExternalStore` compara o
  * snapshot por identidade e entraria em laco infinito com um `Date.now()` novo
  * a cada leitura.
+ *
+ * Sem assinante nao ha tique, e o valor guardado envelhece. Quem monta le antes
+ * de assinar, entao a leitura o renova quando ele esta a um segundo ou mais da
+ * hora atual — para qualquer lado, porque o relogio do sistema tambem volta.
  */
 export function secondsSnapshot(): number {
+  if (timer === undefined) {
+    const now = Date.now();
+    if (Math.abs(now - snapshot) >= 1000) snapshot = now;
+  }
   return snapshot;
 }
