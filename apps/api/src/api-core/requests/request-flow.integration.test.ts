@@ -14,7 +14,10 @@ import { SqliteTaskRepository } from "../../infrastructure/persistence/tasks/rep
 import { SqliteJobStore } from "../../infrastructure/persistence/jobs/sqlite-job.store";
 import { SqliteRecurrenceRepository } from "../../infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository";
 import { SqliteCandidateQuery } from "../../infrastructure/persistence/requests/sqlite-candidate.query";
+import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
+import { SetConversationProjectUseCase } from "../../features/set-conversation-project/set-conversation-project.usecase";
+import { SetConversationSkipReviewUseCase } from "../../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
 import { sql } from "@repo/sqlite";
 import { trackedTask } from "../../infrastructure/persistence/testing/fixtures";
 import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
@@ -24,6 +27,7 @@ import { ArtifactBuilder } from "../artifacts/services/artifact-builder.service"
 import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import type { ParsedTaskCommand } from "../tasks/gateways/task-command-parsing.gateway";
 import { ChatTitleWorker } from "./chat-title-worker";
+import { ConversationActionsFromUseCases } from "./conversation-actions";
 import { HermesTurnWorker } from "./hermes-turn-worker";
 import { ModelTurnWorker } from "./model-turn-worker";
 import { RequestAgentRunner } from "./request-agent-runner";
@@ -103,15 +107,20 @@ beforeAll(async () => {
   const createTask = new CreateTaskUseCase(tasks, artifacts, artifactBuilder, batchWriter);
   store = new SqliteRequestStore(database);
   const sql = new SqliteScopedSqlQuery(ctx.db);
+  const projectQuery = new SqliteProjectQuery(ctx.db);
   const runner = new RequestAgentRunner(gateway, { thoughts: store, reasoning: "low" });
 
-  // O JEV so responde as tres perguntas do destino; o resto e do agente de escrita.
+  // O JEV so responde as perguntas do destino; o resto e do agente de escrita.
   const jev = scriptedJev(() => dispatchAnswers(route));
 
   const deps = { store, runner, batchWriter, repositories, createTask };
   operations = new RequestOperations(jobs, store, {
     dispatcher: new RequestDispatcher(store, jev.client, {
       candidates: new SqliteCandidateQuery(database), model: async () => configModel,
+      // A conversa age sobre si mesma pelos casos de uso, sem o Hermes (o `hermes` daqui nem foi combinado nestes casos).
+      conversation: new ConversationActionsFromUseCases(
+        new SetConversationProjectUseCase(store, projectQuery), new SetConversationSkipReviewUseCase(store), projectQuery,
+      ),
     }),
     entity: new RequestEntityWorker({ ...deps, sql }),
     edit: new RequestEditWorker(deps),
@@ -193,7 +202,7 @@ const statusOf = async (taskId: string) =>
 const jobStatuses = async () =>
   (await query<{ kind: string; status: string }>("SELECT kind, status FROM jobs ORDER BY created_at, id")).rows;
 
-/** A conversa fecha revisada (ela nasce com "Pular revisao" ligada), e nenhum passo ganha situacao: so ela tem. */
+/** A conversa que termina bem fecha revisada (ela nasce com "Pular revisao" ligada) e as outras para revisar; nenhum passo ganha situacao: so ela tem. */
 async function situations(requestId: string): Promise<{ request: string | null; steps: Array<string | null> }> {
   const { rows } = await query<{ id: string; kind: string; situation: string | null }>(
     "SELECT id, kind, situation FROM tasks WHERE actor = 'agent' ORDER BY id",
@@ -214,23 +223,23 @@ test("situacao: a conversa por passos que conclui fica revisada, e o passo, sem 
   expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
 });
 
-test("situacao: a conversa que falha fica revisada", async () => {
+test("situacao: a conversa que falha fica para revisar, mesmo com Pular revisao ligada", async () => {
   gateway.outputs.set("failure_explainer", { message: "Não consegui registrar o almoço." });
   const requestId = await operations.start({ userId: "user-1", text: "almocei arroz" }, actor);
   await drain();
 
-  expect(await operations.view(requestId, actor)).toMatchObject({ status: "failed", situation: "reviewed" });
-  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "failed", situation: "to_review", skipReview: true });
+  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
 });
 
-test("situacao: a conversa cancelada enquanto rodava fica interrompida e revisada, e os passos, sem situacao", async () => {
+test("situacao: a conversa cancelada enquanto rodava fica interrompida e para revisar, e os passos, sem situacao", async () => {
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "meal", 12)] }));
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   await jobs.tick();
   await jobs.idle();
 
-  expect(await operations.cancel(requestId, actor)).toMatchObject({ status: "interrupted", situation: "reviewed" });
-  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
+  expect(await operations.cancel(requestId, actor)).toMatchObject({ status: "interrupted", situation: "to_review" });
+  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
 });
 
 test("situacao: a conversa do Hermes que conclui fica revisada", async () => {
@@ -819,8 +828,8 @@ test.each([["preparing"], ["queued"], ["starting"], ["waiting"]])("cancelar em %
   expect(view).toMatchObject({ status: "cancelled", errorCode: "cancelled" });
   expect(await historyOf(accepted.id)).toEqual([...new Set(["queued", status, "cancelled"])]);
   expect((await query("SELECT finished_at FROM tasks WHERE id = $1", [accepted.id])).rows[0]?.finished_at).not.toBeNull();
-  // O fim passa pelo mesmo fechamento: a conversa fica revisada.
-  expect(await situations(accepted.id)).toEqual({ request: "reviewed", steps: [] });
+  // O fim passa pelo mesmo fechamento: so o turno que termina bem pula a revisao, e cancelar nao e isso.
+  expect(await situations(accepted.id)).toEqual({ request: "to_review", steps: [] });
 });
 
 test("cancelar em running deixa interrupted, e os passos seguem: o queued vira cancelled e o running vira interrupted", async () => {
@@ -838,8 +847,8 @@ test("cancelar em running deixa interrupted, e os passos seguem: o queued vira c
   expect(await statusOf(runningStep)).toBe("interrupted");
   expect((await query("SELECT finished_at FROM tasks WHERE id IN ($1, $2)", [queuedStep, runningStep])).rows.every((row) => row.finished_at)).toBe(true);
   expect(await historyOf(requestId)).toEqual(["preparing", "running", "interrupted"]);
-  // A conversa interrompida fica revisada; os passos, cancelado e interrompido, nao tem situacao.
-  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null, null] });
+  // A conversa interrompida fica para revisar; os passos, cancelado e interrompido, nao tem situacao.
+  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null, null] });
 });
 
 test("a execucao que o Hermes devolve como cancelada ou interrompida deixa o pedido interrompido; o erro do executor deixa failed", async () => {
@@ -848,7 +857,7 @@ test("a execucao que o Hermes devolve como cancelada ou interrompida deixa o ped
   await drain();
   expect(await operations.view(stopped.id, actor)).toMatchObject({ status: "interrupted" });
   expect(await historyOf(stopped.id)).toEqual(["queued", "starting", "running", "interrupted"]);
-  expect(await situations(stopped.id)).toEqual({ request: "reviewed", steps: [] });
+  expect(await situations(stopped.id)).toEqual({ request: "to_review", steps: [] });
 
   hermesReply = async () => { throw new HermesRequestError("Hermes run failed"); };
   const broken = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "i2" }, actor);
@@ -867,7 +876,7 @@ test("o job abandonado por tentativas esgotadas deixa o pedido que rodava interr
 
   expect(await operations.view(running.id, actor)).toMatchObject({ status: "interrupted" });
   expect(await historyOf(running.id)).toEqual(["queued", "running", "interrupted"]);
-  expect(await situations(running.id)).toEqual({ request: "reviewed", steps: [] });
+  expect(await situations(running.id)).toEqual({ request: "to_review", steps: [] });
   expect(await operations.view(waiting.id, actor)).toMatchObject({ status: "failed" });
 });
 
@@ -1008,6 +1017,76 @@ test("chat: Pular revisao nasce ligada; desligada, o turno que termina deixa to_
   expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
 });
 
+/** A conversa onde a pessoa ja disse uma coisa, para o pedido seguinte agir sobre ela. */
+async function conversationOnSteps(): Promise<string> {
+  route = "write";
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "common", 12)] }));
+  const chat = await say("almocei", undefined, "m1");
+  await drain();
+  return chat;
+}
+
+test("chat: pedir no chat para pôr a conversa num projeto e feito pela rota por passos, sem Hermes e sem passo, e o turno responde o projeto", async () => {
+  const casa = await newProject("Casa");
+  const chat = await conversationOnSteps();
+  route = "conversation_project";
+  hermesReply = async () => { throw new Error("o Hermes nao deveria ser chamado"); };
+  const calls = agentCalls().length;
+  await say("põe esta conversa no projeto casa", chat, "m2");
+  await drain();
+
+  const view = await operations.view(chat, actor);
+  expect(view).toMatchObject({
+    status: "completed", project: { id: casa, name: "Casa" }, turnId: "m2",
+    turns: [{ id: "m1" }, { id: "m2", status: "completed", message: "A conversa está no projeto Casa.", steps: [] }],
+  });
+  expect(view.message).toBe("A conversa está no projeto Casa.");
+  // O mesmo turno termina como todo outro: a mensagem do agente e a marca do fim, sem passo, sem Hermes e sem agente de modelo.
+  expect(agentCalls()).toHaveLength(calls);
+  expect((await jobStatuses()).map((job) => job.kind)).not.toContain("hermes-turn");
+  expect(await historyOf(chat)).toEqual(["preparing", "running", "completed", "preparing", "running", "completed"]);
+  expect(await situations(chat)).toEqual({ request: "reviewed", steps: [null] });
+  expect((await query("SELECT 1 FROM tasks WHERE kind = 'step' AND data->>'turnId' = 'm2'")).rows).toHaveLength(0);
+});
+
+test("chat: o projeto que nao existe nao muda nada, e a resposta lista os que existem", async () => {
+  await newProject("Casa");
+  const chat = await conversationOnSteps();
+  const before = (await operations.view(chat, actor)).project;
+  route = "conversation_project";
+  await say("põe esta conversa no projeto Marte", chat, "m2");
+  await drain();
+
+  const view = await operations.view(chat, actor);
+  expect(view.project).toEqual(before);
+  expect(view).toMatchObject({ status: "completed" });
+  expect(view.message).toMatch(/^Não encontrei o projeto "Marte"\. Os projetos que existem: .*Casa/);
+});
+
+test("chat: pedir no chat para mandar a conversa para revisao desliga Pular revisao e o proprio turno fecha para revisar", async () => {
+  const chat = await conversationOnSteps();
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
+  route = "conversation_review";
+  hermesReply = async () => { throw new Error("o Hermes nao deveria ser chamado"); };
+  await say("manda esta conversa para revisão", chat, "m2");
+  await drain();
+
+  expect(await operations.view(chat, actor)).toMatchObject({
+    status: "completed", skipReview: false, situation: "to_review",
+    turns: [{ id: "m1" }, { id: "m2", status: "completed", message: "A conversa está para revisão: a opção Pular revisão ficou desligada." }],
+  });
+  expect((await jobStatuses()).map((job) => job.kind)).not.toContain("hermes-turn");
+});
+
+test("chat: o destino que o JEV escolheu fica na marca do fim de cada turno, inclusive o das acoes da conversa", async () => {
+  const chat = await conversationOnSteps();
+  route = "conversation_review";
+  await say("manda esta conversa para revisão", chat, "m2");
+  await drain();
+  const { rows } = await query("SELECT data->'dispatch'->>'route' AS route FROM task_entries WHERE task_id = $1 AND kind = 'result' AND data->>'type' = 'turn' ORDER BY id", [chat]);
+  expect(rows).toEqual([{ route: "write" }, { route: "conversation_review" }]);
+});
+
 test("chat: a mensagem enviada com o turno anterior rodando espera por ele, e conversas diferentes rodam juntas", async () => {
   route = undefined;
   const started: string[] = [];
@@ -1097,7 +1176,8 @@ test("chat: o turno que falha deixa a conversa failed e a mensagem seguinte a re
   hermesReply = async () => { throw new HermesRequestError("caiu"); };
   const chat = await say("oi", undefined, "m1");
   await drain();
-  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", situation: "reviewed", turns: [{ id: "m1", status: "failed" }] });
+  // Falhou: fica para revisar mesmo com "Pular revisao" ligada, para a falha nao sumir da vista.
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", situation: "to_review", skipReview: true, turns: [{ id: "m1", status: "failed" }] });
 
   hermesReply = async () => ({ text: "voltei", trace: hermesTrace });
   await say("e agora?", chat, "m2");

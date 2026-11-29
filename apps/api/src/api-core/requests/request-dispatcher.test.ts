@@ -1,5 +1,9 @@
 import type { ModelSelection } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
+import { SetConversationProjectUseCase } from "../../features/set-conversation-project/set-conversation-project.usecase";
+import { SetConversationSkipReviewUseCase } from "../../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
+import { InMemoryProjectQuery } from "../projects/testing/in-memory-project.query";
+import { ConversationActionsFromUseCases, type ConversationActions } from "./conversation-actions";
 import { JevUnavailableError } from "./jev.client";
 import type { EditCandidate } from "./request-candidates";
 import { dispatchConfig } from "./request-config";
@@ -211,5 +215,86 @@ describe("candidatos do agente de escrita", () => {
     await broken.dispatcher.run("r1");
     expect(broken.store.stepRecords).toMatchObject([{ agent: "entity" }]);
     expect(broken.store.stepRecords[0]?.input).toBeUndefined();
+  });
+});
+
+describe("a conversa age sobre si mesma, sem Hermes e sem passo", () => {
+  const actions = (over: Partial<ConversationActions> = {}): ConversationActions & { calls: unknown[][] } => {
+    const calls: unknown[][] = [];
+    return {
+      calls,
+      setProject: async (...args) => { calls.push(["project", ...args]); return over.setProject ? over.setProject(...args) : "A conversa está no projeto Casa."; },
+      sendToReview: async (...args) => { calls.push(["review", ...args]); return over.sendToReview ? over.sendToReview(...args) : "A conversa está para revisão."; },
+    };
+  };
+  const chat = (respond: Parameters<typeof scriptedJev>[0], conversation?: ConversationActions) => {
+    const store = new InMemoryRequestStore();
+    store.seed({ id: "c1", kind: "chat", prompt: "põe esta conversa no projeto Casa", status: "preparing", turnId: "t1" });
+    const jev = scriptedJev(respond);
+    return { store, jev, dispatcher: new RequestDispatcher(store, jev.client, conversation ? { conversation } : {}) };
+  };
+
+  test("numa conversa com as acoes ligadas, o JEV recebe as cinco perguntas", async () => {
+    const { dispatcher, jev } = chat(() => dispatchAnswers(), actions());
+    await dispatcher.run("c1");
+    expect(Object.keys(jev.ask.mock.calls[0]?.[2] as object)).toEqual(["query", "write", "config", "conversation_project", "conversation_review"]);
+  });
+
+  test("sem as acoes, ou fora de uma conversa, o JEV recebe so as tres de sempre e ignora um sim da conversa", async () => {
+    const without = chat(() => dispatchAnswers("conversation_project"));
+    await without.dispatcher.run("c1");
+    expect(Object.keys(without.jev.ask.mock.calls[0]?.[2] as object)).toEqual(["query", "write", "config"]);
+    expect(without.store.require("c1")).toMatchObject({ route: "hermes", status: "queued", dispatch: { uncertain: [] } });
+    expect(Object.keys(without.store.require("c1").dispatch?.answers ?? {})).toEqual(["query", "write", "config"]);
+
+    const outside = setup(() => dispatchAnswers("conversation_review"), { conversation: actions() });
+    await outside.dispatcher.run("r1");
+    expect(Object.keys(outside.jev.ask.mock.calls[0]?.[2] as object)).toEqual(["query", "write", "config"]);
+    expect(outside.store.require("r1")).toMatchObject({ route: "hermes", status: "queued" });
+  });
+
+  test("pôr a conversa num projeto: a acao recebe a conversa, a pessoa e a mensagem, e o turno termina com a frase dela", async () => {
+    const conversation = actions();
+    const { store, dispatcher } = chat(() => dispatchAnswers("conversation_project"), conversation);
+    await dispatcher.run("c1");
+
+    expect(conversation.calls).toEqual([["project", "c1", "user-1", "põe esta conversa no projeto Casa"]]);
+    expect(store.stepRecords).toEqual([]);
+    expect(store.jobs).toEqual([]);
+    expect(store.require("c1")).toMatchObject({
+      status: "completed", answer: "A conversa está no projeto Casa.", dispatch: { route: "conversation_project", uncertain: [] },
+    });
+  });
+
+  test("mandar a conversa para revisao: o turno termina para revisar, mesmo com Pular revisao ligada, porque a opcao ja foi desligada", async () => {
+    const store = new InMemoryRequestStore();
+    store.seed({ id: "c1", kind: "chat", prompt: "manda esta conversa para revisão", status: "preparing", skipReview: true });
+    const projects = new InMemoryProjectQuery();
+    const conversation = new ConversationActionsFromUseCases(
+      new SetConversationProjectUseCase(store, projects), new SetConversationSkipReviewUseCase(store), projects,
+    );
+    const dispatcher = new RequestDispatcher(store, scriptedJev(() => dispatchAnswers("conversation_review")).client, { conversation });
+    await dispatcher.run("c1");
+
+    expect(store.require("c1")).toMatchObject({
+      status: "completed", skipReview: false, situation: "to_review", dispatch: { route: "conversation_review" },
+      answer: "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+    });
+  });
+
+  test("um sim incerto da conversa nao age: o pedido vai ao Hermes", async () => {
+    const conversation = actions();
+    const { store, dispatcher } = chat(() => dispatchAnswers(undefined, { conversation_project: confident("yes", dispatchConfig.minCertainty) }), conversation);
+    await dispatcher.run("c1");
+    expect(conversation.calls).toEqual([]);
+    expect(store.require("c1")).toMatchObject({ route: "hermes", dispatch: { fallbackReason: "uncertain", uncertain: ["conversation_project"] } });
+  });
+
+  test("a acao que falha deixa o pedido preparing, para o job tentar de novo", async () => {
+    const conversation = actions({ setProject: async () => { throw new Error("banco fora"); } });
+    const { store, dispatcher } = chat(() => dispatchAnswers("conversation_project"), conversation);
+    await expect(dispatcher.run("c1")).rejects.toThrow("banco fora");
+    expect(store.require("c1")).toMatchObject({ status: "preparing" });
+    expect(store.require("c1").dispatch).toBeUndefined();
   });
 });

@@ -16,6 +16,7 @@ import { modelSystemPrompt } from "../api-core/requests/model-prompt";
 import { ModelTurnWorker } from "../api-core/requests/model-turn-worker";
 import { ChatTitleWorker } from "../api-core/requests/chat-title-worker";
 import { HermesTurnWorker } from "../api-core/requests/hermes-turn-worker";
+import type { ConversationActions } from "../api-core/requests/conversation-actions";
 import { JevClient } from "../api-core/requests/jev.client";
 import { RouterArtifactsReconciler } from "../api-core/requests/jev-router-artifacts";
 import { RequestAgentRunner } from "../api-core/requests/request-agent-runner";
@@ -145,6 +146,8 @@ export interface RequestOperationsDeps {
   env: ServerEnv;
   /** Guardar um vídeo do YouTube pelo chat vira o pedido de transcrição (o mesmo da extensão). */
   transcribe?: Pick<RequestTranscriptionUseCase, "execute">;
+  /** Pôr a conversa num projeto e mandá-la para revisão, na rota por passos, sem o Hermes (ADR 0026). */
+  conversation?: ConversationActions;
 }
 
 /**
@@ -166,6 +169,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   return new RequestOperations(deps.jobs, store, {
     dispatcher: new RequestDispatcher(store, new JevClient(), {
       candidates: new SqliteCandidateQuery(deps.database), model: configModelFor,
+      ...(deps.conversation ? { conversation: deps.conversation } : {}),
     }),
     entity: new RequestEntityWorker({
       ...workers,
