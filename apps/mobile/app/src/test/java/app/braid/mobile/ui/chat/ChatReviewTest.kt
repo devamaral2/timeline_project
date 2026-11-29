@@ -146,7 +146,13 @@ class ChatReviewTest {
     @Test
     fun `tapping the icon that is on turns both off, and Revisada turns on again from Guardada`() =
         runTest {
-            backend.route("PUT", "$chatPath/skip-review", fixture("chat-review-to-review"), fixture("chat-review-bookmarked"), fixture("chat-review-reviewed"))
+            backend.route(
+                "PUT",
+                "$chatPath/skip-review",
+                fixture("chat-review-to-review"),
+                fixture("chat-review-bookmarked"),
+                fixture("chat-review-reviewed"),
+            )
             val chat = opened("chat-open-steps")
 
             chat.toggleReview(TaskSituation.Reviewed)

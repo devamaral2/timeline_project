@@ -160,7 +160,10 @@ data class ChatUiState(
 
     /** Os ícones Revisada e Guardada só existem numa conversa que já é tarefa `chat`, embaixo da última resposta e com o turno fechado. */
     val reviewMarksShown: Boolean
-        get() = review != null && pending == null && (messages.lastOrNull() is ChatMessage.Assistant || messages.lastOrNull() is ChatMessage.Process)
+        get() =
+            review != null &&
+                pending == null &&
+                (messages.lastOrNull() is ChatMessage.Assistant || messages.lastOrNull() is ChatMessage.Process)
 
     /** Quem responde: o assistente da agenda, o Hermes ou, no modo modelo de uma conversa que fixou um, o nome dele. */
     val responderName: String

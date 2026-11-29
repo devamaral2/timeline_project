@@ -71,7 +71,6 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidBrand
 import app.braid.mobile.domain.agenda.FreeWindow
-import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.parseCommand
@@ -79,6 +78,7 @@ import app.braid.mobile.domain.chat.start
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.appendTranscript
 import app.braid.mobile.domain.request.isModelCommand
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.ui.agenda.freeDurationLabel
 import kotlinx.coroutines.flow.Flow
