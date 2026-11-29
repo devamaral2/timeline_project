@@ -79,10 +79,14 @@ test("desligar com o turno em andamento só muda a opção (situação é nula e
   expect(await rowOf(id)).toMatchObject({ situation: "to_review" });
 });
 
-test("cancelar o turno também fecha pela opção", async () => {
+test("cancelar ou falhar o turno fecha para revisar, com a opção ligada ou não: só o turno concluído pula a revisão", async () => {
   const id = await conversation();
   await store.cancel(id);
-  expect(await rowOf(id)).toMatchObject({ situation: "reviewed" });
+  expect(await rowOf(id)).toMatchObject({ situation: "to_review" });
+
+  const failed = await conversation();
+  await store.finish(failed, "failed", { message: "caiu" });
+  expect(await rowOf(failed)).toMatchObject({ situation: "to_review" });
 
   const other = await conversation();
   await useCase.execute({ conversationId: other, skipReview: false }, actor);
