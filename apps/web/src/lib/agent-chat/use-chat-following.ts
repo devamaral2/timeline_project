@@ -1,0 +1,237 @@
+"use client";
+
+import { isSuccessAgentStatus } from "@repo/contracts";
+import type { RequestDto } from "@repo/contracts";
+import { useCallback } from "react";
+import { ApiError } from "@/lib/api/authed-fetch";
+import { cancelRequest, getRequest } from "@/lib/api/requests";
+import { isOpenRequest } from "@/lib/tasks/agent-request-model";
+import { ERROR_TEXTS, RESUMABLE, endCode, type ChatFailureCode } from "./chat-failures";
+import { pendingLabelOf } from "./chat-texts";
+import type { AgentChatMessage, AgentChatOther } from "./chat-types";
+import { agentOf } from "./chat-turns";
+import { hermesStepsOf } from "./hermes-steps";
+import { currentModelOptions, currentModelSelection } from "./model-selection-store";
+import type { ChatSession } from "./use-chat-session";
+
+/** Quanto tempo a caixa de processo espera o servidor terminar antes de dar o pedido como perdido. */
+const PROCESS_TIMEOUT_MS = 180_000;
+/** Falhas seguidas ao consultar o processo antes de desistir de acompanhar. */
+const PROCESS_POLL_FAILURES = 5;
+
+/**
+ * Acompanhar um pedido ate o fim: consultar o servidor, mostrar o estado na caixa de processo e no rastro, fechar o
+ * pedido com a resposta ou com o erro, e acompanhar por tras as conversas que a tela deixou.
+ */
+export function useChatFollowing(session: ChatSession, processPollMs: number) {
+  const {
+    disposedRef, followingRef, backgroundRef, onEntitiesChangedRef, pendingRef,
+    commitMessages, commitPending, commitTraces, messagesRef, setOthers,
+  } = session;
+
+  /**
+   * Acompanha, por tras, uma conversa que a tela deixou: nada dela entra na conversa que esta aberta. A agenda atualiza
+   * quando o turno grava um registro (ou, no Hermes e no modelo, quando responde), e a faixa "Em andamento" mostra o
+   * titulo e o status dele ate o fim. Sem a rede (varias falhas seguidas) ou sem a sessao, deixa de acompanhar.
+   */
+  const watchInBackground = useCallback(
+    async (requestId: string, fallbackTitle: string): Promise<void> => {
+      if (backgroundRef.current.has(requestId)) return;
+      backgroundRef.current.add(requestId);
+      const touched = new Set<string>();
+      let failures = 0;
+      const leave = () => {
+        backgroundRef.current.delete(requestId);
+        if (!disposedRef.current) setOthers((current) => current.filter((other) => other.id !== requestId));
+      };
+      while (!disposedRef.current && backgroundRef.current.has(requestId)) {
+        try {
+          const view = await getRequest(requestId);
+          failures = 0;
+          if (disposedRef.current) return;
+          const open = isOpenRequest(view.status);
+          let changed = false;
+          for (const entity of view.entities) {
+            if (touched.has(`${entity.operation}:${entity.id}`)) continue;
+            touched.add(`${entity.operation}:${entity.id}`);
+            changed = true;
+          }
+          // O Hermes e o modelo podem mexer em qualquer registro: a resposta deles sempre atualiza a agenda.
+          if (!open && agentOf(view.route) && isSuccessAgentStatus(view.status)) changed = true;
+          if (changed) onEntitiesChangedRef.current?.();
+          if (!open) {
+            leave();
+            return;
+          }
+          const entry: AgentChatOther = { id: requestId, title: view.title || fallbackTitle, status: view.status };
+          setOthers((current) =>
+            current.some((other) => other.id === requestId)
+              ? current.map((other) => (other.id === requestId ? entry : other))
+              : [...current, entry]);
+        } catch (error) {
+          failures += 1;
+          if ((error instanceof ApiError && error.status === 401) || failures >= PROCESS_POLL_FAILURES) {
+            leave();
+            return;
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, processPollMs));
+      }
+    },
+    [backgroundRef, disposedRef, onEntitiesChangedRef, processPollMs, setOthers],
+  );
+
+  const fail = useCallback(
+    /** `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado). */
+    (id: string, code: ChatFailureCode, text?: string) => {
+      if (!followingRef.current.has(id)) return;
+      followingRef.current.delete(id);
+      if (pendingRef.current?.id === id) commitPending(null);
+      const found = messagesRef.current.find((message) => message.id === id);
+      const request = found?.role === "user" ? found : undefined;
+      commitMessages((current) => [
+        ...current.map((message) =>
+          message.id === id && message.role === "user" && code !== "cancelled" && code !== "interrupted" ? { ...message, failed: true } : message,
+        ),
+        {
+          id: `${id}-error`,
+          role: "error",
+          text: text ?? ERROR_TEXTS[code],
+          retryText: request?.text ?? "",
+          messageId: id,
+          reuseMessageId: RESUMABLE.has(code),
+        },
+      ]);
+      // O pedido acabou sem resposta: o rastro para de girar onde estava.
+      commitTraces((current) => current.map((entry) => (entry.id === id ? { ...entry, running: false } : entry)));
+      if (code === "connection_lost") onEntitiesChangedRef.current?.();
+    },
+    [commitMessages, commitPending, commitTraces, followingRef, messagesRef, onEntitiesChangedRef, pendingRef],
+  );
+
+  /**
+   * Mostra o estado do pedido na caixa de processo e no rastro da aba "Processo". O pedido por passos que o
+   * roteador nao reconhece vai ao Hermes (o fallback e sempre ele): a caixa de processo sai e a conversa segue
+   * como no `/hermes`, com os passos do rastro e a resposta. O modo modelo segue do mesmo jeito.
+   */
+  const applyView = useCallback(
+    (id: string, view: RequestDto) => {
+      const processId = `${id}-process`;
+      const agent = agentOf(view.route);
+      commitMessages((current) =>
+        agent
+          ? current.filter((message) => message.id !== processId)
+          : current.map((message) => (message.id === processId ? { id: processId, role: "process", request: view } : message)));
+      const route = agent ?? "steps";
+      commitTraces((current) =>
+        current.map((entry) =>
+          entry.id === id ? { ...entry, route, running: isOpenRequest(view.status), trace: view.trace ?? null } : entry));
+      const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : undefined;
+      if (label && isOpenRequest(view.status) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
+        commitPending({ ...pendingRef.current, label });
+      }
+      // O Hermes e o modelo não gravam passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
+      if (agent) {
+        const steps = hermesStepsOf(view.trace?.entries);
+        if (steps.length > 0) {
+          const stepsId = `${id}-steps`;
+          const message: AgentChatMessage = { id: stepsId, role: "hermes-steps", steps, running: isOpenRequest(view.status) };
+          commitMessages((current) =>
+            current.some((entry) => entry.id === stepsId)
+              ? current.map((entry) => (entry.id === stepsId ? message : entry))
+              : [...current, message]);
+        }
+      }
+    },
+    [commitMessages, commitPending, commitTraces, pendingRef],
+  );
+
+  /** O pedido terminou: feito (com a agenda atualizada se algo mudou), ou falhou / foi cancelado. */
+  const finishRequest = useCallback(
+    (id: string, view: RequestDto) => {
+      applyView(id, view);
+      if (isSuccessAgentStatus(view.status)) {
+        followingRef.current.delete(id);
+        if (pendingRef.current?.id === id) commitPending(null);
+        if (agentOf(view.route)) {
+          // A resposta do agente entra na conversa; ele pode ter mexido em qualquer registro, então a agenda atualiza.
+          commitMessages((current) => [
+            ...current,
+            { id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) },
+          ]);
+          onEntitiesChangedRef.current?.();
+          return;
+        }
+        // Criar, editar e vincular mudam a agenda; uma consulta pura ou uma resposta nao.
+        if (view.entities.length > 0) onEntitiesChangedRef.current?.();
+        return;
+      }
+      // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
+      if (view.entities.length > 0) onEntitiesChangedRef.current?.();
+      // O agente desligado: o servidor escreve o aviso, que diz mais que o texto do codigo.
+      const notice = agentOf(view.route) && view.errorCode === "unavailable" ? view.message : undefined;
+      fail(id, endCode(view.status) ?? view.errorCode ?? "internal", notice);
+    },
+    [applyView, commitMessages, commitPending, fail, followingRef, onEntitiesChangedRef, pendingRef],
+  );
+
+  /**
+   * Segue o pedido ate o fim: a caixa mostra cada passo com seu estado. O pedido ja foi aceito pela API
+   * (`requestId`); se a consulta falhar, o mesmo id (reenvio do "Tentar de novo") retoma o acompanhamento.
+   */
+  const followRequest = useCallback(
+    async (id: string, requestId: string): Promise<void> => {
+      const deadline = Date.now() + PROCESS_TIMEOUT_MS;
+      let failures = 0;
+      while (!disposedRef.current && followingRef.current.has(id)) {
+        try {
+          const view = await getRequest(requestId);
+          failures = 0;
+          if (disposedRef.current || !followingRef.current.has(id)) return;
+          if (!isOpenRequest(view.status)) {
+            finishRequest(id, view);
+            return;
+          }
+          applyView(id, view);
+        } catch (error) {
+          failures += 1;
+          if (error instanceof ApiError && error.status === 401) {
+            fail(id, "session_expired");
+            return;
+          }
+          if (failures >= PROCESS_POLL_FAILURES) {
+            fail(id, "connection_lost");
+            return;
+          }
+        }
+        if (Date.now() > deadline) {
+          fail(id, "connection_lost");
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, processPollMs));
+      }
+    },
+    [applyView, disposedRef, fail, finishRequest, followingRef, processPollMs],
+  );
+
+  /** Cancela o pedido aberto pela API. O que ja foi gravado continua gravado; o pedido termina como cancelado. */
+  const cancel = useCallback(() => {
+    const current = pendingRef.current;
+    if (!current?.requestId) return;
+    const { id, requestId } = current;
+    cancelRequest(requestId).then(
+      (view) => {
+        if (pendingRef.current?.id === id) finishRequest(id, view);
+      },
+      () => {
+        // Sem resposta do cancelamento não se sabe o estado: o reenvio retoma o mesmo pedido.
+        fail(id, "connection_lost");
+      },
+    );
+  }, [fail, finishRequest, pendingRef]);
+
+  return { watchInBackground, fail, applyView, finishRequest, followRequest, cancel };
+}
+
+/** O que `useChatFollowing` entrega a quem envia e a quem abre conversas. */
+export type ChatFollowing = ReturnType<typeof useChatFollowing>;
