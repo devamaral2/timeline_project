@@ -35,12 +35,14 @@ function setup() {
 
 type Chat = { current: ReturnType<typeof useAgentChat> };
 
-/** Manda uma mensagem e espera a API aceitá-la: devolve o id do pedido novo. */
+/**
+ * Manda uma mensagem e espera a API aceitá-la: devolve o id do pedido. A mensagem seguinte da mesma conversa é mais
+ * um turno da mesma tarefa `chat`, então o id é o mesmo.
+ */
 async function ask(chat: Chat, text: string): Promise<string> {
-  const before = requests().size;
   act(() => { chat.current.send(text); });
-  await waitFor(() => expect(requests().size).toBe(before + 1));
-  return ids().at(-1) as string;
+  await waitFor(() => expect(chat.current.pending?.requestId).toBeTruthy());
+  return chat.current.pending?.requestId as string;
 }
 
 const step = (id: string, label: string, status: AgentTaskStatus) => ({ id, agent: "task-create", label, status });
@@ -107,7 +109,10 @@ test("um pedido que falha mostra a mensagem do codigo do erro; tentar de novo ab
   act(() => result.current.retry((error as { id: string }).id));
   await waitFor(() => expect(posts()).toHaveLength(2));
   expect(clientIdOf(1)).not.toBe(clientIdOf(0));
-  await waitFor(() => expect(requests().size).toBe(2));
+  // Tentar de novo é uma mensagem nova da mesma conversa: mais um turno, não outra tarefa.
+  expect(bodyOf(1)).toMatchObject({ sessionId: id });
+  await waitFor(() => expect(result.current.pending).toMatchObject({ requestId: id }));
+  expect(requests().size).toBe(1);
 });
 
 test("reenviar a mesma mensagem depois de uma falha de rede nao abre um segundo pedido", async () => {
@@ -134,15 +139,17 @@ test("reenviar a mesma mensagem depois de uma falha de rede nao abre um segundo 
   expect(result.current.messages.filter((message) => message.role === "user")).toHaveLength(1);
 });
 
-test("a mensagem seguinte manda o id do primeiro pedido como sessao", async () => {
+test("a mensagem seguinte manda o id da conversa como sessao e abre mais um turno dela", async () => {
   const { result } = setup();
   const first = await ask(result, "o que tenho hoje?");
   advanceRequest(api, first, { status: "completed", message: "Um treino." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
-  await ask(result, "e amanhã?");
+  expect(await ask(result, "e amanhã?")).toBe(first);
   expect(bodyOf(0)).not.toHaveProperty("sessionId");
   expect(bodyOf(1)).toMatchObject({ sessionId: first });
+  expect(requests().size).toBe(1);
+  expect(requests().get(first)).toMatchObject({ kind: "chat", turnId: clientIdOf(1), text: "e amanhã?" });
 });
 
 test("comecar uma conversa nova desfaz a sessao", async () => {

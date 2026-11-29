@@ -20,6 +20,7 @@ import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechRecognizer
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.domain.task.TaskDetailRepository
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskNotFoundException
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation
@@ -47,6 +48,7 @@ const val AGENT_TASK_NOT_FOUND_TEXT = "Tarefa não encontrada."
 const val FAILED_AGENT_PULL_NOTICE = "Não foi possível atualizar a tarefa. Tente novamente."
 const val AGENT_TASK_LOAD_FAILED_TEXT = "Não foi possível carregar a tarefa. Tente novamente."
 const val SITUATION_FAILED_TEXT = "Não foi possível mudar a situação. Tente novamente."
+const val SKIP_REVIEW_FAILED_TEXT = "Não foi possível mudar a opção. Tente novamente."
 
 /** O campo do rodapé: o texto, o envio e o cancelamento em voo e o pedido novo que a tela passou a acompanhar. */
 data class Composer(
@@ -85,12 +87,19 @@ sealed interface AgentTaskUiState {
         val situationSaves: Int = 0,
         /** A gravação da situação falhou e a tela voltou ao que era; some na próxima escolha. */
         val situationError: String? = null,
+        /** A gravação de "Pular revisão" está em curso: a chave já mostra a opção nova e não aceita outro toque até a API responder. */
+        val savingSkipReview: Boolean = false,
+        /** A gravação de "Pular revisão" falhou e a tela voltou ao que era; some no próximo toque. */
+        val skipReviewError: String? = null,
         /** Um puxar para recarregar está em curso: o indicador gira; a releitura a cada 3 s não acende isto. */
         val refreshing: Boolean = false,
         /** O aviso do puxar em que uma das leituras falhou, com o que estava na tela mantido; só o puxar o acende e o apaga. */
         val pullNotice: String? = null,
     ) : AgentTaskUiState {
         val savingSituation: Boolean get() = situationSaves > 0
+
+        /** A conversa do assistente (tarefa `chat`): o detalhe é o da prévia da conversa, não o do pedido. */
+        val isChat: Boolean get() = task.card.kind == TaskKind.Chat
 
         /** O pedido que o rodapé mostra e cancela: o que o campo abriu, ou o da tarefa enquanto nenhum foi aberto. */
         val tracked: AgentRequest? get() = if (composer.followId != null) composer.followed else request
@@ -215,7 +224,7 @@ class AgentTaskViewModel
                     updateContent {
                         it.copy(
                             task = loaded ?: it.task,
-                            request = read ?: it.request,
+                            request = read?.keepingSkipReviewOf(it) ?: it.request,
                             now = if (loaded != null || read != null) clock.now() else it.now,
                             pullNotice = if (loaded != null && read != null) null else FAILED_AGENT_PULL_NOTICE,
                         )
@@ -300,6 +309,42 @@ class AgentTaskViewModel
             }
         }
 
+        /**
+         * "Pular revisão" da conversa: a chave muda na hora e a opção é gravada pelo `PUT`. Desligar com o turno terminado põe
+         * a situação em `to_review` (a API faz o mesmo); com o turno aberto só a opção muda, e ligar só liga. Se a gravação
+         * falha, a chave e a situação voltam ao que eram e a tela avisa. Outro toque durante a gravação não faz nada.
+         */
+        fun toggleSkipReview() {
+            val content = current() ?: return
+            if (!content.isChat || content.savingSkipReview) return
+            val before = content.request
+            val next = !before.skipReview
+            val situation = if (!next && !isOpenAgentStatus(before.status)) TaskSituation.ToReview else before.situation
+            updateContent {
+                it.copy(
+                    request = it.request.copy(skipReview = next, situation = situation),
+                    savingSkipReview = true,
+                    skipReviewError = null,
+                )
+            }
+            viewModelScope.launch {
+                try {
+                    requests.setSkipReview(taskId, next)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    updateContent {
+                        it.copy(
+                            request = it.request.copy(skipReview = before.skipReview, situation = before.situation),
+                            skipReviewError = SKIP_REVIEW_FAILED_TEXT,
+                        )
+                    }
+                } finally {
+                    updateContent { it.copy(savingSkipReview = false) }
+                }
+            }
+        }
+
         /** Abre um pedido novo na mesma sessão e passa a acompanhá-lo. Falha mantém o texto e avisa. */
         fun send() {
             val content = current() ?: return
@@ -374,13 +419,17 @@ class AgentTaskViewModel
             val content = current() ?: return
             if (isOpenAgentStatus(content.request.status)) {
                 quietly { requests.request(taskId) }?.let { view ->
-                    updateContent { it.copy(request = view) }
+                    updateContent { it.copy(request = view.keepingSkipReviewOf(it)) }
                     quietly { tasks.task(taskId) }?.let { task -> updateContent { it.copy(task = task, now = clock.now()) } }
                 }
             }
             val followId = content.composer.followId
             if (followId != null && content.composer.followed.let { it == null || isOpenAgentStatus(it.status) }) readFollowed(followId)
         }
+
+        /** Uma releitura que chega com a gravação de "Pular revisão" em voo não desfaz a chave que a pessoa acabou de tocar. */
+        private fun AgentRequest.keepingSkipReviewOf(content: AgentTaskUiState.Content): AgentRequest =
+            if (content.savingSkipReview) copy(skipReview = content.request.skipReview) else this
 
         private fun current(): AgentTaskUiState.Content? = mutableState.value as? AgentTaskUiState.Content
 

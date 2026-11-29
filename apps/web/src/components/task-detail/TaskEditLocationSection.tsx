@@ -105,8 +105,11 @@ export function TaskEditLocationSection({ value, error, onChange }: TaskEditLoca
         />
       </span>
       {shown.length ? (
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a lista de sugestões do combobox de local; o foco fica no campo.
         <ul id={listId} role="listbox" className={edit.placeList} aria-label="Sugestões de local">
           {shown.map((place, index) => (
+            // biome-ignore lint/a11y/useFocusableInteractive: o foco fica no campo, que aponta a opção marcada.
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a lista de sugestões do combobox de local; o foco fica no campo.
             <li key={place.label} role="option" aria-selected={index === highlighted}>
               <button
                 type="button"

@@ -44,6 +44,16 @@ class TaskDrawersTest {
         }
     }
 
+    @Test
+    fun `a finished chat conversation goes to Finalizadas with skip review on and to Para agora with it off`() {
+        val byId = cardsOf(fixture.getValue("rule").jsonObject.getValue("cards")).associateBy { it.id }
+
+        assertEquals(TaskKind.Chat, byId.getValue("chat-completed-reviewed").kind)
+        assertEquals(TaskDrawerKey.Ended, drawerOf(byId.getValue("chat-completed-reviewed")))
+        assertEquals(TaskDrawerKey.Now, drawerOf(byId.getValue("chat-completed-to_review")))
+        assertEquals(TaskDrawerKey.Execution, drawerOf(byId.getValue("chat-running")))
+    }
+
     private fun assertScreen(
         label: String,
         screen: kotlinx.serialization.json.JsonObject,

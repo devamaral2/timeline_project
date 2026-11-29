@@ -39,11 +39,9 @@ function setup() {
 type Chat = { current: ReturnType<typeof useAgentChat> };
 
 async function ask(chat: Chat, text: string): Promise<string> {
-  const before = requests().size;
   act(() => { chat.current.send(text); });
-  await waitFor(() => expect(requests().size).toBe(before + 1));
-  await waitFor(() => expect(chat.current.pending?.requestId).toBe(ids().at(-1)));
-  return ids().at(-1) as string;
+  await waitFor(() => expect(chat.current.pending?.requestId).toBeTruthy());
+  return chat.current.pending?.requestId as string;
 }
 
 /** Entra no modo (sem mensagem) e espera o aviso de entrada. */
@@ -146,7 +144,10 @@ test("/openai e /openrouter ja escolhem o provedor, com o modelo padrao dele, e 
   await waitFor(() => expect(result.current.pending).toBeNull());
 
   await ask(result, "/openrouter e agora?");
-  expect(modelPosts()[1]?.body).toMatchObject({ text: "e agora?", model: { provider: "openrouter", model: "google/gemini-4-neon" } });
+  // O comando muda a escolha do aparelho (vale para a proxima conversa nova), mas o turno segue com o modelo da conversa.
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e agora?", model: { provider: "openai", model: "gpt-6.2-sol", effort: "medium" } });
+  expect(result.current.model.selection).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
+  expect(stored().current).toMatchObject({ provider: "openrouter", model: "google/gemini-4-neon" });
 });
 
 test("/modelo mantem a escolha salva; /claude troca so o provedor e retoma o modelo que ele tinha", async () => {
@@ -246,14 +247,15 @@ test("sem armazenamento no aparelho a conversa segue com a escolha padrao", asyn
   expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" });
 });
 
-test("trocar de /hermes para /claude muda o destino sem perder a sessao", async () => {
+test("trocar de /hermes para /claude muda o destino: a rota e da conversa, entao o modelo abre a dele", async () => {
   const { result } = setup();
   const first = await ask(result, "/hermes oi");
   advanceRequest(api, first, { status: "completed", message: "Oi." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
-  await ask(result, "/claude e você?");
+  const second = await ask(result, "/claude e você?");
 
+  expect(second).not.toBe(first);
   expect(result.current.agentMode).toBe("model");
   expect(posts("/api/requests/hermes")).toHaveLength(1);
   expect(modelPosts()[0]?.body).toMatchObject({ text: "e você?", sessionId: first });
@@ -332,11 +334,13 @@ test("a troca feita num campo aparece em todo campo da pagina", async () => {
   expect(other.result.current.model.selection).toMatchObject({ effort: "max" });
 });
 
-test("um pedido ao modelo que ficou aberto volta a ser acompanhado ao abrir o chat", async () => {
+test("uma conversa com o modelo que ficou aberta no servidor vai para a faixa ao abrir o chat, nao para a tela", async () => {
   api.store.table<RequestDto>("requests").set("01M7RVND35K7C0SC20A693SNSQ", requestFixture({
     id: "01M7RVND35K7C0SC20A693SNSQ",
+    kind: "chat",
     route: "model",
     status: "running",
+    title: "resuma minha semana",
     text: "resuma minha semana",
     model: { provider: "openai", model: "gpt-6.2-sol", effort: "low" },
   }));
@@ -345,7 +349,85 @@ test("um pedido ao modelo que ficou aberto volta a ser acompanhado ao abrir o ch
 
   await act(async () => { await result.current.recover(); });
 
-  expect(result.current.pending).toMatchObject({ label: expect.stringContaining("Falando com"), requestId: "01M7RVND35K7C0SC20A693SNSQ" });
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.pending).toBeNull();
+  await waitFor(() => expect(result.current.others).toEqual([{ id: "01M7RVND35K7C0SC20A693SNSQ", title: "resuma minha semana", status: "running" }]));
   advanceRequest(api, "01M7RVND35K7C0SC20A693SNSQ", { status: "completed", message: "Semana tranquila." });
-  await waitFor(() => expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "Semana tranquila.", model: { provider: "openai" } }));
+  await waitFor(() => expect(result.current.others).toEqual([]));
+  expect(result.current.messages).toEqual([]);
+});
+
+// O modelo e da conversa (o do primeiro turno): o seletor so vale para a primeira mensagem de uma conversa nova.
+const FIRST = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } as const;
+
+test("no modo modelo, os turnos seguintes mandam o modelo da conversa, nao o que o seletor mostra agora", async () => {
+  const { result } = setup();
+  await enter(result, "/modelo");
+  const first = await ask(result, "oi");
+  expect(result.current.conversationModel).toEqual(FIRST);
+  advanceRequest(api, first, { status: "completed", message: "Oi!" });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.model.chooseModel("claude-opus-5-5"));
+  act(() => result.current.model.chooseEffort("max"));
+  await ask(result, "e amanhã?");
+
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: FIRST });
+  expect(result.current.conversationModel).toEqual(FIRST);
+  expect(result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-opus-5-5", effort: "max" });
+});
+
+test("no assistente da agenda, os turnos seguintes mandam o modelo da conversa", async () => {
+  const { result } = setup();
+  await act(() => result.current.model.load());
+  const first = await ask(result, "o que tenho hoje?");
+  advanceRequest(api, first, { status: "completed", message: "Nada." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.model.chooseProvider("openai"));
+  await ask(result, "e amanhã?");
+
+  expect(posts("/api/requests")[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: first, model: FIRST });
+});
+
+test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o seletor tambem", async () => {
+  const { result } = setup();
+  await act(() => result.current.model.load());
+  const first = await ask(result, "primeira");
+  advanceRequest(api, first, { status: "completed", message: "Ok." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  act(() => result.current.model.chooseEffort("high"));
+
+  // /claude e outra rota: a mensagem abre outra conversa, que fixa o que o seletor mostra.
+  const second = await ask(result, "/claude segunda");
+  expect(modelPosts()[0]?.body).toMatchObject({ sessionId: first, model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" } });
+  advanceRequest(api, second, { status: "completed", message: "Ok." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  expect(result.current.conversationModel).toMatchObject({ effort: "high" });
+
+  act(() => result.current.startNewConversation());
+  expect(result.current.conversationModel).toBeUndefined();
+  act(() => result.current.model.chooseEffort("low"));
+  await ask(result, "/modelo terceira");
+  expect(modelPosts()[1]?.body).toMatchObject({ model: { effort: "low" } });
+  expect(modelPosts()[1]?.body).not.toHaveProperty("sessionId");
+});
+
+test("o Hermes nao tem modelo da conversa", async () => {
+  const { result } = setup();
+  await ask(result, "/hermes oi");
+  expect(result.current.conversationModel).toBeUndefined();
+});
+
+test("showConversationModel diz qual modelo a conversa usa e que outro so numa conversa nova", async () => {
+  const { result } = setup();
+  await enter(result, "/modelo");
+  const first = await ask(result, "oi");
+  advanceRequest(api, first, { status: "completed", message: "Oi!" });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  act(() => result.current.showConversationModel());
+
+  expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: expect.stringContaining("Sonnet 5.5") });
+  expect(result.current.messages.at(-1)).toMatchObject({ text: expect.stringContaining("conversa nova") });
 });

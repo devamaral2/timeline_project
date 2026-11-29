@@ -68,7 +68,7 @@ describe("mudancas em series que ja existem", () => {
     expect(batch?.recurrenceChanges).toMatchObject([{ op: "update", recurrence: { rule: { timeOfDay: "08:00", frequency: "weekly", byWeekday: 1 << 1 } } }]);
     expect(batch?.artifacts).toHaveLength(0);
     // A ocorrencia que a mudanca mostra e nova no banco, mas fruto de uma edicao.
-    const shown = (await ctx.store.entities("r1")).filter((entity) => entity.stepId === "s2");
+    const shown = (await ctx.store.entities({ id: "r1" })).filter((entity) => entity.stepId === "s2");
     expect(shown).toMatchObject([{ kind: "task", operation: "update", summary: { series: true } }]);
   });
 

@@ -151,8 +151,16 @@ Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede
 _Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, seção, categoria
 
 **Sessão**:
-O primeiro pedido e todos os pedidos que continuam a mesma conversa. Não é uma entidade: é a relação que parte do primeiro pedido para cada continuação.
+O primeiro pedido e todos os pedidos que continuam a mesma conversa, ligados pela relação `follow_up`. Não é uma entidade, e só existe nos pedidos antigos do chat, que ficam como estão (só de leitura): a conversa nova é uma tarefa de chat (ADR 0026).
 _Avoid_: conversa (como entidade), thread, chat
+
+**Tarefa de chat**:
+Tarefa de agente do tipo `chat` que é uma conversa inteira, com o assistente da agenda, com o Hermes (`/hermes`) ou com o modo modelo (`/modelo`, `/claude`, `/openai`, `/openrouter`): nasce com a primeira mensagem (status `preparing`, título por código da primeira mensagem, sem saudação nem comando, que o modelo troca por um curto e descritivo depois do primeiro turno que deu certo, se a pessoa não deu outro nome) e cada mensagem seguinte da mesma conversa acrescenta a ela um turno. O status dela é o do último turno: uma mensagem nova a põe de volta no começo, e o fim do turno a fecha em `completed`, `failed`, `cancelled` ou `interrupted`. O id dela é o id da conversa (o `sessionId` que o chat manda, e a sessão do Hermes). A rota (assistente, Hermes ou modelo) é a do primeiro turno e vale para a conversa inteira, assim como, no modo modelo, o provedor, o modelo e o esforço dele; uma mensagem de outra rota abre outra conversa. Na lista e na gaveta de execução é uma linha de agente com o código `chat`; numa conversa com o Hermes a linha leva a marca do OpenRouter (por onde o Hermes roda) e o robô do Hermes ao lado dela. A conversa nasce no projeto `diario` e só passa a outro quando a pessoa pede no chat ("coloque esta conversa no projeto Casa"): o agente chama a ferramenta `set_conversation_project` e responde qual projeto ficou, ou que não achou e quais existem. A conversa tem a opção **Pular revisão**, que nasce ligada: cada turno que termina deixa a situação Revisada e a conversa vai para Finalizadas; desligada (a chave nas Informações do detalhe, ou a pessoa pedindo no chat "manda esta conversa para revisão", quando o agente chama a ferramenta `send_conversation_to_review`), o turno que termina deixa Para revisar e a conversa fica em Para agora, e desligar já põe a situação em Para revisar. O `request` continua para o que não é conversa: a edição por IA do detalhe, a voz e o pedido de uma tarefa de agente.
+_Avoid_: conversa (como tabela), sessão (a de hoje), thread
+
+**Turno**:
+Uma mensagem da pessoa numa tarefa de chat e tudo o que o agente fez com ela até o fim: pensamentos, ferramentas, passos e resposta. O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado) e é o `turnId` que cada entrada do turno e cada passo dele levam em `data`. Um turno só termina uma vez (a entrada `result` com `type: "turn"` guarda o status, a rota e o que o despacho escolheu); numa conversa só um turno anda por vez, e os que chegam enquanto ele anda esperam, em ordem, e começam quando ele termina. Conversas diferentes andam juntas.
+_Avoid_: mensagem (a mensagem é só o texto da pessoa), troca, rodada
 
 **Entrada**:
 Registro acrescentado a uma tarefa e nunca alterado: mensagem, pensamento, trace, resultado ou insumo de um passo. O texto do usuário só aparece em mensagens, pensamentos e insumos.
@@ -163,7 +171,7 @@ Onde uma tarefa, de pessoa ou de agente, fica guardada. Toda tarefa pertence a u
 _Avoid_: pasta, espaço, workspace, repositório, tarefa longa (como sinônimo)
 
 **Situação**:
-O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente, nem passo nem execução agendada, num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine; o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
+O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente, nem passo nem execução agendada, num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine (a conversa de chat, com a opção Pular revisão ligada, que é o padrão, nasce Revisada); o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
 _Avoid_: modo, estado de revisão, leitura, arquivada
 
 **Subtarefa**:

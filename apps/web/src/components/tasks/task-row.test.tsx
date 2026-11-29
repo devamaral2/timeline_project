@@ -107,6 +107,23 @@ describe("TaskRow", () => {
     expect(provider.compareDocumentPosition(project) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("a conversa com o Hermes mostra a marca do OpenRouter e o robô ao lado dela, antes da marca do projeto", () => {
+    const card = cardOf({ actor: "agent", kind: "chat", status: "completed", hermes: true });
+    const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
+
+    const marks = container.querySelector("[data-row-meta] [data-row-marks]") as HTMLElement;
+    const names = within(marks).getAllByRole("img").map((img) => img.getAttribute("aria-label"));
+    expect(names).toEqual(["OpenRouter", "Hermes", "diario"]);
+  });
+
+  it("a conversa no modo modelo mostra só a marca do provedor, sem o robô", () => {
+    const card = cardOf({ actor: "agent", kind: "chat", status: "completed", model: { provider: "anthropic", model: "um-modelo", effort: "high" } });
+    const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
+
+    const marks = container.querySelector("[data-row-meta] [data-row-marks]") as HTMLElement;
+    expect(within(marks).getAllByRole("img").map((img) => img.getAttribute("aria-label"))).toEqual(["Anthropic", "diario"]);
+  });
+
   it("as tags ficam numa linha própria, abaixo da linha do tipo e do quando", () => {
     const { container } = render(
       <TaskRow card={cardOf({ status: "todo", tags: ["trabalho"], startedAt: "2026-09-14T09:00:00-03:00" })} userId="user-1" now={NOW} />,
@@ -167,6 +184,19 @@ describe("TaskRow", () => {
     expect(lead).toBeInTheDocument();
     expect(lead?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(lead?.querySelector("button, a")).toBeNull();
+  });
+
+  it("mostra a conversa do chat como uma linha de agente com o ícone e o código chat, e o status do último turno", () => {
+    const card = cardOf({
+      id: "ev-chat", actor: "agent", kind: "chat", status: "queued", name: "Treinos da semana", startedAt: "2026-09-14T09:48:00-03:00",
+    });
+
+    const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
+
+    expect(screen.getByText("Treinos da semana")).toBeInTheDocument();
+    expect(screen.getByText("chat")).toBeInTheDocument();
+    expect(container.querySelector('[data-kind="chat"][data-actor="agent"] svg')).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Na fila")).toBeInTheDocument();
   });
 
   it.each([

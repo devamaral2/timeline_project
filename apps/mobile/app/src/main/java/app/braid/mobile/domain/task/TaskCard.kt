@@ -22,6 +22,9 @@ enum class TaskKind(
     Sleep("sleep"),
     Training("training"),
     Request("request"),
+
+    /** A conversa do assistente: uma tarefa que cresce a cada turno (a lista a mostra como uma linha de agente). */
+    Chat("chat"),
     SaveContent("save_content"),
     SaveContentWithTranscription("save_content_with_transcription"),
     SearchRequest("search_request"),
@@ -150,4 +153,6 @@ data class TaskCard(
     val situation: TaskSituation? = null,
     /** A escolha de provedor, modelo e esforço do pedido; só o cartão de agente a traz, e a linha só desenha o provedor com ela. */
     val model: ModelSelection? = null,
+    /** Só na tarefa `chat` com o Hermes: a conversa roda pelo OpenRouter, e a linha e o detalhe desenham o robô ao lado da marca. */
+    val hermes: Boolean = false,
 )

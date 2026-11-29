@@ -90,7 +90,6 @@ export function EditSelect<T extends string>({ id, label, value, options, pill =
         ref={buttonRef}
         id={id}
         type="button"
-        // biome-ignore lint/a11y/useSemanticElements: é o combobox de seleção do ARIA 1.2; o <select> do sistema abre uma lista que o tema não alcança.
         role="combobox"
         className={styles.select}
         data-pill={pill || undefined}

@@ -8,7 +8,7 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-const REQUEST_KINDS = ["request", "search_request", "build_request", "inquiry_request", "review_request", "cron"] as const;
+const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request", "cron"] as const;
 const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
 // Nenhum status de agente e igual a um de pessoa: o filtro aceita os dois conjuntos.
 const AGENT_STATUSES = [
@@ -307,6 +307,35 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       annotations: READ_ONLY,
     },
     () => guarded(() => api.get("/api/recurrences")),
+  );
+
+  server.registerTool(
+    "set_conversation_project",
+    {
+      description:
+        "Put the CURRENT chat conversation in a project, when the owner asks for it ('coloque esta conversa no projeto Casa'). A conversation starts in the 'diario' project and only moves when asked. Pass the conversation id you were given in this chat and the project name exactly as the owner said it (case, accents and a leading 'projeto' do not matter). The result says whether it moved ('moved': true, with the project) or not ('moved': false, with the projects that exist, when the name matches none); tell the owner in one sentence which project the conversation is in now, or that you did not find it and which ones exist (the 'message' field already says it). Never guess another project.",
+      inputSchema: {
+        conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context."),
+        project: z.string().trim().min(1).max(200).describe("The project name as the owner said it."),
+      },
+      annotations: EDIT,
+    },
+    ({ conversationId, project }) =>
+      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/project`, { project })),
+  );
+
+  server.registerTool(
+    "send_conversation_to_review",
+    {
+      description:
+        "Send the CURRENT chat conversation to review, when the owner asks for it ('manda esta conversa para revisão'). Every conversation starts with 'Pular revisão' on, so each turn that ends well is already reviewed and the conversation goes to Finalizadas (a turn that fails or is interrupted always goes to review). This turns the option off and puts the conversation 'to review' right away, so it stays in 'Para agora' until the owner marks it. Pass the conversation id you were given in this chat. Tell the owner in one sentence that you did it (the 'message' field already says it). Never call it on your own initiative.",
+      inputSchema: {
+        conversationId: z.string().min(1).describe("Id of the conversation, given in the chat context."),
+      },
+      annotations: EDIT,
+    },
+    ({ conversationId }) =>
+      guarded(() => api.put(`/api/requests/${encodeURIComponent(conversationId)}/skip-review`, { skipReview: false })),
   );
 
   registerReadAndEditTools(server, api);

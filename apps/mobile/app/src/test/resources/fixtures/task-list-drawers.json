@@ -1089,6 +1089,93 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
+        "id": "chat-completed-to_review",
+        "actor": "agent",
+        "kind": "chat",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Conversa, to_review",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "situation": "to_review",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "chat-completed-bookmarked",
+        "actor": "agent",
+        "kind": "chat",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Conversa, bookmarked",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "situation": "bookmarked",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "chat-completed-reviewed",
+        "actor": "agent",
+        "kind": "chat",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Conversa, reviewed",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "situation": "reviewed",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "chat-running",
+        "actor": "agent",
+        "kind": "chat",
+        "status": "running",
+        "priority": "medium",
+        "name": "Conversa rodando",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
         "id": "saved-preparing",
         "actor": "agent",
         "kind": "save_content",
@@ -1775,6 +1862,22 @@
       {
         "id": "cron-rolled_back",
         "drawer": "continuous"
+      },
+      {
+        "id": "chat-completed-to_review",
+        "drawer": "now"
+      },
+      {
+        "id": "chat-completed-bookmarked",
+        "drawer": "later"
+      },
+      {
+        "id": "chat-completed-reviewed",
+        "drawer": "ended"
+      },
+      {
+        "id": "chat-running",
+        "drawer": "execution"
       },
       {
         "id": "saved-preparing",

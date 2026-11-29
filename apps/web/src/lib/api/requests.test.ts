@@ -94,18 +94,16 @@ describe("pedido em texto", () => {
     });
   });
 
-  test("um sessionId que já é continuação de outra sessão é entrada inválida", async () => {
-    const first = await startRequest(ana);
-    const second = await startRequest({ ...ana, sessionId: first });
+  test("a mensagem com o id da conversa é mais um turno dela: o mesmo id, e a leitura traz os turnos em ordem", async () => {
+    const first = await startRequest({ ...ana, text: "primeira", clientMessageId: "m1" });
+    const second = await startRequest({ ...ana, text: "segunda", sessionId: first, clientMessageId: "m2" });
 
-    await expect(startRequest({ ...ana, sessionId: second })).rejects.toMatchObject({ kind: "invalid_input" });
-  });
-
-  test("a continuação leva o id do primeiro pedido como sessionId", async () => {
-    const first = await startRequest(ana);
-    const second = await startRequest({ ...ana, sessionId: first });
-
-    expect((await getRequest(second)).sessionId).toBe(first);
+    expect(second).toBe(first);
+    expect(await listRequests()).toHaveLength(1);
+    const view = await getRequest(first);
+    expect(view).toMatchObject({ kind: "chat", turnId: "m2", text: "segunda" });
+    expect(view.sessionId).toBeUndefined();
+    expect(view.turns?.map((turn) => [turn.id, turn.text])).toEqual([["m1", "primeira"], ["m2", "segunda"]]);
   });
 });
 

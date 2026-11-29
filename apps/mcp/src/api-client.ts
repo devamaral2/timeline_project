@@ -30,6 +30,11 @@ export class ApiClient {
     return { ok: true };
   }
 
+  /** Grava o valor do recurso e devolve a resposta da API: repetir a mesma chamada deixa tudo como esta. */
+  async put<T>(path: string, body: unknown): Promise<T> {
+    return this.request<T>("PUT", path, { body });
+  }
+
   async get<T>(path: string, query: Record<string, string | number | undefined> = {}): Promise<T> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -40,7 +45,7 @@ export class ApiClient {
   }
 
   private async request<T>(
-    method: "GET" | "POST" | "PATCH",
+    method: "GET" | "POST" | "PUT" | "PATCH",
     path: string,
     options: { body?: unknown; idempotencyKey?: string },
   ): Promise<T> {

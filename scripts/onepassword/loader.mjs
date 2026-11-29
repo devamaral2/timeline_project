@@ -12,7 +12,7 @@ const INITIAL_VALUES = {
   AUTH_SERVICE_URL: "http://127.0.0.1:3002",
   WEB_PORT: "3000",
   // Valores padrão dos jobs de IA; sobrescrevíveis pelo Environment ou .env.local.
-  AI_JOBS_CONCURRENCY: "4",
+  AI_JOBS_CONCURRENCY: "8",
   AI_JOBS_LEASE_MS: "60000",
   AI_JOBS_MAX_ATTEMPTS: "4",
   AI_JOBS_POLL_MS: "500",

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, FileText, ListChecks } from "lucide-react";
+import { CalendarDays, ChevronRight, FileText, type ListChecks } from "lucide-react";
 import Link from "next/link";
 import type { RequestEntityDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";

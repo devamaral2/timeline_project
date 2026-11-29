@@ -15,6 +15,7 @@ import {
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { hermesStepsOf } from "../../../apps/web/src/lib/agent-chat/hermes-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
+import { userMessageMeta } from "../../../apps/web/src/lib/agent-chat/user-message-time";
 import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
 } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
@@ -162,12 +163,20 @@ const modelOptions = modelOptionsSchema.parse({
 const hermesOff = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", message: "O Hermes está desligado nesta API." });
 const hermesFailed = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", text: "Oi", message: "O Hermes não respondeu a tempo." });
 
+// A lista de pedidos abertos do servidor: as conversas (`chat`) com turno aberto vao para a faixa "Em andamento"; o pedido de
+// voz e o que terminou ficam de fora.
 const listed = [
-  request({ id: "R00000000000000000000000C3", status: "running", title: "Criar nota de compras", text: "Criar nota de compras", steps: [{ id: "c1", agent: "note", label: "Criando a nota", status: "running" }] }),
-  request({ id: "R00000000000000000000000C2", route: "hermes", status: "running", title: "Resumir meu e-mail", text: "Resumir meu e-mail" }),
-  request({ id: "R00000000000000000000000C1", status: "completed", title: "Já terminou", text: "Já terminou" }),
+  request({ id: "R00000000000000000000000C3", kind: "chat", status: "running", title: "Criar nota de compras", text: "Criar nota de compras", steps: [{ id: "c1", agent: "note", label: "Criando a nota", status: "running" }] }),
+  request({ id: "R00000000000000000000000C2", kind: "chat", route: "hermes", status: "running", title: "Resumir meu e-mail", text: "Resumir meu e-mail" }),
+  request({ id: "R00000000000000000000000C1", kind: "chat", status: "completed", title: "Já terminou", text: "Já terminou" }),
   request({ id: "R00000000000000000000000C0", route: "voice", status: "running", title: "Voz aberta" }),
-  request({ id: "R00000000000000000000000B9", route: "steps", status: "waiting", title: "Sem texto" }),
+  request({ id: "R00000000000000000000000B9", kind: "chat", route: "steps", status: "waiting", title: "Sem texto" }),
+];
+
+/** A conversa que esta tela enviou (`FIRST`) e outra de fora, as duas abertas: so a de fora vai para a faixa. */
+const listedWithFirst = [
+  request({ id: FIRST, kind: "chat", status: "running", title: "Criar a reunião de sexta", text: "Criar a reunião de sexta" }),
+  request({ id: "R00000000000000000000000C3", kind: "chat", status: "running", title: "Criar nota de compras", text: "Criar nota de compras" }),
 ];
 
 const CHOICE_TEXTS = [
@@ -340,6 +349,24 @@ const PENDING_STEP_CASES: { messages: AgentChatMessage[]; pending: AgentChatPend
   { messages: [], pending: { id: "m1" } },
 ];
 
+/**
+ * A linha em cima de cada fala da pessoa (`userMessageMeta`): a hora só na primeira e depois de 10 minutos, com a data
+ * se mudou o dia. O resultado vai do id da fala ao texto da linha.
+ */
+const said = (id: string, at?: string): AgentChatMessage => ({ id, role: "user", text: id, at });
+const answered = (id: string): AgentChatMessage => ({ id, role: "assistant", text: id, entities: [] });
+const USER_META_CASES: AgentChatMessage[][] = [
+  [],
+  [said("m1", "2026-11-20T10:42:00Z")],
+  [said("m1", "2026-11-20T10:00:00Z"), answered("a1"), said("m2", "2026-11-20T10:09:59Z")],
+  [said("m1", "2026-11-20T10:00:00Z"), said("m2", "2026-11-20T10:10:00Z")],
+  [said("m1", "2026-11-20T10:00:00Z"), said("m2", "2026-11-20T10:08:00Z"), said("m3", "2026-11-20T10:16:00Z")],
+  [said("m1", "2026-11-20T10:00:00Z"), said("m2", "2026-11-21T10:30:00Z")],
+  [said("m1", "2026-11-21T02:55:00Z"), said("m2", "2026-11-21T03:03:00Z")],
+  [said("m1", "2026-11-21T01:00:00Z"), said("m2", "2026-11-21T04:00:00Z")],
+  [said("m1"), said("m2", "2026-11-20T10:00:00Z"), said("m3", "2026-11-20T10:05:00Z")],
+];
+
 export function chatFixtures(): Record<string, unknown> {
   return {
     "chat-accepted": { requestId: FIRST },
@@ -357,6 +384,7 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,
     "chat-request-list": listed,
+    "chat-request-list-with-first": listedWithFirst,
     "chat-functions": {
       answerChoices: CHOICE_TEXTS.map((text) => ({ args: [text], result: answerChoices(text) })),
       choiceLabel: CHOICE_LABELS.map((text) => ({ args: [text], result: choiceLabel(text) })),
@@ -399,6 +427,7 @@ export function chatFixtures(): Record<string, unknown> {
       ],
       providerOffText: (["anthropic", "openai", "openrouter"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
       failureText: FAILURE_CODES.map((code) => ({ args: [code], result: agentFailureText(code) })),
+      userMessageMeta: USER_META_CASES.map((messages) => ({ args: [messages], result: Object.fromEntries(userMessageMeta(messages)) })),
       pendingStepLabel: PENDING_STEP_CASES.map(({ messages, pending }) => ({ args: [messages, pending], result: pendingStepLabel(messages, pending) })),
     },
   };

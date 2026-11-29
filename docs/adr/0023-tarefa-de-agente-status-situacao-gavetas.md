@@ -5,6 +5,9 @@ date: 2026-11-27
 
 # Tarefa de agente: status próprios, situação, gavetas e gaveta de execução
 
+> Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o status final que não volta a ficar aberto tem a exceção da tarefa
+> `chat`, que reabre para o turno seguinte (`CHAT_REOPENABLE_AGENT_STATUSES`).
+
 Spec 51. Esta ADR junta as decisões da tarefa de agente na spec; cada ticket acrescenta a sua seção. A primeira é a
 dos status de agente, que **substitui o item 3 da ADR 0011** no que diz respeito aos status de agente. Os tipos de
 agente e o status de pessoa daquele item continuam valendo. Os projetos têm a ADR 0022.

@@ -1,0 +1,394 @@
+package app.braid.mobile.ui.chat
+
+import app.braid.mobile.data.chat.DefaultChatRepository
+import app.braid.mobile.data.requests.RequestsApi
+import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
+import app.braid.mobile.data.tasks.TaskDetailApi
+import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
+import app.braid.mobile.data.transcription.TranscriptionApi
+import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ChatPolling
+import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.request.ModelEffort
+import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.support.InMemoryModelSelectionStore
+import app.braid.mobile.support.TestBackend
+import app.braid.mobile.support.TestBackend.Companion.fixture
+import app.braid.mobile.support.TestBackend.Companion.status
+import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.stopAndJoin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+/**
+ * Abrir pelo detalhe uma conversa que já existe (a tarefa `chat`, spec 135 ticket 133): o ViewModel real, com a rede real,
+ * contra o servidor de teste. Par do `use-agent-chat-open.test.ts` do web.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatOpenConversationTest {
+    private val chatId = "chat-1"
+    private val chatPath = "/api/requests/$chatId"
+    private val requestsPath = "/api/requests"
+    private val now = Instant.parse("2026-09-14T14:00:00.000Z")
+    private val sonnet = ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-5", ModelEffort.Medium)
+
+    private lateinit var backend: TestBackend
+    private lateinit var graph: TestGraph
+    private val created = mutableListOf<ChatViewModel>()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        backend = TestBackend()
+        graph = TestGraph(backend)
+        graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
+        // O chat lê as opções de modelo ao abrir; sem o modo modelo neste ambiente, o campo é o simples.
+        backend.route("GET", "$requestsPath/model/options", status(404))
+    }
+
+    @After
+    fun tearDown() {
+        created.forEach { it.stopAndJoin() }
+        backend.close()
+        Dispatchers.resetMain()
+    }
+
+    private suspend fun newViewModel(polling: ChatPolling = ChatPolling(intervalMs = 20)): ChatViewModel {
+        graph.sessionRepository.restore()
+        val repository = DefaultChatRepository(graph.apis.create(RequestsApi::class.java))
+        val chat =
+            ChatViewModel(
+                repository,
+                graph.sessionRepository,
+                AppClock { now },
+                polling,
+                ModelSelector(repository, InMemoryModelSelectionStore()),
+                DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
+            ).also { created += it }
+        chat.state.first { it.ready }
+        return chat
+    }
+
+    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+
+    private fun bodyOf(request: RecordedRequest): JsonObject = Json.parseToJsonElement(request.body.clone().readUtf8()).jsonObject
+
+    private fun serve(vararg names: String) = backend.route("GET", chatPath, *names.map { fixture(it) }.toTypedArray())
+
+    private fun ChatUiState.shape(): List<String> =
+        messages.map {
+            when (it) {
+                is ChatMessage.User -> "user:${it.text}"
+                is ChatMessage.Assistant -> "assistant:${it.text}"
+                is ChatMessage.Process -> "process:${it.request?.message}"
+                is ChatMessage.HermesSteps -> "steps"
+                is ChatMessage.Error -> "error"
+            }
+        }
+
+    @Test
+    fun `the turns become, in order, the message of the person with its hour and the answer of each one`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(
+                listOf(
+                    "user:monte meus treinos da semana",
+                    "process:Criei os três treinos.",
+                    "user:passe o de quinta para sexta",
+                    "process:Pronto: foi para sexta.",
+                ),
+                open.shape(),
+            )
+            assertEquals(Instant.parse("2026-09-14T14:53:00.000Z"), (open.messages[0] as ChatMessage.User).at)
+            assertEquals(Instant.parse("2026-09-14T14:58:00.000Z"), (open.messages[2] as ChatMessage.User).at)
+            assertNull(open.pending)
+            assertNull(open.agentMode)
+            assertEquals("Assistente", open.responderName)
+            assertEquals(OpenedConversation(chatId, "Treinos da semana"), open.conversation)
+            // Cada turno ganha o seu rastro, para a aba "Processo".
+            assertEquals(listOf("t1", "t2"), open.turns.map { it.id })
+            assertTrue(open.turns.all { it.trace != null && !it.running && it.route == RequestRoute.Steps })
+        }
+
+    @Test
+    fun `the next message is a turn of the same task, sent with the conversation as the session`() =
+        runTest {
+            serve("chat-open-steps")
+            backend.route("POST", requestsPath, fixture("chat-open-accepted", 202))
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            chat.until { it.conversation != null }
+
+            assertTrue(chat.send("e a segunda?"))
+            chat.until { it.pending?.requestId == chatId }
+
+            val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
+            assertEquals("e a segunda?", body.getValue("text").jsonPrimitive.content)
+            assertEquals(chatId, body.getValue("sessionId").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a conversation with Hermes opens in his mode and the next message goes to Hermes, in the same conversation`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-accepted", 202))
+            val chat = newViewModel()
+
+            chat.openConversation(chatId, hermes = true)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(ChatAgent.Hermes, open.agentMode)
+            assertEquals("Hermes", open.responderName)
+            assertEquals(
+                listOf(
+                    "user:monte meus treinos da semana",
+                    "assistant:Criei os três treinos.",
+                    "user:passe o de quinta para sexta",
+                    "assistant:Pronto: foi para sexta.",
+                ),
+                open.shape(),
+            )
+            assertTrue(chat.send("obrigado"))
+            chat.until { it.pending?.requestId != null }
+            val body = bodyOf(backend.requestsTo("POST", "$requestsPath/hermes").single())
+            assertEquals(chatId, body.getValue("sessionId").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a conversation the card says is not Hermes opens in the assistant mode even if the turn route is the Hermes fallback`() =
+        runTest {
+            serve("chat-open-hermes")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId, hermes = false)
+            val open = chat.until { it.conversation != null }
+
+            assertNull(open.agentMode)
+            assertEquals("Assistente", open.responderName)
+        }
+
+    @Test
+    fun `a conversation in model mode opens in it, titled with the model it fixed`() =
+        runTest {
+            serve("chat-open-model")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(ChatAgent.Model, open.agentMode)
+            assertEquals(sonnet, open.conversation?.model)
+            // Sem as opções do servidor, o nome é o id do modelo.
+            assertEquals("claude-sonnet-5-5", open.responderName)
+            assertEquals(sonnet, (open.messages.last() as ChatMessage.Assistant).model)
+        }
+
+    @Test
+    fun `an open turn is followed like a freshly sent one, until the end`() =
+        runTest {
+            serve("chat-open-running")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val running = chat.until { it.pending != null }
+
+            assertEquals("t2", running.pending?.id)
+            assertEquals(chatId, running.pending?.requestId)
+            assertTrue(running.turns.last().running)
+            assertFalse(running.turns.first().running)
+
+            serve("chat-open-steps")
+            val done = chat.until { it.pending == null && !it.turns.last().running }
+            assertEquals("process:Pronto: foi para sexta.", done.shape().last())
+        }
+
+    @Test
+    fun `a turn that failed leaves the error notice, with its message marked as not sent`() =
+        runTest {
+            serve("chat-open-failed")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(listOf("user:monte meus treinos da semana", "process:null", "error"), open.shape())
+            assertTrue((open.messages[0] as ChatMessage.User).failed)
+            assertNull(open.pending)
+        }
+
+    @Test
+    fun `opening the conversation that is already on the screen does not load it again`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            val before = chat.until { it.conversation != null }
+
+            chat.openConversation(chatId)
+
+            assertEquals(before.messages, chat.state.value.messages)
+            assertEquals(1, backend.requestsTo("GET", chatPath).size)
+        }
+
+    @Test
+    fun `the plus clears the open conversation and the link to its task`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            chat.until { it.conversation != null }
+
+            chat.startNewConversation()
+
+            val fresh = chat.state.value
+            assertTrue(fresh.messages.isEmpty())
+            assertNull(fresh.conversation)
+            // A conversa nova não herda a sessão da aberta.
+            backend.route("POST", requestsPath, fixture("chat-accepted", 202))
+            chat.send("outra")
+            chat.until { it.pending?.requestId != null }
+            assertFalse(bodyOf(backend.requestsTo("POST", requestsPath).single()).containsKey("sessionId"))
+        }
+
+    @Test
+    fun `opening the chat afterwards does not bring requests from elsewhere into the open conversation, they go to the strip`() =
+        runTest {
+            serve("chat-open-steps")
+            backend.route("GET", requestsPath, fixture("chat-request-list"))
+            for (other in listOf("B9", "C2", "C3")) {
+                backend.route("GET", "$requestsPath/R00000000000000000000000$other", fixture("chat-request-running"))
+            }
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            chat.open()
+            chat.until { it.conversation != null }
+            val state = chat.until { it.others.size == 3 }
+
+            assertEquals(4, state.messages.size)
+            assertNull(state.pending)
+            assertEquals(chatId, state.conversation?.id)
+            assertEquals(
+                setOf("R00000000000000000000000B9", "R00000000000000000000000C2", "R00000000000000000000000C3"),
+                state.others.map { it.id }.toSet(),
+            )
+        }
+
+    @Test
+    fun `a strip row opens the conversation in the chat, with the Hermes rule from the card of the task`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("GET", "/api/tasks/$chatId", fixture("task-detail-chat-hermes"))
+            val chat = newViewModel()
+
+            chat.openOther(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(ChatAgent.Hermes, open.agentMode)
+            assertEquals(chatId, open.conversation?.id)
+            assertEquals(4, open.messages.size)
+        }
+
+    @Test
+    fun `a strip row of an assistant conversation that fell back to Hermes keeps the assistant, as the card says`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("GET", "/api/tasks/$chatId", fixture("task-detail-chat"))
+            val chat = newViewModel()
+
+            chat.openOther(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertNull(open.agentMode)
+        }
+
+    @Test
+    fun `a strip row without the card falls back to the route of the first turn`() =
+        runTest {
+            serve("chat-open-hermes")
+            backend.route("GET", "/api/tasks/$chatId", status(404))
+            val chat = newViewModel()
+
+            chat.openOther(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(ChatAgent.Hermes, open.agentMode)
+        }
+
+    @Test
+    fun `a conversation opened in the model mode sends the next message with the model of the conversation`() =
+        runTest {
+            serve("chat-open-model")
+            backend.route("POST", "$requestsPath/model", fixture("chat-model-accepted", 202))
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+            assertEquals(sonnet, open.conversationModel)
+
+            chat.send("obrigado")
+            chat.until { it.pending?.requestId != null }
+
+            val body = bodyOf(backend.requestsTo("POST", "$requestsPath/model").single())
+            assertEquals(chatId, body.getValue("sessionId").jsonPrimitive.content)
+            assertEquals(
+                "claude-sonnet-5-5",
+                body
+                    .getValue("model")
+                    .jsonObject
+                    .getValue("model")
+                    .jsonPrimitive.content,
+            )
+            assertEquals(
+                "medium",
+                body
+                    .getValue("model")
+                    .jsonObject
+                    .getValue("effort")
+                    .jsonPrimitive.content,
+            )
+        }
+
+    @Test
+    fun `a conversation the API does not have leaves the chat as it was, with a notice`() =
+        runTest {
+            backend.route("GET", "$requestsPath/missing", status(404))
+            val chat = newViewModel()
+
+            chat.openConversation("missing")
+            val state = chat.until { it.messages.isNotEmpty() }
+
+            assertNull(state.conversation)
+            assertEquals(1, state.messages.size)
+            assertTrue(state.messages.single() is ChatMessage.Error)
+        }
+}

@@ -39,6 +39,11 @@ import { listAgentFileBackupsRoute } from "../features/list-agent-file-backups/l
 import { listAgentFilesRoute } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsRoute } from "../features/list-artifacts/list-artifacts.route";
 import { ListArtifactsUseCase } from "../features/list-artifacts/list-artifacts.usecase";
+import { ConversationActionsFromUseCases } from "../api-core/requests/conversation-actions";
+import { setConversationSkipReviewRoute } from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
+import { SetConversationSkipReviewUseCase } from "../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
+import { setConversationProjectRoute } from "../features/set-conversation-project/set-conversation-project.route";
+import { SetConversationProjectUseCase } from "../features/set-conversation-project/set-conversation-project.usecase";
 import { listProjectsRoute } from "../features/list-projects/list-projects.route";
 import { ListProjectsUseCase } from "../features/list-projects/list-projects.usecase";
 import { listRecurrencesRoute } from "../features/list-recurrences/list-recurrences.route";
@@ -223,6 +228,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
+    // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
+    const setConversationProject = new SetConversationProjectUseCase(requestStore, projectQuery);
+    const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestStore);
     const requestOperations = createRequestOperations({
       jobs,
       store: requestStore,
@@ -238,6 +246,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       food,
       env: serverEnv,
       transcribe: requestTranscription,
+      conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
@@ -279,6 +288,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startVoiceRequestRoute(requestOperations),
       getRequestRoute(requestOperations),
       cancelRequestRoute(requestOperations, cancelTranscription),
+      setConversationProjectRoute(setConversationProject),
+      setConversationSkipReviewRoute(setConversationSkipReview),
       listAgentFilesRoute(agentFiles),
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),

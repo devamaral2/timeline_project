@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** Poll only while displayed meal notes have unfinished generation. */
-export function usePendingMealRefresh(pending: boolean, refresh: () => Promise<unknown> | void) {
+export function usePendingMealRefresh(pending: boolean, refresh: () => unknown) {
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   useEffect(() => {

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +43,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
+import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.chatEntityText
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
@@ -82,23 +85,52 @@ internal fun Spinner(
     SvgIcon(BraidIcons.spinner, size = size, color = color, strokeWidth = 2.2f, modifier = modifier.rotate(angle))
 }
 
-/** A mensagem de quem escreve: a faixa reta do Hermes, de largura inteira, um cartão com fio (o balão da opção B não ficou). */
+/**
+ * A mensagem de quem escreve (canvas "Conversa da tarefa de chat no Assistente"): a faixa de largura inteira sobre o fundo
+ * `secondary`, com a linha da hora ("07:42 · você") em cima do texto quando [meta] a traz (`userMessageMeta`: só na primeira
+ * fala e depois de 10 minutos sem falar).
+ */
 @Composable
-internal fun UserBubble(message: ChatMessage.User) {
-    Box(
+internal fun UserBubble(
+    message: ChatMessage.User,
+    meta: String?,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
         Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(5.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(5.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .bleed(CHAT_MARGIN)
+            .background(scheme.secondary)
+            .padding(horizontal = CHAT_MARGIN, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        meta?.let { line ->
+            Text(
+                text = line,
+                color = braidTokens().faint,
+                fontFamily = BraidMonoFont,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
         Text(
             text = message.text,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
-            color = MaterialTheme.colorScheme.onBackground,
+            color = scheme.onBackground,
         )
     }
 }
+
+/** A margem lateral do chat: a faixa da pessoa a desfaz para ir de uma borda da tela à outra. */
+private val CHAT_MARGIN = 16.dp
+
+/** Estende o conteúdo [by] para cada lado, por cima da margem do pai. */
+private fun Modifier.bleed(by: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = by.roundToPx()
+        val width = constraints.maxWidth + 2 * extra
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+    }
 
 /** O pedido que não deu certo: o motivo e, se houver texto, "Tentar de novo" sem perdê-lo. */
 @Composable

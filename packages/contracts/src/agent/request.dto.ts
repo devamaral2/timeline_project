@@ -60,6 +60,30 @@ export interface RequestEntityDto {
 }
 
 /**
+ * Um turno da conversa: a mensagem da pessoa e o que o agente fez com ela. E o que `RequestDto` mostra de um pedido,
+ * menos a identidade da tarefa, que e uma so para a conversa inteira.
+ */
+export interface RequestTurnDto {
+  /** O `clientMessageId` da mensagem; as entradas e os passos do turno levam o mesmo id. */
+  id: string;
+  route: RequestRoute;
+  /** Nasce na rota do turno (`preparing` ou `queued`); o ultimo turno aberto da conversa e o status da tarefa. */
+  status: AgentTaskStatus;
+  /** A mensagem da pessoa, inteira. */
+  text: string;
+  createdAt: string;
+  /** Quando o turno terminou; ausente enquanto esta aberto. */
+  finishedAt?: string;
+  steps: RequestStepDto[];
+  entities: RequestEntityDto[];
+  /** A resposta do agente, ou o que falhou. */
+  message?: string;
+  errorCode?: RequestErrorCode;
+  progress?: string;
+  trace?: AgentTraceDto;
+}
+
+/**
  * Um pedido ao agente (`GET /api/requests/:id`): o que entrou, os passos com o
  * estado de cada um e, no fim, a resposta. Na rota por passos, todo texto de
  * sucesso e predefinido; nada ali passa por modelo.
@@ -94,6 +118,25 @@ export interface RequestDto {
    * roda os agentes da rota `steps` (consulta, escrita e edicao). Ausente quando o pedido nao levou escolha.
    */
   model?: ModelSelection;
+  /**
+   * So na conversa (`kind: "chat"`): os turnos em ordem. `text`, `steps`, `entities`, `message`, `errorCode`, `progress`,
+   * `trace` e `status` da conversa espelham o ultimo turno, e `turnId` diz qual e. Ausente nos demais pedidos e na
+   * lista de pedidos (`GET /api/requests`), que nao traz turnos.
+   */
+  turns?: RequestTurnDto[];
+  turnId?: string;
+  /**
+   * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, o turno que termina bem deixa a
+   * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.
+   */
+  skipReview?: boolean;
+}
+
+/** `PUT /api/requests/:requestId/skip-review`: a opcao que ficou, a situacao da conversa (se ela ja terminou o turno) e a frase pronta. */
+export interface ConversationSkipReviewDto {
+  skipReview: boolean;
+  situation?: TaskSituation;
+  message: string;
 }
 
 /** `POST /api/requests`. Responde `202 { requestId }`. */

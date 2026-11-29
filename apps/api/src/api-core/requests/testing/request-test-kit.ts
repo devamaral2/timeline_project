@@ -158,7 +158,7 @@ export async function addStep(
   expected: "one" | "many" = "one",
   input?: NewStep["input"],
 ) {
-  await ctx.store.beginSteps("r1", [{ id, agent, expected, input }]);
+  await ctx.store.beginSteps({ id: "r1" }, [{ id, agent, expected, input }]);
   return { requestId: "r1", stepId: id };
 }
 

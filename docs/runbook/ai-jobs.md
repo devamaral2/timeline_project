@@ -24,7 +24,7 @@ All optional; the API validates them at boot (`apps/api/src/config/env.ts`).
 | Variable | Default | Range | Meaning |
 | --- | --- | --- | --- |
 | `AI_JOBS_POLL_MS` | 500 | 50 to 60000 | How often the worker looks at the queue. |
-| `AI_JOBS_CONCURRENCY` | 4 | 1 to 64 | Jobs running at once in one API instance. |
+| `AI_JOBS_CONCURRENCY` | 8 | 1 to 64 | Jobs running at once in one API instance. |
 | `AI_JOBS_LEASE_MS` | 60000 | 3000 to 3600000 | How long a claimed job stays reserved without a heartbeat. |
 | `AI_JOBS_MAX_ATTEMPTS` | 4 | 1 to 20 | Attempts before the job fails for good. A worker that died counts as one. |
 
@@ -44,7 +44,17 @@ All optional; the API validates them at boot (`apps/api/src/config/env.ts`).
    `lease_until`.
 3. **One at a time per key.** A job with a `concurrency_key` is only claimed
    when no other job with the same key is running or has been queued for
-   longer. This is what keeps the finalization of one request in order.
+   longer. This is what keeps the finalization of one request in order, and
+   the turns of one chat conversation (ADR 0026): the job that starts a turn
+   (`request-dispatch`, `hermes-turn`, `model-turn`) carries the conversation
+   id as key, so two conversations run together (up to `AI_JOBS_CONCURRENCY`)
+   and the turns of one never overlap. A message that arrives while a turn is
+   open does not enqueue its job yet: the store enqueues it when that turn
+   ends or is cancelled, because the steps route keeps working after its
+   first job has ended. The `chat-title` job, enqueued when the first turn of
+   a conversation ends, has no key and no task: it never waits for a turn and
+   cancelling the conversation does not cancel it. If it fails the conversation
+   keeps its provisional title.
 4. **Lease.** While the handler runs, a heartbeat renews `lease_until` every
    third of `AI_JOBS_LEASE_MS`. If the heartbeat finds the lease gone (expired,
    or the job is no longer `running`), the handler is aborted.

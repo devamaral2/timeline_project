@@ -9,7 +9,7 @@ import { acceptsSituation } from "./tasks/agent-status-groups";
 const taskActorSchema = z.enum(["human", "agent"]);
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
 const agentRequestKindSchema = z.enum([
-  "request", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron",
+  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron",
 ]);
 const taskKindSchema = z.enum([...humanTaskKindSchema.options, ...agentRequestKindSchema.options, "step"]);
 const humanTaskStatusSchema = z.enum(["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]);
@@ -216,6 +216,7 @@ const taskCardShape = {
   tags: z.array(z.string()), artifactTypes: z.array(artifactTypeSchema), parentTaskId: z.string().optional(), recurrence: taskRecurrenceSchema.optional(), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
   model: modelSelectionSchema.optional(),
+  hermes: z.literal(true).optional(),
 };
 
 /** O status de um cartao pertence ao executor dele: pessoa so tem os seus e agente so tem os seus. */
@@ -409,10 +410,47 @@ export const modelOptionsSchema = z.object({
   default: modelSelectionSchema,
 }).strict();
 
+const requestStepSchema = z.object({
+  id: z.string(),
+  agent: z.string(),
+  label: z.string(),
+  status: agentTaskStatusSchema,
+  errorCode: z.string().optional(),
+  result: z.object({
+    columns: z.array(z.string()), rows: z.array(z.array(z.unknown())), truncated: z.boolean(),
+  }).strict().optional(),
+}).strict();
+const requestEntitySchema = z.object({
+  kind: z.enum(["task", "artifact"]),
+  id: z.string(),
+  name: z.string(),
+  artifactType: artifactTypeSchema.optional(),
+  operation: z.enum(["create", "update", "delete"]),
+  linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
+}).strict();
+const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food"]);
+const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
+
+/** Um turno da conversa (`RequestTurnDto`). */
+const requestTurnSchema = z.object({
+  id: z.string(),
+  route: requestRouteSchema,
+  status: agentTaskStatusSchema,
+  text: z.string(),
+  createdAt: z.string(),
+  finishedAt: z.string().optional(),
+  steps: z.array(requestStepSchema),
+  entities: z.array(requestEntitySchema),
+  message: z.string().optional(),
+  errorCode: requestErrorCodeSchema.optional(),
+  progress: z.string().optional(),
+  trace: agentTraceSchema.optional(),
+}).strict();
+
 export const requestSchema = z.object({
   id: z.string(),
   kind: agentRequestKindSchema,
-  route: z.enum(["steps", "hermes", "model", "voice", "food"]),
+  route: requestRouteSchema,
   status: agentTaskStatusSchema,
   title: z.string(),
   project: projectSchema,
@@ -421,29 +459,16 @@ export const requestSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   text: z.string().optional(),
-  steps: z.array(z.object({
-    id: z.string(),
-    agent: z.string(),
-    label: z.string(),
-    status: agentTaskStatusSchema,
-    errorCode: z.string().optional(),
-    result: z.object({
-      columns: z.array(z.string()), rows: z.array(z.array(z.unknown())), truncated: z.boolean(),
-    }).strict().optional(),
-  }).strict()),
-  entities: z.array(z.object({
-    kind: z.enum(["task", "artifact"]),
-    id: z.string(),
-    name: z.string(),
-    artifactType: artifactTypeSchema.optional(),
-    operation: z.enum(["create", "update", "delete"]),
-    linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
-  }).strict()),
+  steps: z.array(requestStepSchema),
+  entities: z.array(requestEntitySchema),
   message: z.string().optional(),
-  errorCode: z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]).optional(),
+  errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
   model: modelSelectionSchema.optional(),
+  turnId: z.string().optional(),
+  skipReview: z.boolean().optional(),
+  turns: z.array(requestTurnSchema).optional(),
 }).strict();
 
 export const contractSchemas = {

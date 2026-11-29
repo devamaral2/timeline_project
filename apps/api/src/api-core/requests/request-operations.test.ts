@@ -20,7 +20,7 @@ function setup() {
   const worker = () => ({ run: vi.fn(async () => {}) });
   const workers = {
     dispatcher: worker(), entity: worker(), edit: worker(), query: worker(), finalizer: worker(),
-    editTarget: worker(), targetEdit: worker(), hermes: worker(), model: worker(), voice: worker(),
+    editTarget: worker(), targetEdit: worker(), hermes: worker(), model: worker(), voice: worker(), title: worker(),
     food: { execute: vi.fn(async () => "completed"), fail: vi.fn(async () => "failed") },
   };
   const operations = new RequestOperations(jobs, store, workers as unknown as RequestWorkers);
@@ -35,25 +35,36 @@ describe("fila dos pedidos", () => {
   test("um handler por tipo de job da IA, todos com o que fazer quando o job morre", () => {
     const { handlers } = setup();
     expect([...handlers.keys()].sort()).toEqual([
-      "food-generation", "hermes-turn", "model-turn", "request-dispatch", "request-edit-target",
+      "chat-title", "food-generation", "hermes-turn", "model-turn", "request-dispatch", "request-edit-target",
       "request-finalize", "request-step", "voice-task",
     ]);
     for (const [kind, handler] of handlers) expect(handler.onFailure, kind).toBeTypeOf("function");
   });
 
+  test("o job do titulo roda no worker do titulo e, se morre, nao faz nada com a conversa", async () => {
+    const { handlers, workers, context } = setup();
+    const payload = { requestId: "c1", provisional: "oi" };
+
+    await handlers.get("chat-title")?.run(payload, context);
+    expect(workers.title.run).toHaveBeenCalledWith(payload, context.signal);
+
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(handlers.get("chat-title")?.onFailure?.(payload, context, new Error("fora do ar"))).resolves.toBeUndefined();
+  });
+
   test("começar de novo não registra o mesmo handler duas vezes", () => {
     const { jobs, operations } = setup();
-    expect(jobs.register).toHaveBeenCalledTimes(8);
+    expect(jobs.register).toHaveBeenCalledTimes(9);
 
     operations.startHandlers();
 
-    expect(jobs.register).toHaveBeenCalledTimes(8);
+    expect(jobs.register).toHaveBeenCalledTimes(9);
   });
 
   test("o job do passo roda no worker do agente dele", async () => {
     const { store, handlers, workers, context } = setup();
     store.seed({ id: "r1", prompt: "x" });
-    await store.beginSteps("r1", [
+    await store.beginSteps({ id: "r1" }, [
       { id: "s1", agent: "entity", expected: "many" }, { id: "s2", agent: "artifact-edit", expected: "one" },
       { id: "s3", agent: "food-edit", expected: "one" }, { id: "s4", agent: "query", expected: "one" },
     ]);
@@ -69,7 +80,7 @@ describe("fila dos pedidos", () => {
   test("o job de um passo morreu: o passo fica vermelho com um codigo seguro e a finalizacao fecha o pedido", async () => {
     const { store, handlers, context } = setup();
     store.seed({ id: "r1", prompt: "x" });
-    await store.beginSteps("r1", [{ id: "s1", agent: "entity", expected: "many" }]);
+    await store.beginSteps({ id: "r1" }, [{ id: "s1", agent: "entity", expected: "many" }]);
 
     await handlers.get("request-step")?.onFailure?.({ requestId: "r1", stepId: "s1" }, context, new Error("senha do banco: 123"));
 
@@ -131,7 +142,7 @@ describe("iniciar um pedido", () => {
   test("o pedido que foi ao Hermes nao mostra a escolha: quem respondeu foi o modelo dele", async () => {
     const { store, operations } = setup();
     const id = await operations.start({ userId: "user-1", text: "pesquise um voo", model: SELECTION }, actor);
-    await store.handToHermes(id, { answers: {}, uncertain: [] });
+    await store.handToHermes({ id: id }, { answers: {}, uncertain: [] });
     expect((await operations.view(id, actor)).model).toBeUndefined();
   });
 
@@ -223,6 +234,8 @@ describe("iniciar um pedido", () => {
     const voice = await operations.startVoice({ transcript: "comecei a estudar" }, actor);
 
     expect(hermes).toMatchObject({ route: "hermes", status: "queued", text: "crie uma tarefa", steps: [], entities: [] });
+    // A conversa com o Hermes e uma tarefa `chat`: o id que o chat devolve e o da conversa, e a sessao do Hermes.
+    expect(store.require(hermes.id)).toMatchObject({ kind: "chat", route: "hermes" });
     expect(store.require(voice)).toMatchObject({ route: "voice", userId: "user-1", prompt: "comecei a estudar" });
     expect(store.jobs.map((job) => job.kind)).toEqual(["hermes-turn", "voice-task"]);
   });
@@ -230,9 +243,15 @@ describe("iniciar um pedido", () => {
   test("a mensagem ao modelo vira um pedido da rota dele, com a escolha, na sessao da conversa", async () => {
     const { store, operations } = setup();
     store.seed({ id: "01FIRST", prompt: "oi", status: "completed" });
+    const start = vi.spyOn(store, "start");
     const claude = await operations.startModel({ userId: "user-1", text: "o que tenho amanhã?", sessionId: "01FIRST", clientMessageId: "m1", model: SELECTION }, actor);
 
-    expect(claude).toMatchObject({ route: "model", status: "queued", text: "o que tenho amanhã?", sessionId: "01FIRST", steps: [], model: SELECTION });
+    expect(claude).toMatchObject({ route: "model", status: "queued", text: "o que tenho amanhã?", steps: [], model: SELECTION });
+    expect(store.require(claude.id)).toMatchObject({ kind: "chat", route: "model", model: SELECTION });
+    // A sessao e a conversa: quem a continua, o armazenamento decide; a rota e a escolha vao com a mensagem.
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "chat", route: "model", sessionId: "01FIRST", model: SELECTION, job: "model-turn",
+    }));
     expect(store.jobs.map((job) => job.kind)).toEqual(["model-turn"]);
   });
 
@@ -292,7 +311,7 @@ describe("acompanhar e cancelar", () => {
   test("cancelar interrompe o pedido que rodava, cancela o passo que nao comecou e cancela os jobs vivos deles", async () => {
     const { store, jobs, operations } = setup();
     store.seed({ id: "r1", prompt: "x" });
-    await store.beginSteps("r1", [{ id: "s1", agent: "entity", expected: "many" }, { id: "s2", agent: "query", expected: "one" }]);
+    await store.beginSteps({ id: "r1" }, [{ id: "s1", agent: "entity", expected: "many" }, { id: "s2", agent: "query", expected: "one" }]);
     await store.markStepRunning("s2");
     await store.recordQueryResult({ requestId: "r1", stepId: "s2", result: { columns: [], rows: [], truncated: false }, timings: {} });
 
@@ -312,7 +331,7 @@ describe("acompanhar e cancelar", () => {
     store.seed({ id: "r1", prompt: "x" });
     store.seed({ id: "r2", prompt: "y" });
     store.seed({ id: "r3", prompt: "z" });
-    await store.beginSteps("r1", [{ id: "s1", agent: "entity", expected: "many" }]);
+    await store.beginSteps({ id: "r1" }, [{ id: "s1", agent: "entity", expected: "many" }]);
 
     expect((await operations.view("r1", actor)).situation).toBeUndefined();
     await operations.cancel("r1", actor);
@@ -321,6 +340,31 @@ describe("acompanhar e cancelar", () => {
 
     for (const id of ["r1", "r2", "r3"]) expect((await operations.view(id, actor)).situation, id).toBe("to_review");
     expect(store.stepRecords.find((step) => step.id === "s1")).not.toHaveProperty("situation");
+  });
+
+  test("cancelar entrega o turno que esperava depois de cancelar os jobs, nunca antes", async () => {
+    const { store, jobs, operations } = setup();
+    store.seed({ id: "c1", prompt: "x", kind: "chat" });
+    const order: string[] = [];
+    jobs.cancelOfTasks.mockImplementation(async () => { order.push("jobs"); });
+    vi.spyOn(store, "startNextTurn").mockImplementation(async () => { order.push("next"); });
+
+    await operations.cancel("c1", actor);
+
+    expect(order).toEqual(["jobs", "next"]);
+  });
+
+  test("a mensagem do chat abre a conversa: o pedido e o do chat, na rota por passos", async () => {
+    const { store, operations } = setup();
+    const id = await operations.start({ userId: "user-1", text: "oi", clientMessageId: "m1" }, actor);
+
+    expect(store.require(id)).toMatchObject({ kind: "chat", route: "steps", status: "preparing", prompt: "oi" });
+    // A edicao e a voz seguem sendo `request`; o Hermes e o modelo tambem sao conversa.
+    const edit = await operations.startEdit({ userId: "user-1", text: "x", entityType: "task", entityId: "t1" }, actor);
+    const voice = await operations.startVoice({ transcript: "x" }, actor);
+    expect([edit, voice].map((requestId) => store.require(requestId).kind)).toEqual(["request", "request"]);
+    const hermes = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
+    expect(store.require(hermes.id).kind).toBe("chat");
   });
 
   test("o pedido que calcula um alimento nao se cancela por aqui", async () => {

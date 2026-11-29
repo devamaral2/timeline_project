@@ -31,6 +31,12 @@ import {
 import { z } from "zod";
 import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "../domain";
 import { editRequestBody } from "../features/request-agent-file-edit/request-agent-file-edit.route";
+import {
+  conversationProjectResultSchema, setConversationProjectBody,
+} from "../features/set-conversation-project/set-conversation-project.route";
+import {
+  conversationSkipReviewResultSchema, setConversationSkipReviewBody,
+} from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
@@ -89,6 +95,10 @@ export const documentedSchemas = {
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   StartVoiceRequestInput: startVoiceRequestBody,
+  SetConversationProjectInput: setConversationProjectBody,
+  ConversationProjectResult: conversationProjectResultSchema,
+  SetConversationSkipReviewInput: setConversationSkipReviewBody,
+  ConversationSkipReviewResult: conversationSkipReviewResultSchema,
   StartedRequest: z.object({ requestId: z.string() }),
   AgentFileList: z.object({ files: z.array(agentFileSchema) }),
   AgentFileText: z.object({ path: z.string(), text: z.string() }),
@@ -451,6 +461,24 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Os passos com o estado de cada um, o que o pedido criou ou alterou e, no fim, a resposta.",
     success: { status: 200, description: "O pedido como está agora.", schema: "Request" },
     errors: { 404: "Pedido não encontrado." },
+  },
+  "PUT /api/requests/{requestId}/project": {
+    tag: "Pedidos ao agente",
+    summary: "Põe a conversa num projeto",
+    description:
+      "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda.",
+    body: "SetConversationProjectInput",
+    success: { status: 200, description: "`moved: true` com o projeto que ficou, ou `moved: false` com os projetos que existem. `message` é a frase pronta.", schema: "ConversationProjectResult" },
+    errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
+  },
+  "PUT /api/requests/{requestId}/skip-review": {
+    tag: "Pedidos ao agente",
+    summary: "Liga ou desliga \"Pular revisão\" da conversa",
+    description:
+      "A conversa de chat nasce com \"Pular revisão\" ligada: o turno que termina bem deixa a situação `reviewed` e a conversa vai para Finalizadas; o turno que falha ou é interrompido deixa `to_review`, com a opção ligada ou não. `skipReview: false` (a chave no detalhe, ou a pessoa pedindo no chat \"manda esta conversa para revisão\") desliga a opção e, se a conversa já terminou o turno, põe a situação em `to_review` na hora; com um turno em andamento só a opção muda, e o fim do turno grava `to_review`. `true` só liga a opção. Vale a última gravação.",
+    body: "SetConversationSkipReviewInput",
+    success: { status: 200, description: "A opção que ficou, a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
+    errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
   },
   "POST /api/requests/{requestId}/cancel": {
     tag: "Pedidos ao agente",

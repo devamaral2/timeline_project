@@ -1,0 +1,277 @@
+{
+  "now": "2026-09-14T18:00:00.000Z",
+  "cases": [
+    {
+      "name": "open",
+      "request": {
+        "id": "chat-1",
+        "kind": "chat",
+        "route": "steps",
+        "status": "queued",
+        "title": "Treinos da semana",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T14:52:00.000Z",
+        "text": "e o de quinta?",
+        "steps": [],
+        "entities": [],
+        "turnId": "m2",
+        "skipReview": true,
+        "turns": [
+          {
+            "id": "m1",
+            "route": "hermes",
+            "status": "completed",
+            "text": "monte meus treinos da semana",
+            "createdAt": "2026-09-14T14:48:00.000Z",
+            "finishedAt": "2026-09-14T14:49:00.000Z",
+            "steps": [],
+            "entities": [],
+            "message": "Segunda: força. Quarta: corrida."
+          },
+          {
+            "id": "m2",
+            "route": "steps",
+            "status": "queued",
+            "text": "e o de quinta?",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "steps": [],
+            "entities": []
+          }
+        ]
+      },
+      "view": {
+        "turnCount": 2,
+        "firstText": "monte meus treinos da semana",
+        "firstAt": "2026-09-14T14:48:00.000Z",
+        "lastAt": null
+      }
+    },
+    {
+      "name": "running",
+      "request": {
+        "id": "chat-1",
+        "kind": "chat",
+        "route": "steps",
+        "status": "running",
+        "title": "Treinos da semana",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T14:52:00.000Z",
+        "text": "e o de quinta?",
+        "steps": [],
+        "entities": [],
+        "progress": "Editando a tarefa de quinta",
+        "turnId": "m2",
+        "skipReview": true,
+        "turns": [
+          {
+            "id": "m1",
+            "route": "hermes",
+            "status": "completed",
+            "text": "monte meus treinos da semana",
+            "createdAt": "2026-09-14T14:48:00.000Z",
+            "finishedAt": "2026-09-14T14:49:00.000Z",
+            "steps": [],
+            "entities": [],
+            "message": "Segunda: força. Quarta: corrida."
+          },
+          {
+            "id": "m2",
+            "route": "steps",
+            "status": "queued",
+            "text": "e o de quinta?",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "steps": [],
+            "entities": []
+          }
+        ]
+      },
+      "view": {
+        "turnCount": 2,
+        "firstText": "monte meus treinos da semana",
+        "firstAt": "2026-09-14T14:48:00.000Z",
+        "lastAt": null,
+        "progress": "Editando a tarefa de quinta"
+      }
+    },
+    {
+      "name": "done",
+      "request": {
+        "id": "chat-1",
+        "kind": "chat",
+        "route": "steps",
+        "status": "completed",
+        "title": "Treinos da semana",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "situation": "reviewed",
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T15:04:00.000Z",
+        "text": "e o de quinta?",
+        "steps": [],
+        "entities": [],
+        "turnId": "m2",
+        "skipReview": true,
+        "turns": [
+          {
+            "id": "m1",
+            "route": "hermes",
+            "status": "completed",
+            "text": "monte meus treinos da semana",
+            "createdAt": "2026-09-14T14:48:00.000Z",
+            "finishedAt": "2026-09-14T14:49:00.000Z",
+            "steps": [],
+            "entities": [],
+            "message": "Segunda: força. Quarta: corrida."
+          },
+          {
+            "id": "m2",
+            "route": "steps",
+            "status": "completed",
+            "text": "e o de quinta?",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": []
+          }
+        ]
+      },
+      "view": {
+        "turnCount": 2,
+        "firstText": "monte meus treinos da semana",
+        "firstAt": "2026-09-14T14:48:00.000Z",
+        "lastAt": "2026-09-14T15:04:00.000Z"
+      }
+    },
+    {
+      "name": "hermes",
+      "request": {
+        "id": "chat-hermes",
+        "kind": "chat",
+        "route": "hermes",
+        "status": "completed",
+        "title": "Ideias para o fim de semana",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "situation": "reviewed",
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T14:52:00.000Z",
+        "text": "o que fazer no sábado?",
+        "steps": [],
+        "entities": [],
+        "turnId": "h1",
+        "skipReview": true,
+        "turns": [
+          {
+            "id": "h1",
+            "route": "hermes",
+            "status": "completed",
+            "text": "o que fazer no sábado?",
+            "createdAt": "2026-09-14T14:48:00.000Z",
+            "finishedAt": "2026-09-14T14:49:00.000Z",
+            "steps": [],
+            "entities": [],
+            "message": "Uma trilha curta."
+          }
+        ]
+      },
+      "view": {
+        "turnCount": 1,
+        "firstText": "o que fazer no sábado?",
+        "firstAt": "2026-09-14T14:48:00.000Z",
+        "lastAt": "2026-09-14T14:49:00.000Z"
+      }
+    },
+    {
+      "name": "bare",
+      "request": {
+        "id": "chat-bare",
+        "kind": "chat",
+        "route": "steps",
+        "status": "completed",
+        "title": "Sem turnos",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T14:52:00.000Z",
+        "text": "oi",
+        "steps": [],
+        "entities": [],
+        "turnId": "b1"
+      },
+      "view": {
+        "turnCount": 1,
+        "firstText": "oi",
+        "firstAt": "2026-09-14T14:48:00.000Z",
+        "lastAt": "2026-09-14T14:52:00.000Z"
+      }
+    },
+    {
+      "name": "bareOpen",
+      "request": {
+        "id": "chat-bare-open",
+        "kind": "chat",
+        "route": "steps",
+        "status": "running",
+        "title": "Sem turnos",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T14:52:00.000Z",
+        "steps": [],
+        "entities": [],
+        "progress": "Lendo a agenda"
+      },
+      "view": {
+        "turnCount": 1,
+        "firstText": "Sem turnos",
+        "firstAt": "2026-09-14T14:48:00.000Z",
+        "lastAt": null,
+        "progress": "Lendo a agenda"
+      }
+    }
+  ],
+  "moments": [
+    {
+      "instant": "2026-09-14T10:42:00.000Z",
+      "label": "07:42"
+    },
+    {
+      "instant": "2026-09-14T03:30:00.000Z",
+      "label": "00:30"
+    },
+    {
+      "instant": "2026-09-13T22:12:00.000Z",
+      "label": "ontem, 19:12"
+    },
+    {
+      "instant": "2026-09-10T12:00:00.000Z",
+      "label": "10 set., 09:00"
+    },
+    {
+      "instant": "2025-12-31T12:00:00.000Z",
+      "label": "31 dez. 2025, 09:00"
+    }
+  ]
+}

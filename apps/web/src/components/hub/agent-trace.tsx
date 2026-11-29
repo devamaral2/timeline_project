@@ -230,6 +230,7 @@ function TraceTimeline({ trace, openEntry, onToggle }: TraceTimelineProps) {
   if (bars.length === 0) return null;
   const lanes = LANES.filter((lane) => bars.some((bar) => bar.lane === lane));
   return (
+    // biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela.
     <div className={styles.timeline} role="group" aria-label={`Linha do tempo do pedido, ${traceDuration(totalMs)}`}>
       {lanes.map((lane) => (
         <div key={lane} className={styles.lane} data-lane={lane}>

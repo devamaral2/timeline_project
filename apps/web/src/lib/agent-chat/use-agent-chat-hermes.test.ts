@@ -36,13 +36,14 @@ function setup() {
 
 type Chat = { current: ReturnType<typeof useAgentChat> };
 
-/** Manda uma mensagem e espera a API aceitá-la e o cliente acompanhar o pedido: devolve o id do pedido novo. */
+/**
+ * Manda uma mensagem e espera a API aceitá-la e o cliente acompanhar o pedido: devolve o id que a API respondeu, o da
+ * conversa (o mesmo em toda mensagem dela; outro quando a mensagem abre uma conversa nova).
+ */
 async function ask(chat: Chat, text: string): Promise<string> {
-  const before = requests().size;
   act(() => { chat.current.send(text); });
-  await waitFor(() => expect(requests().size).toBe(before + 1));
-  await waitFor(() => expect(chat.current.pending?.requestId).toBe(ids().at(-1)));
-  return ids().at(-1) as string;
+  await waitFor(() => expect(chat.current.pending?.requestId).toBeDefined());
+  return chat.current.pending?.requestId as string;
 }
 
 const thinking = (status: "running" | "done") => ({
@@ -161,16 +162,36 @@ test("reenviar a mensagem depois de uma falha de rede nao manda uma segunda ao H
   expect(result.current.messages.filter((message) => message.role === "user")).toHaveLength(1);
 });
 
-test("a sessao e o primeiro pedido: a mensagem seguinte ao Hermes manda o id dele como sessionId", async () => {
+test("a sessao e a conversa: a mensagem seguinte ao Hermes manda o id dela como sessionId e entra nela", async () => {
   const { result } = setup();
   const first = await ask(result, "/hermes oi");
   advanceRequest(api, first, { status: "completed", message: "Oi." });
   await waitFor(() => expect(result.current.pending).toBeNull());
 
-  await ask(result, "e amanha?");
+  const second = await ask(result, "e amanha?");
 
   expect(bodyOf(0)).not.toHaveProperty("sessionId");
   expect(bodyOf(1)).toMatchObject({ sessionId: first, text: "e amanha?" });
+  // E um turno da mesma tarefa chat: a API responde o mesmo id.
+  expect(second).toBe(first);
+  expect(ids()).toEqual([first]);
+});
+
+test("uma mensagem de outra rota abre outra conversa, e as seguintes seguem nela", async () => {
+  const { result } = setup();
+  const agenda = await ask(result, "almocei arroz");
+  advanceRequest(api, agenda, { status: "completed" });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  const hermes = await ask(result, "/hermes oi");
+  expect(hermes).not.toBe(agenda);
+  advanceRequest(api, hermes, { status: "completed", message: "Oi." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+
+  // A sessao passou a ser a conversa com o Hermes: a terceira mensagem entra nela, sem abrir uma quarta.
+  expect(await ask(result, "e amanha?")).toBe(hermes);
+  expect(bodyOf(1)).toMatchObject({ sessionId: hermes });
+  expect(ids()).toHaveLength(2);
 });
 
 test("depois de /hermes, as mensagens seguintes continuam com o Hermes ate /app", async () => {
@@ -264,5 +285,6 @@ test("um pedido do Hermes que falha deixa o rastro parado; tentar de novo o tira
   await waitFor(() => expect(hermesPosts()).toHaveLength(2));
   await waitFor(() => expect(result.current.traces).toHaveLength(1));
   expect(result.current.traces[0]?.id).not.toBe(failedId);
-  expect(ids()).toHaveLength(2);
+  // A nova tentativa e mais um turno da mesma conversa.
+  expect(ids()).toHaveLength(1);
 });

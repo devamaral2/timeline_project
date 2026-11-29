@@ -1,0 +1,112 @@
+package app.braid.mobile.ui.chat
+
+import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.pendingLabelOf
+import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.domain.timeline.dayKeyOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.UUID
+
+/**
+ * O que a conversa da tela fixou: o id dela, a rota ([ChatAgent] nulo é o assistente da agenda) e o modelo (ausente no
+ * Hermes, e quando o primeiro turno foi sem escolha).
+ */
+internal class FixedConversation(
+    val id: String,
+    val mode: ChatAgent?,
+    val model: ModelSelection?,
+)
+
+internal fun newMessageId(): String = UUID.randomUUID().toString()
+
+/**
+ * O estado que as peças do chat dividem: o [ChatUiState] que a tela lê e o que o chat guarda por fora dele (a sessão, o
+ * que está sendo acompanhado, a conversa fixada). Quem muda o estado passa por [commit], que também acompanha o robô.
+ */
+internal class ChatStore(
+    scope: CoroutineScope,
+    val models: ModelSelector,
+    clock: AppClock,
+) {
+    val mutableState = MutableStateFlow(ChatUiState(todayKey = dayKeyOf(clock.now()), model = models.state.value))
+
+    val mutableEntitiesChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    var userId: String? = null
+
+    /** O app está à vista: em segundo plano o acompanhamento do pedido espera, como o das outras telas. */
+    val visible = MutableStateFlow(true)
+
+    /** O id da conversa (a tarefa `chat` que a API devolve em toda mensagem): toda mensagem seguinte o manda como `sessionId`. */
+    var sessionId: String? = null
+
+    /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
+    val following = mutableSetOf<String>()
+
+    /**
+     * O modelo é da conversa, não do seletor: o do primeiro turno vale para todos (a API guarda só esse). O que a conversa da
+     * tela fixou. O seletor só vale para a primeira mensagem de uma conversa nova.
+     */
+    var fixed: FixedConversation? = null
+
+    var recovering = false
+    val deferred = mutableListOf<() -> Unit>()
+
+    /** Conta as conversas novas: um envio que volta depois de um "+" já não é o da tela e só é acompanhado por trás. */
+    var epoch = 0
+
+    /** A conversa que está sendo lida para abrir no chat: enquanto isso, o que roda em outro lugar não entra na tela. */
+    var openingId: String? = null
+
+    /** As conversas deixadas que o chat acompanha por trás (ids da API), só para atualizar a agenda. */
+    val background = mutableSetOf<String>()
+
+    /** Chamado depois de cada mudança do estado: o chat liga a escuta quando dá. */
+    var onCommitted: () -> Unit = {}
+
+    private val bot = ChatBotMood(scope) { mutableState.value = withBot(mutableState.value) }
+
+    fun withBot(state: ChatUiState): ChatUiState = bot.withBot(state)
+
+    /** Aplica a mudança e acompanha o robô do botão: pensa enquanto há pedido e mostra o desfecho por um instante. */
+    fun commit(change: (ChatUiState) -> ChatUiState) {
+        val after = change(mutableState.value)
+        bot.track(after)
+        // A escolha de modelo vem sempre do seletor: uma mudança dela que chegou durante esta não se perde.
+        mutableState.value = withBot(after).copy(model = models.state.value)
+        onCommitted()
+    }
+
+    /** A conversa fixada, se a mensagem de [mode] a continua (a mesma conversa na mesma rota); senão ela abre outra, com o seletor. */
+    fun fixedFor(mode: ChatAgent?): FixedConversation? = fixed?.takeIf { it.id == sessionId && it.mode == mode }
+
+    /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes não o mudam. */
+    fun rememberConversation(
+        id: String,
+        mode: ChatAgent?,
+        model: ModelSelection?,
+    ) {
+        if (fixed?.id == id) return
+        fixed = FixedConversation(id, mode, model)
+        commit { it.copy(conversationModel = model) }
+    }
+
+    /** "Falando com Sonnet 5.5": a escolha é a do pedido; sem ela (um pedido antigo), a atual. */
+    fun pendingLabel(
+        agent: ChatAgent,
+        request: AgentRequest,
+    ): String {
+        val model = models.state.value
+        return pendingLabelOf(agent, request.model ?: model.selection, model.options)
+    }
+
+    fun upsertTurn(
+        turns: List<ChatTurn>,
+        next: ChatTurn,
+    ): List<ChatTurn> = if (turns.any { it.id == next.id }) turns.map { if (it.id == next.id) next else it } else turns + next
+}

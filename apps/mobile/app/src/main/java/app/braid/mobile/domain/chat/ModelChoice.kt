@@ -67,6 +67,15 @@ fun providerName(
     id: ModelProvider,
 ): String = options?.providerOf(id)?.name?.takeIf { it.isNotEmpty() } ?: id.code
 
+/** O que o `/model` diz numa conversa que já começou: o modelo dela é o do primeiro turno, e outro só numa conversa nova. */
+fun conversationModelText(
+    options: ModelOptions?,
+    selection: ModelSelection,
+): String =
+    "Esta conversa usa ${modelName(options, selection)} (${providerName(options, selection.provider)}), " +
+        "esforço ${selection.effort.label.lowercase(Locale.ROOT)}, o modelo do primeiro turno. " +
+        "Para escolher outro, comece uma conversa nova com o +."
+
 /** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic". */
 fun modelFooter(
     options: ModelOptions?,

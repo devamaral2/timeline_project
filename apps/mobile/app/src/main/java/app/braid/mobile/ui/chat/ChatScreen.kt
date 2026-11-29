@@ -119,6 +119,8 @@ fun ChatOverlay(
         onChoose = { chat.send(it) },
         onRetry = chat::retry,
         onNewConversation = chat::startNewConversation,
+        onOpenOther = chat::openOther,
+        onConversationModel = chat::showConversationModel,
         onCancel = chat::cancel,
         onPane = chat::setPane,
         onClearWindow = chat::clearFreeWindow,
@@ -152,6 +154,10 @@ fun ChatScreen(
     onRetry: (String) -> Unit,
     onCancel: () -> Unit,
     onNewConversation: () -> Unit,
+    /** Tocar numa linha da faixa "Em andamento": abre a conversa no chat. */
+    onOpenOther: (String) -> Unit,
+    /** `/model` numa conversa que já começou: o chat diz qual é o modelo dela. */
+    onConversationModel: () -> Unit,
     onPane: (ChatPane) -> Unit,
     onClearWindow: () -> Unit,
     onClose: () -> Unit,
@@ -200,6 +206,12 @@ fun ChatScreen(
             prompt = ""
             return
         }
+        // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
+        if (state.conversationModel != null && isModelCommand(shown)) {
+            prompt = ""
+            onConversationModel()
+            return
+        }
         // `/model` abre a folha da escolha do modelo, que o campo não mostra; não vira mensagem.
         if (showPicker && isModelCommand(shown)) {
             prompt = ""
@@ -224,6 +236,8 @@ fun ChatScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = bottom),
         ) {
             ChatHeader(state, onNewConversation)
+            state.conversation?.let { ConversationLink(it, links, onClose) }
+            OtherConversations(state.others, onOpen = onOpenOther)
             if (state.isConversation) ChatPanes(state, onPane)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
@@ -269,7 +283,8 @@ private fun ChatHeader(
     onNewConversation: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val enabled = state.isConversation && state.pending == null
+    // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
+    val enabled = state.isConversation
     Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
@@ -284,7 +299,7 @@ private fun ChatHeader(
             SvgIcon(BraidIcons.plus, size = 20.dp, color = scheme.onSurfaceVariant, strokeWidth = 2f)
         }
         Text(
-            text = (state.agentMode?.title ?: "Assistente").uppercase(),
+            text = state.responderName.uppercase(),
             modifier = Modifier.semantics { heading() },
             color = scheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
@@ -472,6 +487,7 @@ private fun Conversation(
     val lastId = last?.id
     val free = state.pending == null
     val shown = remember(state.messages) { state.messages.filter { it.inConversation() } }
+    val userMeta = remember(state.messages) { userMessageMeta(state.messages) }
     // A linha de status é sempre o último item.
     val count = shown.size + 1
     // Rola até o fim a cada mensagem nova.
@@ -492,7 +508,7 @@ private fun Conversation(
     ) {
         itemsIndexed(shown, key = { _, message -> message.id }) { _, message ->
             when (message) {
-                is ChatMessage.User -> UserBubble(message)
+                is ChatMessage.User -> UserBubble(message, userMeta[message.id])
                 is ChatMessage.Assistant ->
                     Column {
                         // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.

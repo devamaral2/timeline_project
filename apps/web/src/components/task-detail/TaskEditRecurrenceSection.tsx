@@ -204,6 +204,7 @@ export function TaskEditRecurrenceSection({ task, draft, recurrence, errors, onS
         </div>
       ) : null}
       {confirming ? (
+        // biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela.
         <div role="group" aria-label="Apagar a série" className={styles.confirm}>
           <p className={styles.confirmText}>Apagar a série? Ela deixa de se repetir e não dá para desfazer.</p>
           <div className={styles.actions}>
@@ -286,6 +287,7 @@ function RuleEditor({ draft, errors, onChange }: {
       {draft.frequency === "weekly" ? (
         <div className={styles.field}>
           <span id="recurrence-weekdays" className={styles.label}>Dias da semana</span>
+          {/* biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela. */}
           <div role="group" aria-labelledby="recurrence-weekdays" className={styles.days}>
             {WEEKDAYS.map((day, bit) => {
               const on = (draft.weekdays & (1 << bit)) !== 0;

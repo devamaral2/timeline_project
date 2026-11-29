@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { AGENT_STATUSES, HUMAN_STATUSES, SITUATIONS } from "./sets";
 import {
+  CHAT_REOPENABLE_AGENT_STATUSES,
   FINAL_AGENT_STATUSES,
   IN_PROGRESS_AGENT_STATUSES,
   OPEN_AGENT_STATUSES,
@@ -15,6 +16,7 @@ import {
   acceptsSituation,
   REVIEW_SITUATION_ON_CLOSE,
   situationOnClose,
+  startStatusOf,
 } from "./agent-status";
 
 describe("conjunto de status de agente", () => {
@@ -143,10 +145,26 @@ describe("situacao da tarefa de agente", () => {
   });
 
   test("fechar um pedido deixa a situacao para revisar, menos nos tipos que nunca tem situacao", () => {
-    expect(situationOnClose("request")).toBe("to_review");
-    expect(situationOnClose("review_request")).toBe("to_review");
-    for (const kind of ["step", "cron", "save_content", "save_content_with_transcription"]) {
-      expect(situationOnClose(kind)).toBeUndefined();
+    expect(situationOnClose("request", "completed")).toBe("to_review");
+    expect(situationOnClose("review_request", "completed")).toBe("to_review");
+    for (const kind of (["step", "cron", "save_content", "save_content_with_transcription"] as const)) {
+      expect(situationOnClose(kind, "completed")).toBeUndefined();
+    }
+  });
+
+  test("a conversa de chat fecha revisada, a menos que a pessoa desligue \"Pular revisao\"", () => {
+    expect(situationOnClose("chat", "completed")).toBe("reviewed");
+    expect(situationOnClose("chat", "completed", true)).toBe("reviewed");
+    expect(situationOnClose("chat", "completed", false)).toBe("to_review");
+    expect(situationOnClose("request", "completed", true)).toBe("to_review");
+  });
+
+  test("so o turno que terminou bem pula a revisao: falha, interrupcao e cancelamento vao para revisar, com a opcao ligada ou ausente", () => {
+    for (const status of FINAL_AGENT_STATUSES) {
+      const skipped = isSuccessAgentStatus(status) ? "reviewed" : "to_review";
+      expect({ status, situation: situationOnClose("chat", status) }).toEqual({ status, situation: skipped });
+      expect({ status, situation: situationOnClose("chat", status, true) }).toEqual({ status, situation: skipped });
+      expect({ status, situation: situationOnClose("chat", status, false) }).toEqual({ status, situation: "to_review" });
     }
   });
 
@@ -157,5 +175,21 @@ describe("situacao da tarefa de agente", () => {
     expect(acceptsSituation({ actor: "agent", kind: "save_content_with_transcription", status: "failed" })).toBe(false);
     expect(acceptsSituation({ actor: "human", kind: "common", status: "done" })).toBe(false);
     expect(acceptsSituation({ actor: "human", kind: "common", status: undefined })).toBe(false);
+  });
+
+  test("a conversa de chat volta a andar do fim de qualquer turno, e a tabela de transicoes nao ganha essa volta", () => {
+    expect([...CHAT_REOPENABLE_AGENT_STATUSES].sort()).toEqual(["cancelled", "completed", "failed", "interrupted"]);
+    for (const status of CHAT_REOPENABLE_AGENT_STATUSES) {
+      expect(FINAL_AGENT_STATUSES).toContain(status);
+      // Um pedido que nao e conversa nunca reabre: so a conversa faz esta volta, por fora da tabela.
+      expect(canTransitionAgentStatus(status, "queued")).toBe(false);
+      expect(canTransitionAgentStatus(status, "preparing")).toBe(false);
+    }
+    expect(CHAT_REOPENABLE_AGENT_STATUSES).not.toContain("rolled_back");
+  });
+
+  test("o turno novo comeca no status inicial da rota dele", () => {
+    expect(startStatusOf("steps")).toBe("preparing");
+    for (const route of (["hermes", "model", "voice", "food"] as const)) expect(startStatusOf(route)).toBe("queued");
   });
 });

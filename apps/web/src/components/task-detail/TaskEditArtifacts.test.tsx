@@ -403,7 +403,7 @@ describe("notícias, resumo de e-mail e transcrição na edição", () => {
     save();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(DETAIL_PATH));
-    const sent = (patches()[0]?.body as { artifacts: Array<{ id: string; relation: string }> }).artifacts;
+    const sent = (patches()[0].body as { artifacts: Array<{ id: string; relation: string }> }).artifacts;
     expect(sent).toEqual(expect.arrayContaining([{ id: "art-noticias", relation: "uses" }, { id: "art-email", relation: "uses" }]));
     expect(sent.map((item) => item.id)).not.toContain("art-video");
   });

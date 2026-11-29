@@ -116,6 +116,35 @@ const agent = task({
   startedAt: "2026-09-14T14:48:00.000Z",
 });
 
+/** A tarefa `chat`: a conversa do assistente, com o provedor do primeiro turno e as tags. */
+const chat = task({
+  id: "chat-1",
+  name: "Treinos da semana",
+  actor: "agent",
+  kind: "chat",
+  status: "completed",
+  situation: "to_review",
+  tags: ["treino"],
+  model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" },
+  startedAt: "2026-09-14T14:48:00.000Z",
+  createdAt: "2026-09-14T14:48:00.000Z",
+  updatedAt: "2026-09-14T15:04:00.000Z",
+});
+
+/** A conversa com o Hermes: o cartão traz `hermes: true` e não traz escolha de modelo. */
+const chatHermes = task({
+  id: "chat-hermes",
+  name: "Ideias para o fim de semana",
+  actor: "agent",
+  kind: "chat",
+  status: "completed",
+  situation: "to_review",
+  hermes: true,
+  startedAt: "2026-09-14T14:48:00.000Z",
+  createdAt: "2026-09-14T14:48:00.000Z",
+  updatedAt: "2026-09-14T14:49:00.000Z",
+});
+
 const parent = task({ id: "task-parent", name: "Planejar o trimestre", status: "doing", startedAt: "2026-09-13T15:00:00.000Z", subtaskIds: ["task-1"] });
 const subOne = task({ id: "task-sub-1", name: "Preparar a pauta", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", parentTaskId: "task-1" });
 const subTwo = task({
@@ -178,6 +207,8 @@ export function taskDetailFixtures(): Record<string, unknown> {
     "task-detail-long": long,
     "task-detail-minimal": minimal,
     "task-detail-agent": agent,
+    "task-detail-chat": chat,
+    "task-detail-chat-hermes": chatHermes,
     "task-detail-parent": parent,
     "task-detail-sub-1": subOne,
     "task-detail-sub-2": subTwo,

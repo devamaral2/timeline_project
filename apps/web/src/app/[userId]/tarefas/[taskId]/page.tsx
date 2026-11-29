@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
 import { AgentTaskDetailView } from "@/components/task-detail/AgentTaskDetailView";
+import { ChatTaskDetailView } from "@/components/task-detail/ChatTaskDetailView";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { getTask } from "@/lib/api/tasks";
@@ -106,6 +107,8 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }
   if (state === "loading" || !task || !userId) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
 
+  // A conversa (`chat`) tem o detalhe próprio: aponta para a conversa em vez de desenhá-la.
+  if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
   if (task.actor === "agent") return <AgentTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }

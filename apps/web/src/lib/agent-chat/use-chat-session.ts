@@ -1,0 +1,126 @@
+"use client";
+
+import type { ModelSelection } from "@repo/contracts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ChatAgent } from "./chat-mode-command";
+import type {
+  AgentChatConversation, AgentChatMessage, AgentChatOther, AgentChatPending, AgentChatTrace,
+} from "./chat-types";
+import { useModelSelection } from "./model-selection-store";
+
+/** O que o chat guarda de uma conversa que a tela mostra, e como o mudar (as refs e o estado, que os outros ganchos leem). */
+export type ChatSession = ReturnType<typeof useChatSession>;
+
+/**
+ * O estado da conversa da tela: as mensagens, o rastro de cada pedido, o pedido pendente, o modo de agente, a conversa
+ * aberta e a fixada. Cada valor tem uma ref (lida por quem roda depois de um `await`) e a forma de o gravar nos dois.
+ */
+export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
+  const disposedRef = useRef(false);
+  /** `/hermes` ou um comando de modelo liga o modo: as mensagens seguintes vao ao agente ate `/app`, ou ate comecar de novo. */
+  const agentModeRef = useRef<ChatAgent | null>(null);
+  const [agentMode, setAgentMode] = useState<ChatAgent | null>(null);
+  const commitAgentMode = useCallback((next: ChatAgent | null) => {
+    agentModeRef.current = next;
+    setAgentMode(next);
+  }, []);
+  /** O que o servidor oferece e a escolha atual: os mesmos em todo campo da pagina, guardados no aparelho. */
+  const model = useModelSelection();
+  /** O primeiro pedido da conversa: toda mensagem seguinte o manda como `sessionId`. */
+  const sessionRef = useRef<string | undefined>(undefined);
+  const [messages, setMessages] = useState<AgentChatMessage[]>([]);
+  const [pending, setPending] = useState<AgentChatPending | null>(null);
+  const [traces, setTraces] = useState<AgentChatTrace[]>([]);
+  const tracesRef = useRef(traces);
+  const messagesRef = useRef(messages);
+  const pendingRef = useRef(pending);
+  /** As mensagens (ids) cujo pedido o chat está acompanhando agora: a enviada e as recuperadas ao abrir. */
+  const followingRef = useRef(new Set<string>());
+  /** Enquanto a lista de pedidos abertos é lida, os envios esperam aqui (a mensagem já aparece na conversa). */
+  const recoveringRef = useRef(false);
+  const deferredRef = useRef<Array<() => void>>([]);
+  const onEntitiesChangedRef = useRef(onEntitiesChanged);
+  /** Conta as conversas novas: o que um envio comecou antes do "+" nao pertence mais a conversa que esta na tela. */
+  const epochRef = useRef(0);
+  /** As conversas deixadas que o chat ainda acompanha, so para atualizar a agenda e alimentar a faixa "Em andamento". */
+  const backgroundRef = useRef(new Set<string>());
+  const [others, setOthers] = useState<AgentChatOther[]>([]);
+  /** A conversa que o chat abriu pelo detalhe da tarefa; `null` na conversa que nasceu aqui. */
+  const [conversation, setConversation] = useState<AgentChatConversation | null>(null);
+  const conversationRef = useRef<AgentChatConversation | null>(null);
+  /**
+   * O modelo e da conversa, nao do seletor: o do primeiro turno vale para todos (a API guarda so esse). Aqui fica o que a
+   * conversa da tela fixou: o id dela, a rota (`null` e o assistente da agenda) e o modelo (ausente no Hermes, e quando
+   * o primeiro turno foi sem escolha). O seletor so vale para a primeira mensagem de uma conversa nova.
+   */
+  const fixedRef = useRef<{ id: string; mode: ChatAgent | null; model?: ModelSelection } | null>(null);
+  const [conversationModel, setConversationModel] = useState<ModelSelection | undefined>(undefined);
+
+  useEffect(() => {
+    onEntitiesChangedRef.current = onEntitiesChanged;
+  }, [onEntitiesChanged]);
+
+  const commitMessages = useCallback((update: (current: AgentChatMessage[]) => AgentChatMessage[]) => {
+    messagesRef.current = update(messagesRef.current);
+    setMessages(messagesRef.current);
+  }, []);
+
+  const commitTraces = useCallback((update: (current: AgentChatTrace[]) => AgentChatTrace[]) => {
+    tracesRef.current = update(tracesRef.current);
+    setTraces(tracesRef.current);
+  }, []);
+
+  /** Abre o rastro do pedido ou atualiza o que ja existe. */
+  const showTrace = useCallback(
+    (next: AgentChatTrace) => {
+      commitTraces((current) =>
+        current.some((entry) => entry.id === next.id)
+          ? current.map((entry) => (entry.id === next.id ? next : entry))
+          : [...current, next]);
+    },
+    [commitTraces],
+  );
+
+  const commitConversation = useCallback((next: AgentChatConversation | null) => {
+    conversationRef.current = next;
+    setConversation(next);
+  }, []);
+
+  /** A conversa da tela fixa o modelo do primeiro turno; os turnos seguintes nao a mudam. */
+  const rememberConversation = useCallback((id: string, mode: ChatAgent | null, model: ModelSelection | undefined) => {
+    if (fixedRef.current?.id === id) return;
+    fixedRef.current = { id, mode, ...(model ? { model } : {}) };
+    setConversationModel(model);
+  }, []);
+
+  /** A conversa fixada, se a mensagem de `mode` a continua (na mesma rota); senao ela abre outra, com o seletor. */
+  const fixedFor = useCallback((mode: ChatAgent | null) => {
+    const fixed = fixedRef.current;
+    return fixed && fixed.id === sessionRef.current && fixed.mode === mode ? fixed : null;
+  }, []);
+
+  const commitPending = useCallback((next: AgentChatPending | null) => {
+    pendingRef.current = next;
+    setPending(next);
+  }, []);
+
+  useEffect(() => {
+    disposedRef.current = false;
+    return () => {
+      disposedRef.current = true;
+      backgroundRef.current.clear();
+      commitPending(null);
+    };
+  }, [commitPending]);
+
+  return {
+    disposedRef, agentModeRef, agentMode, commitAgentMode, model, sessionRef,
+    messages, messagesRef, commitMessages, setMessages,
+    pending, pendingRef, commitPending,
+    traces, tracesRef, commitTraces, setTraces, showTrace,
+    followingRef, recoveringRef, deferredRef, onEntitiesChangedRef, epochRef, backgroundRef,
+    others, setOthers,
+    conversation, conversationRef, commitConversation,
+    fixedRef, conversationModel, setConversationModel, rememberConversation, fixedFor,
+  };
+}

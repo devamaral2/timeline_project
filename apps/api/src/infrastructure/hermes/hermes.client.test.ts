@@ -81,6 +81,16 @@ describe("HermesClient", () => {
     expect(JSON.parse(startInit.body as string)).toEqual({ input: "crie um artefato", session_id: "braid-u1-main" });
   });
 
+  test("the context travels in the same message after the text, and the trace shows only the text", async () => {
+    const fetchImpl = hermes({ events: () => sse([completed("ok")]) });
+
+    const reply = await client(fetchImpl).chat({ text: "coloque no projeto Casa", context: "Esta conversa tem o id C1.", sessionId: "braid-u1-C1" });
+
+    const [, startInit] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(startInit.body as string)).toEqual({ input: "coloque no projeto Casa\n\nEsta conversa tem o id C1.", session_id: "braid-u1-C1" });
+    expect(JSON.stringify(reply.trace)).not.toContain("id C1");
+  });
+
   test("frames split across chunks and keepalive comments are handled", async () => {
     const payload = JSON.stringify(completed("ok"));
     const fetchImpl = hermes({
@@ -89,8 +99,8 @@ describe("HermesClient", () => {
         return new Response(
           new ReadableStream({
             start(controller) {
-              controller.enqueue(encoder.encode(": keepalive\n\ndata: " + payload.slice(0, 10)));
-              controller.enqueue(encoder.encode(payload.slice(10) + "\n\n"));
+              controller.enqueue(encoder.encode(`: keepalive\n\ndata: ${payload.slice(0, 10)}`));
+              controller.enqueue(encoder.encode(`${payload.slice(10)}\n\n`));
               controller.close();
             },
           }),
