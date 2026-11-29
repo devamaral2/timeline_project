@@ -239,8 +239,7 @@ fun ChatScreen(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(start = 16.dp, end = 16.dp, bottom = bottom),
         ) {
-            ChatHeader(state, onNewConversation)
-            state.conversation?.let { ConversationLink(it, links, onClose) }
+            ChatHeader(state, links, onNewConversation, onClose)
             OtherConversations(state.others, onOpen = onOpenOther)
             if (state.isConversation) ChatPanes(state, onPane)
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -280,31 +279,25 @@ fun ChatScreen(
     }
 }
 
-/** O topo do chat: o "+" da conversa nova à esquerda e o nome de quem responde no centro, como o "TAREFA" do detalhe. */
+/**
+ * O topo do chat: o nome de quem responde no centro e, no canto direito, a tarefa da conversa (o ícone da aba Tarefas) e
+ * o "+" da conversa nova. A tarefa fica apagada até a API aceitar a primeira mensagem, que é quando a tarefa existe.
+ */
 @Composable
 private fun ChatHeader(
     state: ChatUiState,
+    links: ChatEntityLinks,
     onNewConversation: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
-    val enabled = state.isConversation
+    val taskId = state.taskId
+    val openTask = links.openTask
     Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .size(44.dp)
-                .clip(CircleShape)
-                .alpha(if (enabled) 1f else 0.4f)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onNewConversation)
-                .semantics { contentDescription = "Nova conversa" },
-            contentAlignment = Alignment.Center,
-        ) {
-            SvgIcon(BraidIcons.plus, size = 20.dp, color = scheme.onSurfaceVariant, strokeWidth = 2f)
-        }
         Text(
             text = state.responderName.uppercase(),
-            modifier = Modifier.semantics { heading() },
+            // A folga dos dois botões, dos dois lados, mantém o nome no centro.
+            modifier = Modifier.padding(horizontal = 92.dp).semantics { heading() },
             color = scheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
             fontSize = 12.sp,
@@ -312,6 +305,43 @@ private fun ChatHeader(
             letterSpacing = 0.1.em,
             textAlign = TextAlign.Center,
         )
+        Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ChatHeaderButton(BraidIcons.tasksNav, "Ver tarefa", enabled = taskId != null && openTask != null, strokeWidth = 1.75f) {
+                if (taskId != null && openTask != null) {
+                    onClose()
+                    openTask(taskId)
+                }
+            }
+            // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
+            ChatHeaderButton(
+                BraidIcons.plus,
+                "Nova conversa",
+                enabled = state.isConversation,
+                strokeWidth = 2f,
+                onClick = onNewConversation,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatHeaderButton(
+    icon: List<SvgPart>,
+    label: String,
+    enabled: Boolean,
+    strokeWidth: Float,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(icon, size = 20.dp, color = MaterialTheme.colorScheme.onSurfaceVariant, strokeWidth = strokeWidth)
     }
 }
 
@@ -492,7 +522,6 @@ private fun Conversation(
     val lastId = last?.id
     val free = state.pending == null
     val shown = remember(state.messages) { state.messages.filter { it.inConversation() } }
-    val userMeta = remember(state.messages) { userMessageMeta(state.messages) }
     // A linha de status é sempre o último item; os ícones de situação, quando aparecem, vêm logo antes dela.
     val marks = state.review?.takeIf { state.reviewMarksShown }
     val count = shown.size + 1 + if (marks != null) 1 else 0
@@ -514,7 +543,7 @@ private fun Conversation(
     ) {
         itemsIndexed(shown, key = { _, message -> message.id }) { _, message ->
             when (message) {
-                is ChatMessage.User -> UserBubble(message, userMeta[message.id])
+                is ChatMessage.User -> UserBubble(message)
                 is ChatMessage.Assistant ->
                     Column {
                         // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.

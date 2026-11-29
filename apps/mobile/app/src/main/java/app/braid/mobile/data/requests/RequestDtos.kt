@@ -24,6 +24,7 @@ import app.braid.mobile.domain.request.TraceKind
 import app.braid.mobile.domain.request.TraceRunStatus
 import app.braid.mobile.domain.request.TraceSection
 import app.braid.mobile.domain.request.TraceStatus
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
@@ -84,6 +85,14 @@ data class ConversationSkipReviewDto(
     val message: String = "",
 )
 
+/** Quem respondeu um turno (`TurnResponderDto`). */
+@Serializable
+data class TurnResponderDto(
+    val provider: String,
+    val model: String? = null,
+    val hermes: Boolean = false,
+)
+
 /** `requestTurnSchema`: um turno da conversa, com o que ele fez; o topo do pedido espelha o último. */
 @Serializable
 data class RequestTurnDto(
@@ -100,6 +109,7 @@ data class RequestTurnDto(
     val errorCode: String? = null,
     val progress: String? = null,
     val trace: RequestTraceDto? = null,
+    val answeredBy: TurnResponderDto? = null,
 )
 
 @Serializable
@@ -343,6 +353,7 @@ private fun RequestTurnDto.toDomain() =
         errorCode = errorCode,
         progress = progress,
         trace = trace?.toDomain(),
+        answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model, by.hermes) } },
     )
 
 private fun RequestEntityDto.toDomain() =

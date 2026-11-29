@@ -49,7 +49,8 @@
         "firstText": "monte meus treinos da semana",
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": null
-      }
+      },
+      "models": []
     },
     {
       "name": "running",
@@ -101,7 +102,8 @@
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": null,
         "progress": "Editando a tarefa de quinta"
-      }
+      },
+      "models": []
     },
     {
       "name": "done",
@@ -134,7 +136,10 @@
             "finishedAt": "2026-09-14T14:49:00.000Z",
             "steps": [],
             "entities": [],
-            "message": "Segunda: força. Quarta: corrida."
+            "message": "Segunda: força. Quarta: corrida.",
+            "answeredBy": {
+              "provider": "openrouter"
+            }
           },
           {
             "id": "m2",
@@ -144,7 +149,11 @@
             "createdAt": "2026-09-14T15:00:00.000Z",
             "finishedAt": "2026-09-14T15:04:00.000Z",
             "steps": [],
-            "entities": []
+            "entities": [],
+            "answeredBy": {
+              "provider": "anthropic",
+              "model": "claude-sonnet-5-5"
+            }
           }
         ]
       },
@@ -153,7 +162,14 @@
         "firstText": "monte meus treinos da semana",
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": "2026-09-14T15:04:00.000Z"
-      }
+      },
+      "models": [
+        {
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "hermes": false
+        }
+      ]
     },
     {
       "name": "hermes",
@@ -195,7 +211,8 @@
         "firstText": "o que fazer no sábado?",
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": "2026-09-14T14:49:00.000Z"
-      }
+      },
+      "models": []
     },
     {
       "name": "bare",
@@ -222,7 +239,8 @@
         "firstText": "oi",
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": "2026-09-14T14:52:00.000Z"
-      }
+      },
+      "models": []
     },
     {
       "name": "bareOpen",
@@ -249,7 +267,184 @@
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": null,
         "progress": "Lendo a agenda"
-      }
+      },
+      "models": []
+    },
+    {
+      "name": "mixed",
+      "request": {
+        "id": "chat-1",
+        "kind": "chat",
+        "route": "steps",
+        "status": "completed",
+        "title": "Treinos da semana",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "situation": "reviewed",
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T15:04:00.000Z",
+        "text": "e o de quinta?",
+        "steps": [],
+        "entities": [],
+        "turnId": "m2",
+        "skipReview": true,
+        "turns": [
+          {
+            "id": "x0",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "anthropic",
+              "model": "claude-sonnet-5-5"
+            }
+          },
+          {
+            "id": "x1",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash"
+            }
+          },
+          {
+            "id": "x2",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "anthropic",
+              "model": "claude-sonnet-5-5"
+            }
+          },
+          {
+            "id": "x3",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": []
+          },
+          {
+            "id": "x4",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "openrouter",
+              "model": "claude-sonnet-5-5"
+            }
+          },
+          {
+            "id": "x5",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "openrouter"
+            }
+          },
+          {
+            "id": "x6",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "hermes": true
+            }
+          },
+          {
+            "id": "x7",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "openrouter",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "hermes": true
+            }
+          },
+          {
+            "id": "x8",
+            "route": "steps",
+            "status": "completed",
+            "text": "mensagem",
+            "createdAt": "2026-09-14T15:00:00.000Z",
+            "finishedAt": "2026-09-14T15:04:00.000Z",
+            "steps": [],
+            "entities": [],
+            "answeredBy": {
+              "provider": "openrouter",
+              "hermes": true
+            }
+          }
+        ]
+      },
+      "view": {
+        "turnCount": 9,
+        "firstText": "mensagem",
+        "firstAt": "2026-09-14T15:00:00.000Z",
+        "lastAt": "2026-09-14T15:04:00.000Z"
+      },
+      "models": [
+        {
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "hermes": false
+        },
+        {
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "hermes": false
+        },
+        {
+          "provider": "openrouter",
+          "model": "claude-sonnet-5-5",
+          "hermes": false
+        },
+        {
+          "provider": "openrouter",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "hermes": true
+        }
+      ]
     }
   ],
   "moments": [

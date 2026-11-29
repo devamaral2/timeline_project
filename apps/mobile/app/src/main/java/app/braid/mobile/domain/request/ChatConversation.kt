@@ -40,6 +40,22 @@ fun chatConversationOf(request: AgentRequest): ChatConversation {
     )
 }
 
+/** Um modelo que respondeu na conversa, pelo provedor dele; [hermes] quando quem o usou foi o Hermes. */
+data class ConversationModel(
+    val provider: ModelProvider,
+    val model: String,
+    val hermes: Boolean,
+)
+
+/**
+ * Os modelos da conversa: cada combinação de Hermes (ou não), provedor e modelo uma vez, na ordem em que apareceu nos
+ * turnos. O turno de que só se sabe o provedor fica de fora: provedor não é modelo.
+ */
+fun modelsOf(request: AgentRequest): List<ConversationModel> =
+    request.turns
+        .mapNotNull { turn -> turn.answeredBy?.let { by -> by.model?.let { ConversationModel(by.provider, it, by.hermes) } } }
+        .distinct()
+
 /** Só a hora ("07:42") quando é hoje; de outro dia, com o dia ("ontem, 21:12"). */
 fun momentOfDay(
     instant: Instant,

@@ -23,6 +23,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     traces: [],
     others: [],
     conversation: null,
+    taskId: null,
     openConversation: async () => {},
     review: null,
     toggleReview: async () => {},

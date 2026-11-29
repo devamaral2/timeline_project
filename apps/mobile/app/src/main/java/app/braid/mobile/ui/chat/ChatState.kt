@@ -13,7 +13,6 @@ import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
-import java.time.Instant
 
 /** Uma linha da conversa. */
 sealed interface ChatMessage {
@@ -23,8 +22,6 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val failed: Boolean = false,
-        /** Quando a mensagem foi enviada: a conversa a mostra na faixa da pessoa ("07:42 · você") quando passou tempo (`userMessageMeta`). */
-        val at: Instant? = null,
     ) : ChatMessage
 
     /** A resposta (ou um aviso do chat, como o do modo Hermes): markdown, sempre texto puro. */
@@ -90,8 +87,8 @@ data class ChatOther(
 )
 
 /**
- * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: o link "Ver tarefa" do topo usa o [id] e o [title], e [model] é o que a
- * conversa fixou no modo modelo (o nome dele é o título do chat).
+ * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: [model] é o que a conversa fixou no modo modelo (o nome dele é
+ * o título do chat).
  */
 data class OpenedConversation(
     val id: String,
@@ -140,6 +137,8 @@ data class ChatUiState(
     val todayKey: String = "",
     /** As outras conversas com turno rodando, que o chat acompanha por trás; vazia, a faixa "Em andamento" some. */
     val others: List<ChatOther> = emptyList(),
+    /** A tarefa da conversa da tela, para o botão "Ver tarefa" do topo; nula até a API aceitar a primeira mensagem (e depois do "+"). */
+    val taskId: String? = null,
     /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
     val conversation: OpenedConversation? = null,
     /**

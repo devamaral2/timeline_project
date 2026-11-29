@@ -26,6 +26,7 @@ function hermes(routes: {
   start?: () => Response | Promise<Response>;
   events?: () => Response | Promise<Response>;
   status?: () => Response | Promise<Response>;
+  options?: (signal: AbortSignal | undefined) => Response | Promise<Response>;
 }) {
   return vi.fn<typeof fetch>(async (input, init) => {
     const url = String(input);
@@ -33,17 +34,19 @@ function hermes(routes: {
     if (method === "POST" && url.endsWith("/v1/runs")) return (routes.start ?? (() => json({ run_id: "run_1" }, 202)))();
     if (method === "GET" && url.endsWith("/events")) return (routes.events ?? (() => sse([])))();
     if (method === "POST" && url.endsWith("/stop")) return json({ status: "stopping" });
+    if (method === "GET" && url.includes("/api/model/options")) return (routes.options ?? (() => json({})))(init?.signal ?? undefined);
     if (method === "GET") return (routes.status ?? (() => json({ status: "running" })))();
     throw new Error(`unexpected ${method} ${url}`);
   });
 }
 
-function client(fetchImpl: typeof fetch, extra: { apiKey?: string | undefined; timeoutMs?: number; pollMs?: number } = {}) {
+function client(fetchImpl: typeof fetch, extra: { apiKey?: string | undefined; timeoutMs?: number; pollMs?: number; modelTimeoutMs?: number } = {}) {
   return new HermesClient({
     url: "http://hermes.test:8642/",
     apiKey: "apiKey" in extra ? extra.apiKey : KEY,
     timeoutMs: extra.timeoutMs,
     pollMs: extra.pollMs ?? 5,
+    modelTimeoutMs: extra.modelTimeoutMs,
     fetch: fetchImpl,
   });
 }
@@ -79,6 +82,70 @@ describe("HermesClient", () => {
     expect(startUrl).toBe("http://hermes.test:8642/v1/runs");
     expect(startInit.headers).toMatchObject({ authorization: `Bearer ${KEY}` });
     expect(JSON.parse(startInit.body as string)).toEqual({ input: "crie um artefato", session_id: "braid-u1-main" });
+  });
+
+  const configured = () => json({ model: "deepseek/deepseek-v4.1-flash-1017", provider: "openrouter", providers: [] });
+  const modelFields = (trace: AgentTraceDto | undefined) =>
+    (trace?.fields ?? []).filter((field) => field.label === "Modelo" || field.label === "Provedor").map((field) => [field.label, field.value]);
+
+  test("when the run does not say its model, the trace takes the one Hermes is configured with", async () => {
+    const fetchImpl = hermes({
+      options: configured,
+      events: () => sse([{ ...completed("ok"), runtime: { provider: "", model: "", route_source: "global" } }]),
+    });
+
+    const reply = await client(fetchImpl).chat({ text: "oi", sessionId: "braid-u1-main" });
+
+    expect(modelFields(reply.trace)).toEqual([["Modelo", "deepseek/deepseek-v4.1-flash-1017"], ["Provedor", "openrouter"]]);
+    const asked = fetchImpl.mock.calls.find(([input]) => String(input).includes("/api/model/options"));
+    expect(String(asked?.[0])).toBe("http://hermes.test:8642/api/model/options?include_unconfigured=false");
+    expect(asked?.[1]?.headers).toMatchObject({ authorization: `Bearer ${KEY}` });
+  });
+
+  test("the model the run reports wins over the configured one", async () => {
+    const fetchImpl = hermes({
+      options: configured,
+      events: () => sse([{ ...completed("ok"), runtime: { provider: "anthropic", model: "claude-opus-5-5" } }]),
+    });
+
+    const reply = await client(fetchImpl).chat({ text: "oi", sessionId: "braid-u1-main" });
+
+    expect(modelFields(reply.trace)).toEqual([["Modelo", "claude-opus-5-5"], ["Provedor", "anthropic"]]);
+  });
+
+  test("a failed run also keeps the configured model in its last trace", async () => {
+    const fetchImpl = hermes({ options: configured, events: () => sse([{ event: "run.failed", error: "boom" }]) });
+    const seen: AgentTraceDto[] = [];
+
+    await expect(client(fetchImpl).chat({ text: "oi", sessionId: "s", onTrace: (trace) => seen.push(trace) })).rejects.toThrow("boom");
+
+    expect(modelFields(seen.at(-1))).toEqual([["Modelo", "deepseek/deepseek-v4.1-flash-1017"], ["Provedor", "openrouter"]]);
+  });
+
+  test.each([
+    ["the query fails", () => json({ error: "x" }, 500)],
+    ["the reply has no model", () => json({ model: "", provider: "openrouter" })],
+    ["the provider is one the app cannot name", () => json({ model: "hermes-4", provider: "nous" })],
+    ["the reply is not JSON", () => new Response("<html>", { status: 200 })],
+  ])("no model is recorded when %s, and the answer still comes", async (_case, options) => {
+    const fetchImpl = hermes({ options, events: () => sse([completed("ok")]) });
+
+    const reply = await client(fetchImpl).chat({ text: "oi", sessionId: "s" });
+
+    expect(reply.text).toBe("ok");
+    expect(modelFields(reply.trace)).toEqual([]);
+  });
+
+  test("a model query that hangs is dropped after its own short limit", async () => {
+    const fetchImpl = hermes({
+      options: (signal) => new Promise<Response>((_resolve, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true })),
+      events: () => sse([completed("ok")]),
+    });
+
+    const reply = await client(fetchImpl, { modelTimeoutMs: 20 }).chat({ text: "oi", sessionId: "s" });
+
+    expect(reply.text).toBe("ok");
+    expect(modelFields(reply.trace)).toEqual([]);
   });
 
   test("the context travels in the same message after the text, and the trace shows only the text", async () => {

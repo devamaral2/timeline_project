@@ -27,8 +27,9 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
    `requestId`. O turno é o `clientMessageId` (`turnId`) e vai em `data.turnId` da mensagem, dos pensamentos, do rastro,
    da resposta e da marca do fim; os passos continuam tarefas `step` ligadas à conversa, com `data.turnId`. Não há tabela
    nem coluna nova de turno.
-3. **O fim do turno é uma entrada**: `result` com `data { type: "turn", turnId, status, route, dispatch?, errorCode?,
-   failedSteps? }`. Um turno é aberto até ter essa entrada. O status, o erro, a rota e o despacho em `tasks.data` valem
+3. **O fim do turno é uma entrada**: `result` com `data { type: "turn", turnId, status, route, model, dispatch?, errorCode?,
+   failedSteps? }`. `model` é a escolha que valia no turno, `null` sem escolha: um modelo que a conversa ganhe depois (a
+   passagem ao modo modelo) não reescreve quem respondeu antes. A marca antiga, sem o campo, vale o modelo da conversa. Um turno é aberto até ter essa entrada. O status, o erro, a rota e o despacho em `tasks.data` valem
    só para o turno em andamento e são limpos quando o seguinte começa; os dos turnos fechados vivem na marca.
 4. **O status da tarefa é o do último turno que andou.** O fim do turno grava o status final e a situação como antes; se
    há outro turno esperando, ele começa na mesma transação (`startNextTurn`): a tarefa volta ao status inicial da rota
@@ -50,6 +51,21 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
 8. **`GET /api/requests/:id` de uma conversa** espelha o último turno nos campos de sempre e traz `turns` (`RequestTurnDto`:
    mensagem, status, resposta, rastro, passos e entidades) e `turnId`. `POST /:id/cancel` cancela só o turno em andamento;
    os que esperam seguem.
+   **Quem respondeu** vai em cada turno, em `answeredBy { provider, model?, hermes? }`, porque uma conversa pode ter vários
+   provedores e modelos (o despacho passa um turno ao Hermes ou ao modo modelo). A API o deriva do que o turno gravou:
+   no Hermes, que leva `hermes: true`, o modelo
+   e o provedor do rastro (sem provedor, o OpenRouter, por onde ele roda). Como a execução do Hermes costuma terminar com o
+   modelo vazio, o cliente lê em paralelo, com prazo de 3 s (se a execução acabar antes, a resposta espera a consulta até esse prazo), o modelo e o provedor configurados
+   (`GET /api/model/options` do Hermes) e os grava no rastro; o que a execução disser vale mais. É o configurado quando ela
+   começa, não uma confirmação: se o Hermes trocar de modelo no meio, o nome pode não ser o que respondeu. Sem resposta,
+   sem modelo ou com um provedor que o app não sabe nomear, o turno fica só com o provedor. Turnos antigos não são
+   preenchidos; no modo modelo, a escolha; na rota por passos, só quando houve passo, a escolha ou, sem ela, o modelo fixo
+   do servidor, pelo OpenRouter (a ação da própria conversa é só do JEV e não tem `answeredBy`). As Informações do
+   detalhe têm a linha "Modelos": a marca do provedor e o nome do modelo, com o símbolo do Hermes Agent antes dos dois
+   no turno que o Hermes fez; cada combinação aparece uma vez. O turno sem o nome do
+   modelo não entra (provedor não é modelo) e, sem nenhum, a linha some. O topo do chat não desenha mais a barra
+   com o título: "Ver tarefa" é um botão com o ícone da aba Tarefas, no canto direito, ao lado do "+", apagado até a API
+   aceitar a primeira mensagem.
 9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorTurns`): o modo modelo recebe os turnos anteriores, o
    agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Um
    turno sem resposta de texto (o turno que só gravou registros) entra como "Registros: criou ...".
@@ -65,7 +81,8 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
     (`data.model`). A sessão do Hermes é o id da conversa, em todo turno, também no do assistente que cai no Hermes.
 12. **O cartão diz que a conversa é com o Hermes**: `TaskCardDto.hermes: true`, só numa tarefa `chat` com `data.mode ===
     "hermes"`. O `model` do cartão continua ausente nessas (o Hermes responde com o modelo dele); a lista do web desenha a
-    marca do OpenRouter, por onde o Hermes roda, e o robô em contorno do botão do chat ao lado dela.
+    marca do OpenRouter, por onde o Hermes roda, e o robô em contorno do botão do chat ao lado dela. O robô é só da lista:
+    o detalhe mostra cada modelo com a marca do provedor (item 8).
 13. **O título é misto: código na hora, modelo depois de um turno que deu certo** (ticket 129 e rodada 2). A conversa nasce com o
     título por código da primeira mensagem (`chatTitleOf`, em `domain/chat-title.ts`, função pura): sem o comando do começo
     (`/hermes`, `/model`), sem saudações e fórmulas de cortesia do começo ("oi", "por favor", "você pode", "me ajuda a",

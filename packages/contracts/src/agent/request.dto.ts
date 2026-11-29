@@ -2,7 +2,7 @@ import type { ArtifactType } from "../artifacts/artifact.dto";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { AgentTaskStatus, AgentRequestKind, TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
-import type { ModelSelection } from "./model.dto";
+import type { ModelProvider, ModelSelection } from "./model.dto";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
@@ -59,6 +59,14 @@ export interface RequestEntityDto {
   linkedTo: Array<{ kind: "task" | "artifact"; id: string }>;
 }
 
+/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */
+export interface TurnResponderDto {
+  provider: ModelProvider;
+  model?: string;
+  /** O turno foi feito pelo Hermes, que usou esse modelo; ausente nos demais. */
+  hermes?: boolean;
+}
+
 /**
  * Um turno da conversa: a mensagem da pessoa e o que o agente fez com ela. E o que `RequestDto` mostra de um pedido,
  * menos a identidade da tarefa, que e uma so para a conversa inteira.
@@ -81,6 +89,11 @@ export interface RequestTurnDto {
   errorCode?: RequestErrorCode;
   progress?: string;
   trace?: AgentTraceDto;
+  /**
+   * Cada turno tem o seu: uma conversa pode ter varios. Ausente quando nenhum modelo respondeu (a acao sobre a
+   * propria conversa) ou o turno ainda nao tem destino.
+   */
+  answeredBy?: TurnResponderDto;
 }
 
 /**

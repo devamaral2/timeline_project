@@ -19,7 +19,6 @@ import {
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
 
-const nowIso = () => new Date().toISOString();
 
 interface ChatSendingOptions {
   /** Sem usuario (sessao ainda nao respondeu, ou ninguem entrou) nada e enviado. */
@@ -237,17 +236,17 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       // `/hermes` sozinho so liga o modo; `/app` o desliga. Nenhum dos dois vai ao servidor.
       if (command?.kind === "leave" && agentModeRef.current) {
         commitAgentMode(null);
-        commitMessages((current) => [...current, { id, role: "user", text: trimmed, at: nowIso() }, notice(LEAVE_TEXT)]);
+        commitMessages((current) => [...current, { id, role: "user", text: trimmed }, notice(LEAVE_TEXT)]);
         return true;
       }
       if (command?.kind === "agent" && command.agent === "hermes" && command.text === null) {
         commitAgentMode("hermes");
-        commitMessages((current) => [...current, { id, role: "user", text: trimmed, at: nowIso() }, notice(HERMES_ENTER_TEXT)]);
+        commitMessages((current) => [...current, { id, role: "user", text: trimmed }, notice(HERMES_ENTER_TEXT)]);
         return true;
       }
       if (command?.kind === "agent" && command.agent === "hermes") commitAgentMode("hermes");
 
-      commitMessages((current) => [...current, { id, role: "user", text: trimmed, at: nowIso() }]);
+      commitMessages((current) => [...current, { id, role: "user", text: trimmed }]);
       followingRef.current.add(id);
       commitPending({ id });
       const agent = agentModeRef.current;

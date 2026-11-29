@@ -130,12 +130,11 @@ class ChatOpenConversationTest {
                 ),
                 open.shape(),
             )
-            assertEquals(Instant.parse("2026-09-14T14:53:00.000Z"), (open.messages[0] as ChatMessage.User).at)
-            assertEquals(Instant.parse("2026-09-14T14:58:00.000Z"), (open.messages[2] as ChatMessage.User).at)
             assertNull(open.pending)
             assertNull(open.agentMode)
             assertEquals("Assistente", open.responderName)
             assertEquals(OpenedConversation(chatId, "Treinos da semana"), open.conversation)
+            assertEquals(chatId, open.taskId)
             // Cada turno ganha o seu rastro, para a aba "Processo".
             assertEquals(listOf("t1", "t2"), open.turns.map { it.id })
             assertTrue(open.turns.all { it.trace != null && !it.running && it.route == RequestRoute.Steps })
@@ -274,6 +273,7 @@ class ChatOpenConversationTest {
             val fresh = chat.state.value
             assertTrue(fresh.messages.isEmpty())
             assertNull(fresh.conversation)
+            assertNull(fresh.taskId)
             // A conversa nova não herda a sessão da aberta.
             backend.route("POST", requestsPath, fixture("chat-accepted", 202))
             chat.send("outra")

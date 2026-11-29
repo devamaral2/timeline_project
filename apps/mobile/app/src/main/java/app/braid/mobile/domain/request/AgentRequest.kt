@@ -214,6 +214,16 @@ data class RequestTurn(
     val errorCode: String? = null,
     val progress: String? = null,
     val trace: AgentTrace? = null,
+    /** Quem respondeu o turno; nulo quando nenhum modelo respondeu ou o turno ainda não tem destino. */
+    val answeredBy: TurnResponder? = null,
+)
+
+/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */
+data class TurnResponder(
+    val provider: ModelProvider,
+    val model: String? = null,
+    /** O turno foi feito pelo Hermes, que usou esse modelo. */
+    val hermes: Boolean = false,
 )
 
 /** O primeiro pedido da sessão, que a seção "Sessão" mostra e abre. */

@@ -112,7 +112,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
                 <ProviderMark provider={card.model.provider} />
               </span>
             ) : null}
-            {isAgent && card.hermes ? <HermesChatMarks named providerClassName={styles.provider} botClassName={styles.hermes} /> : null}
+            {isAgent && card.hermes ? <HermesChatMarks providerClassName={styles.provider} botClassName={styles.hermes} /> : null}
             {isAgent ? null : <TaskPriorityMark priority={card.priority} />}
             <ProjectMark project={card.project} labelled />
           </span>

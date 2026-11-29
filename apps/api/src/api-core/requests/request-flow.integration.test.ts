@@ -1088,6 +1088,44 @@ test("chat: o destino que o JEV escolheu fica na marca do fim de cada turno, inc
   expect(rows).toEqual([{ route: "write" }, { route: "conversation_review" }]);
 });
 
+test("chat: cada turno diz quem o respondeu, e uma conversa pode ter varios provedores e modelos", async () => {
+  const chosen = { provider: "anthropic", model: "claude-haiku-5-5", effort: "high" } as const;
+  route = "write";
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "common", 12)] }));
+  const chat = await operations.start({ userId: "user-1", text: "almocei", clientMessageId: "m1", model: chosen }, actor);
+  await drain();
+  // O JEV manda o turno seguinte ao Hermes, que diz no rastro com que modelo respondeu.
+  route = undefined;
+  hermesReply = async () => ({ text: "ok", trace: { ...hermesTrace, fields: [{ label: "Modelo", value: "deepseek/deepseek-v4.1-flash" }] } });
+  await say("e uma piada", chat, "m2");
+  await drain();
+  // Um Hermes que nao diz o modelo fica so com o provedor.
+  hermesReply = async () => ({ text: "ok", trace: { ...hermesTrace, fields: [] } });
+  await say("outra", chat, "m3");
+  await drain();
+  // A acao sobre a propria conversa e feita pela API com o JEV: nenhum modelo respondeu.
+  route = "conversation_review";
+  await say("manda esta conversa para revisão", chat, "m4");
+  await drain();
+
+  const view = await operations.view(chat, actor);
+  expect(view.turns?.map((turn) => [turn.id, turn.answeredBy])).toEqual([
+    ["m1", { provider: "anthropic", model: "claude-haiku-5-5" }],
+    ["m2", { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true }],
+    ["m3", { provider: "openrouter", hermes: true }],
+    ["m4", undefined],
+  ]);
+});
+
+test("chat: sem escolha de modelo, o turno por passos foi respondido pelos agentes do servidor, no OpenRouter, mesmo que a conversa ganhe um modelo depois", async () => {
+  const chat = await conversationOnSteps();
+  expect((await operations.view(chat, actor)).turns?.[0]?.answeredBy).toEqual({ provider: "openrouter" });
+  // A marca do fim guarda o que o turno levou: um modelo que a conversa receba depois nao reescreve o passado.
+  await query("UPDATE tasks SET data = json_set(data, '$.model', json($2)) WHERE id = $1",
+    [chat, JSON.stringify({ provider: "openai", model: "gpt-6.2", effort: "low" })]);
+  expect((await operations.view(chat, actor)).turns?.[0]?.answeredBy).toEqual({ provider: "openrouter" });
+});
+
 test("chat: a mensagem enviada com o turno anterior rodando espera por ele, e conversas diferentes rodam juntas", async () => {
   route = undefined;
   const started: string[] = [];

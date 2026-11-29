@@ -92,15 +92,16 @@ async function enqueueTitle(tx: Tx, requestId: string, turn: string, userId: str
 }
 
 /**
- * A marca do fim do turno: o status, a rota e o que o despacho escolheu, para o turno continuar legivel depois que
- * a tarefa seguir para o proximo (`tasks.data` guarda so o do turno em andamento).
+ * A marca do fim do turno: o status, a rota, o que o despacho escolheu e o modelo que valia no turno, para ele continuar
+ * legivel depois que a tarefa seguir para o proximo (`tasks.data` guarda so o do turno em andamento). O modelo vai
+ * sempre, `null` sem escolha: o modelo que a conversa ganhar depois nao passa a valer para este turno.
  */
 async function endTurn(tx: Tx, requestId: string, turn: string, task: { status: string | null; data: unknown }): Promise<void> {
-  const { route, dispatch, errorCode, failedSteps } = (task.data ?? {}) as Record<string, unknown>;
+  const { route, dispatch, errorCode, failedSteps, model } = (task.data ?? {}) as Record<string, unknown>;
   await appendEntry(tx, requestId, {
     kind: "result",
     data: {
-      type: "turn", status: task.status,
+      type: "turn", status: task.status, model: model ?? null,
       ...(route ? { route } : {}), ...(dispatch ? { dispatch } : {}),
       ...(errorCode ? { errorCode } : {}), ...(failedSteps ? { failedSteps } : {}),
     },

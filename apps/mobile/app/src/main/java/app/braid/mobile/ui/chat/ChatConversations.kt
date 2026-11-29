@@ -20,7 +20,6 @@ import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,14 +57,8 @@ internal class ChatConversations(
         hermes: Boolean? = null,
     ) {
         if (userId == null) return
-        if (sessionId == id) {
-            // Já está na tela: só garante o link da tarefa no topo.
-            if (mutableState.value.conversation == null) {
-                val first = mutableState.value.messages.firstOrNull { it is ChatMessage.User } as? ChatMessage.User
-                store.commit { it.copy(conversation = OpenedConversation(id, first?.text.orEmpty())) }
-            }
-            return
-        }
+        // Já está na tela: não há o que carregar.
+        if (sessionId == id) return
         val sent = epoch
         openingId = id
         scope.launch {
@@ -124,7 +117,7 @@ internal class ChatConversations(
             val success = isSuccessAgentStatus(turn.status)
             val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
             val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
-            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped, at = turn.createdAt)
+            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped)
             if (agent == null) opened += ChatMessage.Process("${turn.id}-process", view.asTurn(turn))
             if (success &&
                 agent != null
@@ -154,6 +147,7 @@ internal class ChatConversations(
                         )
                     },
                 agentMode = shownMode,
+                taskId = id,
                 conversation = OpenedConversation(id, view.title, view.model),
                 conversationModel = view.model,
                 review = view.reviewChoice,
@@ -239,6 +233,7 @@ internal class ChatConversations(
                 agentMode = null,
                 pane = ChatPane.Conversation,
                 freeWindow = null,
+                taskId = null,
                 conversation = null,
                 conversationModel = null,
                 review = null,

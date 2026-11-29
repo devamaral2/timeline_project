@@ -1,5 +1,6 @@
-import type { AgentTraceDto, AgentTraceStatus, ArtifactType, RequestDto, RequestStepDto } from "@repo/contracts";
+import type { AgentTraceDto, AgentTraceStatus, ArtifactType, RequestDto, RequestStepDto, TurnResponderDto } from "@repo/contracts";
 import { isChatKind, isOpenAgentStatus } from "../../domain/agent-status";
+import { isModelProvider } from "../dto/task.dto";
 import { stepLabel, uiConfig } from "./request-config";
 import type { RequestEntityRecord, RequestRecord, StepRecord, StepStatus } from "./request-store";
 import { toRequestTrace } from "./request-trace";
@@ -30,6 +31,28 @@ function traceSteps(trace: AgentTraceDto | undefined, route: "hermes" | "model")
     .map((entry) => ({
       id: entry.id, agent: entry.source ?? route, label: entry.label, status: TRACE_STEP_STATUS[entry.status],
     }));
+}
+
+/**
+ * Quem respondeu o turno, so com o que o turno gravou. No Hermes (`hermes`), o modelo e o provedor sao os do rastro: os
+ * que a execucao disse ou, sem isso, os configurados nele; sem provedor no rastro, o OpenRouter, por onde ele roda. Um
+ * provedor que o app nao conhece deixa o turno sem modelo, para nao desenhar a marca errada. No modo modelo vale a escolha. Na rota por passos so houve modelo se houve passo (a acao sobre a
+ * propria conversa e da API com o JEV, que so roteia): a escolha da conversa ou, sem ela, o modelo fixo do servidor,
+ * pelo OpenRouter, com o nome que o raciocinio de um passo guardou.
+ */
+export function answeredBy(record: RequestRecord, steps: readonly StepRecord[]): TurnResponderDto | undefined {
+  if (record.route === "hermes") {
+    const said = (label: string) => record.trace?.fields.find((field) => field.label === label)?.value;
+    const provider = said("Provedor");
+    const model = said("Modelo");
+    if (provider && !isModelProvider(provider)) return { provider: "openrouter", hermes: true };
+    return { provider: isModelProvider(provider) ? provider : "openrouter", ...(model ? { model } : {}), hermes: true };
+  }
+  if (record.route !== "model" && (record.route !== "steps" || steps.length === 0)) return undefined;
+  if (record.model) return { provider: record.model.provider, model: record.model.model };
+  if (record.route === "model") return undefined;
+  const model = steps.flatMap((step) => step.thoughts ?? []).find((thought) => thought.model)?.model;
+  return { provider: "openrouter", ...(model ? { model } : {}) };
 }
 
 /**

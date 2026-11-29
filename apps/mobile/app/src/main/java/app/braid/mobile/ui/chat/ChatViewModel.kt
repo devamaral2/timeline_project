@@ -55,7 +55,7 @@ class ChatViewModel
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope)
-        private val sender = ChatSender(store, follower, repository, transcription, clock, viewModelScope)
+        private val sender = ChatSender(store, follower, repository, transcription, viewModelScope)
         private val conversations = ChatConversations(store, follower, repository, tasks, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
 

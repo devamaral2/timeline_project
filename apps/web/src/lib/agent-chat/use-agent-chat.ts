@@ -50,7 +50,9 @@ export function useAgentChat({
     traces: session.traces,
     /** As outras conversas com turno rodando (as que o "+" deixou): a faixa "Em andamento" do chat. */
     others: session.others,
-    /** A conversa aberta pelo detalhe da tarefa (o link "Ver tarefa" do topo), ou `null`. */
+    /** A tarefa da conversa da tela, para o botão "Ver tarefa" do topo; `null` enquanto ela não existe. */
+    taskId: session.taskId,
+    /** A conversa aberta pelo detalhe da tarefa, ou `null`. */
     conversation: session.conversation,
     openConversation,
     /** A escolha da conversa para os proximos turnos (Revisada, Guardada ou nenhuma), ou `null` sem conversa. */

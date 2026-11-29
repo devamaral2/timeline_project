@@ -27,7 +27,7 @@ import {
 } from "./request-steps";
 import { askedAt, type RequestRecord, type RequestStore, type RequestTurn } from "./request-store";
 import type { RequestTargetEditWorker } from "./request-target-edit-worker";
-import { toRequestDto, type RequestProgress } from "./request-view";
+import { answeredBy, toRequestDto, type RequestProgress } from "./request-view";
 import type { VoiceTaskWorker } from "./voice-task-worker";
 
 export const DEFAULT_REQUEST_LIST_LIMIT = 20;
@@ -307,6 +307,7 @@ export class RequestOperations {
 /** O que a conversa mostra de um turno: o `RequestDto` dele sem a identidade da tarefa, que e a da conversa. */
 function turnOf(dto: RequestDto, turn: RequestTurn): RequestTurnDto {
   const { record } = turn;
+  const responder = answeredBy(record, turn.steps);
   return {
     id: record.turnId ?? record.id,
     route: dto.route,
@@ -320,5 +321,6 @@ function turnOf(dto: RequestDto, turn: RequestTurn): RequestTurnDto {
     ...(dto.errorCode ? { errorCode: dto.errorCode } : {}),
     ...(dto.progress ? { progress: dto.progress } : {}),
     ...(dto.trace ? { trace: dto.trace } : {}),
+    ...(responder ? { answeredBy: responder } : {}),
   };
 }

@@ -332,7 +332,7 @@ private fun ReadyContent(
     if (artifact.tags.isNotEmpty() || artifact.global || artifact.model != null) {
         Column {
             artifact.model?.let { writer ->
-                FactBlock("Provedor") { ProviderValue(writer.provider, hermes = false) }
+                FactBlock("Provedor") { ProviderValue(writer.provider) }
                 FactBlock("Modelo") { ModelValue(writer.provider, writer.model) }
             }
             if (artifact.tags.isNotEmpty()) {
