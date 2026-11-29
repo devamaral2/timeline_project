@@ -24,6 +24,7 @@ import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
 import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
+import { userMessageMeta } from "@/lib/agent-chat/user-message-time";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ModelOptionsDto, RequestScreenContext } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
@@ -213,6 +214,7 @@ export function AgentChatPanel({
 
   const lastMessage = chat.messages.at(-1);
   const lastMessageId = lastMessage?.id;
+  const userMeta = userMessageMeta(chat.messages);
   const progressLabel = chat.pending ? pendingStepLabel(chat.messages, chat.pending) : undefined;
   // Rola ate o fim a cada mensagem nova ou passo de progresso.
   useEffect(() => {
@@ -448,6 +450,7 @@ export function AgentChatPanel({
                 <ChatBubble
                   key={message.id}
                   message={message}
+                  meta={userMeta.get(message.id)}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.pending ? chat.send : undefined}
                   onRetry={chat.pending ? undefined : chat.retry}
                   entityHref={entityHref}
@@ -520,6 +523,8 @@ export function AgentChatPanel({
 
 interface ChatBubbleProps {
   message: AgentChatMessage;
+  /** A linha em cima da fala da pessoa ("07:42 · você"); ausente quando a fala não a merece (`userMessageMeta`). */
+  meta?: string;
   onRetry?: (id: string) => void;
   /** Envia a alternativa escolhida numa resposta; ausente quando a resposta ja nao espera escolha. */
   onChoose?: (choice: string) => void;
@@ -534,11 +539,11 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`hermes-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
+function ChatBubble({ message, meta, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       <li className={styles.chatBubble} data-role="user">
-        {message.at ? <span className={styles.chatBubbleMeta}>{formatTime(message.at)} · você</span> : null}
+        {meta ? <span className={styles.chatBubbleMeta}>{meta}</span> : null}
         <p>{message.text}</p>
       </li>
     );
