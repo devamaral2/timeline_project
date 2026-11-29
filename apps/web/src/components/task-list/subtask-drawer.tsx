@@ -7,6 +7,7 @@ import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
 import { cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
 import type { SubtaskTree } from "@/lib/tasks/task-groups";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./subtasks.module.css";
 
 /** A volta do círculo da pizza (raio 5), para o traço das feitas. */
@@ -38,6 +39,7 @@ interface DrawerProps {
  * suas, a própria gaveta logo abaixo.
  */
 export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, onStatusClick }: DrawerProps) {
+  const readOnly = useReadOnly();
   const subtasks = tree.subtasksOf(parent.id);
   const open = !closedIds.includes(parent.id);
   const done = subtasks.filter((subtask) => countsAsDone(subtask.actor, subtask.status)).length;
@@ -73,6 +75,10 @@ export function SubtaskDrawer({ parent, tree, userId, now, closedIds, onToggle, 
                   {isAgent ? (
                     <span className={styles.glyphSlot} data-row-lead aria-hidden="true">
                       <span className={styles.idleDot} />
+                    </span>
+                  ) : readOnly ? (
+                    <span className={styles.glyphButton} data-inert role="img" aria-label={taskStatusName("human", humanStatus)}>
+                      <TaskStatusGlyph actor="human" status={humanStatus} size={18} />
                     </span>
                   ) : (
                     <button

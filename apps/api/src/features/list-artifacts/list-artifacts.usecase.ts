@@ -4,6 +4,7 @@ import type { ArtifactTaskLinkQuery, ArtifactRepository } from "../../domain/por
 import type { ArtifactDto } from "@repo/contracts";
 import { hasTextBody } from "@repo/contracts/artifact-types";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
+import { isSharedArtifactType, isSharedTask } from "../../api-core/shared-visibility";
 
 export interface ListArtifactsFilter {
   type?: ArtifactType;
@@ -44,13 +45,17 @@ export class ListArtifactsUseCase {
       return filterArtifacts(globals.map((artifact) => toArtifactDto(artifact, [])), filter);
     }
 
-    const artifacts = await this.artifactRepository.listByUserId(
+    const owned = await this.artifactRepository.listByUserId(
       actor.userId,
       filter.type ? { types: [filter.type] } : undefined,
     );
+    const artifacts = actor.shared ? owned.filter((artifact) => isSharedArtifactType(artifact.type)) : owned;
     const links = await this.linkQuery.linksOf(artifacts.map((artifact) => artifact.id));
     return filterArtifacts(
-      artifacts.map((artifact) => toArtifactDto(artifact, links.get(artifact.id) ?? [])),
+      artifacts.map((artifact) => {
+        const all = links.get(artifact.id) ?? [];
+        return toArtifactDto(artifact, actor.shared ? all.filter(isSharedTask) : all);
+      }),
       filter,
     );
   }

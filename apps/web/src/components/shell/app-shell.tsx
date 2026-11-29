@@ -7,6 +7,8 @@ import { NotificationHost } from "./notification-host";
 import { MobileNavigation } from "./mobile-navigation";
 import { NavigationMotion } from "./navigation-motion";
 import { PullToRefresh } from "./pull-to-refresh";
+import { useReadOnly } from "@/lib/session/read-only-store";
+import { SharedViewBanner } from "./shared-view";
 import styles from "./shell.module.css";
 
 /** As três abas (Agenda, Tarefas e Artefatos) são as telas que têm a barra inferior; o detalhe, a edição e a criação não. */
@@ -32,6 +34,7 @@ export function AppShell({
   // O menu da seção (filtros e modos) sobe da barra por cima dela, e a gaveta de execução sai de vista com ele.
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const readOnly = useReadOnly();
 
   // O tema ja chega resolvido no <html> pelo script do layout raiz (sistema ou
   // escolha salva); aqui so se le e, ao trocar, se fixa a escolha.
@@ -59,10 +62,11 @@ export function AppShell({
       <a href="#conteudo" className={styles.skipLink}>Pular para o conteúdo</a>
       {/* Sem cabeçalho: a barra inferior e o chat levam tudo. O sino fica montado só para entregar os avisos. */}
       <NotificationHost live={live ?? false} userId={userId} />
+      <SharedViewBanner />
       {children}
       <MobileNavigation userId={userId} onHubOpenChange={setHubOpen} onMenuOpenChange={setMenuOpen} darkMode={darkMode} onThemeToggle={toggleTheme} />
       {/* Depois da barra no DOM, para ficar por cima do degradê que apaga o conteúdo atrás dela. */}
-      {userId ? <ExecutionDrawer userId={userId} active={isTabRoot(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
+      {userId && !readOnly ? <ExecutionDrawer userId={userId} active={isTabRoot(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
     </div>
   );
 }

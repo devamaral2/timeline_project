@@ -18,7 +18,7 @@ it("applies every migration, is safe to repeat, and leaves the version the code 
   expect(tables).toEqual(expect.arrayContaining([
     "audit_log", "auth_schema_meta", "device_keys", "invites",
     "rate_limit_buckets", "refresh_tokens", "role_permissions", "roles",
-    "sessions", "signing_keys", "user_permissions", "user_roles", "users",
+    "sessions", "share_links", "signing_keys", "user_permissions", "user_roles", "users",
   ]));
   expect(tables).not.toEqual(expect.arrayContaining(["authentication_attempts", "mfa_challenges", "recovery_codes"]));
 });

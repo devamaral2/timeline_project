@@ -11,7 +11,7 @@ import styles from "./shell.module.css";
  */
 export function NotificationHost({ live, userId }: { live: boolean; userId?: string }) {
   const user = useCurrentUser();
-  if (!live || !user || !userId) return null;
+  if (!live || !user || user.readOnly || !userId) return null;
   return (
     <div className={styles.notificationHost}>
       <NotificationBell userId={userId} />

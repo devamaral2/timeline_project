@@ -26,6 +26,7 @@ import { useViewMode } from "@/lib/tasks/view-mode";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useSessionState } from "@/lib/session/use-session";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { AgendaDay } from "./agenda-day";
 import { agendaTasksByDay } from "./agenda-data";
 import { EXAMPLE_NOW, EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
@@ -88,6 +89,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [mode, setMode] = useState<ViewMode>("day");
   const [showFreeTime, setShowFreeTime] = useState(false);
+  // A janela livre leva ao chat para planejar: o visitante do link da agenda não a tem.
+  const readOnly = useReadOnly();
   // A busca do menu da barra inferior: filtra pelo nome as tarefas já carregadas (a rota da agenda não tem texto).
   const [search, setSearch] = useState("");
   const [selectedDay, setSelectedDay] = useState(todayKey);
@@ -366,7 +369,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
         { label: "Por dia", selected: mode === "day", onPick: () => changeMode("day") },
         { label: "Em sequência", selected: mode === "list", onPick: () => changeMode("list") },
       ] },
-      { kind: "switch", label: "Tempo livre", on: showFreeTime, onToggle: () => changeShowFreeTime(!showFreeTime) },
+      ...(readOnly ? [] : [{ kind: "switch" as const, label: "Tempo livre", on: showFreeTime, onToggle: () => changeShowFreeTime(!showFreeTime) }]),
     ],
     filtered: search.trim() !== "",
     onClear: () => setSearch(""),
@@ -448,7 +451,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
             if (dayKey) setSelectedDay(dayKey);
           }}
         >
-          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onStatusClick={openStatusPicker} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !needle} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
+          {pageDays.map((dayKey) => <AgendaDay key={dayKey} dayKey={dayKey} now={now} trackings={trackings} missedTasks={missedTasks} onSelectTask={setSelectedTask} onPlanFreeWindow={(freeWindow) => requestHubOpen({ freeWindow })} onStatusClick={openStatusPicker} tasks={userId ? matching(tasksByDay[dayKey] ?? []) : needle ? matching(exampleTasksOn(dayKey)) : undefined} userId={userId} todayKey={todayKey} hideWhenEmpty={mode === "list"} showHeading={mode === "list"} showFreeTime={showFreeTime && !needle && !readOnly} loading={Boolean(userId) && loadState === "loading" && !(dayKey in tasksByDay)} selected={mode === "day" && dayKey === selectedDay} freshIds={freshIds} />)}
         </section>
         {userId && loadState === "loading" ? <p role="status" className={styles.note}>Carregando sua agenda…</p> : null}
         {userId && loadState === "failed" ? <p role="alert" className={styles.note}>Não foi possível carregar a agenda. Tente novamente.</p> : null}

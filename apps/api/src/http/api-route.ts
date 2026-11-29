@@ -39,6 +39,8 @@ export interface ApiRouteOperation {
   authentication: ApiAuthentication;
   /** A criacao aceita `Idempotency-Key`; nas demais o header e ignorado. */
   idempotent?: boolean;
+  /** A leitura tambem atende o visitante com o link da agenda (ADR 0027). Sem isto, ele recebe 403. */
+  sharedRead?: boolean;
 }
 
 /** Uma operacao declarada mais o handler que a executa. */

@@ -3,6 +3,7 @@
 import { Bot, ChevronLeft, Layers, type LucideIcon, Search, User } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useViewMode, type ViewModeId, writeViewMode } from "@/lib/tasks/view-mode";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { type SectionId, useSectionMenu } from "@/lib/navigation/section-menu";
 import styles from "./section-menu.module.css";
 import { motion } from "@repo/theme";
@@ -36,6 +37,8 @@ const step = (value: number) => ({ "--s": value }) as CSSProperties;
 export function SectionMenu({ id, section, title, open, onClose, structuredSettings = false }: { id: string; section: SectionId; title: string; open: boolean; onClose: () => void; structuredSettings?: boolean }) {
   const model = useSectionMenu(section);
   const viewMode = useViewMode();
+  // Quem visita pelo link só tem o conteúdo da pessoa: as listas de quem não se aplicam.
+  const readOnly = useReadOnly();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const pickTimer = useRef<number | undefined>(undefined);
   const settings = model?.settings ?? [];
@@ -117,7 +120,7 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
             <div className={styles.pane} key="main">
               <fieldset className={styles.list} aria-label="Listas">
                   <p className={`${styles.label} ${styles.st}`} style={step(5)}>Listas</p>
-                  {MODE_LISTS.map((mode) => (
+                  {(readOnly ? [] : MODE_LISTS).map((mode) => (
                     <button key={mode.id} type="button" className={`${styles.item} ${styles.st}`} style={cascade()} aria-pressed={viewMode.id === mode.id} onClick={() => pick(() => writeViewMode(mode.id))}>
                       <span className={styles.icon} aria-hidden><mode.Icon /></span>
                       <span className={styles.body}>

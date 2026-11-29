@@ -11,6 +11,8 @@ import { PostgresRbacRepository } from "./auth-core/persistence/postgres-rbac.re
 import { PostgresSessionRepository } from "./auth-core/persistence/postgres-session.repository";
 import { PostgresUserRepository } from "./auth-core/persistence/postgres-user.repository";
 import { AuthorizationService } from "./auth-core/security/authorization.service";
+import { ShareLinkRepository } from "./auth-core/persistence/share-link.repository";
+import { ManageShareLinkUseCase, ResolveShareLinkUseCase } from "./features/share-link/usecases/share-link.usecases";
 import { PostgresSigningKeyRepository } from "./auth-core/security/postgres-signing-key.repository";
 import { SigningKeyService } from "./auth-core/security/signing-key.service";
 import { Clock, SystemClock } from "./common/clock";
@@ -64,6 +66,8 @@ export interface AuthCore {
   readonly inspectInvite: InspectInviteUseCase;
   readonly acceptInvite: AcceptInviteUseCase;
   readonly createInvite: CreateInviteUseCase;
+  readonly manageShareLink: ManageShareLinkUseCase;
+  readonly resolveShareLink: ResolveShareLinkUseCase;
   close(): Promise<void>;
 }
 
@@ -102,6 +106,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
     userRepository,
     rbacRepository,
   );
+
+  const shareLinkRepository = new ShareLinkRepository(database);
 
   const loginRepository = new PostgresLoginRepository(database, env.issuer, env.audience);
   const rateLimiter = new PostgresRateLimiter(database, env.keyEncryptionKey);
@@ -156,6 +162,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         secrets,
         env.webAppUrl,
       ),
+      manageShareLink: new ManageShareLinkUseCase(authorizationService, shareLinkRepository, clock, secrets),
+      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository),
       close: () => database.close(),
     });
   });
@@ -200,6 +208,7 @@ export async function startAuth(
         authorization: core.authorizationService,
         signingKeyService: core.signingKeyService,
         deviceKeyAuthenticator: core.authenticateDeviceKey,
+        shareLinks: core.resolveShareLink,
       },
     },
     logger,

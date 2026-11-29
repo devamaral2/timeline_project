@@ -11,6 +11,7 @@ export const listArtifactsOperation = {
   path: "/api/artifacts",
   status: 200,
   authentication: "gateway-session",
+  sharedRead: true,
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/artifacts`: os artefatos do usuario; `scope=global` lista os globais do tipo informado. */

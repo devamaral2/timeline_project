@@ -9,6 +9,7 @@ import type {
 } from "../../domain/ports";
 import type { TaskDto } from "@repo/contracts";
 import { toTaskDto } from "../../api-core/dto/task.dto";
+import { isSharedArtifactType, isSharedTask } from "../../api-core/shared-visibility";
 
 export class GetTaskUseCase {
   constructor(
@@ -25,6 +26,7 @@ export class GetTaskUseCase {
     if (task.userId !== actor.userId) {
       throw new TaskOwnershipError();
     }
+    if (actor.shared && !isSharedTask(task)) return null;
 
     const [artifacts, recurrence, requests, projects] = await Promise.all([
       this.artifactRepository.findByIds(task.artifactLinks.map((link) => link.artifactId)),
@@ -34,6 +36,9 @@ export class GetTaskUseCase {
     ]);
     const project = projects.get(task.id);
     if (!project) throw new Error(`Task ${task.id} has no project`);
-    return toTaskDto(task, project, artifacts, recurrence ?? undefined, requests);
+    if (!actor.shared) return toTaskDto(task, project, artifacts, recurrence ?? undefined, requests);
+    // Os pedidos ligados a tarefa trazem o texto das conversas: o visitante nao os ve.
+    const visible = artifacts.filter((artifact) => isSharedArtifactType(artifact.type));
+    return toTaskDto(task, project, visible, recurrence ?? undefined, []);
   }
 }

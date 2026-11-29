@@ -62,6 +62,14 @@ const operations: Record<string, Record<string, OpenApiOperation>> = {
   "/auth/me": {
     get: { summary: "Consulta a sessão atual", description: "Relê usuário, sessão e permissões efetivas no banco. Isso garante que uma sessão revogada ou uma conta desativada não seja considerada válida apenas pelo JWT.", tags: ["Sessões"], security: bearer, responses: { "200": json({ $ref: "#/components/schemas/CurrentUser" }), ...protectedErrors } },
   },
+  "/auth/share-link": {
+    get: { summary: "Consulta o link da agenda", description: "Diz se o usuário tem um link ativo e quando ele foi gerado. O segredo não volta.", tags: ["Link da agenda"], security: bearer, responses: { "200": json({ $ref: "#/components/schemas/ShareLinkStatus" }), ...protectedErrors } },
+    post: { summary: "Gera o link da agenda", description: "Cria um segredo que dá leitura sem login à agenda e aos artefatos do usuário e revoga o anterior. O segredo só aparece nesta resposta.", tags: ["Link da agenda"], security: bearer, responses: { "201": json({ $ref: "#/components/schemas/CreatedShareLink" }), ...protectedErrors } },
+    delete: { summary: "Revoga o link da agenda", description: "O link deixa de abrir a agenda na hora.", tags: ["Link da agenda"], security: bearer, responses: { "204": noContent("Link revogado."), ...protectedErrors } },
+  },
+  "/auth/share-link/resolve": {
+    post: { summary: "Resolve um link da agenda", description: "Devolve o dono de um segredo ativo. Segredo desconhecido ou revogado responde 401.", tags: ["Link da agenda"], requestBody: request("ResolveShareLinkRequest"), responses: { "200": json({ $ref: "#/components/schemas/ShareLinkOwner" }), ...errorResponses } },
+  },
   "/auth/admin/invites": {
     post: { summary: "Cria um convite", description: "Cria um usuário pendente, define seus papéis e permissões diretas e devolve o link de convite. Exige token de um superadministrador.", tags: ["Administração"], security: bearer, requestBody: request("CreateInviteRequest"), responses: { "201": json({ $ref: "#/components/schemas/CreatedInvite" }), "409": json({ $ref: "#/components/schemas/ErrorCode" }, "Já existe uma conta para o email informado."), ...protectedErrors } },
   },
@@ -83,6 +91,7 @@ export const authOpenApiDocument = {
     { name: "Convites públicos", description: "Fluxo de cadastro iniciado por um convite." },
     { name: "Autenticação pública", description: "Login por email e senha sem sessão existente." },
     { name: "Sessões", description: "Ciclo de vida e consulta da sessão autenticada." },
+    { name: "Link da agenda", description: "Leitura da agenda sem login por um segredo que o dono gera e revoga." },
     { name: "Administração", description: "Emissão de convites, exclusiva de superadministradores." },
   ],
   paths: operations,
@@ -103,6 +112,10 @@ export const authOpenApiDocument = {
       SessionTokens: object({ accessToken: string("JWT para autenticar rotas protegidas."), refreshToken: string("Token opaco para renovar a sessão."), accessTokenExpiresInSeconds: { type: "integer", description: "Vida útil do access token em segundos." }, refreshTokenExpiresAt: dateTime("Expiração do refresh token.") }, ["accessToken", "refreshToken"]),
       RefreshTokens: object({ accessToken: string("Novo JWT de acesso."), refreshToken: string("Novo refresh token; substitui o anterior.") }),
       CurrentUser: object({ userId: string("ID do usuário."), email: string("Email da conta."), name: string("Nome da conta."), sessionId: string("ID da sessão atual."), roles: { type: "array", items: { type: "string" } }, permissions: { type: "array", items: { type: "string" } }, denies: { type: "array", items: { type: "string" } } }),
+      ShareLinkStatus: object({ link: { type: ["object", "null"], additionalProperties: false, required: ["createdAt"], properties: { createdAt: dateTime("Quando o link ativo foi gerado.") }, description: "O link ativo, ou nulo." } }),
+      CreatedShareLink: object({ token: string("Segredo do link; só aparece aqui."), createdAt: dateTime("Quando o link foi gerado.") }),
+      ResolveShareLinkRequest: object({ token: token("Segredo do link da agenda.") }),
+      ShareLinkOwner: object({ userId: string("ID do dono da agenda."), name: string("Nome do dono da agenda.") }),
       CreatedInvite: object({ userId: string("ID do usuário convidado."), inviteLink: { ...string("Link com token secreto de convite."), format: "uri" }, expiresAt: dateTime("Expiração do convite.") }),
     },
   },

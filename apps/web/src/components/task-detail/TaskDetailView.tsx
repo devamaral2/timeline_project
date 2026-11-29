@@ -12,6 +12,7 @@ import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { type EditTaskInput, updateTask } from "@/lib/api/tasks";
 import { priorityPatch, statusPatch } from "@/lib/tasks/task-read-model";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { TaskArtifactsSection } from "./TaskArtifactsSection";
 import { addDraftArtifact, addFoodCopy, artifactLinkInputs, draftArtifactsFromTask } from "./task-artifact-draft";
 import { TaskDetailHeader } from "./TaskDetailHeader";
@@ -41,6 +42,7 @@ const STALE_MESSAGE = "Esta tarefa mudou em outro lugar. Carregamos a versão at
  */
 export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailViewProps) {
   const router = useMotionRouter();
+  const readOnly = useReadOnly();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -91,14 +93,14 @@ export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailVi
         <BackLink href={`/${userId}`} label="Voltar para a Agenda" />
         <span className={styles.topbarTitle}>Tarefa</span>
         <div className={styles.topbarActions}>
-          <DetailMenu label="Mais ações">
+          {readOnly ? null : <DetailMenu label="Mais ações">
             {(close) => (
               <>
                 <MenuItem icon={<Pencil {...detailIcon} />} onClick={() => { close(); router.push(editHref); }}>Editar</MenuItem>
                 <MenuItem icon={<Trash2 {...detailIcon} />} danger onClick={() => { close(); setConfirmingDelete(true); }}>Excluir</MenuItem>
               </>
             )}
-          </DetailMenu>
+          </DetailMenu>}
         </div>
       </nav>
       <TaskDetailHeader task={task} busy={saving} onStatusChange={changeStatus} onPriorityChange={changePriority} />
@@ -114,21 +116,23 @@ export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailVi
         userId={userId}
         task={task}
         busy={saving}
-        onAddArtifact={(artifact) => void addArtifact(artifact)}
-        onVideoRequested={videoRequested}
+        onAddArtifact={readOnly ? undefined : (artifact) => void addArtifact(artifact)}
+        onVideoRequested={readOnly ? undefined : videoRequested}
       />
       <TaskRequestsSection userId={userId} task={task} />
       <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} />
       {error ? <DetailMessage alert>{error}</DetailMessage> : null}
-      <EntityAiEditBar
-        userId={userId}
-        entityType="task"
-        entityId={task.id}
-        onEdited={() => {
-          window.dispatchEvent(new Event(agendaRefreshEvent));
-          void onChanged();
-        }}
-      />
+      {readOnly ? null : (
+        <EntityAiEditBar
+          userId={userId}
+          entityType="task"
+          entityId={task.id}
+          onEdited={() => {
+            window.dispatchEvent(new Event(agendaRefreshEvent));
+            void onChanged();
+          }}
+        />
+      )}
       {confirmingDelete ? (
         <DeleteTaskDialog
           taskId={task.id}

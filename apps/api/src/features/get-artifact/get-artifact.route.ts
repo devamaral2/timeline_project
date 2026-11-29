@@ -8,6 +8,7 @@ export const getArtifactOperation = {
   path: "/api/artifacts/:artifactId",
   status: 200,
   authentication: "gateway-session",
+  sharedRead: true,
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/artifacts/:artifactId`: um artefato global e de todos; os demais, so do dono. */

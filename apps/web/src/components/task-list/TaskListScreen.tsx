@@ -19,6 +19,7 @@ import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { usePublishSectionMenu } from "@/lib/navigation/section-menu";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "@/lib/tasks/task-groups";
 import { drawerOf, drawersOf, listedCards, toNowLabel, type ListDrawerKey } from "@/lib/tasks/task-drawers";
@@ -74,6 +75,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
   /** Só a resposta da consulta mais recente entra na tela: filtro trocado no meio não deixa lista velha. */
   const latestRequest = useRef(0);
   const router = useMotionRouter();
+  const readOnly = useReadOnly();
   // O modo em uso filtra a lista pelo executor; trocá-lo relê a lista.
   const viewMode = useViewMode();
 
@@ -267,8 +269,12 @@ export function TaskListScreen({ userId }: { userId: string }) {
             <div className={styles.empty}>
               <ListChecks aria-hidden />
               <h2 className={styles.emptyTitle}>Nenhuma tarefa por aqui</h2>
-              <p className={styles.emptyText}>Crie a primeira tarefa para começar a organizar o seu dia.</p>
-              <button type="button" className={styles.emptyAction} onClick={() => router.push(`/${userId}/tarefas/nova`)}>Nova tarefa</button>
+              {readOnly ? null : (
+                <>
+                  <p className={styles.emptyText}>Crie a primeira tarefa para começar a organizar o seu dia.</p>
+                  <button type="button" className={styles.emptyAction} onClick={() => router.push(`/${userId}/tarefas/nova`)}>Nova tarefa</button>
+                </>
+              )}
             </div>
           )
         ) : (

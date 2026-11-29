@@ -8,6 +8,7 @@ export const getTaskOperation = {
   path: "/api/tasks/:taskId",
   status: 200,
   authentication: "gateway-session",
+  sharedRead: true,
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/tasks/:taskId`: a tarefa com os artefatos, a serie, os pedidos e o projeto. */

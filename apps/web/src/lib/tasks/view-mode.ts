@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { useReadOnly } from "@/lib/session/read-only-store";
 
 /**
  * Modo de visualização das listas (agenda e lista de tarefas). Três modos fixos:
@@ -66,5 +67,7 @@ function subscribe(onChange: () => void): () => void {
  */
 export function useViewMode(): ViewMode {
   const id = useSyncExternalStore(subscribe, readViewMode, () => DEFAULT_VIEW_MODE_ID);
-  return viewModeOf(id);
+  // O visitante do link da agenda só tem as tarefas da pessoa, qualquer que seja a escolha guardada no navegador.
+  const readOnly = useReadOnly();
+  return viewModeOf(readOnly ? "human" : id);
 }

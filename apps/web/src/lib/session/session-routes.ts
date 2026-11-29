@@ -3,8 +3,11 @@ import * as authService from "./auth-service";
 import {
   ACCESS_TOKEN_COOKIE,
   REFRESH_TOKEN_COOKIE,
+  SHARE_TOKEN_COOKIE,
   clearSessionCookies,
+  clearShareCookie,
   setSessionCookies,
+  setShareCookie,
 } from "./session-cookies";
 
 /**
@@ -37,11 +40,79 @@ function normalizeStatus(status: number): number {
 
 export async function getSession(request: NextRequest): Promise<NextResponse> {
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
-  if (!accessToken) return failure(401);
+  if (!accessToken) {
+    // Com um refresh guardado ainda ha uma conta por tras: o 401 faz o cliente renovar antes de qualquer outra coisa.
+    const shareToken = request.cookies.get(SHARE_TOKEN_COOKIE)?.value;
+    if (!shareToken || request.cookies.get(REFRESH_TOKEN_COOKIE)?.value) return failure(401);
+    return getSharedSession(shareToken);
+  }
 
   const result = await authService.me(accessToken);
   if (!result.ok) return failure(result.status === 401 || result.status === 403 ? 401 : normalizeStatus(result.status));
   return NextResponse.json(result.data);
+}
+
+/** A sessao de quem visita pelo link da agenda: o dono do link, marcado como somente leitura. */
+async function getSharedSession(shareToken: string): Promise<NextResponse> {
+  const owner = await authService.resolveShareLink(shareToken);
+  if (!owner.ok) {
+    const response = failure(normalizeStatus(owner.status));
+    if (owner.status === 401) clearShareCookie(response);
+    return response;
+  }
+  return NextResponse.json(visitorOf(owner.data));
+}
+
+function visitorOf(owner: { userId: string; name: string }): authService.SessionUser {
+  return { userId: owner.userId, name: owner.name, email: null, readOnly: true };
+}
+
+/** Troca o segredo do link pelo cookie do visitante. Quem esta numa conta continua nela. */
+export async function postShare(request: NextRequest): Promise<NextResponse> {
+  // So JSON: um formulario de outro site nao consegue plantar o link de alguem neste navegador.
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
+  if (request.cookies.get(ACCESS_TOKEN_COOKIE)?.value || request.cookies.get(REFRESH_TOKEN_COOKIE)?.value) {
+    return NextResponse.json({ code: "signed_in" }, { status: 409 });
+  }
+  const body = (await request.json().catch(() => null)) as { token?: unknown } | null;
+  if (typeof body?.token !== "string" || !body.token || body.token.length > 1024) return failure(400);
+
+  const owner = await authService.resolveShareLink(body.token);
+  if (!owner.ok) return failure(normalizeStatus(owner.status));
+
+  const response = NextResponse.json(visitorOf(owner.data));
+  setShareCookie(response, body.token);
+  return response;
+}
+
+export async function deleteShare(): Promise<NextResponse> {
+  const response = new NextResponse(null, { status: 204 });
+  clearShareCookie(response);
+  return response;
+}
+
+/** O link da agenda do proprio usuario. O 401 sem access token faz o cliente renovar a sessao e repetir. */
+async function withAccessToken<T>(
+  request: NextRequest,
+  run: (accessToken: string) => Promise<authService.AuthResult<T>>,
+  respond: (data: T) => NextResponse,
+): Promise<NextResponse> {
+  const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
+  if (!accessToken) return failure(401);
+  const result = await run(accessToken);
+  return result.ok ? respond(result.data) : failure(normalizeStatus(result.status));
+}
+
+export function getShareLink(request: NextRequest): Promise<NextResponse> {
+  return withAccessToken(request, authService.shareLinkStatus, (data) => NextResponse.json(data));
+}
+
+export function postShareLink(request: NextRequest): Promise<NextResponse> {
+  return withAccessToken(request, authService.createShareLink, (data) => NextResponse.json(data, { status: 201 }));
+}
+
+export function deleteShareLink(request: NextRequest): Promise<NextResponse> {
+  return withAccessToken(request, authService.revokeShareLink, () => new NextResponse(null, { status: 204 }));
 }
 
 export async function postLogin(request: NextRequest): Promise<NextResponse> {

@@ -11,6 +11,7 @@ import { TaskSituationGlyph, situationNames } from "./task-situation";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { agentStatusNames } from "./agent-status-names";
 import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./task-row.module.css";
 
 export interface TaskRowProps {
@@ -44,6 +45,7 @@ export interface TaskRowProps {
  */
 export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, children }: TaskRowProps) {
   const isAgent = card.actor === "agent";
+  const readOnly = useReadOnly();
   const overdue = !isAgent && cardIsOverdue(card, now);
   const when = cardWhenLabel(card, now, { ruleInPlaceOfTime });
   const duration = cardDurationLabel(card);
@@ -67,6 +69,10 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
         </button>
       ) : isAgent ? (
         <AgentLead />
+      ) : readOnly ? (
+        <span className={styles.glyphButton} data-inert role="img" aria-label={taskStatusName("human", humanStatus)}>
+          <TaskStatusGlyph actor="human" status={humanStatus} />
+        </span>
       ) : (
         <button
           type="button"

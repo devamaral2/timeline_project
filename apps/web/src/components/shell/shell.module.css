@@ -705,3 +705,18 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
  * existem durante a troca, para nao criar camadas no resto do tempo.
  */:global(html[data-nav]) .bottomFade { view-transition-name: shell-fade; }
 :global(html[data-nav]) .bottomNav { view-transition-name: shell-nav; }
+
+/* Link da agenda nas Configurações (ADR 0027). */
+.shareLink { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.shareLink h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.shareLink p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.shareLink input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 16px; }
+
+/* A faixa de quem visita pelo link: no topo, acima do conteúdo. */
+.sharedBanner { display: flex; align-items: center; gap: 10px; margin: calc(8px + env(safe-area-inset-top)) 16px 0; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
+.sharedBanner p { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 500; }
+.sharedBanner svg { width: 18px; height: 18px; color: var(--muted); }
+.sharedBanner button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.sharedBanner button:hover { background: var(--soft); }
+/* Sem o botão do chat, a barra ocupa a largura toda. */
+.bottomNav[data-read-only] .navDock, .bottomNav[data-read-only][data-menu-open] .navTabs { margin-right: 0; }

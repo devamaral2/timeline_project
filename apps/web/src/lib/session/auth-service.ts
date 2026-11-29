@@ -6,6 +6,17 @@ export interface SessionUser {
   userId: string;
   name: string;
   email: string | null;
+  /** Visitante com o link da agenda: o usuario e o dono do link, e nada se cria, edita ou apaga. */
+  readOnly?: boolean;
+}
+
+export interface ShareLinkStatus {
+  link: { createdAt: string } | null;
+}
+
+export interface CreatedShareLink {
+  token: string;
+  createdAt: string;
 }
 
 export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; retryAfter?: string | null };
@@ -106,4 +117,22 @@ export function me(accessToken: string): Promise<AuthResult<SessionUser>> {
       return { userId: body.userId, name: body.name, email: body.email };
     },
   );
+}
+
+const bearer = (accessToken: string) => ({ authorization: `Bearer ${accessToken}` });
+
+export function resolveShareLink(token: string): Promise<AuthResult<{ userId: string; name: string }>> {
+  return callAuth("/auth/share-link/resolve", jsonBody({ token }), (response) => response.json());
+}
+
+export function shareLinkStatus(accessToken: string): Promise<AuthResult<ShareLinkStatus>> {
+  return callAuth("/auth/share-link", { method: "GET", headers: bearer(accessToken) }, (response) => response.json());
+}
+
+export function createShareLink(accessToken: string): Promise<AuthResult<CreatedShareLink>> {
+  return callAuth("/auth/share-link", { method: "POST", headers: bearer(accessToken) }, (response) => response.json());
+}
+
+export function revokeShareLink(accessToken: string): Promise<AuthResult<void>> {
+  return callAuth("/auth/share-link", { method: "DELETE", headers: bearer(accessToken) }, async () => undefined);
 }

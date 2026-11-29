@@ -20,6 +20,11 @@
       "types": "./dist/device-key.d.ts",
       "default": "./dist/device-key.js"
     },
+    "./share-link": {
+      "react-native": "./src/share-link.ts",
+      "types": "./dist/share-link.d.ts",
+      "default": "./dist/share-link.js"
+    },
     "./youtube": {
       "react-native": "./src/youtube.ts",
       "types": "./dist/youtube.d.ts",

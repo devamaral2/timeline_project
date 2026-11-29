@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { SessionUser } from "./auth-service";
+import { setReadOnly } from "./read-only-store";
 import { refreshSession } from "./refresh-session";
 
 export type { SessionUser };
@@ -31,6 +32,7 @@ const listeners = new Set<() => void>();
 
 function setState(next: SessionState): void {
   state = next;
+  setReadOnly(next.user?.readOnly === true);
   for (const listener of listeners) listener();
 }
 
@@ -103,6 +105,15 @@ export async function signIn(email: string, password: string): Promise<SignInRes
 export async function signOut(): Promise<void> {
   try {
     await fetch("/api/session/logout", { method: "POST", credentials: "same-origin" });
+  } finally {
+    setState({ user: null, ready: true });
+  }
+}
+
+/** Sai da visualizacao por link: apaga o cookie do visitante. */
+export async function leaveSharedView(): Promise<void> {
+  try {
+    await fetch("/api/session/share", { method: "DELETE", credentials: "same-origin" });
   } finally {
     setState({ user: null, ready: true });
   }
