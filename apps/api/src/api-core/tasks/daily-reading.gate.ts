@@ -2,7 +2,7 @@ import { dayKeyOf, zonedDayEnd, zonedDayStart, zonedTimeAt } from "@repo/timelin
 import type { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { NO_RECURRENCES, type RecurrenceMaterializer } from "../recurrences/materialize-recurrences.usecase";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "./create-task.usecase";
-import type { Artifact, Task, TaskReviseChanges } from "../../domain";
+import type { Artifact, ArtifactModel, Task, TaskReviseChanges } from "../../domain";
 import type { ArtifactRepository, EntityBatchWriter, StagedChange, TaskCardQuery } from "../../domain/ports";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { DAILY_READING_TASK_NAME, isDailyReadingName, readingSourceOf, type ReadingArticle } from "./daily-reading-article";
@@ -59,6 +59,8 @@ export interface PlaceArticleInput {
    * e, sem ele, nasce outro (o chamador lê o id novo em `PlacedArticle`).
    */
   artifactId?: string;
+  /** A IA que escreveu o artigo (o documento de uma transcrição); a página guardada não tem. */
+  writer?: ArtifactModel;
   /** Recebe onde o artigo caiu, antes de gravar, e devolve o que entra no mesmo lote. */
   companion?: (placed: PlacedArticle) => Companion;
 }
@@ -121,7 +123,8 @@ export class DailyReadingGate {
     return result;
   }
 
-  private async placeNow({ actor, article, day, artifactId, companion }: PlaceArticleInput): Promise<PlacedArticle> {
+  private async placeNow({ actor, article, day, artifactId, writer, companion }: PlaceArticleInput): Promise<PlacedArticle> {
+    const signed = (artifact: Artifact) => (writer ? artifact.writtenBy(writer) : artifact);
     const now = this.clock();
     const readingDay = day ?? dayKeyOf(now, TASK_TIME_ZONE);
     const artifactInput = { type: article.type ?? ("text" as const), name: article.name, data: { body: article.body } };
@@ -141,13 +144,14 @@ export class DailyReadingGate {
       const [artifact] = prepared.artifacts;
       if (!artifact) throw new Error("Daily reading task was prepared without its artifact");
       const placed = new PlacedArticle({ readingTaskId: prepared.task.id, readingCreated: true, artifactId: artifact.id, artifactCreated: true });
-      await this.commit(toEntityBatch(prepared), companion?.(placed));
+      const batch = toEntityBatch({ ...prepared, artifacts: prepared.artifacts.map(signed) });
+      await this.commit(batch, companion?.(placed));
       return placed;
     }
 
     const saved = await this.articleOf(reading, article.sourceUrl, actor.userId, artifactId);
     if (saved) {
-      const revised = saved.revise({ type: article.type, name: article.name, data: { body: article.body } });
+      const revised = signed(saved.revise({ type: article.type, name: article.name, data: { body: article.body } }));
       const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false });
       await this.commit(
         {
@@ -160,7 +164,7 @@ export class DailyReadingGate {
       return placed;
     }
 
-    const artifact = await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, now);
+    const artifact = signed(await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, now));
     const artifactLinks = [...reading.artifactLinks, { artifactId: artifact.id, relation: "creates" as const, fromRecurrence: false }];
     const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: artifact.id, artifactCreated: true });
     await this.commit(

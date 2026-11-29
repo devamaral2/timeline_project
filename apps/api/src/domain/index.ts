@@ -16,6 +16,7 @@ export * from "./projects/errors/project.errors";
 
 export * from "./artifacts/entities/artifact.entity";
 export * from "./artifacts/value-objects/artifact-id";
+export * from "./artifacts/value-objects/artifact-model";
 export * from "./artifacts/types/agent-file-data";
 export * from "./artifacts/types/artifact-type-registry";
 export type * from "./artifacts/types/artifact-writes";

@@ -1,4 +1,5 @@
 import type { Artifact } from "../entities/artifact.entity";
+import type { ArtifactModel } from "../value-objects/artifact-model";
 import type { FoodData } from "../types/food-data";
 
 /** O que o usuario escreveu, guardado quando o alimento foi inserido. Nunca lido de outro alimento. */
@@ -24,5 +25,7 @@ export interface FoodGenerationRepository {
     payload: FoodGenerationPayload,
     data: FoodData | null,
     outcome: FoodGenerationOutcome,
+    /** A IA que calculou; sem ela, fica a que o alimento ja tinha. */
+    model?: ArtifactModel,
   ): Promise<boolean>;
 }

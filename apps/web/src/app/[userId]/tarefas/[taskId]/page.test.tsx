@@ -62,6 +62,20 @@ function patches() {
   return api.calls.filter((call) => call.method === "PATCH");
 }
 
+test("o Registro é a última seção do detalhe, com a criação e a última alteração da tarefa", async () => {
+  install([training({ createdAt: "2026-11-14T08:15:00-03:00", updatedAt: "2026-11-13T21:12:00-03:00" })]);
+  renderPage();
+
+  const record = await screen.findByRole("region", { name: "Registro" });
+  expect(within(record).getByText("Criado")).toBeInTheDocument();
+  expect(within(record).getByText("hoje, 08:15")).toBeInTheDocument();
+  expect(within(record).getByText("Última alteração")).toBeInTheDocument();
+  expect(within(record).getByText("ontem, 21:12")).toBeInTheDocument();
+  // Depois dele só vem o campo do agente, fixo no rodapé.
+  const after = screen.getAllByRole("region").filter((region) => record.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(after.filter((region) => !region.hasAttribute("data-entity-ai-bar"))).toEqual([]);
+});
+
 test("o topo mostra o código do tipo, o título, o status e a prioridade", async () => {
   install([training()]);
   renderPage();

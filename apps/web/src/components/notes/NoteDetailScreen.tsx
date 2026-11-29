@@ -8,6 +8,8 @@ import {
   BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, LinkList, LinkRow, MenuItem, TagPills, detailIcon,
 } from "@/components/detail/detail-parts";
 import { EntityAiEditBar } from "@/components/detail/EntityAiEditBar";
+import { ModelFacts } from "@/components/detail/model-facts";
+import { RecordSection } from "@/components/detail/record-section";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { getArtifact } from "@/lib/api/artifacts";
@@ -27,8 +29,8 @@ type LoadState = "loading" | "ready" | "missing" | "error";
 const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o artefato. Tente novamente.";
 
 /**
- * O artefato aberto. No topo: voltar, o tipo (em mono), o nome na serifa e os fatos (tags e, num artefato
- * global, "Catálogo global"). Depois: o conteúdo conforme o tipo, as tarefas em que o artefato aparece com a
+ * O artefato aberto. No topo: voltar, o tipo (em mono), o nome na serifa e os fatos (o provedor e o modelo, quando
+ * uma IA o escreveu, as tags e, num artefato global, "Catálogo global"). Depois: o conteúdo conforme o tipo, as tarefas em que o artefato aparece com a
  * relação de cada um, e o Registro (criação e última alteração).
  *
  * Editar e excluir valem só para a nota de texto própria, no menu "Mais ações" do topo. Alimento, sono, treino
@@ -98,7 +100,6 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
   }
 
   const tasks = artifact.tasks ?? [];
-  const dates = now ? { created: whenLabel(artifact.createdAt, now), updated: whenLabel(artifact.updatedAt, now) } : null;
   const ownsText = isFreeTextArtifact(artifact) && !artifact.global;
   // Skill e agente têm o próprio campo, o pedido de edição do arquivo (`AgentFileEditBar`, dentro do conteúdo).
   const editType = artifact.type === "skill" || artifact.type === "agent" ? null : editEntityTypeOfArtifact(artifact);
@@ -139,8 +140,9 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
 
           <DetailHeading eyebrow={artifactTypeLabel(artifact.type)}>{artifact.name}</DetailHeading>
 
-          {artifact.tags.length || artifact.global ? (
+          {artifact.tags.length || artifact.global || artifact.model ? (
             <DetailFacts label="Informações">
+              {artifact.model ? <ModelFacts provider={artifact.model.provider} model={artifact.model.model} /> : null}
               {artifact.tags.length ? <DetailFact label="Tags"><TagPills tags={artifact.tags} label="Tags do artefato" /></DetailFact> : null}
               {artifact.global ? <DetailFact label="Origem">Catálogo global</DetailFact> : null}
             </DetailFacts>
@@ -158,14 +160,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
         </DetailSection>
       ) : null}
 
-      {dates ? (
-        <DetailSection title="Registro" labelId="nt-registro">
-          <DetailFacts label="Registro">
-            <DetailFact label="Criado">{dates.created}</DetailFact>
-            <DetailFact label="Última alteração">{dates.updated}</DetailFact>
-          </DetailFacts>
-        </DetailSection>
-      ) : null}
+      <RecordSection createdAt={artifact.createdAt} updatedAt={artifact.updatedAt} />
 
       {editType ? (
         <EntityAiEditBar

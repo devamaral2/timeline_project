@@ -1,4 +1,5 @@
 import { ArtifactId } from "../value-objects/artifact-id";
+import type { ArtifactModel } from "../value-objects/artifact-model";
 import { ArtifactValidationError } from "../errors/artifact.errors";
 import { TagList } from "../../tasks/value-objects/tag-list";
 import {
@@ -20,6 +21,8 @@ export interface ArtifactCreateProps {
   tags?: string[];
   /** Copia de outro artefato, feita para uma tarefa. */
   derived?: boolean;
+  /** A IA que escreveu o conteudo; ausente no que uma pessoa fez. */
+  model?: ArtifactModel;
 }
 
 export interface ArtifactRehydrateProps extends ArtifactCreateProps {
@@ -48,6 +51,7 @@ interface ArtifactBuildProps {
   data: unknown;
   tags: string[];
   derived: boolean;
+  model: ArtifactModel | undefined;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -79,6 +83,7 @@ export class Artifact {
   readonly data: unknown;
   readonly tags: string[];
   readonly derived: boolean;
+  readonly model: ArtifactModel | undefined;
   readonly revision: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -94,6 +99,7 @@ export class Artifact {
     this.data = props.data;
     this.tags = props.tags;
     this.derived = props.derived;
+    this.model = props.model;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -143,6 +149,7 @@ export class Artifact {
         data: props.data,
         tags: props.tags ?? [],
         derived: props.derived ?? false,
+        model: props.model,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -165,6 +172,7 @@ export class Artifact {
         data: props.data,
         tags: props.tags ?? [],
         derived: props.derived ?? false,
+        model: props.model,
         revision: props.revision,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
@@ -188,6 +196,7 @@ export class Artifact {
         schemaVersion: this.schemaVersion,
         data: quantity?.trim() ? { ...data, quantity: quantity.trim() } : data,
         derived: true,
+        ...(this.model ? { model: this.model } : {}),
       },
       this.registry,
     );
@@ -223,6 +232,21 @@ export class Artifact {
     return this.rebuild({ ...changes, data, typeChanged });
   }
 
+  /**
+   * O mesmo artefato assinado pela IA que escreveu o conteudo dele. Nao conta como outra edicao: vai na mesma
+   * gravacao do conteudo.
+   */
+  writtenBy(model: ArtifactModel): Artifact {
+    return new Artifact(
+      {
+        id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
+        data: this.data, tags: this.tags, derived: this.derived, model: Object.freeze({ ...model }),
+        revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
+      },
+      this.registry,
+    );
+  }
+
   /** O que o pedido de construcao escreve no alimento: o conteudo calculado e o estado da geracao. */
   withGeneratedData(data: unknown): Artifact {
     return this.rebuild({ data, typeChanged: false });
@@ -239,6 +263,7 @@ export class Artifact {
         data: changes.data !== undefined ? changes.data : this.data,
         tags: changes.tags ?? this.tags,
         derived: this.derived,
+        model: this.model,
         revision: this.revision + 1,
         createdAt: this.createdAt,
         updatedAt: new Date(),

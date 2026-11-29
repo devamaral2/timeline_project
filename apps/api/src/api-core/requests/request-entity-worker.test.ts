@@ -283,6 +283,20 @@ describe("tarefas novas", () => {
 describe("artefatos de texto novos", () => {
   const note = (over: Record<string, unknown> = {}) => ({ name: "Ideia", content: "Visão semanal", taskIndex: null, taskId: null, ...over });
 
+  test.each([
+    [undefined, { provider: "openrouter", model: "stub" }],
+    [{ provider: "anthropic", model: "claude-opus-5-5", effort: "high" } as const, { provider: "anthropic", model: "claude-opus-5-5" }],
+  ])("o artefato nasce assinado: a escolha do pedido (%o) ou o modelo do servidor", async (selection, signed) => {
+    const ctx = setupRequest("anota: visão semanal");
+    if (selection) ctx.request.model = selection;
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ artifacts: [note()] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { model: signed } });
+  });
+
   test("um artefato solto nasce sem tarefa", async () => {
     const ctx = setupRequest("anota: visão semanal");
     const payload = await addStep(ctx, "s1", "entity");

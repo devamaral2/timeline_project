@@ -143,10 +143,14 @@ export const artifactTaskLinkSchema = z.object({
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
 }).strict();
 
+const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter"]);
+const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
+
 const artifactBase = {
   id: z.string(), name: z.string(), schemaVersion: z.number().int(), global: z.boolean(), derived: z.boolean(),
   tasks: z.array(artifactTaskLinkSchema).optional(), tags: z.array(z.string()),
   revision: z.number().int(), createdAt: z.string(), updatedAt: z.string(),
+  model: artifactModelSchema.optional(),
 };
 
 export const artifactSchema = z.discriminatedUnion("type", [
@@ -200,7 +204,6 @@ const taskRecurrenceSchema = z.object({
   id: z.string(), occurrenceOn: z.string(), detached: z.boolean(), rule: z.object(recurrenceRuleShape).strict(),
 }).strict();
 
-const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter"]);
 const modelEffortSchema = z.enum(["low", "medium", "high", "max"]);
 
 export const modelSelectionSchema = z.object({

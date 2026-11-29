@@ -12,8 +12,8 @@ import styles from "./task-detail.module.css";
 /**
  * A seção "Informações" da leitura: início, fim planejado com a duração,
  * tarefa persistente, recorrência, lembretes, tags e descrição, em texto.
- * O local abre no Google Maps. Horário padrão, "Gerado por" e Registro não entram: o contrato
- * da tarefa não traz esses dados (ver a tabela de lacunas da spec).
+ * O local abre no Google Maps. Horário padrão e "Gerado por" não entram: o contrato da tarefa não traz
+ * esses dados (ver a tabela de lacunas da spec). As datas de criação e de alteração ficam no Registro, no fim.
  */
 export function TaskInfoSection({ task }: { task: TaskDto }) {
   const longRunning = task.longRunning;

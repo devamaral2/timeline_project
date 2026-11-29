@@ -1,3 +1,4 @@
+import type { ArtifactModel } from "../../domain";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -25,7 +26,8 @@ export interface AgendaToolSession {
 
 /** O que o agente precisa das ferramentas: abrir uma sessao por turno. */
 export interface AgendaTools {
-  open(signal: AbortSignal): Promise<AgendaToolSession>;
+  /** `writer` e o modelo do turno: assina os artefatos que as ferramentas criarem. */
+  open(signal: AbortSignal, writer?: ArtifactModel): Promise<AgendaToolSession>;
 }
 
 export interface McpAgendaToolsConfig {
@@ -49,10 +51,15 @@ const MAX_RESULT_CHARS = 60_000;
 export class McpAgendaTools implements AgendaTools {
   constructor(private readonly config: McpAgendaToolsConfig) {}
 
-  async open(signal: AbortSignal): Promise<AgendaToolSession> {
+  async open(signal: AbortSignal, writer?: ArtifactModel): Promise<AgendaToolSession> {
     const client = new Client({ name: "braid-model", version: "0.1.0" });
     const transport = new StreamableHTTPClientTransport(new URL(this.config.url), {
-      requestInit: { headers: { authorization: `Bearer ${this.config.token}` } },
+      requestInit: {
+        headers: {
+          authorization: `Bearer ${this.config.token}`,
+          ...(writer ? { "x-braid-model-provider": writer.provider, "x-braid-model": writer.model } : {}),
+        },
+      },
     });
     await client.connect(transport, { signal });
     try {

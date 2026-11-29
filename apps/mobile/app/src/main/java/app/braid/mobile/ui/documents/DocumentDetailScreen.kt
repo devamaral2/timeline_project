@@ -64,6 +64,8 @@ import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.request.PENDING_MEAL_EDIT_TEXT
 import app.braid.mobile.ui.aiedit.EntityEditBar
 import app.braid.mobile.ui.taskdetail.DetailIcons
+import app.braid.mobile.ui.taskdetail.ModelValue
+import app.braid.mobile.ui.taskdetail.ProviderValue
 import java.time.Instant
 
 /** O detalhe de um artefato: lê `GET /api/artifacts/{id}` e, num alimento em cálculo, o relê enquanto a tela está à vista. */
@@ -327,8 +329,12 @@ private fun ReadyContent(
         )
         Text(text = artifact.name, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineLarge)
     }
-    if (artifact.tags.isNotEmpty() || artifact.global) {
+    if (artifact.tags.isNotEmpty() || artifact.global || artifact.model != null) {
         Column {
+            artifact.model?.let { writer ->
+                FactBlock("Provedor") { ProviderValue(writer.provider, hermes = false) }
+                FactBlock("Modelo") { ModelValue(writer.provider, writer.model) }
+            }
             if (artifact.tags.isNotEmpty()) {
                 FactBlock("Tags") {
                     FlowRow(

@@ -27,8 +27,8 @@ type Seed = Parameters<typeof createFakeApi>[0]["seed"];
 
 let api: FakeApi;
 
-function install(seed: Seed = {}) {
-  api = createFakeApi({ areas: [artifactsArea, tasksArea, requestsArea()], seed });
+function install(seed: Seed = {}, model: "on" | "off" = "off") {
+  api = createFakeApi({ areas: [artifactsArea, tasksArea, requestsArea({ model })], seed });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 
@@ -81,6 +81,25 @@ test("mostra título, tipo, tags, o registro e o texto de uma nota própria", as
   expect(within(registro).getByText("ontem, 21:12")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Voltar para Artefatos" })).toHaveAttribute("href", "/user-1/notas");
   expect(api.calls.at(-1)).toMatchObject({ method: "GET", pathname: "/api/artifacts/art-1" });
+});
+
+test("o artefato que uma IA escreveu mostra o provedor e o modelo", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Do chat", model: { provider: "openai", model: "gpt-6.2-sol" } })] }, "on");
+  renderArtifact("art-1");
+
+  const facts = await screen.findByLabelText("Informações");
+  expect(within(facts).getByText("Provedor")).toBeInTheDocument();
+  expect(within(facts).getByText("OpenAI")).toBeInTheDocument();
+  expect(await within(facts).findByText("GPT 6.2 Sol")).toBeInTheDocument();
+});
+
+test("o artefato de uma pessoa não mostra provedor nem modelo", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "À mão", tags: ["casa"] })] });
+  renderArtifact("art-1");
+
+  const facts = await screen.findByLabelText("Informações");
+  expect(within(facts).queryByText("Provedor")).not.toBeInTheDocument();
+  expect(within(facts).queryByText("Modelo")).not.toBeInTheDocument();
 });
 
 test("lista as tarefas em que o artefato aparece, com a relação, e cada uma abre o detalhe da tarefa", async () => {

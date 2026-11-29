@@ -1,4 +1,4 @@
-import { calculateFoodTotals, parseFoodData, type FoodData } from "../../domain";
+import { artifactModelOf, calculateFoodTotals, parseFoodData, type FoodData } from "../../domain";
 import type { FoodGenerationOutcome, FoodGenerationPayload, FoodGenerationRepository } from "../../domain/ports";
 import type { FoodParsingGateway } from "../tasks/gateways/food-parsing.gateway";
 import { FoodTotalsService } from "../tasks/services/food-totals.service";
@@ -37,7 +37,8 @@ export class GenerateFoodUseCase {
       nutritionSource: "model-estimate",
       generation: { status: "completed" },
     }, 1);
-    const applied = await this.foods.finishFoodGeneration(payload, generated, "completed");
+    const writer = artifactModelOf(parsed.modelProvider, parsed.modelName);
+    const applied = await this.foods.finishFoodGeneration(payload, generated, "completed", writer);
     return applied ? "completed" : "skipped";
   }
 

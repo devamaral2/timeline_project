@@ -31,13 +31,13 @@ function turn(overrides: Partial<RequestTurnDto> & { id: string }): RequestTurnD
 }
 
 /** A conversa: tarefa (o que a página lê) e pedido (o que a API de pedidos devolve, com os turnos). */
-function seed(task: Partial<TaskDto>, request: Partial<RequestDto>, hermes: "on" | "off" = "off") {
+function seed(task: Partial<TaskDto>, request: Partial<RequestDto>, hermes: "on" | "off" = "off", model: "on" | "off" = "off") {
   const turns = request.turns ?? [
     turn({ id: "t1", text: "Monte meus treinos da semana: força na terça e na quinta." }),
     turn({ id: "t2", text: "Troque a quinta", createdAt: "2026-11-28T08:00:00-03:00", finishedAt: "2026-11-28T08:04:00-03:00" }),
   ];
   api = createFakeApi({
-    areas: [requestsArea({ hermes })],
+    areas: [requestsArea({ hermes, model })],
     seed: {
       requests: [requestFixture({
         id: "chat-1", kind: "chat", status: "completed", situation: "reviewed", title: "Treinos da semana",
@@ -82,7 +82,7 @@ test("a conversa terminada: topo com situacao e status, previa e informacoes, se
   expect(within(conversation).getByText("Continuar de onde parou")).toBeInTheDocument();
   expect(within(conversation).getByText("08:04")).toBeInTheDocument();
 
-  for (const old of ["Entradas", "Passos", "Sessão", "Registro"]) {
+  for (const old of ["Entradas", "Passos", "Sessão"]) {
     expect(screen.queryByRole("heading", { name: old })).not.toBeInTheDocument();
   }
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
@@ -133,15 +133,33 @@ test("o passo em curso acompanha a releitura e some quando o turno termina", asy
   expect(screen.getByText("Concluído")).toBeInTheDocument();
 });
 
-test("informacoes: provedor com a marca, criada, atualizada, projeto e tags", async () => {
+test("informacoes: provedor com a marca, projeto e tags, sem as datas", async () => {
   view(seed({ model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } }, {}));
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).getByText("Anthropic")).toBeInTheDocument();
+  expect(within(info).getByText("Modelo")).toBeInTheDocument();
   expect(within(info).queryByRole("img", { name: "Conversa com o Hermes" })).not.toBeInTheDocument();
-  expect(within(info).getByText("hoje, 07:42")).toBeInTheDocument();
-  expect(within(info).getByText("hoje, 08:04")).toBeInTheDocument();
+  expect(within(info).queryByText(/hoje,/)).not.toBeInTheDocument();
   expect(within(info).getByText("diario")).toBeInTheDocument();
   expect(within(info).getByText("#treino")).toBeInTheDocument();
+});
+
+test("o Registro fecha o detalhe com a criacao e a ultima alteracao", async () => {
+  view(seed({}, {}));
+  const record = await screen.findByRole("region", { name: "Registro" });
+  expect(within(record).getByText("hoje, 07:42")).toBeInTheDocument();
+  expect(within(record).getByText("hoje, 08:04")).toBeInTheDocument();
+  const info = screen.getByRole("region", { name: "Informações" });
+  expect(info.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("com o turno rodando, a ultima alteracao no Registro e 'agora'", async () => {
+  view(seed(
+    { status: "running" },
+    { status: "running", situation: undefined, turns: [turn({ id: "t1", status: "running", finishedAt: undefined })] },
+  ));
+  const record = await screen.findByRole("region", { name: "Registro" });
+  expect(within(record).getByText("agora")).toBeInTheDocument();
 });
 
 test("a conversa com o Hermes mostra a marca do OpenRouter e o robo ao lado", async () => {
@@ -149,6 +167,44 @@ test("a conversa com o Hermes mostra a marca do OpenRouter e o robo ao lado", as
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).getByText("OpenRouter")).toBeInTheDocument();
   expect(within(info).getByRole("img", { name: "Conversa com o Hermes" })).toBeInTheDocument();
+});
+
+test("o modelo aparece com o nome curto do seletor; fora da lista, com o proprio id", async () => {
+  view(seed({ model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }, {}, "off", "on"));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(await within(info).findByText("GPT 6.2 Sol")).toBeInTheDocument();
+});
+
+test("um modelo que o servidor nao oferece mais aparece pelo id", async () => {
+  view(seed({ model: { provider: "openrouter", model: "vendor/modelo-antigo", effort: "low" } }, {}));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).getByText("vendor/modelo-antigo")).toBeInTheDocument();
+});
+
+test("o Hermes mostra o modelo que o rastro diz que respondeu", async () => {
+  const trace = { route: "hermes" as const, status: "done" as const, entries: [], fields: [{ label: "Modelo", value: "nous/hermes-5" }] };
+  view(seed({ hermes: true }, { route: "hermes", trace, turns: [turn({ id: "t1", route: "hermes", trace })] }, "on"));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).getByText("nous/hermes-5")).toBeInTheDocument();
+});
+
+test("o pedido que caiu no Hermes nao atribui a resposta ao modelo que a pessoa escolheu", async () => {
+  view(seed(
+    { model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+    { route: "hermes", turns: [turn({ id: "t1", route: "hermes" })] },
+    "on",
+  ));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).getByText("OpenRouter")).toBeInTheDocument();
+  expect(within(info).getByRole("img", { name: "Conversa com o Hermes" })).toBeInTheDocument();
+  expect(within(info).queryByText("Anthropic")).not.toBeInTheDocument();
+  expect(within(info).queryByText("Modelo")).not.toBeInTheDocument();
+});
+
+test("sem saber quem respondeu, a linha Modelo some", async () => {
+  view(seed({}, {}));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).queryByText("Modelo")).not.toBeInTheDocument();
 });
 
 test("sem escolha de modelo e sem Hermes, o provedor e o dos agentes do assistente: Anthropic", async () => {

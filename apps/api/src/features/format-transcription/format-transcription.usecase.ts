@@ -61,7 +61,7 @@ export class FormatTranscriptionUseCase {
     await this.place(userId, pending, markdown, (tx, where) =>
       this.requests.finish(tx, {
         requestId, userId, status: "completed", at: this.clock(), where, ...(comments.failed ? { commentsSummaryFailed: true } : {}),
-      }));
+      }), { provider: FORMAT_MODEL.provider, model: FORMAT_MODEL.model });
   }
 
   /** O job morreu (tentativas esgotadas): o pedido não fica em `running` para sempre. */
@@ -102,6 +102,8 @@ export class FormatTranscriptionUseCase {
     pending: FormattingInput,
     markdown: string,
     finish: (tx: unknown, where: TranscriptionPlace) => Promise<void>,
+    /** A IA que montou o documento; ausente no aviso de falha, que ninguem escreveu. */
+    writer?: Pick<ModelSelection, "provider" | "model">,
   ): Promise<void> {
     const { data, result } = pending;
     const article = composeRequestArticle(data, markdown, {
@@ -111,7 +113,7 @@ export class FormatTranscriptionUseCase {
     const actor: AuthenticatedUser = { userId };
     // O documento do pedido é o que se atualiza; se ele (ou a leitura) foi apagado, nasce outro e o pedido aponta para o novo.
     await this.gate.place({
-      actor, article, day: data.day, artifactId: data.artifactId,
+      actor, article, day: data.day, artifactId: data.artifactId, ...(writer ? { writer } : {}),
       companion: (where) => ({ afterWrite: (tx) => finish(tx, where) }),
     });
   }

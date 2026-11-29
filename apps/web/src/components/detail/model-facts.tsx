@@ -1,0 +1,42 @@
+"use client";
+
+import type { ModelProvider } from "@repo/contracts";
+import { type ReactNode, useEffect } from "react";
+import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
+import { modelName } from "@/lib/agent-chat/model-selection";
+import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
+import { DetailFact } from "./detail-parts";
+import styles from "./model-facts.module.css";
+
+interface ModelFactsProps {
+  provider: ModelProvider;
+  /** O id do modelo no provedor; ausente quando não se sabe qual foi, e a linha "Modelo" some. */
+  model?: string;
+  /** A marca ao lado do nome do provedor, quando não é só a dele (a conversa com o Hermes leva o robô). */
+  mark?: ReactNode;
+}
+
+/** As linhas "Provedor" e "Modelo" de quem respondeu uma conversa ou escreveu um artefato. */
+export function ModelFacts({ provider, model, mark }: ModelFactsProps) {
+  return (
+    <>
+      <DetailFact label="Provedor">
+        <span className={styles.provider}>
+          {mark ?? <ProviderMark provider={provider} aria-hidden />}
+          {providerNames[provider]}
+        </span>
+      </DetailFact>
+      {model ? <DetailFact label="Modelo"><ModelName provider={provider} model={model} /></DetailFact> : null}
+    </>
+  );
+}
+
+/** O nome curto do modelo, como no seletor ("Opus 5.5"); sem ele na lista do servidor, o próprio id. */
+function ModelName({ provider, model }: { provider: ModelProvider; model: string }) {
+  const { options } = useModelSelection();
+  // Sem o modo modelo (ou sem rede) fica o id.
+  useEffect(() => {
+    loadModelOptions().catch(() => undefined);
+  }, []);
+  return <span className={styles.model}>{modelName(options, { provider, model })}</span>;
+}

@@ -197,7 +197,13 @@ private fun Body(
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
         ChatConversationSection(request, content.now) { onOpenChat(content.task.card.id, content.task.card.hermes) }
-        ChatInfoSection(content.task, request, content.now)
+        ChatInfoSection(content.task, request)
+        TaskRecordSection(
+            content.task.createdAt ?: request.createdAt,
+            content.task.updatedAt ?: request.updatedAt,
+            content.now,
+            changing = isOpenAgentStatus(request.status),
+        )
         return
     }
     InfoSection(content.task, content.now)
@@ -211,8 +217,8 @@ private fun Body(
     StepsSection(request.steps)
     ProducedSection(request.entities, onOpenTask, onOpenArtifact)
     SessionSection(content.previous, onOpenTask)
-    RecordSection(request)
     if (request.status == TaskStatus.Failed) FailureSection(content.requestFailure)
+    TaskRecordSection(request.createdAt, request.updatedAt, content.now)
 }
 
 /**
@@ -486,17 +492,6 @@ private fun SessionSection(
                         }
                     }
                 }
-        }
-    }
-}
-
-@Composable
-private fun RecordSection(request: AgentRequest) {
-    Section("Registro") {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            FactRow("Criado em") { FactText(momentLabel(request.createdAt)) }
-            FactRow("Última alteração") { FactText(momentLabel(request.updatedAt)) }
         }
     }
 }

@@ -5,8 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +74,12 @@ internal fun projectMarkColors(
     return ProjectMarkColors(Color(0xFF000000.toInt() or rgb), background)
 }
 
-private val MarkShape = RoundedCornerShape(5.dp)
+/** O tamanho e o canto de fora do ícone de status de agente a 16 dp (`AgentStatusIcon`). */
+private val MarkSize = 16.dp
+private val MarkShape = RoundedCornerShape(4.6.dp)
+
+/** A letra é parte do desenho do quadrado, de lado fixo: em dp, não cresce com a fonte do sistema. */
+private val MarkFontSize = 10.dp
 
 /**
  * A marca do projeto. [labelled] serve à marca sozinha, sem o nome ao lado: ela passa a ter o nome do projeto como
@@ -87,12 +92,11 @@ fun ProjectMark(
     labelled: Boolean = false,
 ) {
     val colors = projectMarkColors(project, LocalBraidDarkTheme.current)
+    val fontSize = with(LocalDensity.current) { MarkFontSize.toSp() }
     Box(
         modifier
-            .defaultMinSize(minWidth = 20.dp)
-            .height(18.dp)
+            .size(MarkSize)
             .background(colors.background, MarkShape)
-            .padding(horizontal = 3.dp)
             .then(if (labelled) Modifier.semantics { contentDescription = project.name } else Modifier.clearAndSetSemantics {}),
         contentAlignment = Alignment.Center,
     ) {
@@ -100,8 +104,8 @@ fun ProjectMark(
             text = projectInitials(project.name),
             color = colors.text,
             fontFamily = BraidMonoFont,
-            fontSize = 10.sp,
-            lineHeight = 10.sp,
+            fontSize = fontSize,
+            lineHeight = fontSize,
             // Corta a sobra da fonte igual em cima e embaixo, como o `line-height` do CSS. O padrão (proporcional)
             // corta mais em cima e deixava a letra quase 1 dp acima do centro.
             style =

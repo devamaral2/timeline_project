@@ -47,6 +47,8 @@ export interface ArtifactLink {
 
 /** Como o artefato fica guardado: o que a leitura devolve, mais as relações com as tarefas. */
 export interface StoredArtifact {
+  /** A IA que escreveu o artefato, quando houve uma. */
+  model?: ArtifactDto["model"];
   id: string;
   name: string;
   type: ArtifactType;
@@ -130,6 +132,7 @@ function toDto(artifact: StoredArtifact, store?: FakeStore): ArtifactDto {
     type: artifact.type,
     schemaVersion: artifact.schemaVersion,
     data: artifact.data,
+    ...(artifact.model ? { model: artifact.model } : {}),
     global: artifact.global,
     derived: artifact.derived,
     tags: artifact.tags,

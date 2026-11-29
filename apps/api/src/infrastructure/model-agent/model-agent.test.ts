@@ -61,6 +61,14 @@ function setup(
 }
 
 describe("o turno", () => {
+  test("abre as ferramentas assinadas com o provedor e o modelo escolhidos", async () => {
+    const { chat, tools } = setup([response([{ type: "text", text: "Pronto." }])]);
+
+    await chat();
+
+    expect(tools.open).toHaveBeenCalledWith(expect.any(AbortSignal), { provider: "anthropic", model: "claude-opus-5-5" });
+  });
+
   test("o modelo pede ferramentas, elas rodam no MCP e a resposta final volta com o rastro", async () => {
     const { chat, requests, calls, close, traces } = setup([
       response([

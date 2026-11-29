@@ -141,7 +141,9 @@ export class ModelAgent implements ModelChat {
 
     let session: AgendaToolSession | undefined;
     try {
-      session = this.config.tools ? await this.config.tools.open(combined) : undefined;
+      // O que este turno criar na agenda sai assinado por quem respondeu.
+      const writer = { provider: selection.provider, model: selection.model };
+      session = this.config.tools ? await this.config.tools.open(combined, writer) : undefined;
     } catch (error) {
       // Sem o MCP o turno nao comeca: a agenda faz parte do modo, e responder sem ela enganaria o usuario.
       return fail(error instanceof Error && !combined.aborted ? new ModelRequestError("As ferramentas da agenda estão fora do ar.") : error);

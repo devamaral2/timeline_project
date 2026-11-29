@@ -256,7 +256,7 @@ test("Registro mostra a criação e a última alteração do pedido", async () =
   await loaded();
 
   const record = await screen.findByRole("region", { name: "Registro" });
-  expect(within(record).getByText("Criado em")).toBeInTheDocument();
+  expect(within(record).getByText("Criado")).toBeInTheDocument();
   expect(within(record).getByText(/09:41/)).toBeInTheDocument();
   expect(within(record).getByText("Última alteração")).toBeInTheDocument();
   expect(within(record).getByText(/09:53/)).toBeInTheDocument();

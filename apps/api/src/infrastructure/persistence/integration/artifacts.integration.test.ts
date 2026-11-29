@@ -111,6 +111,19 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       expect((await artifacts.listByUserId(USER)).map((item) => item.id)).toContain(artifact.id);
     });
 
+    test("a IA que escreveu volta na leitura, sobrevive a edicao e fica de fora no que uma pessoa fez", async () => {
+      const writer = { provider: "openrouter", model: "google/gemini-4-neon" } as const;
+      const signed = await saved(textArtifact(USER, "Do chat").writtenBy(writer));
+      const manual = await saved(textArtifact(USER, "A mao"));
+
+      expect((await found(signed.id)).model).toEqual(writer);
+      expect((await found(manual.id)).model).toBeUndefined();
+
+      const read = await found(signed.id);
+      await artifacts.update(read.revise({ data: { body: "Editado por uma pessoa" } }), USER, read.revision);
+      expect((await found(signed.id)).model).toEqual(writer);
+    });
+
     test("alimento, sono e treino voltam com a data do tipo", async () => {
       const food = await saved(foodArtifact(USER, "Marmita", 520));
       const sleep = await saved(Artifact.create({ userId: USER, type: "sleep", data: { trackedSleepTime: 430, score: 82 } }));

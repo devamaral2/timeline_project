@@ -22,6 +22,7 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     type: artifact.type,
     schemaVersion: artifact.schemaVersion,
     data: artifact.data,
+    ...(artifact.model ? { model: { ...artifact.model } } : {}),
     global: artifact.isGlobal,
     derived: artifact.derived,
     ...(tasks ? { tasks: tasks.map(toArtifactTaskLinkDto) } : {}),

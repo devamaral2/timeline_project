@@ -2,6 +2,7 @@
 
 import type { TaskDto } from "@repo/contracts";
 import { BackLink, DetailFrame, DetailMessage } from "@/components/detail/detail-parts";
+import { RecordSection } from "@/components/detail/record-section";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { AgentTaskHeader } from "./AgentTaskHeader";
 import { AgentEntriesSection } from "./AgentEntriesSection";
@@ -9,7 +10,6 @@ import { AgentFailureSection } from "./AgentFailureSection";
 import { AgentRequestBar } from "./AgentRequestBar";
 import { AgentInfoSection } from "./AgentInfoSection";
 import { AgentProducedSection } from "./AgentProducedSection";
-import { AgentRecordSection } from "./AgentRecordSection";
 import { AgentSessionSection } from "./AgentSessionSection";
 import { AgentStepsSection } from "./AgentStepsSection";
 import { TaskHierarchySection } from "./TaskHierarchySection";
@@ -30,7 +30,7 @@ interface AgentTaskDetailViewProps {
 /**
  * O detalhe da tarefa de agente: a forma do agente, sem edição. Os dados vêm da tarefa e, por cima, do pedido
  * com o mesmo id. A tela é uma coluna de seções separadas, e as próximas acrescentam as suas nos lugares marcados:
- *   - 47: a falha e o campo do agente no rodapé, depois de Registro; "Cancelar pedido" na linha de status
+ *   - 47: a falha antes do Registro, que fecha as seções, e o campo do agente no rodapé; "Cancelar pedido" na linha de status
  *     (no topo, em `AgentTaskHeader`), e o menu "Mais ações" na barra do topo.
  */
 export function AgentTaskDetailView({ userId, task, onChanged, onPull, notice }: AgentTaskDetailViewProps) {
@@ -61,8 +61,8 @@ export function AgentTaskDetailView({ userId, task, onChanged, onPull, notice }:
           <AgentStepsSection steps={request.steps} />
           <AgentProducedSection userId={userId} entities={request.entities} />
           <AgentSessionSection sessionId={request.sessionId} />
-          <AgentRecordSection request={request} />
           <AgentFailureSection request={request} />
+          <RecordSection createdAt={request.createdAt} updatedAt={request.updatedAt} />
           <AgentRequestBar userId={userId} request={request} onRequestChange={applyRequest} />
         </>
       ) : load === "missing" ? (

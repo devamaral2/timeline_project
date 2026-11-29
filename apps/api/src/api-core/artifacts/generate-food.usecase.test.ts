@@ -19,7 +19,7 @@ function setup() {
       macronutrients: { carbohydratesGrams: 22.8, proteinsGrams: 1.1, totalFatGrams: 0.3, fiberGrams: 2.6 },
     }],
     recipe: { source: "model" as const, ingredients: [{ name: "Banana", quantity: "1 unidade" }], steps: ["Descasque e sirva."] },
-    modelProvider: "stub", modelName: "stub",
+    modelProvider: "openrouter", modelName: "google/gemini-4-neon",
   };
   const gateway = { parseFood: vi.fn().mockResolvedValue(response) };
   return { artifact, payload, repository, gateway, response, useCase: new GenerateFoodUseCase(repository, gateway) };
@@ -35,7 +35,7 @@ test("gera so a partir da descricao guardada no job, com totais calculados pelo 
     totals: { totalCaloriesKcal: 89, totalProteinGrams: 1.1, totalCarbohydrateGrams: 22.8, totalFatGrams: 0.3, totalFiberGrams: 2.6 },
     recipe: expect.objectContaining({ source: "model" }),
     items: [expect.objectContaining({ name: "Banana", portion: "1 unidade" })],
-  }), "completed");
+  }), "completed", { provider: "openrouter", model: "google/gemini-4-neon" });
 });
 
 test.each(["deleted", "foreign", "revision", "input", "renamed", "completed"] as const)("pula o alimento (%s) antes de chamar o provedor", async (scenario) => {

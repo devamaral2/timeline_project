@@ -1,3 +1,4 @@
+import { artifactModelOf, type ArtifactModel } from "../../domain";
 import type { ArtifactRepository, EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository } from "../../domain/ports";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import { AgentChangeSession, type StagedRef } from "../agent/services/agent-change-session";
@@ -74,8 +75,8 @@ export class RequestEntityWorker {
         request.userId, this.deps.repositories, this.deps.createTask, () => askedAt(request),
       );
       const started = performance.now();
-      const { output, allowed, lookedUp } = await this.gather(request, step, signal);
-      const { entities, links } = await this.stage(session, output, allowed, request.userId);
+      const { output, allowed, lookedUp, writer } = await this.gather(request, step, signal);
+      const { entities, links } = await this.stage(session, output, allowed, request.userId, writer);
       timings.total = Math.round(performance.now() - started);
       if (signal?.aborted) throw new AgentRunCancelledError();
       // Nada a gravar: o que ele procurava nao apareceu na consulta, a mudanca pedida nao muda nada, ou nao havia o que criar.
@@ -98,7 +99,7 @@ export class RequestEntityWorker {
   /** Pergunta ao agente; se ele pediu uma consulta, executa e pergunta de novo (uma rodada extra, no maximo). */
   private async gather(
     request: RequestRecord, step: StepRecord, signal?: AbortSignal,
-  ): Promise<{ output: EntityOutput; allowed: Allowed; lookedUp: boolean }> {
+  ): Promise<{ output: EntityOutput; allowed: Allowed; lookedUp: boolean; writer: ArtifactModel | undefined }> {
     const candidates: readonly EditCandidate[] = step.input?.candidates ?? [];
     const allowed = allowedOf(candidates);
     // Numa conversa, o agente le o que veio antes: "e a retro?" so faz sentido com a mensagem anterior.
@@ -108,7 +109,7 @@ export class RequestEntityWorker {
       user: describeEntityRequest(request.prompt, request.context, candidates, lookup, history),
     });
 
-    let { value } = await ask();
+    let { value, modelName } = await ask();
     const lookedUp = value.query !== null;
     if (value.query) {
       const outcome = await this.deps.sql.run({ userId: request.userId, sql: value.query.sql });
@@ -118,13 +119,15 @@ export class RequestEntityWorker {
         allowed.artifacts.add(id);
         allowed.series.add(id);
       }
-      ({ value } = await ask(outcome));
+      ({ value, modelName } = await ask(outcome));
     }
     const unknown = value.taskEdits.some((edit) => !allowed.tasks.has(edit.id))
       || value.artifactEdits.some((edit) => !allowed.artifacts.has(edit.id))
       || value.seriesEdits.some((edit) => !allowed.series.has(edit.id));
     if (unknown) throw new StepFailure("target_unknown");
-    return { output: value, allowed, lookedUp };
+    // Com a escolha do pedido, vale o que a pessoa viu no seletor; sem ela, quem responde e o modelo do servidor, no OpenRouter.
+    const writer = artifactModelOf(request.model?.provider ?? "openrouter", request.model?.model ?? modelName);
+    return { output: value, allowed, lookedUp, writer };
   }
 
   /**
@@ -133,7 +136,7 @@ export class RequestEntityWorker {
    * banco, mas e fruto de uma edicao.
    */
   private async stage(
-    session: AgentChangeSession, output: EntityOutput, allowed: Allowed, userId: string,
+    session: AgentChangeSession, output: EntityOutput, allowed: Allowed, userId: string, writer?: ArtifactModel,
   ): Promise<{ entities: NewEntity[]; links: LinkRecord[] }> {
     const { places, transcribe } = this.deps;
     const seen = new Set<string>();
@@ -152,7 +155,7 @@ export class RequestEntityWorker {
 
     const tasks = await stageNewTasks(session, output.tasks, places);
     const { links: artifactLinks, videos } = await stageNewArtifacts(
-      session, output.artifacts, tasks.ids, allowed.tasks, transcribe ? (url) => transcribe(url, userId) : undefined,
+      session, output.artifacts, tasks.ids, allowed.tasks, transcribe ? (url) => transcribe(url, userId) : undefined, writer,
     );
     await stageNewSeries(session, output.series, places);
     take("create");
