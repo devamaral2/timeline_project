@@ -80,6 +80,5 @@ else
   run pnpm worktree:new "$DIR" "${add_args[@]}"
 fi
 
-mkdir -p "$DIR/.agents/runtime"
-: >"$DIR/$OPEN_APP_MARKER"
+(cd "$DIR" && mark_open_app_pending)
 printf '%s\n' "$DIR" >&3

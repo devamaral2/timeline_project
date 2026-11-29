@@ -17,32 +17,46 @@ Toda criação de worktree DEVE seguir esse comando e não pode pular nenhum pas
 `/etc/hosts`), `node_modules` íntegros, os bancos SQLite da própria worktree
 (`.data/api.sqlite` e `.data/auth.sqlite`), migrations, usuário `admin@admin.com`
 (senha `ADMIN_PASSWORD`) e servidores de dev no ar. Ao final, informe o link `https://<worktree>.braid.local:8443`.
+A criação só termina com o app aberto e logado: quem rodou o comando, em qualquer momento
+da conversa e qualquer que seja o provider, faz em seguida, sem esperar pedido, os passos de
+"Abrir o app logado".
 Remova com `pnpm worktree:teardown <caminho>`. Pré-requisitos únicos por máquina:
 `sudo bash scripts/worktree/hosts-install.sh` e `pnpm caddy:trust` (confia na CA local do
 Caddy; o alias sai em HTTPS porque o navegador só libera geolocalização em origem segura).
 Run development commands from the root, not from an individual app directory.
 
-## Worktrees criadas pelo T3 Code e abertura do app
+## Abrir o app logado
+
+1. Na pasta da worktree (`cd <caminho>`, mesmo que a sessão esteja na principal), siga
+   `.agents/skills/abrir-app/SKILL.md`. Faça isso **antes** de mover a sessão para a
+   worktree (no opencode, `session.move`): as ferramentas `preview_*` do T3 Code podem não
+   reconectar depois da mudança.
+2. Confirmado o login, apague `.agents/runtime/abrir-app-pendente` da worktree.
+3. Informe o `APP_URL` (`localhost`), onde a sessão está aberta, e o
+   `https://<WORKTREE_SLUG>.braid.local:8443`, que é outra origem e pede login.
+
+Este é o pedido do dono do repo para usar o navegador interno. Sem navegador interno na
+sessão, informe os links, diga que o login não foi feito e mantenha o arquivo. Subagente ou
+tarefa delegada deixa estes passos com quem o chamou.
+
+## Worktrees criadas pelo T3 Code
 
 O T3 Code cria a worktree sozinho, sem os hooks do Claude Code. Para ela, o passo
 obrigatório é `bash scripts/worktree/t3-setup.sh`, que cumpre os mesmos itens acima.
 O `t3.json` declara essa ação (roda na criação da worktree, com `async` desligado, e
 segura o agente até terminar) e a que encerra a aplicação quando a conversa é
 encerrada. Elas só valem depois de importadas, uma vez, nas ações do T3 com o escopo
-deste projeto: no escopo global, a falta do script faria falhar a criação de conversas
-com worktree nos outros projetos.
+deste projeto (Settings → Projects → Actions; o botão "Import scripts" só aparece com o
+projeto escolhido no topo, nunca em "All projects"): no escopo global, a falta do script
+faria falhar a criação de conversas com worktree nos outros projetos.
 
 **No começo da conversa, numa worktree que não é a principal**, qualquer que seja o
 provider:
 
 1. Sem `WORKTREE_SLUG` no `.env.local`, rode `bash scripts/worktree/t3-setup.sh` e
    espere terminar com sucesso.
-2. Se existir `.agents/runtime/abrir-app-pendente`, siga
-   `.agents/skills/abrir-app/SKILL.md` antes de atender o pedido, apague o arquivo
-   depois de confirmar o login e informe o link
-   `https://<WORKTREE_SLUG>.braid.local:8443`. Este é o pedido do dono do repo para
-   usar o navegador interno. Sem navegador interno na sessão, informe o link e
-   mantenha o arquivo.
+2. Se existir `.agents/runtime/abrir-app-pendente`, faça os passos de "Abrir o app
+   logado" antes de atender o pedido.
 
 Subagente ou tarefa delegada deixa os dois passos com quem o chamou.
 

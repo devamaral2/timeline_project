@@ -20,7 +20,7 @@ ROOT="$(worktree_root 2>/dev/null)" || exit 0
 
 OPEN_STEPS="1. Abra o app logado seguindo $ROOT/.agents/skills/abrir-app/SKILL.md, no navegador interno que voce tiver.
 2. So depois de confirmar o login, apague $ROOT/$OPEN_APP_MARKER (se existir).
-3. Informe ao usuario o resultado e o link https://<WORKTREE_SLUG do .env.local>.braid.local:8443."
+3. Informe ao usuario o resultado e os dois links: o APP_URL (localhost), onde a sessao esta aberta, e https://<WORKTREE_SLUG do .env.local>.braid.local:8443, que pede login."
 
 if [ -f "$ROOT/$OPEN_APP_MARKER" ]; then
   INTRO="Worktree recem-criada e provisionada em $ROOT. Antes de atender o pedido do usuario, faca:"
