@@ -33,7 +33,7 @@
     },
     "conversation_project": {
       "type": "choice",
-      "instructions": "O usuário está pedindo para pôr ou mudar ESTA conversa (a conversa do chat em que ele está falando agora) num projeto? Responda 'yes' só quando o pedido é sobre esta conversa e traz ou pede um projeto ('coloque esta conversa no projeto Casa', 'põe essa conversa no projeto Trabalho', 'move esta conversa para o projeto Estudos', 'esta conversa é do projeto Casa', 'muda esta conversa para o projeto Diário'). Responda 'no' para criar ou alterar tarefas, artefatos e séries, para consultar dados, para mandar esta conversa para revisão, para a configuração do app e para qualquer conversa, pergunta ou tarefa de agente que não peça para pôr esta conversa num projeto.",
+      "instructions": "O usuário está pedindo para pôr ou mudar ESTA conversa (a conversa do chat em que ele está falando agora) num projeto? Responda 'yes' só quando o pedido é sobre esta conversa e traz ou pede um projeto ('coloque esta conversa no projeto Casa', 'põe essa conversa no projeto Trabalho', 'move esta conversa para o projeto Estudos', 'esta conversa é do projeto Casa', 'muda esta conversa para o projeto Diário'). Responda 'no' para criar ou alterar tarefas, artefatos e séries, mesmo quando o pedido cita um projeto ('cria a tarefa comprar tinta no projeto Casa', 'põe a tarefa do relatório no projeto Trabalho'), para consultar dados, para mandar esta conversa para revisão, para a configuração do app e para qualquer conversa, pergunta ou tarefa de agente que não peça para pôr esta conversa num projeto.",
       "criteria": {
         "yes": "Pede para pôr esta conversa num projeto.",
         "no": "Não pede para pôr esta conversa num projeto."
