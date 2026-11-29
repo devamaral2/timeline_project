@@ -3,7 +3,7 @@
   "endpoint": "https://api.typesafe.ai/v1/systemone",
   "model": "jev-latest",
   "timeoutMs": 8000,
-  "_minCertainty": "Certeza mínima de um `yes` (confiança e probabilidade da escolha). Numa pergunta de sim ou não a confiança é 2p - 1, então 0,7 pede probabilidade acima de 0,85. Medido no JEV em 115 frases, em duas execuções: nenhum destino errado foi aceito, e o `yes` errado mais forte ficou em 0,71 de probabilidade. Com `write` cobrindo evento e projeto, nova medição em 74 frases: nenhum destino errado aceito (ADR 0020).",
+  "_minCertainty": "Certeza mínima de um `yes` (confiança e probabilidade da escolha). Numa pergunta de sim ou não a confiança é 2p - 1, então 0,7 pede probabilidade acima de 0,85. Medido no JEV em 115 frases, em duas execuções: nenhum destino errado foi aceito, e o `yes` errado mais forte ficou em 0,71 de probabilidade. Depois de ampliar a pergunta `write`, nova medição em 74 frases: nenhum destino errado aceito (ADR 0020).",
   "minCertainty": 0.7,
   "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo e, só numa conversa de chat, `conversation_project` e `conversation_review` agem sobre a própria conversa na API, sem passo, sem Hermes e sem modelo. Três `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes.",
   "questions": {

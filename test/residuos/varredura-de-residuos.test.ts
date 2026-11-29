@@ -45,6 +45,21 @@ describe("varredura de residuos de evento", () => {
     }
   });
 
+  it("libera a palavra da pessoa so nas frases dos prompts que ensinam o que e um evento", () => {
+    const frases = [
+      "O que a pessoa chama de **evento** ou **compromisso** é sempre tarefa de referência",
+      "(tarefas e eventos da agenda). Um evento ou um compromisso é uma tarefa da agenda do próprio app: ('marca um evento de ensaio')",
+    ];
+    for (const frase of frases) {
+      expect(linhaTemResiduo(frase), frase).toBe(false);
+      // A liberacao e da palavra em portugues: identificador na mesma linha continua residuo.
+      expect(linhaTemResiduo(`${frase} eventId`), frase).toBe(true);
+    }
+    for (const linha of ["o evento criado pela pessoa", "Um evento por dia"]) {
+      expect(linhaTemResiduo(linha), linha).toBe(true);
+    }
+  });
+
   it("libera `hookEventName` so como campo da resposta de um hook do Claude Code", () => {
     expect(linhaTemResiduo(`'{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $context}}'`)).toBe(false);
     for (const linha of ["const hookEventName = nome;", "hookEventName: tarefa.name,", `{ eventName: "SessionStart" }`]) {
@@ -71,8 +86,8 @@ describe("varredura de residuos de evento", () => {
 
   it("mantem a lista de excecoes curta e com motivo", () => {
     for (const e of [...EXCECOES, ...EXCECOES_DE_LINHA, ...ARQUIVOS_COM_OUTRO_EVENTO]) expect(e.motivo.length).toBeGreaterThan(10);
-    // Teto: 12 palavras/linhas excetuadas e 7 grupos de arquivos (Auth, Hermes, licencas, migrations, historico do pipeline antigo, testes do nome antigo).
-    expect(EXCECOES.length + EXCECOES_DE_LINHA.length).toBeLessThanOrEqual(12);
+    // Teto: 13 palavras/linhas excetuadas e 7 grupos de arquivos (Auth, Hermes, licencas, migrations, historico do pipeline antigo, testes do nome antigo).
+    expect(EXCECOES.length + EXCECOES_DE_LINHA.length).toBeLessThanOrEqual(13);
     expect(ARQUIVOS_COM_OUTRO_EVENTO.length).toBeLessThanOrEqual(7);
   });
 });

@@ -151,6 +151,11 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     linha: /^\s*(export )?const ROTA_ANTIGA = "\/api\/events";/,
     palavras: /^events$/,
   },
+  {
+    motivo: "palavra da pessoa nos prompts: o pedido do chat diz \"evento\", e as instrucoes do JEV e do agente de escrita precisam citar a palavra para tratar o pedido como tarefa da agenda (ADR 0020)",
+    linha: /O que a pessoa chama de \*\*evento\*\*|Um evento ou um compromisso é uma tarefa da agenda do próprio app/,
+    palavras: /^eventos?$/,
+  },
 ];
 
 export type Residuo = {
