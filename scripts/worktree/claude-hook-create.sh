@@ -70,7 +70,7 @@ on_exit() {
   tail -n 30 "$LOG" >&2 || true
   # So desfaz o que esta execucao criou, para a proxima tentativa comecar limpa.
   if [ "$created_dir" -eq 1 ] && [ -d "$DIR" ]; then
-    stop_dev_session "$DIR"
+    node "$SCRIPT_DIR/dev-processes.mjs" stop "$DIR" || true
     TEARDOWN_FORCE=1 run bash "$SCRIPT_DIR/teardown.sh" "$DIR" || echo "Aviso: remova a mao: $DIR" >&2
   fi
   if [ "$created_branch" -eq 1 ] && [ ! -d "$DIR" ]; then

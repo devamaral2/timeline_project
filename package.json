@@ -50,7 +50,10 @@
     "app:open": "bash scripts/worktree/open-app.sh",
     "extension:dev": "bash scripts/extension/dev-browser.sh",
     "worktree:stop-dev": "bash scripts/worktree/stop-dev.sh",
-    "worktree:teardown": "node scripts/onepassword/exec.mjs bash scripts/worktree/teardown.sh"
+    "worktree:teardown": "node scripts/onepassword/exec.mjs bash scripts/worktree/teardown.sh",
+    "worktree:pr-cleanup": "node scripts/worktree/pr-cleanup.mjs",
+    "worktree:pr-cleanup:install": "bash scripts/worktree/pr-cleanup-install.sh",
+    "worktree:test": "node --test scripts/worktree/pr-cleanup.test.mjs"
   },
   "dependencies": {
     "@1password/sdk": "^0.5.0",
