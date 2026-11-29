@@ -41,6 +41,8 @@ data class SectionFacet(
     val id: String,
     val label: String,
     val options: List<SectionFacetOption>,
+    /** A faceta está estreitando a lista. O padrão de "Quem" tem as duas fichas marcadas e não filtra nada. */
+    val narrowing: Boolean = options.any { it.selected },
 )
 
 /** Liga as fileiras calculadas por `facetViews` à função da tela que marca e desmarca uma ficha. */

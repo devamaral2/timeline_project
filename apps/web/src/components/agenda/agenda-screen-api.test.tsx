@@ -130,8 +130,8 @@ test("as fichas do menu saem das tarefas lidas e estreitam a agenda na tela, sem
 
   // A tela publica as fichas num efeito, que pode rodar depois de as linhas já estarem no DOM.
   await menu.findByRole("group", { name: "Tipo" });
-  // A agenda não tem a faceta Quando: o dia é escolhido pela navegação.
-  expect(menu.queryByRole("group", { name: "Quando" })).not.toBeInTheDocument();
+  // As mesmas fileiras da lista de tarefas, "Quando" inclusive.
+  expect(group("Quando").getByRole("button", { name: "Hoje" })).toBeInTheDocument();
   expect(group("Tipo").getAllByRole("button").map((button) => button.textContent)).toEqual(["Padrão", "Refeição", "Pedido"]);
   expect(group("Status").getByRole("button", { name: "Só agenda" })).toBeInTheDocument();
 
@@ -147,6 +147,32 @@ test("as fichas do menu saem das tarefas lidas e estreitam a agenda na tela, sem
 
   fireEvent.click(menu.getByRole("button", { name: "Limpar filtros" }));
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+});
+
+test("a conversa com a IA só entra na agenda com a ficha dela marcada, e o padrão não conta como filtro", async () => {
+  window.localStorage.setItem("braid-agenda-free-time", "on");
+  const chat = taskFixture({ id: "ev-chat", name: "Conversa sobre a viagem", actor: "agent", kind: "chat", status: "completed", tags: ["viagem"], startedAt: "2026-09-14T08:15:00-03:00" });
+  installApi([...tasks, chat]);
+  render(<><AgendaScreen userId="user-1" todayKey={TODAY} /><SectionMenu id="menu-agenda" section="agenda" title="Agenda" open onClose={() => {}} /></>);
+  const menu = within(screen.getByRole("region", { name: "Opções de agenda" }));
+  const group = (name: string) => within(menu.getByRole("group", { name }));
+  await menu.findByRole("group", { name: "Tipo" });
+
+  expect(taskHrefsOn(TODAY)).not.toContain("/user-1/tarefas/ev-chat");
+  expect(taskHrefsOn(TODAY)).toHaveLength(5);
+  expect(menu.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
+  expect(within(dayOf(TODAY)).getAllByRole("button", { name: /Planejar com o Hermes/ }).length).toBeGreaterThan(0);
+  // O que só a conversa tem não vira ficha enquanto ela está de fora.
+  expect(menu.queryByRole("button", { name: "#viagem" })).not.toBeInTheDocument();
+
+  fireEvent.click(group("Tipo").getByRole("button", { name: "Conversa" }));
+
+  await waitFor(() => expect(taskHrefsOn(TODAY)).toEqual(["/user-1/tarefas/ev-chat"]));
+  expect(group("Tag").getByRole("button", { name: "#viagem" })).toBeInTheDocument();
+
+  fireEvent.click(menu.getByRole("button", { name: "Limpar filtros" }));
+  await waitFor(() => expect(taskHrefsOn(TODAY)).toHaveLength(5));
+  expect(taskHrefsOn(TODAY)).not.toContain("/user-1/tarefas/ev-chat");
 });
 
 test("a day without tasks shows the empty state", async () => {

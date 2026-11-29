@@ -111,20 +111,38 @@ test("o menu abre com a fileira de quem, e a ficha do modo em uso fica marcada",
   expect(chip("tarefas", "Agentes")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("marcar uma ficha de quem grava o modo e deixa o menu aberto; tocar de novo volta a valer os dois", () => {
+test("sem escolha, as duas fichas de quem vêm marcadas, e isso não conta como filtro", () => {
   render(<MobileNavigation userId="user-1" />);
   fireEvent.click(tab("Agenda"));
 
-  fireEvent.click(chip("agenda", "Agentes"));
+  expect(chip("agenda", "Você")).toHaveAttribute("aria-pressed", "true");
+  expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "true");
+  expect(within(menu("agenda")).queryByRole("button", { name: "Limpar filtros", hidden: true })).toBeNull();
+  expect(within(menu("agenda")).getByText("Quem")).not.toHaveAttribute("data-on");
+  expect(tab("Agenda").querySelector("[data-on]")).toBeNull();
+});
 
-  expect(window.localStorage.getItem("braid-view-mode")).toBe("agent");
-  expect(menuOpen("agenda")).toBe(true);
+test("desmarcar uma ficha de quem fica só com a outra, sem fechar o menu; com um só, qualquer toque devolve os dois", () => {
+  render(<MobileNavigation userId="user-1" />);
+  fireEvent.click(tab("Agenda"));
 
   fireEvent.click(chip("agenda", "Você"));
+
+  expect(window.localStorage.getItem("braid-view-mode")).toBe("agent");
+  expect(chip("agenda", "Você")).toHaveAttribute("aria-pressed", "false");
+  expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "true");
+  expect(menuOpen("agenda")).toBe(true);
+
+  // A única marcada não se desmarca para ninguém: voltam as duas.
+  fireEvent.click(chip("agenda", "Agentes"));
+  expect(window.localStorage.getItem("braid-view-mode")).toBe("all");
+
+  fireEvent.click(chip("agenda", "Agentes"));
   expect(window.localStorage.getItem("braid-view-mode")).toBe("human");
   expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "false");
 
-  fireEvent.click(chip("agenda", "Você"));
+  // Marcar a que faltava também devolve as duas.
+  fireEvent.click(chip("agenda", "Agentes"));
   expect(window.localStorage.getItem("braid-view-mode")).toBe("all");
 });
 
@@ -264,6 +282,18 @@ function searchScreen(onToggle = vi.fn()) {
 
 const searchbox = () => within(menu("tarefas")).getByRole("searchbox", { name: "Buscar nas tarefas", hidden: true });
 
+test("na tela de toque, o padrão de quem não aparece entre os filtros escolhidos", () => {
+  touchScreen();
+  nav.pathname = "/user-1/tarefas";
+  render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
+  fireEvent.click(tab("Tarefas"));
+
+  fireEvent.focus(searchbox());
+
+  const chosen = within(within(menu("tarefas")).getByRole("group", { name: "Filtros escolhidos", hidden: true }));
+  expect(chosen.getAllByRole("button", { hidden: true }).map((button) => button.getAttribute("aria-label"))).toEqual(["Tirar #casa"]);
+});
+
 test("na tela de toque, focar a busca deixa a gaveta só com os filtros escolhidos e o campo", () => {
   touchScreen();
   window.localStorage.setItem("braid-view-mode", "human");
@@ -281,7 +311,7 @@ test("na tela de toque, focar a busca deixa a gaveta só com os filtros escolhid
   expect(chosen.getAllByRole("button", { hidden: true }).map((button) => button.getAttribute("aria-label"))).toEqual(["Tirar Você", "Tirar #casa"]);
   // O título e as fileiras de fichas saem da frente.
   expect(within(menu("tarefas")).getByRole("heading", { name: /Tarefas/, hidden: true }).parentElement).toHaveAttribute("hidden");
-  expect(within(menu("tarefas")).getByRole("group", { name: "Tag", hidden: true }).parentElement).toHaveAttribute("hidden");
+  expect(within(menu("tarefas")).getByRole("group", { name: "Tag", hidden: true }).parentElement?.parentElement).toHaveAttribute("hidden");
 
   fireEvent.click(chosen.getByRole("button", { name: "Tirar #casa", hidden: true }));
   expect(onToggle).toHaveBeenCalledTimes(1);

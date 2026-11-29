@@ -111,6 +111,8 @@ private const val WHO_FACET_ID = "who"
 /**
  * O corpo do menu da seção, que a dock mostra acima das abas quando se toca de novo na aba atual: o nome da seção com a
  * contagem, "Limpar", a engrenagem, uma fileira de fichas por faceta (a primeira, "Quem", é do shell) e a busca.
+ * "Quem" começa com as duas fichas marcadas. Quando as fichas não cabem na largura, todas as fileiras rolam de lado
+ * juntas, e só os nomes das facetas ficam parados.
  * Marcar uma ficha não fecha o menu, para a pessoa combinar várias; a engrenagem troca o corpo pela configuração.
  */
 @Composable
@@ -157,20 +159,24 @@ fun SectionMenuBody(
     // Sem configuração (a tela mudou) o corpo volta às fichas.
     if (settings.isEmpty() && settingsOpen) settingsOpen = false
 
-    // Sem escolha valem os dois; tocar na ficha escolhida volta a esse estado.
-    fun pickWho(picked: ViewMode) = onSelectMode(if (mode == picked) ViewMode.All else picked)
+    // O padrão são os dois marcados. Com os dois, tocar numa ficha a desmarca e fica a outra; com um só, qualquer toque
+    // devolve os dois (ninguém marcado não existe).
+    val narrowedWho = mode != ViewMode.All
+
+    fun pickWho(other: ViewMode) = onSelectMode(if (narrowedWho) ViewMode.All else other)
     val who =
         SectionFacet(
             id = WHO_FACET_ID,
             label = "Quem",
             options =
                 listOf(
-                    SectionFacetOption("human", "Você", mode == ViewMode.Human, empty = false) { pickWho(ViewMode.Human) },
-                    SectionFacetOption("agent", "Agentes", mode == ViewMode.Agent, empty = false) { pickWho(ViewMode.Agent) },
+                    SectionFacetOption("human", "Você", mode != ViewMode.Agent, empty = false) { pickWho(ViewMode.Agent) },
+                    SectionFacetOption("agent", "Agentes", mode != ViewMode.Human, empty = false) { pickWho(ViewMode.Human) },
                 ),
+            narrowing = narrowedWho,
         )
     val allFacets = listOf(who) + model?.facets.orEmpty()
-    val filtered = model?.filtered == true || mode != ViewMode.All
+    val filtered = model?.filtered == true || narrowedWho
     val count =
         model?.count?.let { shown -> model.total?.let { "$shown de $it" } ?: shown.toString() }
 
@@ -368,7 +374,7 @@ private fun FiltersPane(
                     .verticalScroll(rememberScrollState())
                     .semantics { contentDescription = "Filtros" },
             ) {
-                for (facet in facets) FacetRow(facet)
+                FacetRows(facets)
             }
         }
         // O campo fica no mesmo lugar da árvore nos dois modos: o foco (e o teclado) sobrevivem à troca de corpo.
@@ -415,22 +421,45 @@ private fun CollapseKeyboardButton(onClick: () -> Unit) {
     }
 }
 
-/** Uma fileira: o nome da faceta numa coluna fixa e, ao lado, o trilho de fichas que rola de lado e some na ponta direita. */
+/**
+ * As fileiras: os nomes das facetas numa coluna fixa e, ao lado, as fichas numa área só, que rola de lado com todas as
+ * fileiras juntas e some na ponta direita. Um `ScrollState` por fileira as deixaria andar cada uma por si.
+ */
 @Composable
-private fun FacetRow(facet: SectionFacet) {
+private fun FacetRows(facets: List<SectionFacet>) {
+    Row(Modifier.fillMaxWidth()) {
+        Column(Modifier.width(FacetLabelWidth)) {
+            for (facet in facets) FacetLabel(facet)
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .fadeRightEdge(RailFade)
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 2.dp, end = RailFade),
+        ) {
+            for (facet in facets) {
+                Row(
+                    Modifier.height(FacetRowHeight).semantics { contentDescription = facet.label },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (option in facet.options) FacetChip(option)
+                }
+            }
+        }
+    }
+}
+
+/** O nome da faceta, na altura da fileira dela; o leitor de tela o ouve pela fileira de fichas. */
+@Composable
+private fun FacetLabel(facet: SectionFacet) {
     val scheme = MaterialTheme.colorScheme
-    val on = facet.options.any { it.selected }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(FacetRowHeight)
-            .semantics { contentDescription = facet.label },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Box(Modifier.height(FacetRowHeight).padding(start = 10.dp), contentAlignment = Alignment.CenterStart) {
         Text(
             text = facet.label.uppercase(),
-            modifier = Modifier.width(FacetLabelWidth).padding(start = 10.dp).clearAndSetSemantics {},
-            color = if (on) scheme.onBackground else braidTokens().faint,
+            modifier = Modifier.clearAndSetSemantics {},
+            color = if (facet.narrowing) scheme.onBackground else braidTokens().faint,
             fontFamily = BraidMonoFont,
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
@@ -438,16 +467,6 @@ private fun FacetRow(facet: SectionFacet) {
             letterSpacing = 0.08.em,
             maxLines = 1,
         )
-        Row(
-            Modifier
-                .weight(1f)
-                .fadeRightEdge(RailFade)
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 2.dp, end = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            for (option in facet.options) FacetChip(option)
-        }
     }
 }
 

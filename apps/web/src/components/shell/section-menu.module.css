@@ -200,15 +200,29 @@
   color: var(--faint);
 }
 
-/* As facetas: uma fileira por faceta, o nome à esquerda e as fichas num trilho que rola de lado. */
+/* As facetas: uma fileira por faceta, o nome à esquerda e as fichas ao lado. O bloco é a única área de rolagem, nos
+   dois eixos: de lado todas as fileiras andam juntas, e só os nomes ficam parados. A ponta direita some, para dizer que
+   há mais fichas. */
 .facets {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   max-height: min(352px, calc(100dvh - 300px - env(safe-area-inset-bottom)));
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-left: 100px;
   scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+
+.facets::-webkit-scrollbar {
+  display: none;
+}
+
+/* A largura da fileira mais comprida: assim toda fileira tem o mesmo trecho para rolar, e o nome da curta não sai de vista. */
+.track {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
 }
 
 .facets[hidden],
@@ -227,10 +241,18 @@
   border: 0;
 }
 
+/* Parado na ponta esquerda, com o fundo da gaveta: as fichas passam por baixo dele. */
 .facetLabel {
+  position: sticky;
+  left: 0;
+  z-index: 1;
   flex: none;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
   width: 100px;
   padding-left: 10px;
+  background: var(--card);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   font-weight: 500;
@@ -245,22 +267,10 @@
   color: var(--ink);
 }
 
-/* O trilho some na ponta direita, para dizer que há mais fichas. */
 .rail {
-  flex: 1;
   display: flex;
   gap: 6px;
-  min-width: 0;
-  padding: 4px 24px 4px 2px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-}
-
-.rail::-webkit-scrollbar,
-.facets::-webkit-scrollbar {
-  display: none;
+  padding: 4px 28px 4px 2px;
 }
 
 /* A ficha: 36 px de desenho, 44 px de toque. */

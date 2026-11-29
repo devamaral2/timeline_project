@@ -577,13 +577,15 @@ test("Limpar tira as fichas, a busca e a escolha de quem, e volta à lista intei
   fireEvent.change(menu().getByRole("searchbox", { name: "Buscar nas tarefas" }), { target: { value: "viagem" } });
   await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ q: "viagem" }));
   fireEvent.click(await menu().findByRole("button", { name: "Sem dia" }));
-  fireEvent.click(menu().getByRole("button", { name: "Você" }));
+  // As duas fichas de quem vêm marcadas: desmarcar "Agentes" deixa só as suas tarefas.
+  fireEvent.click(menu().getByRole("button", { name: "Agentes" }));
   await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ actor: "human", q: "viagem" }));
 
   fireEvent.click(menu().getByRole("button", { name: "Limpar filtros" }));
 
   await waitFor(() => expect(lastTrackedQuery(api)).toEqual({}));
-  expect(menu().getByRole("button", { name: "Você" })).toHaveAttribute("aria-pressed", "false");
+  expect(menu().getByRole("button", { name: "Você" })).toHaveAttribute("aria-pressed", "true");
+  expect(menu().getByRole("button", { name: "Agentes" })).toHaveAttribute("aria-pressed", "true");
   expect(menu().getByRole("searchbox", { name: "Buscar nas tarefas" })).toHaveValue("");
   expect(await screen.findByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
   expect(menu().queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();

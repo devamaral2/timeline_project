@@ -38,6 +38,13 @@ class SectionSearchModeTest {
     }
 
     @Test
+    fun `the who row at its default, both chips on, is not a chosen filter`() {
+        val who = SectionFacet("who", "Quem", listOf(option("human", "Você", true), option("agent", "Agentes", true)), narrowing = false)
+
+        assertEquals(listOf("status:A fazer", "status:Feito"), chosenOptions(listOf(who, facets[1])).map { it.key })
+    }
+
+    @Test
     fun `with nothing chosen there is no rail`() {
         assertTrue(chosenOptions(facets.map { facet -> facet.copy(options = facet.options.map { it.copy(selected = false) }) }).isEmpty())
         assertTrue(chosenOptions(emptyList()).isEmpty())

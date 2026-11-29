@@ -13,6 +13,7 @@ import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.passesFacets
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.task.AGENDA_HIDDEN_KINDS
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
@@ -129,8 +130,8 @@ data class AgendaUiState(
         cards.values.toList()
     }
 
-    /** Na Agenda o dia já é escolhido pela navegação: as facetas não têm "Quando". */
-    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(loadedCards) }
+    /** As mesmas fileiras da lista de Tarefas; a conversa com a IA só entra na agenda com a ficha dela marcada. */
+    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(loadedCards, now, AGENDA_HIDDEN_KINDS) }
 
     /** As fileiras da gaveta, calculadas sobre as tarefas já lidas. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(loadedCards, facetDefs, selection) }
@@ -140,7 +141,7 @@ data class AgendaUiState(
      * resultado fica visível, vazio.
      */
     fun shownOn(dayKey: String): List<TaskCard>? =
-        tasksByDay[dayKey]?.filter { nameMatchesSearch(it.name, search) && (!facetsOn || passesFacets(it, facetDefs, selection)) }
+        tasksByDay[dayKey]?.filter { nameMatchesSearch(it.name, search) && passesFacets(it, facetDefs, selection) }
 
     /** As linhas do dia, com o tempo livre entre as tarefas de pessoa; sem ele quando desligado ou enquanto se filtra. */
     fun rowsOn(dayKey: String): List<AgendaRow>? = shownOn(dayKey)?.let { agendaRowsOf(it, dayKey, showFreeTime && !narrowed) }

@@ -72,13 +72,17 @@ private val OTHER_NAMES: List<Pair<String, String>> = listOf("artifact" to "Com 
 /** A ordem fixa dos níveis de prioridade: a ordem do enum, de urgente a baixa (`PRIORITY_ORDER` do web). */
 private val PRIORITY_ORDER: List<String> = TaskPriority.entries.map { it.code }
 
+/** Os tipos que a Agenda não mostra enquanto "Tipo" não tem escolha: a conversa com a IA. A ficha "Conversa" os traz. */
+val AGENDA_HIDDEN_KINDS: List<String> = listOf("chat")
+
 /**
- * As facetas dos cartões dados, na ordem da gaveta. "Quando" é só da lista de Tarefas, que passa o [now]; na Agenda o
- * dia já é escolhido pela navegação, e quem chama não o passa.
+ * As facetas dos cartões dados, na ordem da gaveta, as mesmas na lista de Tarefas e na Agenda. Sem o [now] não há
+ * "Quando". [hiddenKinds] são os tipos escondidos por padrão, que a Agenda passa.
  */
 fun taskFacetDefs(
     cards: List<TaskCard>,
     now: Instant? = null,
+    hiddenKinds: List<String> = emptyList(),
 ): List<FacetDef<TaskCard>> {
     val projectNames = HashMap<String, String>()
     for (card in cards) projectNames[card.project.id] = card.project.name
@@ -103,6 +107,7 @@ fun taskFacetDefs(
             valuesOf = { listOf(it.kind.code) },
             labelOf = { kindNames[it] ?: it },
             order = KIND_NAMES.map { it.first },
+            hiddenByDefault = hiddenKinds,
         )
     defs +=
         FacetDef(
