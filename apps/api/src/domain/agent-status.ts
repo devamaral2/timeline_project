@@ -129,18 +129,43 @@ export function isChatKind(kind: string | undefined): kind is "chat" {
   return kind === "chat";
 }
 
+/** A situacao que a conversa de chat guardada deixa em todo fim de turno (ADR 0026): guardada continua guardada. */
+export const REVIEW_SITUATION_WHEN_BOOKMARKED = "bookmarked" as const satisfies Situation;
+
+/**
+ * A escolha da conversa de chat para os proximos turnos, uma de tres (os icones Revisada e Guardada embaixo da ultima
+ * resposta): `reviewed` (Revisada ligada, o padrao), `bookmarked` (Guardada ligada) ou `to_review` (os dois desligados).
+ * Ligar um desliga o outro. Mora nos dados da conversa como duas flags: `skipReview` (a chave "Pular revisao" que ja
+ * existia) e `bookmarked`; `reviewFlagsOf` e `reviewChoiceOf` convertem, e quem grava uma escolha grava as duas.
+ */
+export type ReviewChoice = Situation;
+
+export function reviewFlagsOf(choice: ReviewChoice): { skipReview: boolean; bookmarked: boolean } {
+  return { skipReview: choice === "reviewed", bookmarked: choice === "bookmarked" };
+}
+
+/** `skipReview` ausente vale ligado (conversa anterior a opcao); Guardada ligada vence as duas flags ligadas. */
+export function reviewChoiceOf(flags: { skipReview?: boolean; bookmarked?: boolean }): ReviewChoice {
+  if (flags.bookmarked === true) return REVIEW_SITUATION_WHEN_BOOKMARKED;
+  return flags.skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
+}
+
 /**
  * A situacao que o fechamento de um pedido deixa nele, no status final `status`: nenhuma nos tipos que nunca tem (passo,
- * agendada, conteudo guardado). So a conversa de chat que terminou bem (`completed`) pula a revisao, e `skipReview`
- * ausente vale ligado; qualquer outro fim deixa `to_review`.
+ * agendada, conteudo guardado). Na conversa de chat vale a escolha dela: Guardada ligada fecha `bookmarked` em qualquer
+ * fim (a guardada continua guardada, ate a que falhou); so o fim com sucesso (`completed`) pula a revisao, com
+ * `skipReview` ausente valendo ligado; qualquer outro fim deixa `to_review`, como todo outro pedido.
  *
  * A mesma regra existe em SQL, para o fechamento gravar tudo num comando so: `onCloseSituation`
  * (`infrastructure/persistence/requests/agent-status-sql.ts`). Mudou aqui, muda la; o teste
- * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo e em todo status final.
+ * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo, em todo status final e nas
+ * combinacoes das flags.
  */
-export function situationOnClose(kind: AgentTaskKind, status: AgentTaskStatus, skipReview?: boolean): Situation | undefined {
+export function situationOnClose(kind: AgentTaskKind, status: AgentTaskStatus, skipReview?: boolean, bookmarked?: boolean): Situation | undefined {
   if ((KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind)) return undefined;
-  return isChatKind(kind) && isSuccessAgentStatus(status) && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
+  if (!isChatKind(kind)) return REVIEW_SITUATION_ON_CLOSE;
+  if (bookmarked === true) return REVIEW_SITUATION_WHEN_BOOKMARKED;
+  return isSuccessAgentStatus(status) && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
 }
 
 export { acceptsSituation, KINDS_WITHOUT_SITUATION } from "@repo/contracts";

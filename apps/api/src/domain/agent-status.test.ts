@@ -15,6 +15,8 @@ import {
   isSuccessAgentStatus,
   acceptsSituation,
   REVIEW_SITUATION_ON_CLOSE,
+  reviewChoiceOf,
+  reviewFlagsOf,
   situationOnClose,
   startStatusOf,
 } from "./agent-status";
@@ -166,6 +168,27 @@ describe("situacao da tarefa de agente", () => {
       expect({ status, situation: situationOnClose("chat", status, true) }).toEqual({ status, situation: skipped });
       expect({ status, situation: situationOnClose("chat", status, false) }).toEqual({ status, situation: "to_review" });
     }
+  });
+
+  test("a conversa guardada fecha guardada em todo fim de turno, e a escolha tem tres estados que se excluem", () => {
+    for (const status of FINAL_AGENT_STATUSES) {
+      // Guardada ligada: guardada continua guardada, mesmo no turno que falhou, foi interrompido ou cancelado.
+      expect({ status, situation: situationOnClose("chat", status, false, true) }).toEqual({ status, situation: "bookmarked" });
+      // Se um registro antigo ou editado a mao trouxer as duas flags, Guardada vence: a conversa guardada nao se perde.
+      expect({ status, situation: situationOnClose("chat", status, true, true) }).toEqual({ status, situation: "bookmarked" });
+      expect({ status, situation: situationOnClose("chat", status, false, false) }).toEqual({ status, situation: "to_review" });
+    }
+    expect(situationOnClose("chat", "completed", true, false)).toBe("reviewed");
+    expect(situationOnClose("request", "completed", false, true)).toBe("to_review");
+  });
+
+  test("as tres escolhas da conversa viram as duas flags e voltam", () => {
+    expect(reviewFlagsOf("reviewed")).toEqual({ skipReview: true, bookmarked: false });
+    expect(reviewFlagsOf("bookmarked")).toEqual({ skipReview: false, bookmarked: true });
+    expect(reviewFlagsOf("to_review")).toEqual({ skipReview: false, bookmarked: false });
+    expect(reviewChoiceOf({})).toBe("reviewed");
+    expect(reviewChoiceOf({ skipReview: false })).toBe("to_review");
+    expect(reviewChoiceOf({ skipReview: true, bookmarked: true })).toBe("bookmarked");
   });
 
   test("passo, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {
