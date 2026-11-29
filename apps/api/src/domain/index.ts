@@ -1,5 +1,6 @@
 export * from "./sets";
 export * from "./agent-status";
+export * from "./chat-title";
 
 export * from "./tasks/entities/task.entity";
 export * from "./tasks/value-objects/task-id";
