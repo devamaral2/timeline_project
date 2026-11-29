@@ -3,6 +3,7 @@ package app.braid.mobile.ui.documents
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.artifacts.ArtifactsApi
 import app.braid.mobile.data.artifacts.DefaultArtifactRepository
+import app.braid.mobile.domain.artifact.ArtifactModel
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.FoodGeneration
@@ -10,6 +11,7 @@ import app.braid.mobile.domain.artifact.UnknownData
 import app.braid.mobile.domain.artifact.artifactTypeLabel
 import app.braid.mobile.domain.artifact.markdownBodyOf
 import app.braid.mobile.domain.request.EditEntityType
+import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
@@ -114,6 +116,19 @@ class DocumentDetailViewModelTest {
             val news = (newViewModel("doc-news").settled() as DocumentDetailUiState.Ready).artifact
             assertEquals(listOf("leitura"), news.tags)
             assertEquals("- [Chuva no fim de semana](https://example.com/chuva)", markdownBodyOf(news))
+        }
+
+    @Test
+    fun `the document an AI wrote carries the provider and the model, and the hand-made one does not`() =
+        runTest {
+            backend.route("GET", "/api/artifacts/doc-news", fixture("documents-detail-news"))
+            backend.route("GET", "/api/artifacts/doc-text", fixture("documents-detail-text"))
+
+            val written = (newViewModel("doc-news").settled() as DocumentDetailUiState.Ready).artifact
+            val manual = (newViewModel("doc-text").settled() as DocumentDetailUiState.Ready).artifact
+
+            assertEquals(ArtifactModel(ModelProvider.OpenAi, "gpt-6.2-sol"), written.model)
+            assertNull(manual.model)
         }
 
     @Test

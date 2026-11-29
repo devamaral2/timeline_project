@@ -1,4 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import type { ArtifactModel } from "../../domain";
 import type { EntityBatchWriter, TaskRepository } from "../../domain/ports";
 import type { CreateArtifactRequest } from "@repo/contracts";
 import { planArtifactLinks, uniqueIds } from "../../api-core/artifacts/artifact-targets";
@@ -20,7 +21,12 @@ export class CreateArtifactUseCase {
    * O artefato e as tarefas em que ele ja nasce aparecendo entram numa
    * transacao so: ou ele nasce aparecendo onde foi pedido, ou nao nasce.
    */
-  async execute(input: CreateArtifactRequest, actor: AuthenticatedUser): Promise<{ artifactId: string }> {
+  async execute(
+    input: CreateArtifactRequest,
+    actor: AuthenticatedUser,
+    /** A IA que escreveu o conteudo, quando e um modelo que cria. */
+    writer?: ArtifactModel,
+  ): Promise<{ artifactId: string }> {
     const { taskIds, ...artifactInput } = input;
     const video = this.transcribe ? youtubeSaveOf(artifactInput.type, (artifactInput.data as { body?: unknown } | undefined)?.body) : null;
     if (video && this.transcribe) {
@@ -30,7 +36,8 @@ export class CreateArtifactUseCase {
       if (tasks.length > 0) await this.batchWriter.commit({ userId: actor.userId, tasks, artifacts: [] });
       return { artifactId };
     }
-    const artifact = await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, this.clock());
+    const built = await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, this.clock());
+    const artifact = writer ? built.writtenBy(writer) : built;
     // A tarefa em que o artefato nasce e o que o cria.
     const tasks = await planArtifactLinks(artifact.id, [], uniqueIds(taskIds), this.taskRepository, actor.userId, "creates");
 

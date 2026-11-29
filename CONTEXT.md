@@ -75,7 +75,7 @@ Quem realiza a tarefa: uma pessoa ou um agente. Cada um tem o seu próprio conju
 _Avoid_: bot, responsável, dono
 
 **Artefato**:
-Objeto que guarda conteúdo e não é um fluxo: não tem status, horário nem executor. É editável. Quem registra que ele foi criado, alterado ou usado é uma tarefa. Substitui a nota. Na tela ele tem o mesmo nome: **artefato** (a lista “Artefatos”, “Novo artefato”), como no código, nos contratos, na API e no banco (`artifact`). Entre 2026-11 e a volta a este nome a tela dizia “documento”.
+Objeto que guarda conteúdo e não é um fluxo: não tem status, horário nem executor. É editável. Quem registra que ele foi criado, alterado ou usado é uma tarefa. Quando uma IA escreve o conteúdo no nascimento, ele guarda o provedor e o modelo dela; editar não os muda. Substitui a nota. Na tela ele tem o mesmo nome: **artefato** (a lista “Artefatos”, “Novo artefato”), como no código, nos contratos, na API e no banco (`artifact`). Entre 2026-11 e a volta a este nome a tela dizia “documento”.
 _Avoid_: nota (como entidade; fica só como rótulo de tela do artefato de texto), anexo, documento
 
 **Notícias**, **Resumo de e-mail**, **Transcrição**:

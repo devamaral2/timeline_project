@@ -106,6 +106,7 @@ export const artifacts = defineTable("artifacts", {
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
   deletedAt: c.timestamp.nullable(),
+  model: c.json<{ provider: string; model: string }>().nullable(),
 });
 
 export const tags = defineTable("tags", {

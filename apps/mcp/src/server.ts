@@ -49,7 +49,7 @@ export function createMcpHttpServer(config: McpConfig, api = new ApiClient(confi
 
       const body = await readJson(req);
       const server = new McpServer({ name: "braid", version: "0.1.0" });
-      registerTools(server, api);
+      registerTools(server, api.forCaller(req.headers));
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {
         void transport.close();

@@ -1,3 +1,6 @@
+/* A marca é um quadrado no tamanho e no formato do ícone de status de agente a 16px (`agent-status-icon.tsx`): 16 de
+   lado e o canto de fora dele (4,6). */
+
 /* A marca do projeto e a linha dela na tarefa. A cor usa a luminosidade e o croma das tags do tema, e só o matiz muda
    de um projeto para outro (`--project-hue`, escrito pelo componente). O texto usa a cor do fundo da tela. O `diario`, o projeto padrão, é neutro,
    para os outros se destacarem. Cor só por token. */
@@ -15,10 +18,9 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 3px;
-  border-radius: 5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 4.6px;
   background: oklch(var(--tag-lightness) var(--tag-chroma) var(--project-hue));
   color: var(--background);
   font-family: var(--font-mono);

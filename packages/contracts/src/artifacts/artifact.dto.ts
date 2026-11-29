@@ -1,3 +1,4 @@
+import type { ModelSelection } from "../agent/model.dto";
 import type { TaskActor, TaskArtifactRelation, TaskKind } from "../tasks/task-types";
 import type { AgentFileData } from "./types/agent-file-data";
 import type { FoodData } from "./types/food-data";
@@ -19,6 +20,9 @@ export type ArtifactType =
   | "agent"
   | "router";
 
+/** O provedor e o modelo de IA que escreveram um artefato. */
+export type ArtifactModelDto = Pick<ModelSelection, "provider" | "model">;
+
 /** Uma tarefa em que o artefato aparece, com o necessario para listar. */
 export interface ArtifactTaskLinkDto {
   taskId: string;
@@ -36,6 +40,12 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   type: TType;
   schemaVersion: number;
   data: TData;
+  /**
+   * A IA que escreveu o conteudo quando ele nasceu: o modelo do chat, o dos agentes do pedido, o da transcricao ou o
+   * que calculou o alimento. Ausente no artefato feito por pessoa e quando a API nao sabe quem foi (o Hermes). Editar
+   * nao muda.
+   */
+  model?: ArtifactModelDto;
   /** Artefato global: sem dono, todos leem e ninguem edita pelo app. */
   global: boolean;
   /** Copia de outro artefato, feita para uma tarefa. Nao aparece nas listas. */

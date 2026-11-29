@@ -6,6 +6,7 @@ import type { ArtifactDto, TaskDto, TaskPriority, HumanTaskStatus } from "@repo/
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { BackLink, DetailFrame, DetailMenu, DetailMessage, MenuItem, detailIcon } from "@/components/detail/detail-parts";
 import { EntityAiEditBar } from "@/components/detail/EntityAiEditBar";
+import { RecordSection } from "@/components/detail/record-section";
 import { DeleteTaskDialog } from "@/components/tasks/DeleteTaskDialog";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -34,7 +35,7 @@ const STALE_MESSAGE = "Esta tarefa mudou em outro lugar. Carregamos a versão at
  * O detalhe de tarefa em modo de leitura, a rota única para agenda e lista de
  * tarefas. A tela é uma coluna de seções separadas: o topo (este arquivo e
  * `TaskDetailHeader`), as Informações (`TaskInfoSection`), e as seções de
- * relação: Tarefa principal e Subtarefas (`TaskHierarchySection`), Artefatos (`TaskArtifactsSection`) e Pedidos (`TaskRequestsSection`: criado e atualizado por). "Excluir" fica no menu "Mais ações" do
+ * relação: Tarefa principal e Subtarefas (`TaskHierarchySection`), Artefatos (`TaskArtifactsSection`) e Pedidos (`TaskRequestsSection`: criado e atualizado por); por último, o Registro (`RecordSection`). "Excluir" fica no menu "Mais ações" do
  * topo, ao lado de "Editar" (ticket 23). Artefatos aparece sempre, com a ação de ligar um artefato embaixo, que
  * grava na hora, sem passar pela edição. A hierarquia só se lê aqui: subtarefa se liga na edição ou pelo agente.
  */
@@ -117,6 +118,7 @@ export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailVi
         onVideoRequested={videoRequested}
       />
       <TaskRequestsSection userId={userId} task={task} />
+      <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} />
       {error ? <DetailMessage alert>{error}</DetailMessage> : null}
       <EntityAiEditBar
         userId={userId}

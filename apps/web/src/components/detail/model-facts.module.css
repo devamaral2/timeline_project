@@ -1,0 +1,4 @@
+.provider { display: inline-flex; align-items: center; gap: 8px; }
+.provider svg { flex: none; }
+/* O id de um modelo fora da lista (`google/gemini-4-neon`) não tem onde quebrar. */
+.model { overflow-wrap: anywhere; }

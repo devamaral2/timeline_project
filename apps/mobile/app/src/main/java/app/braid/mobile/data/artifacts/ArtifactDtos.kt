@@ -4,6 +4,7 @@ import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.domain.artifact.AgentFileData
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactData
+import app.braid.mobile.domain.artifact.ArtifactModel
 import app.braid.mobile.domain.artifact.ArtifactTaskLink
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.FoodData
@@ -20,6 +21,7 @@ import app.braid.mobile.domain.artifact.WorkoutCatalogData
 import app.braid.mobile.domain.artifact.WorkoutCategory
 import app.braid.mobile.domain.artifact.WorkoutSet
 import app.braid.mobile.domain.artifact.WorkoutSnapshot
+import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
 import kotlinx.serialization.Serializable
@@ -43,6 +45,14 @@ data class ArtifactDto(
     val revision: Int,
     val createdAt: String,
     val updatedAt: String,
+    val model: ArtifactModelDto? = null,
+)
+
+/** A IA que escreveu o artefato. */
+@Serializable
+data class ArtifactModelDto(
+    val provider: String,
+    val model: String,
 )
 
 /** `createArtifactResponseSchema`. */
@@ -177,6 +187,8 @@ fun ArtifactDto.toDomain(): Artifact {
         createdAt = parseInstant(createdAt),
         updatedAt = parseInstant(updatedAt),
         tasks = tasks.map { it.toDomain() },
+        // Um provedor que o app não conhece fica sem as duas linhas, como numa tarefa.
+        model = model?.let { dto -> ModelProvider.fromCodeOrNull(dto.provider)?.let { ArtifactModel(it, dto.model) } },
     )
 }
 

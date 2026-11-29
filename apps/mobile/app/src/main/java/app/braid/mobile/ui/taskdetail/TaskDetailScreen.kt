@@ -378,6 +378,7 @@ private fun Body(
         video = if (task.isDailyReading) ({ AddVideo(addVideo, addVideoActions) }) else null,
     )
     RequestsSection(task.requests, onOpenTask)
+    TaskRecordSection(task.createdAt, task.updatedAt, content.now)
 }
 
 @Composable

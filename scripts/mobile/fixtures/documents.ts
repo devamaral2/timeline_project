@@ -83,7 +83,7 @@ const week = (relation: string, taskId: string, name: string, kind: string, extr
 
 /** Um artefato de cada tipo de texto livre que não é a nota: o mesmo dado, com o tipo próprio. */
 const freeTextDocuments = [
-  artifact({ id: "doc-news", name: "Notícias da manhã", type: "news", tags: ["leitura"], data: { body: "# Notícias da manhã\n\n- [Chuva no fim de semana](https://example.com/chuva)" } }),
+  artifact({ id: "doc-news", name: "Notícias da manhã", type: "news", tags: ["leitura"], model: { provider: "openai", model: "gpt-6.2-sol" }, data: { body: "# Notícias da manhã\n\n- [Chuva no fim de semana](https://example.com/chuva)" } }),
   artifact({ id: "doc-email", name: "Resumo da caixa de entrada", type: "email_summary", data: { body: "Três mensagens pedem resposta.\n\n- A fatura vence amanhã" } }),
   artifact({ id: "doc-youtube", name: "Aula de jardinagem", type: "youtube_transcript", data: { body: "# Aula de jardinagem\n\n00:00 Como podar roseiras" } }),
 ];

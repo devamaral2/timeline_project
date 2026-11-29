@@ -18,7 +18,19 @@ export class ApiClient {
   constructor(
     private readonly config: Pick<McpConfig, "API_SERVICE_URL" | "AUTH_INTERNAL_SERVICE_KEY" | "MCP_OWNER_USER_ID">,
     private readonly fetchImpl: typeof fetch = fetch,
+    /** Cabecalhos a mais em toda chamada: quem e o modelo que esta usando as ferramentas. */
+    private readonly extraHeaders: Readonly<Record<string, string>> = {},
   ) {}
+
+  /** O mesmo cliente, repassando a API o modelo que o chamador do MCP declarou. */
+  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>): ApiClient {
+    const forwarded: Record<string, string> = {};
+    for (const name of ["x-braid-model-provider", "x-braid-model"]) {
+      const value = headers[name];
+      if (typeof value === "string" && value) forwarded[name] = value;
+    }
+    return new ApiClient(this.config, this.fetchImpl, forwarded);
+  }
 
   async post<T>(path: string, body: unknown, idempotencyKey: string): Promise<T> {
     return this.request<T>("POST", path, { body, idempotencyKey });
@@ -50,6 +62,7 @@ export class ApiClient {
     options: { body?: unknown; idempotencyKey?: string },
   ): Promise<T> {
     const headers: Record<string, string> = {
+      ...this.extraHeaders,
       "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY,
       "x-auth-user-id": this.config.MCP_OWNER_USER_ID,
       accept: "application/json",

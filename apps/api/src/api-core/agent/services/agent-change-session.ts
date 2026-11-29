@@ -1,3 +1,4 @@
+import type { ArtifactModel } from "../../../domain";
 import {
   Artifact,
   type Task,
@@ -208,11 +209,12 @@ export class AgentChangeSession {
   }
 
   /** Um artefato de texto novo. */
-  createArtifact(fields: ArtifactFields): Promise<StageResult> {
+  createArtifact(fields: ArtifactFields, writer?: ArtifactModel): Promise<StageResult> {
     return this.attempt(async () => {
       if (!fields.content) throw new StagingError("content é obrigatório para criar um artefato de texto.");
       const artifact = Artifact.create({
         userId: this.userId, name: fields.name, type: "text", data: { body: fields.content }, tags: fields.tags,
+        ...(writer ? { model: writer } : {}),
       });
       this.stageNewArtifact(artifact);
       return { ok: true, kind: "artifact", op: "create", id: artifact.id };

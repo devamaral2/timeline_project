@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.artifact
 
+import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
 import java.time.Instant
@@ -23,6 +24,14 @@ data class Artifact(
     val tasks: List<ArtifactTaskLink> = emptyList(),
     /** O código do tipo como a API o mandou: o do [type] ou, num tipo desconhecido, o que o app não conhece. */
     val typeCode: String = type.code,
+    /** A IA que escreveu o artefato; ausente no que uma pessoa fez e quando a API não sabe quem foi. */
+    val model: ArtifactModel? = null,
+)
+
+/** O provedor e o id do modelo no provedor. */
+data class ArtifactModel(
+    val provider: ModelProvider,
+    val model: String,
 )
 
 /** Uma tarefa em que o artefato aparece. [relation] é o código do contrato (`creates`, `updates`, `uses`, `deletes`), que a tela mostra como está. */

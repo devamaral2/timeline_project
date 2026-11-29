@@ -1,3 +1,4 @@
+import type { ArtifactModel } from "../../domain";
 import type { AgentChangeSession } from "../agent/services/agent-change-session";
 import { TIME_ZONE } from "../agent/time";
 import type { PlaceResolver } from "../tasks/services/place-resolver.service";
@@ -104,6 +105,8 @@ export async function stageNewArtifacts(
    * (`youtubeSaveOf`) vira esse pedido, como pela extensão, em vez de uma nota com o link.
    */
   transcribe?: (url: string) => Promise<string>,
+  /** O modelo dos agentes que escreveram os textos. */
+  writer?: ArtifactModel,
 ): Promise<{ links: LinkRecord[]; videos: string[] }> {
   const links: LinkRecord[] = [];
   const videos: string[] = [];
@@ -111,7 +114,7 @@ export async function stageNewArtifacts(
     const video = transcribe ? youtubeSaveOf("text", item.content) : null;
     const created = video && transcribe
       ? { ok: true as const, id: await transcribe(video.url) }
-      : await session.createArtifact({ name: item.name, content: item.content });
+      : await session.createArtifact({ name: item.name, content: item.content }, writer);
     if (!created.ok) throw new StepFailure("rejected");
     if (video) videos.push(created.id);
     if (item.taskIndex === null && item.taskId === null) continue;

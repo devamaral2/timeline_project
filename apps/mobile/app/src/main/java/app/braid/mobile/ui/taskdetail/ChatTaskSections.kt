@@ -33,14 +33,13 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
 import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.chatConversationOf
 import app.braid.mobile.domain.request.momentOfDay
 import app.braid.mobile.domain.task.TaskDetail
-import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.ui.chat.BotState
 import app.braid.mobile.ui.chat.HermesBot
 import app.braid.mobile.ui.chat.ProviderMark
@@ -53,9 +52,31 @@ import java.time.Instant
  * (ticket 134): a opção nasce ligada e a chave muda antes da gravação.
  */
 
+/** Quem respondeu foi o Hermes: a conversa é dele ou o pedido por passos caiu nele, e a escolha de modelo não vale ali. */
+internal fun answeredByHermes(
+    task: TaskDetail,
+    request: AgentRequest,
+): Boolean = task.card.hermes || request.route == RequestRoute.Hermes
+
 /** O provedor da conversa: o Hermes roda pelo OpenRouter; o modo modelo vem da escolha do primeiro turno; o assistente da agenda é da Anthropic. */
-internal fun chatProviderOf(task: TaskDetail): ModelProvider =
-    if (task.card.hermes) ModelProvider.OpenRouter else task.card.model?.provider ?: ModelProvider.Anthropic
+internal fun chatProviderOf(
+    task: TaskDetail,
+    request: AgentRequest,
+): ModelProvider = if (answeredByHermes(task, request)) ModelProvider.OpenRouter else task.card.model?.provider ?: ModelProvider.Anthropic
+
+/** O modelo que respondeu: o da escolha ou, no Hermes, o que o rastro diz. Sem saber qual foi, a linha some. */
+internal fun chatModelOf(
+    task: TaskDetail,
+    request: AgentRequest,
+): String? =
+    if (answeredByHermes(task, request)) {
+        request.trace
+            ?.fields
+            ?.firstOrNull { it.label == "Modelo" }
+            ?.value
+    } else {
+        task.card.model?.model
+    }
 
 /**
  * "Conversa": a contagem de turnos e uma prévia de largura inteira com o primeiro pedido e, embaixo, "Continuar de onde
@@ -151,25 +172,21 @@ private fun ConversationStrip(
 }
 
 /**
- * "Informações": provedor (com o robô do Hermes ao lado), criada, atualizada, projeto e tags. A escolha de revisão da
+ * "Informações": provedor (com o robô do Hermes ao lado), modelo, projeto e tags; as datas ficam no Registro
+ * (`TaskRecordSection`), no fim. A escolha de revisão da
  * conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
  */
 @Composable
 internal fun ChatInfoSection(
     task: TaskDetail,
     request: AgentRequest,
-    now: Instant,
 ) {
-    val provider = chatProviderOf(task)
-    val moment = { instant: Instant? -> instant?.let { whenLabel(it, now) } ?: "sem data" }
+    val provider = chatProviderOf(task, request)
     Section("Informações") {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            FactRow("Provedor") { ProviderValue(provider, hermes = task.card.hermes) }
-            FactRow("Criada") { FactText(moment(task.createdAt ?: request.createdAt)) }
-            FactRow("Atualizada") {
-                FactText(if (isOpenAgentStatus(request.status)) "agora" else moment(task.updatedAt ?: request.updatedAt))
-            }
+            FactRow("Provedor") { ProviderValue(provider, hermes = answeredByHermes(task, request)) }
+            chatModelOf(task, request)?.let { model -> FactRow("Modelo") { ModelValue(provider, model) } }
             FactRow("Projeto") { ProjectLine(task.card.project) }
             FactRow("Tags") {
                 Text(
@@ -185,7 +202,7 @@ internal fun ChatInfoSection(
 
 /** A marca do provedor, o robô do Hermes colado a ela quando a conversa é com ele, e o nome. */
 @Composable
-private fun ProviderValue(
+internal fun ProviderValue(
     provider: ModelProvider,
     hermes: Boolean,
 ) {

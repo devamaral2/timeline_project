@@ -169,6 +169,34 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
+  test("the model a chat turn declares reaches the API, which signs the artifact with it", async () => {
+    fetchApi.mockResolvedValue(new Response(JSON.stringify({ artifactId: "artifact-1" }), { status: 201 }));
+    const client = new Client({ name: "test", version: "0.0.0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+        requestInit: {
+          headers: {
+            authorization: `Bearer ${config.MCP_TOKEN}`,
+            "x-braid-model-provider": "openrouter",
+            "x-braid-model": "google/gemini-4-neon",
+            "x-auth-user-id": "someone-else",
+          },
+        },
+      }),
+    );
+
+    await client.callTool({ name: "create_artifact", arguments: { body: "Nota", idempotencyKey: "nota:1" } });
+
+    const [, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({
+      "x-braid-model-provider": "openrouter",
+      "x-braid-model": "google/gemini-4-neon",
+      // Só os dois cabeçalhos do modelo passam: o dono continua sendo o da credencial.
+      "x-auth-user-id": "owner-1",
+    });
+    await client.close();
+  });
+
   test("create_recurrence turns weekday names into the Sunday-first bitmask and puts the task fields in the template", async () => {
     fetchApi.mockResolvedValue(new Response(JSON.stringify({ recurrenceId: "r1" }), { status: 201 }));
     const client = await connect();

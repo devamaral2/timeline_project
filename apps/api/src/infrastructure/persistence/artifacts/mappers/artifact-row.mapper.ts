@@ -1,4 +1,4 @@
-import { Artifact, ArtifactValidationError } from "../../../../domain";
+import { Artifact, artifactModelOf, ArtifactValidationError } from "../../../../domain";
 import type { ArtifactRow } from "../../database/tables";
 
 export type { ArtifactRow };
@@ -14,6 +14,7 @@ export function mapArtifactRow(row: ArtifactRow, tags: string[] = []): Artifact 
       data: row.data,
       tags,
       derived: row.derived,
+      model: artifactModelOf(row.model?.provider, row.model?.model),
       revision: row.revision,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

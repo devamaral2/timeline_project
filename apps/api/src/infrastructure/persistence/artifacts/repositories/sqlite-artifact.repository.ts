@@ -1,5 +1,6 @@
 import {
   Artifact,
+  type ArtifactModel,
   ArtifactNotFoundError,
   ArtifactOwnershipError,
   ArtifactRevisionConflictError,
@@ -35,6 +36,7 @@ export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> 
       schemaVersion: artifact.schemaVersion,
       data: artifact.data,
       derived: artifact.derived,
+      model: artifact.model ?? null,
       createdAt: artifact.createdAt,
       updatedAt: artifact.updatedAt,
     }),
@@ -63,6 +65,7 @@ export async function updateArtifactAggregate(
         type = ${artifact.type},
         schema_version = ${artifact.schemaVersion},
         data = ${sql.json(artifact.data)},
+        model = ${artifact.model ? sql.json(artifact.model) : null},
         revision = ${artifact.revision},
         updated_at = ${NOW}
     WHERE id = ${artifact.id}
@@ -140,6 +143,7 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
     payload: FoodGenerationPayload,
     data: FoodData | null,
     outcome: FoodGenerationOutcome,
+    model?: ArtifactModel,
   ): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       let applied = false;
@@ -147,6 +151,7 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
         const updated = await tx.execute(sql`
           UPDATE artifacts
           SET data = ${sql.json(data)},
+              model = COALESCE(${model ? sql.json(model) : null}, model),
               revision = revision + 1,
               updated_at = ${NOW}
           WHERE id = ${payload.artifactId}

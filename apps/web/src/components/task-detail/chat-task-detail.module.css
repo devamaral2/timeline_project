@@ -33,8 +33,6 @@
 .resumeAt { font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .arrow { flex: none; color: var(--muted); }
 
-.provider { display: inline-flex; align-items: center; gap: 8px; }
-.provider svg { flex: none; }
 /* O robô do Hermes: o desenho em contorno, do tamanho da marca, ao lado dela. */
 .hermes { display: grid; place-items: center; width: 17px; height: 17px; font-size: 17px; color: var(--muted); }
 .tags { color: var(--muted); font-weight: 400; }

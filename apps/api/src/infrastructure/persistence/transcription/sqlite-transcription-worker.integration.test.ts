@@ -249,7 +249,8 @@ describe("servico local de transcricao no SQLite", () => {
       expect(request).toMatchObject({ status: "completed" });
       expect(request?.finishedAt).toBeInstanceOf(Date);
       const artifact = await artifacts.findById(created.artifactId);
-      expect(artifact?.name).toBe("Entrevista");
+      expect(artifact?.name).toBe("Transcrição do vídeo Entrevista");
+      expect(artifact?.model).toEqual({ provider: "anthropic", model: "claude-haiku-5-5" });
       const body = await bodyOf(created.artifactId);
       expect(body).toContain("## Resumo\n- [Abertura](#t-0) (00:00): Começo.");
       expect(body).toContain("## Comentários\nGostaram.");
