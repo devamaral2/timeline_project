@@ -24,7 +24,10 @@ function renderWithMenu() {
     </>,
   );
 }
-const searchbox = () => within(screen.getByRole("region", { name: "Opções de artefatos" })).getByRole("searchbox", { name: "Buscar nos artefatos" });
+const menu = () => within(screen.getByRole("region", { name: "Opções de artefatos" }));
+const searchbox = () => menu().getByRole("searchbox", { name: "Buscar nos artefatos" });
+/** A tela publica a busca num efeito, que pode rodar depois de o título já estar no DOM: a primeira busca espera por ela. */
+const findSearchbox = () => menu().findByRole("searchbox", { name: "Buscar nos artefatos" });
 
 type Seed = Parameters<typeof createFakeApi>[0]["seed"];
 
@@ -151,7 +154,7 @@ describe("lista", () => {
     await screen.findByRole("heading", { level: 1, name: "4 artefatos" });
     fireEvent.click(drawerHead("Sono"));
 
-    fireEvent.change(searchbox(), { target: { value: "o" } });
+    fireEvent.change(await findSearchbox(), { target: { value: "o" } });
     await waitFor(() => expect(lastQuery()).toEqual({ q: "o" }));
     await waitFor(() => expect(drawerHeads().every((head) => head.getAttribute("aria-expanded") === "true")).toBe(true));
     fireEvent.click(drawerHeads()[0] as HTMLElement);
@@ -181,7 +184,7 @@ describe("busca", () => {
     renderWithMenu();
     await screen.findByRole("heading", { level: 1, name: "4 artefatos" });
 
-    fireEvent.change(searchbox(), { target: { value: "leite" } });
+    fireEvent.change(await findSearchbox(), { target: { value: "leite" } });
 
     await waitFor(() => expect(lastQuery()).toEqual({ q: "leite" }));
     await waitFor(() => expect(listedIds()).toEqual(["art-texto"]));
@@ -191,7 +194,7 @@ describe("busca", () => {
     renderWithMenu();
     await screen.findByRole("heading", { level: 1, name: "4 artefatos" });
 
-    fireEvent.change(searchbox(), { target: { value: "zzz" } });
+    fireEvent.change(await findSearchbox(), { target: { value: "zzz" } });
 
     expect(await screen.findByRole("heading", { name: "Nenhum artefato encontrado" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("region", { name: "Lista de artefatos" })).getByRole("button", { name: "Limpar filtros" }));
@@ -279,7 +282,7 @@ describe("notícias, resumo de e-mail e transcrição", () => {
     renderWithMenu();
     await screen.findByRole("heading", { level: 1, name: "5 artefatos" });
 
-    fireEvent.change(searchbox(), { target: { value: "roseiras" } });
+    fireEvent.change(await findSearchbox(), { target: { value: "roseiras" } });
 
     await waitFor(() => expect(lastQuery()).toEqual({ q: "roseiras" }));
     await waitFor(() => expect(listedIds()).toEqual(["art-video"]));
@@ -290,7 +293,7 @@ describe("puxar para recarregar", () => {
   test("relê a lista com os filtros atuais, sem voltar ao esqueleto", async () => {
     render(<><PullToRefresh /><NotesScreen userId="user-1" /><SectionMenu id="menu-artefatos" section="notes" title="Artefatos" open onClose={() => {}} /></>);
     await screen.findByRole("heading", { level: 1, name: "4 artefatos" });
-    fireEvent.change(searchbox(), { target: { value: "torto" } });
+    fireEvent.change(await findSearchbox(), { target: { value: "torto" } });
     await waitFor(() => expect(listedIds()).toEqual(["art-antiga"]));
     const reads = api.calls.length;
 
