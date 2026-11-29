@@ -1232,11 +1232,11 @@ test("chat: a rota e da conversa; uma mensagem de outra rota abre outra conversa
   expect(await say("e mais", back)).toBe(back);
 });
 
-// ---- O titulo da conversa (spec 135, ticket 129): o agente reescreve o titulo quando o primeiro turno termina. ----
+// ---- O titulo da conversa (spec 135, ticket 129 e rodada 2 D): nasce por codigo; o agente o melhora depois de um turno que deu certo. ----
 
 const titleCalls = () => gateway.calls.filter((call) => call.schemaName === "chat_title");
 
-test("titulo: ao fim do primeiro turno o agente troca o provisorio, igual nas tres rotas, e os turnos seguintes nao mexem", async () => {
+test("titulo: ao fim do primeiro turno que da certo o agente troca o de codigo, igual nas tres rotas, e os turnos seguintes nao mexem", async () => {
   hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
   modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
   configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
@@ -1248,8 +1248,8 @@ test("titulo: ao fim do primeiro turno o agente troca o provisorio, igual nas tr
     gateway.outputs.set("chat_title", { title });
     const text = `Monte isto com muitas palavras na rota ${which ?? "hermes"}`;
     const chat = await say(text, undefined, `t-${title}`);
-    // Enquanto o turno nao termina o titulo e o provisorio.
-    expect(await operations.view(chat, actor)).toMatchObject({ title: text });
+    // Enquanto o turno nao termina o titulo e o de codigo: a mensagem sem enfeite, cortada em palavra.
+    expect(await operations.view(chat, actor)).toMatchObject({ title: "Monte isto com muitas palavras na rota…" });
     await drain();
     expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title });
 
@@ -1263,7 +1263,56 @@ test("titulo: ao fim do primeiro turno o agente troca o provisorio, igual nas tr
   expect(titleCalls().every((call) => call.model === undefined)).toBe(true);
 });
 
-test("titulo: o job que falha deixa o titulo provisorio e a conversa segue normal", async () => {
+test("titulo: o de codigo tira saudacao e cortesia, e o modelo o troca so depois do turno", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  gateway.outputs.set("chat_title", { title: "Treinos da semana" });
+
+  const chat = await say("Oi, bom dia! Por favor, você pode montar meus treinos da semana?", undefined, "g1");
+  expect(await operations.view(chat, actor)).toMatchObject({ title: "Montar meus treinos da semana" });
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Treinos da semana" });
+});
+
+test("titulo: o primeiro turno falha e nao enfileira; o segundo da certo, enfileira, e o modelo le a resposta dele", async () => {
+  route = undefined;
+  gateway.outputs.set("chat_title", { title: "Treinos da semana" });
+  hermesReply = async () => { throw new HermesRequestError("caiu"); };
+
+  const chat = await say("Oi, monte meus treinos da semana", undefined, "f1");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", title: "Monte meus treinos da semana" });
+  expect((await jobStatuses()).filter((job) => job.kind === "chat-title")).toEqual([]);
+  expect(titleCalls()).toHaveLength(0);
+
+  hermesReply = async () => ({ text: "Treino montado.", trace: hermesTrace });
+  await say("tente de novo", chat, "f2");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Treinos da semana" });
+  expect((await jobStatuses()).filter((job) => job.kind === "chat-title")).toMatchObject([{ status: "succeeded" }]);
+  expect(titleCalls()).toHaveLength(1);
+  // A pergunta e a primeira mensagem; a resposta e a do turno que deu certo.
+  expect(titleCalls()[0]?.user).toContain("Oi, monte meus treinos da semana");
+  expect(titleCalls()[0]?.user).toContain("Treino montado.");
+
+  // Um turno seguinte, com o nome ja trocado, nao enfileira.
+  await say("e agora?", chat, "f3");
+  await drain();
+  expect(titleCalls()).toHaveLength(1);
+});
+
+test("titulo: o turno interrompido nao enfileira", async () => {
+  route = undefined;
+  hermesReply = async () => { throw new HermesRunInterruptedError("reiniciou"); };
+
+  const chat = await say("Monte meus treinos", undefined, "i1");
+  await drain();
+
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "interrupted", title: "Monte meus treinos" });
+  expect(titleCalls()).toHaveLength(0);
+});
+
+test("titulo: o job que falha deixa o titulo por codigo e a conversa segue normal", async () => {
   route = undefined;
   hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
   gateway.outputs.delete("chat_title");
