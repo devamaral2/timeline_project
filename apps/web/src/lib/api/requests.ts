@@ -8,6 +8,7 @@ import type {
   StartRequestInput,
   StartRequestResponse,
   StartVoiceRequestInput,
+  TaskSituation,
 } from "@repo/contracts";
 import { ApiRequestError, apiRequest } from "./client-request";
 
@@ -22,7 +23,7 @@ export const requestsRoutes = {
   getRequest: "GET /api/requests/{requestId}",
   listRequests: "GET /api/requests",
   cancelRequest: "POST /api/requests/{requestId}/cancel",
-  setConversationSkipReview: "PUT /api/requests/{requestId}/skip-review",
+  setConversationReview: "PUT /api/requests/{requestId}/skip-review",
 } as const;
 
 /**
@@ -131,11 +132,11 @@ export function listRequests(limit?: number): Promise<RequestDto[]> {
 }
 
 /**
- * Liga ou desliga "Pular revisão" da conversa de chat. Desligar com o turno terminado põe a situação em `to_review` na
- * hora (a resposta traz a situação que ficou); com o turno em andamento muda só a opção.
+ * Grava a escolha da conversa de chat (Revisada, Guardada ou as duas desligadas). Com o turno terminado a situação muda
+ * na hora (a resposta traz a que ficou); com o turno em andamento muda só a escolha.
  */
-export function setConversationSkipReview(requestId: string, skipReview: boolean): Promise<ConversationSkipReviewDto> {
-  return apiRequest<ConversationSkipReviewDto>("PUT", `/api/requests/${encodeURIComponent(requestId)}/skip-review`, { body: { skipReview } });
+export function setConversationReview(requestId: string, choice: TaskSituation): Promise<ConversationSkipReviewDto> {
+  return apiRequest<ConversationSkipReviewDto>("PUT", `/api/requests/${encodeURIComponent(requestId)}/skip-review`, { body: { choice } });
 }
 
 /**

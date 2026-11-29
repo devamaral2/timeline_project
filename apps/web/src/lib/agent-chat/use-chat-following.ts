@@ -11,6 +11,7 @@ import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
 import { agentOf } from "./chat-turns";
 import { hermesStepsOf } from "./hermes-steps";
+import { reviewChoiceOf } from "./review-choice";
 import { currentModelOptions, currentModelSelection } from "./model-selection-store";
 import type { ChatSession } from "./use-chat-session";
 
@@ -26,7 +27,7 @@ const PROCESS_POLL_FAILURES = 5;
 export function useChatFollowing(session: ChatSession, processPollMs: number) {
   const {
     disposedRef, followingRef, backgroundRef, onEntitiesChangedRef, pendingRef,
-    commitMessages, commitPending, commitTraces, messagesRef, setOthers,
+    commitMessages, commitPending, commitTraces, messagesRef, setOthers, commitReview, reviewSavingRef,
   } = session;
 
   /**
@@ -118,6 +119,9 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
     (id: string, view: RequestDto) => {
       const processId = `${id}-process`;
       const agent = agentOf(view.route);
+      // A escolha de revisao da conversa vem do servidor (ele a muda tambem pelo detalhe da tarefa e pelo Hermes).
+      const choice = reviewChoiceOf(view);
+      if (choice && !reviewSavingRef.current) commitReview(choice);
       commitMessages((current) =>
         agent
           ? current.filter((message) => message.id !== processId)
@@ -143,7 +147,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         }
       }
     },
-    [commitMessages, commitPending, commitTraces, pendingRef],
+    [commitMessages, commitPending, commitReview, commitTraces, pendingRef, reviewSavingRef],
   );
 
   /** O pedido terminou: feito (com a agenda atualizada se algo mudou), ou falhou / foi cancelado. */

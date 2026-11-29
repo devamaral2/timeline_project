@@ -41,7 +41,7 @@ export function useAgentChat({
   const session = useChatSession(onEntitiesChanged);
   const following = useChatFollowing(session, processPollMs);
   const { send, retry } = useChatSending(session, following, { userId, context });
-  const { openConversation, startNewConversation, showConversationModel, recover } = useChatConversation(session, following, userId);
+  const { openConversation, startNewConversation, showConversationModel, recover, toggleReview } = useChatConversation(session, following, userId);
 
   return {
     messages: session.messages,
@@ -53,6 +53,10 @@ export function useAgentChat({
     /** A conversa aberta pelo detalhe da tarefa (o link "Ver tarefa" do topo), ou `null`. */
     conversation: session.conversation,
     openConversation,
+    /** A escolha da conversa para os proximos turnos (Revisada, Guardada ou nenhuma), ou `null` sem conversa. */
+    review: session.review,
+    /** Toque em Revisada ou Guardada: liga, ou desliga os dois se ja estava ligado. */
+    toggleReview,
     /** O modelo que a conversa da tela fixou no primeiro turno (o seletor so vale para a primeira mensagem), ou `undefined`. */
     conversationModel: session.conversationModel,
     /** Diz na conversa qual e o modelo dela (o `/model` de uma conversa que ja comecou). */

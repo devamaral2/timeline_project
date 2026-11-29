@@ -4,13 +4,14 @@ import { isSuccessAgentStatus } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
-import { getRequest, listRequests } from "@/lib/api/requests";
+import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
 import { operationId } from "@/lib/api/operation-id";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage } from "./chat-types";
 import { agentOf, turnView, turnsOf } from "./chat-turns";
+import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
 import { EFFORT_LABELS, modelName, providerName } from "./model-selection";
 import { currentModelOptions, currentModelSelection, loadModelOptions } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
@@ -25,6 +26,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
     conversationRef, fixedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
     rememberConversation, setMessages, setTraces, setOthers, setConversationModel, agentModeRef,
+    reviewRef, reviewSavingRef, commitReview,
   } = session;
   const { applyView, followRequest, watchInBackground } = following;
 
@@ -49,6 +51,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     commitAgentMode(null);
     commitPending(null);
     commitConversation(null);
+    commitReview(null);
     followingRef.current.clear();
     sessionRef.current = undefined;
     messagesRef.current = [];
@@ -57,7 +60,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     setTraces([]);
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
   }, [
-    commitAgentMode, commitConversation, commitPending, conversationRef, deferredRef, epochRef, fixedRef, followingRef, messagesRef,
+    commitAgentMode, commitConversation, commitPending, commitReview, conversationRef, deferredRef, epochRef, fixedRef, followingRef, messagesRef,
     pendingRef, sessionRef, setConversationModel, setMessages, setTraces, tracesRef, watchInBackground,
   ]);
 
@@ -111,6 +114,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       const mode = first ? agentOf(first.route) : null;
       commitAgentMode(mode === "hermes" && hint.hermes === false ? null : mode);
       commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}) });
+      commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);
 
       const opened: AgentChatMessage[] = [];
@@ -158,9 +162,33 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       }
     },
     [
-      agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces, conversationRef,
+      agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces, conversationRef,
       disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, sessionRef, setMessages, setOthers, userId,
     ],
+  );
+
+  /**
+   * Um toque em Revisada ou Guardada (os icones embaixo da ultima resposta): liga o que estava desligado ou, no que estava
+   * ligado, desliga os dois. A mudanca aparece antes da gravacao e volta se ela falhar. So com a conversa da tela e fora
+   * de um turno (os icones nao aparecem com o turno rodando).
+   */
+  const toggleReview = useCallback(
+    async (tapped: "reviewed" | "bookmarked"): Promise<void> => {
+      const id = sessionRef.current;
+      const before = reviewRef.current;
+      if (!id || !before || reviewSavingRef.current) return;
+      const next = toggledReviewChoice(before, tapped);
+      reviewSavingRef.current = true;
+      commitReview(next);
+      try {
+        await setConversationReview(id, next);
+      } catch {
+        if (!disposedRef.current && sessionRef.current === id) commitReview(before);
+      } finally {
+        reviewSavingRef.current = false;
+      }
+    },
+    [commitReview, disposedRef, reviewRef, reviewSavingRef, sessionRef],
   );
 
   /**
@@ -201,5 +229,5 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const run of deferredRef.current.splice(0)) run();
   }, [deferredRef, disposedRef, recoveringRef, sessionRef, userId, watchInBackground]);
 
-  return { openConversation, startNewConversation, showConversationModel, recover };
+  return { openConversation, startNewConversation, showConversationModel, recover, toggleReview };
 }

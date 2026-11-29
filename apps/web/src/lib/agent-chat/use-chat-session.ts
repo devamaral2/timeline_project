@@ -1,6 +1,6 @@
 "use client";
 
-import type { ModelSelection } from "@repo/contracts";
+import type { ModelSelection, TaskSituation } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatAgent } from "./chat-mode-command";
 import type {
@@ -55,6 +55,19 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
    */
   const fixedRef = useRef<{ id: string; mode: ChatAgent | null; model?: ModelSelection } | null>(null);
   const [conversationModel, setConversationModel] = useState<ModelSelection | undefined>(undefined);
+
+  /**
+   * A escolha da conversa da tela para os proximos turnos (Revisada, Guardada ou nenhuma), lida do servidor a cada vista do
+   * pedido; `null` enquanto a conversa nao existe. `reviewSavingRef` segura a leitura enquanto um toque grava, para uma
+   * vista atrasada nao desfazer o que a pessoa acabou de escolher.
+   */
+  const [review, setReview] = useState<TaskSituation | null>(null);
+  const reviewRef = useRef<TaskSituation | null>(null);
+  const reviewSavingRef = useRef(false);
+  const commitReview = useCallback((next: TaskSituation | null) => {
+    reviewRef.current = next;
+    setReview(next);
+  }, []);
 
   useEffect(() => {
     onEntitiesChangedRef.current = onEntitiesChanged;
@@ -121,6 +134,7 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     followingRef, recoveringRef, deferredRef, onEntitiesChangedRef, epochRef, backgroundRef,
     others, setOthers,
     conversation, conversationRef, commitConversation,
+    review, reviewRef, reviewSavingRef, commitReview,
     fixedRef, conversationModel, setConversationModel, rememberConversation, fixedFor,
   };
 }

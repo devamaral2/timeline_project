@@ -26,11 +26,12 @@ import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { userMessageMeta } from "@/lib/agent-chat/user-message-time";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
-import type { ModelOptionsDto, RequestScreenContext } from "@repo/contracts";
+import type { ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
+import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import type { FreeWindow } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
@@ -231,6 +232,8 @@ export function AgentChatPanel({
   const draft = (listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt).slice(0, 4000);
   const hasText = Boolean(draft.trim());
   const lastRole = chat.messages.at(-1)?.role;
+  // Os icones de situacao so existem numa conversa que ja e tarefa `chat`, embaixo da ultima resposta e com o turno fechado.
+  const showReview = !chat.pending && (lastRole === "assistant" || lastRole === "process");
   const state: HermesState = listening ? "listening" : chat.pending ? "thinking" : lastRole === "error" ? "error" : "idle";
   const statusText = listening ? "Ouvindo…"
     // Enquanto o pedido roda, a linha diz o passo em que o agente está (a conversa não mostra o andamento).
@@ -458,6 +461,7 @@ export function AgentChatPanel({
                   modelOptions={chat.model.options}
                 />
               ))}
+              {showReview && chat.review ? <ReviewMarks choice={chat.review} onToggle={(tapped) => void chat.toggleReview(tapped)} /> : null}
             </ol>
             {statusInLog ? statusLine : null}
             <div ref={endRef} />
@@ -518,6 +522,26 @@ export function AgentChatPanel({
         </HermesComposer>
       </div>
     </div>
+  );
+}
+
+/**
+ * Revisada e Guardada, embaixo da última resposta, à direita (canvas "Dois ícones sob a resposta"): só o ícone, sem círculo
+ * nem borda, alvo de 44 px. Uma conversa tem uma situação só, então ligar um desliga o outro; tocar no ligado desliga os
+ * dois (a conversa fica para revisar). Ligado é `brand-accent`; desligado, `faint`.
+ */
+function ReviewMarks({ choice, onToggle }: { choice: TaskSituation; onToggle: (tapped: "reviewed" | "bookmarked") => void }) {
+  return (
+    <li className={styles.chatReview} role="presentation">
+      <fieldset aria-label="Situação da conversa">
+        <button type="button" className={styles.chatMark} aria-pressed={choice === "reviewed"} aria-label="Revisada" onClick={() => onToggle("reviewed")}>
+          <TaskSituationGlyph situation="reviewed" size={20} className={styles.chatMarkGlyph} decorative />
+        </button>
+        <button type="button" className={styles.chatMark} aria-pressed={choice === "bookmarked"} aria-label="Guardar" onClick={() => onToggle("bookmarked")}>
+          <TaskSituationGlyph situation="bookmarked" size={20} className={styles.chatMarkGlyph} decorative />
+        </button>
+      </fieldset>
+    </li>
   );
 }
 
