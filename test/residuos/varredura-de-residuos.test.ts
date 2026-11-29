@@ -45,6 +45,13 @@ describe("varredura de residuos de evento", () => {
     }
   });
 
+  it("libera `hookEventName` so como campo da resposta de um hook do Claude Code", () => {
+    expect(linhaTemResiduo(`'{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $context}}'`)).toBe(false);
+    for (const linha of ["const hookEventName = nome;", "hookEventName: tarefa.name,", `{ eventName: "SessionStart" }`]) {
+      expect(linhaTemResiduo(linha), linha).toBe(true);
+    }
+  });
+
   it("so libera `event.type`, `event.data` e afins em arquivo com handler ou listener de DOM", () => {
     const dominio = ["const tipo = event.type;", "return event.data;", "if (event.error) throw event.error;"];
     for (const linha of dominio) expect(linhaTemResiduo(linha, false), linha).toBe(true);

@@ -142,9 +142,9 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     palavras: /^(Event|CustomEvent)$/,
   },
   {
-    motivo: "eventos de protocolos externos e da plataforma: campo `event` do stream do Hermes (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`) e o modulo `node:events` do Node",
-    linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']/,
-    palavras: /^(event|events|Events)$/,
+    motivo: "eventos de protocolos externos e da plataforma: campo `event` do stream do Hermes (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName` da resposta de um hook do Claude Code",
+    linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']/,
+    palavras: /^(event|events|Events|hookEventName)$/,
   },
   {
     motivo: "constante de teste da rota antiga: o teste prova que `/api/events` deixou de existir (404 na API, recusa no gateway)",
