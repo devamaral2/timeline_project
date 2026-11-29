@@ -16,6 +16,8 @@ interface TaskCreateActionsProps {
   text: string;
   /** Quem pede ao Hermes. Sem ele, só a criação manual aparece. */
   userId?: string;
+  /** O projeto da tarefa que está sendo editada: a criada por aqui nasce nele. Ausente, vale `diario`. */
+  projectId?: string;
   /** As tarefas criadas, já lidas, para a lista ligar. O modal fecha depois. */
   onCreated: (tasks: TaskDto[]) => void;
   close: () => void;
@@ -39,7 +41,7 @@ const NOTHING_CREATED = "O Hermes não criou nenhuma tarefa com esse pedido.";
  * aberta vai para o rascunho, como uma escolha da busca. Do pedido, entram só as tarefas de cima: as que o próprio
  * pedido pôs como subtarefa de outra criada junto continuam onde ele as pôs.
  */
-export function TaskCreateActions({ text, userId, onCreated, close, pollMs = AGENT_REQUEST_POLL_MS }: TaskCreateActionsProps) {
+export function TaskCreateActions({ text, userId, projectId, onCreated, close, pollMs = AGENT_REQUEST_POLL_MS }: TaskCreateActionsProps) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   // Um toque de novo no mesmo nome, depois de uma falha, reusa a chave: a API não cria a mesma tarefa duas vezes.
   const createKey = useRef<{ name: string; key: string } | null>(null);
@@ -65,7 +67,10 @@ export function TaskCreateActions({ text, userId, onCreated, close, pollMs = AGE
     if (createKey.current?.name !== text) createKey.current = { name: text, key: newIdempotencyKey() };
     setPhase({ kind: "creating" });
     try {
-      const id = await createTask({ kind: "common", name: text, description: "", priority: "medium", status: "todo" }, { idempotencyKey: createKey.current.key });
+      const id = await createTask(
+        { kind: "common", name: text, description: "", priority: "medium", status: "todo", ...(projectId ? { projectId } : {}) },
+        { idempotencyKey: createKey.current.key },
+      );
       finish([await getTask(id)]);
     } catch {
       if (alive.current) setPhase({ kind: "failed", message: CREATE_FAILED });
@@ -76,7 +81,7 @@ export function TaskCreateActions({ text, userId, onCreated, close, pollMs = AGE
     if (busy || empty || !userId) return;
     setPhase({ kind: "asking" });
     try {
-      const requestId = await startRequest({ userId, text, clientMessageId: operationId() });
+      const requestId = await startRequest({ userId, text, clientMessageId: operationId(), ...(projectId ? { projectId } : {}) });
       let request: RequestDto = await getRequest(requestId);
       while (isOpenRequest(request.status)) {
         if (!alive.current) return;

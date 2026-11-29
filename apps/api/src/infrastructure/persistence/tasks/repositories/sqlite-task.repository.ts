@@ -16,7 +16,7 @@ import { recurrenceExceptions, tasks, taskTags } from "../../database/tables";
 import { sqlList } from "../../database/schema/sets";
 import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
-import { writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
+import { inheritTaskProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { occurrenceColumnsOf } from "../../recurrences/mappers/occurrence-columns";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
@@ -85,8 +85,9 @@ export async function insertTaskAggregate(
     RETURNING id`);
 
   if (inserted.rows.length === 0) return false;
-  await writeArtifacts(tx, artifacts);
+  await writeArtifacts(tx, artifacts, scope);
   await insertChildren(tx, task);
+  await inheritTaskProject(tx, artifacts?.created ?? []);
   return true;
 }
 
@@ -147,6 +148,7 @@ export async function updateTaskAggregate(
   await tx.execute(sql`DELETE FROM task_tags WHERE task_id = ${task.id}`);
 
   await insertChildren(tx, task);
+  await inheritTaskProject(tx, artifacts?.created ?? []);
 }
 
 /** Soft delete de uma tarefa de pessoa. As relacoes ficam e a leitura filtra `deleted_at IS NULL`. */

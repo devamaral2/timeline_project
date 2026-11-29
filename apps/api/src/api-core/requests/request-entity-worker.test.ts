@@ -4,6 +4,7 @@ import { FastStageError } from "../agent/errors/agent.errors";
 import type { EditCandidate } from "./request-candidates";
 import { addStep, entityAnswer, setupRequest } from "./testing/request-test-kit";
 import { RequestEntityWorker } from "./request-entity-worker";
+import { InMemoryProjectQuery } from "../projects/testing/in-memory-project.query";
 
 const iso = (hour: number, minute = 0) => `2026-10-25T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00-03:00`;
 
@@ -314,7 +315,7 @@ describe("artefatos de texto novos", () => {
     const asked: [string, string][] = [];
     const worker = new RequestEntityWorker({
       store: ctx.store, runner: ctx.runner, batchWriter: ctx.batchWriter, repositories: ctx.repositories,
-      createTask: ctx.createTask, places: ctx.places, sql: ctx.sql,
+      createTask: ctx.createTask, places: ctx.places, sql: ctx.sql, projects: new InMemoryProjectQuery(),
       transcribe: async (url, userId) => {
         asked.push([url, userId]);
         const doc = Artifact.create({ userId, name: "Vídeo do YouTube (dQw4w9WgXcQ)", data: { body: "Transcrição na fila" } });
@@ -747,5 +748,63 @@ describe("mudancas em artefatos que ja existem", () => {
     ctx.gateway.outputs.set("entity", entityAnswer({ artifactEdits: [{ id: sleep.id, name: null, content: "texto", tags: null }] }));
     await ctx.worker.run(payload);
     expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "rejected" });
+  });
+});
+
+describe("o projeto no pedido de escrita", () => {
+  test("o projeto que existe e reaproveitado e o nome novo entra no lote, uma vez, ligado a tudo que o cita", async () => {
+    const ctx = setupRequest("no projeto Viagem ao Chile: comprar passagem e anota o roteiro; no diário, pagar o aluguel");
+    const payload = await addStep(ctx, "s1", "entity", "many");
+    ctx.gateway.outputs.set("entity", entityAnswer({
+      tasks: [
+        task({ name: "Comprar passagem", status: "todo", project: "Viagem ao Chile" }),
+        task({ name: "Pagar o aluguel", status: "todo", project: "Diário" }),
+        task({ name: "Reservar hotel", status: "todo", subtaskOf: 0 }),
+      ],
+      artifacts: [{ name: "Roteiro", content: "Santiago", project: "viagem ao chile", taskIndex: null, taskId: null }],
+    }));
+
+    await ctx.worker.run(payload);
+
+    const batch = ctx.batchWriter.commits[0];
+    expect(batch?.projects?.map((project) => project.name)).toEqual(["Viagem ao Chile"]);
+    const created = batch?.projects?.[0]?.id;
+    const projectIds = batch?.tasks.map((change) => (change.op === "create" ? change.entity.projectId : "?"));
+    // O diario que existe e reaproveitado; a subtarefa sem projeto proprio fica no da principal.
+    expect(projectIds).toEqual([created, `personal-${ctx.request.userId}`, created]);
+    expect(batch?.artifacts[0]).toMatchObject({ entity: { projectId: created } });
+    expect(ctx.gateway.calls.at(-1)?.user).toContain('Projetos da pessoa (JSON): ["diario"]');
+  });
+
+  test("sem projeto citado, nada e escolhido nem criado", async () => {
+    const ctx = setupRequest("comprar pão");
+    const payload = await addStep(ctx, "s1", "entity", "many");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({ name: "Comprar pão", status: "todo" })] }));
+
+    await ctx.worker.run(payload);
+
+    const batch = ctx.batchWriter.commits[0];
+    expect(batch?.projects).toEqual([]);
+    expect(batch?.tasks[0]?.op === "create" && batch.tasks[0].entity.projectId).toBeFalsy();
+  });
+});
+
+describe("o projeto das subtarefas novas de uma tarefa que ja existe", () => {
+  test("ficam no projeto da principal, e a mudanca de projeto na mesma resposta vale para elas", async () => {
+    const ctx = setupRequest("adiciona reservar o hotel na viagem");
+    const trip = Task.create({ userId: ctx.request.userId, name: "Viagem", status: "todo", projectId: "project-chile" });
+    ctx.database.tasks.push(trip);
+    const payload = await addStep(ctx, "s1", "entity", "many", {
+      candidates: [{ kind: "task", id: trip.id, name: trip.name } as EditCandidate],
+    });
+    ctx.gateway.outputs.set("entity", entityAnswer({ taskEdits: [{
+      id: trip.id, name: null, kind: null, status: null, priority: null, startedAt: null, estimatedFinishAt: null,
+      finishedAt: null, description: null, tags: null, subtasks: [{ name: "Reservar o hotel" }],
+    }] }));
+
+    await ctx.worker.run(payload);
+
+    const subtask = ctx.batchWriter.commits[0]?.tasks.find((change) => change.op === "create");
+    expect(subtask?.op === "create" && subtask.entity.projectId).toBe("project-chile");
   });
 });

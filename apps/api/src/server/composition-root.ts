@@ -187,8 +187,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
     const createProject = new CreateProjectUseCase(projectRepository);
 
-    const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery);
-    const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery);
+    const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
+    const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const updateArtifact = new UpdateArtifactUseCase(
       artifactRepository,
       artifactTaskLinkQuery,
@@ -224,7 +224,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // relacoes de tarefa montadas uma vez aqui.
     const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRequests, taskRelations);
     const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, taskRelations, requestTranscription);
-    const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription);
+    const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
@@ -241,6 +241,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       createTask,
       batchWriter: entityBatchWriter,
       sql: scopedSql,
+      projects: projectQuery,
       artifactBuilder,
       files: agentFiles,
       food,

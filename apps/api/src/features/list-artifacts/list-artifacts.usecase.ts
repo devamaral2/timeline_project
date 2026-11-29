@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { ArtifactType } from "../../domain";
-import type { ArtifactTaskLinkQuery, ArtifactRepository } from "../../domain/ports";
+import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "../../domain/ports";
 import type { ArtifactDto } from "@repo/contracts";
 import { hasTextBody } from "@repo/contracts/artifact-types";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
@@ -15,6 +15,8 @@ export interface ListArtifactsFilter {
   q?: string;
   /** Somente os artefatos que aparecem neste tarefa. */
   taskId?: string;
+  /** Somente os artefatos deste projeto. O global nao tem projeto e fica de fora. */
+  projectId?: string;
   limit?: number;
 }
 
@@ -26,6 +28,7 @@ export function filterArtifacts(artifacts: ArtifactDto[], filter: ListArtifactsF
       if (!`${artifact.name}\n${body}`.toLowerCase().includes(filter.q)) return false;
     }
     if (filter.taskId && !(artifact.tasks ?? []).some((link) => link.taskId === filter.taskId)) return false;
+    if (filter.projectId && artifact.project?.id !== filter.projectId) return false;
     return true;
   });
   return filter.limit === undefined ? matching : matching.slice(0, filter.limit);
@@ -36,6 +39,7 @@ export class ListArtifactsUseCase {
   constructor(
     private readonly artifactRepository: Pick<ArtifactRepository, "listByUserId" | "listGlobal">,
     private readonly linkQuery: ArtifactTaskLinkQuery,
+    private readonly projects: Pick<ProjectQuery, "byIds">,
   ) {}
 
   async execute(input: ListArtifactsFilter | undefined, actor: AuthenticatedUser): Promise<ArtifactDto[]> {
@@ -51,10 +55,11 @@ export class ListArtifactsUseCase {
     );
     const artifacts = actor.shared ? owned.filter((artifact) => isSharedArtifactType(artifact.type)) : owned;
     const links = await this.linkQuery.linksOf(artifacts.map((artifact) => artifact.id));
+    const projects = await this.projects.byIds([...new Set(artifacts.flatMap((artifact) => artifact.projectId ?? []))]);
     return filterArtifacts(
       artifacts.map((artifact) => {
         const all = links.get(artifact.id) ?? [];
-        return toArtifactDto(artifact, actor.shared ? all.filter(isSharedTask) : all);
+        return toArtifactDto(artifact, actor.shared ? all.filter(isSharedTask) : all, projects.get(artifact.projectId ?? ""));
       }),
       filter,
     );

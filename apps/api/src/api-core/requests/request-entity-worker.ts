@@ -1,8 +1,9 @@
 import { artifactModelOf, type ArtifactModel } from "../../domain";
-import type { ArtifactRepository, EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository } from "../../domain/ports";
+import type { ArtifactRepository, EntityBatchWriter, ProjectQuery, RecurrenceRepository, ScopedSqlQuery, TaskRepository } from "../../domain/ports";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import { AgentChangeSession, type StagedRef } from "../agent/services/agent-change-session";
 import type { CreateTaskUseCase } from "../tasks/create-task.usecase";
+import { ProjectPlan } from "../projects/project-plan";
 import { entityOutput, type EntityOutput } from "./request-agent-schemas";
 import { describeEntityRequest, type RequestAgentRunner } from "./request-agent-runner";
 import type { EditCandidate } from "./request-candidates";
@@ -62,6 +63,7 @@ export class RequestEntityWorker {
       repositories: StepRepositories;
       createTask: CreateTaskUseCase;
       sql: ScopedSqlQuery;
+      projects: Pick<ProjectQuery, "list">;
       places?: Places;
       /** Pede a transcrição de um vídeo do YouTube para a pessoa e devolve o id do documento dele. */
       transcribe?: (url: string, userId: string) => Promise<string>;
@@ -75,8 +77,10 @@ export class RequestEntityWorker {
         request.userId, this.deps.repositories, this.deps.createTask, () => askedAt(request),
       );
       const started = performance.now();
-      const { output, allowed, lookedUp, writer } = await this.gather(request, step, signal);
-      const { entities, links } = await this.stage(session, output, allowed, request.userId, writer);
+      const catalog = await this.deps.projects.list(request.userId);
+      const { output, allowed, lookedUp, writer } = await this.gather(request, step, catalog.map((item) => item.name), signal);
+      const projects = new ProjectPlan(catalog);
+      const { entities, links } = await this.stage(session, output, allowed, request.userId, projects, writer);
       timings.total = Math.round(performance.now() - started);
       if (signal?.aborted) throw new AgentRunCancelledError();
       // Nada a gravar: o que ele procurava nao apareceu na consulta, a mudanca pedida nao muda nada, ou nao havia o que criar.
@@ -85,6 +89,7 @@ export class RequestEntityWorker {
       await this.deps.batchWriter.commit({
         ...session.toBatch(),
         requestId: request.id,
+        projects: projects.created,
         afterWrite: async (tx) => {
           await store.recordStepSuccess(tx, { requestId: request.id, stepId: step.id, entities, timings });
           // O agente ja disse a que tarefa cada artefato pertence: a ligacao nasce com o lote.
@@ -98,7 +103,7 @@ export class RequestEntityWorker {
 
   /** Pergunta ao agente; se ele pediu uma consulta, executa e pergunta de novo (uma rodada extra, no maximo). */
   private async gather(
-    request: RequestRecord, step: StepRecord, signal?: AbortSignal,
+    request: RequestRecord, step: StepRecord, projectNames: readonly string[], signal?: AbortSignal,
   ): Promise<{ output: EntityOutput; allowed: Allowed; lookedUp: boolean; writer: ArtifactModel | undefined }> {
     const candidates: readonly EditCandidate[] = step.input?.candidates ?? [];
     const allowed = allowedOf(candidates);
@@ -106,7 +111,7 @@ export class RequestEntityWorker {
     const history = await this.deps.store.priorTurns(request, MAX_HISTORY_PRIOR_TURNS);
     const ask = (lookup?: Lookup) => this.deps.runner.run({
       agent: ENTITY_AGENT, now: askedAt(request), schema: entityOutput, signal, stepId: step.id, model: request.model,
-      user: describeEntityRequest(request.prompt, request.context, candidates, lookup, history),
+      user: describeEntityRequest(request.prompt, request.context, candidates, lookup, history, projectNames),
     });
 
     let { value, modelName } = await ask();
@@ -136,7 +141,8 @@ export class RequestEntityWorker {
    * banco, mas e fruto de uma edicao.
    */
   private async stage(
-    session: AgentChangeSession, output: EntityOutput, allowed: Allowed, userId: string, writer?: ArtifactModel,
+    session: AgentChangeSession, output: EntityOutput, allowed: Allowed, userId: string, projects: ProjectPlan,
+    writer?: ArtifactModel,
   ): Promise<{ entities: NewEntity[]; links: LinkRecord[] }> {
     const { places, transcribe } = this.deps;
     const seen = new Set<string>();
@@ -153,11 +159,12 @@ export class RequestEntityWorker {
       }
     };
 
-    const tasks = await stageNewTasks(session, output.tasks, places);
+    const tasks = await stageNewTasks(session, output.tasks, places, projects);
     const { links: artifactLinks, videos } = await stageNewArtifacts(
       session, output.artifacts, tasks.ids, allowed.tasks, transcribe ? (url) => transcribe(url, userId) : undefined, writer,
+      projects,
     );
-    await stageNewSeries(session, output.series, places);
+    await stageNewSeries(session, output.series, places, projects);
     take("create");
     // O documento do vídeo já foi gravado pelo pedido de transcrição; o pedido do chat o mostra como criado.
     for (const id of videos) {
@@ -166,8 +173,8 @@ export class RequestEntityWorker {
       entities.push({ kind: "artifact", id, operation: "create" });
     }
 
-    await applyTaskEdits(session, output.taskEdits, places);
-    await applyArtifactEdits(session, output.artifactEdits);
+    await applyTaskEdits(session, output.taskEdits, places, projects);
+    await applyArtifactEdits(session, output.artifactEdits, projects);
     take("create");
 
     await applySeriesEdits(session, output.seriesEdits, places);

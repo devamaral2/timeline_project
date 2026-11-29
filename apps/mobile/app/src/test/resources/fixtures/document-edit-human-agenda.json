@@ -30,9 +30,9 @@
       "name": "Almoço com a Ana",
       "description": "",
       "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true
+        "id": "project-timeline",
+        "name": "timeline_project",
+        "personal": false
       },
       "startedAt": "2026-09-15T15:00:00.000Z",
       "longRunning": false,
@@ -51,9 +51,9 @@
       "name": "Academia",
       "description": "",
       "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true
+        "id": "project-skills",
+        "name": "agent-skills",
+        "personal": false
       },
       "startedAt": "2026-09-13T10:00:00.000Z",
       "longRunning": false,

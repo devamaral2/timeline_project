@@ -66,6 +66,23 @@ const humanKind = z.enum(HUMAN_KINDS).optional().describe("Omit for a common tas
 const humanStatus = z.enum(HUMAN_STATUSES);
 const priority = z.enum(PRIORITIES).optional().describe("Omit for medium.");
 
+/** Projeto (ADR 0022 e 0028): o id vem de `list_projects`; o nome que a pessoa disse nunca e um id. */
+const PROJECT_ID = "The project 'id' from list_projects (never its name).";
+const projectIdOnCreate = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    `${PROJECT_ID} Set it when the owner names a project: call list_projects first, and create_project when the project they want does not exist yet.`,
+  );
+const projectIdOnUpdate = z
+  .string()
+  .min(1)
+  .nullable()
+  .optional()
+  .describe(`${PROJECT_ID} Moves it to that project; null moves it back to the default 'diario'.`);
+const projectIdFilter = z.string().min(1).optional().describe(`Only the ones of this project. ${PROJECT_ID}`);
+
 const taskShape = {
   name: z.string().min(1),
   description: z.string().optional(),
@@ -91,11 +108,13 @@ const taskShape = {
     .optional()
     .describe("Long-running task: stays out of the agenda, always has a status and never repeats."),
   tags,
+  projectId: projectIdOnCreate,
 };
 
 /** Na edicao, `null` apaga o campo: sem status a tarefa volta a so marcar um horario. */
 const taskPatchShape = {
   ...partial(taskShape),
+  projectId: projectIdOnUpdate,
   status: humanStatus.nullable().optional().describe("null removes the status: the task goes back to only marking a time."),
   startedAt: instant.nullable().optional().describe("Planned start; null clears it."),
   estimatedFinishAt: instant.nullable().optional().describe("Planned end or deadline; null clears it."),
@@ -125,6 +144,11 @@ const templateShape = {
     .describe("Omit for plain agenda occurrences. Set it (usually 'todo') so every occurrence is a tracked task."),
   tags,
   priority,
+  projectId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(`${PROJECT_ID} The series and its new occurrences go to that project; omit for 'diario' on create.`),
 };
 
 const revision = z
@@ -183,6 +207,9 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         body: z.string().min(1).describe(SUMMARY_BODY),
         tags,
         taskIds: z.array(z.string()).optional().describe("Tasks in which the artifact appears from the start."),
+        projectId: projectIdOnCreate.describe(
+          `${PROJECT_ID} Omit to keep it in the project of the first task in 'taskIds' or, without tasks, in 'diario'. Call list_projects first when the owner names a project, and create_project when it does not exist yet.`,
+        ),
         idempotencyKey,
       },
       annotations: CREATE_ONLY,
@@ -203,7 +230,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       inputSchema: { ...templateShape, ...ruleShape, idempotencyKey },
       annotations: CREATE_ONLY,
     },
-    ({ idempotencyKey: key, name, description, kind, status, tags: templateTags, priority: templatePriority, weekdays, monthDay, month, ...rule }) =>
+    ({ idempotencyKey: key, name, description, kind, status, tags: templateTags, priority: templatePriority, projectId, weekdays, monthDay, month, ...rule }) =>
       guarded(() =>
         api.post(
           "/api/recurrences",
@@ -213,7 +240,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
             ...(weekdays ? { byWeekday: weekdayMask(weekdays) } : {}),
             ...(monthDay === undefined ? {} : { byMonthDay: monthDay }),
             ...(month === undefined ? {} : { byMonth: month }),
-            template: { name, description, kind, status, tags: templateTags, priority: templatePriority },
+            template: { name, description, kind, status, tags: templateTags, priority: templatePriority, projectId },
           },
           key,
         ),
@@ -231,6 +258,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         actor,
         kind: z.enum([...HUMAN_KINDS, ...REQUEST_KINDS]).optional().describe("Only tasks of this kind."),
         tag: z.string().optional(),
+        projectId: projectIdFilter,
         cursor: z.string().optional().describe("The 'nextCursor' returned by the previous page."),
         limit: z.number().int().min(1).max(100).default(20),
       },
@@ -257,13 +285,14 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_tracked_tasks",
     {
       description:
-        "List the owner's tracked tasks: the ones with a status (to-dos and requests to the agent), long-running ones included; a recurring series appears once, by its next open occurrence. All of them unless filtered; filters combine with AND. 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
+        "List the owner's tracked tasks: the ones with a status (to-dos and requests to the agent), long-running ones included; a recurring series appears once, by its next open occurrence. All of them unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold'] (add 'preparing','queued','starting','running','waiting','awaiting_transcription' to include the agent's unfinished ones). 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
       inputSchema: {
         status: z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min(1).optional().describe("Match any of these statuses."),
         priority: z.array(z.enum(PRIORITIES)).min(1).optional().describe("Match any of these priorities."),
         actor,
         tag: z.string().optional().describe("Exact tag, ignoring case."),
         q: z.string().optional().describe("Text to find in the task name, ignoring case."),
+        projectId: projectIdFilter,
         from: instant.optional(),
         to: instant.optional(),
         longRunning: z.boolean().optional().describe("true for only the long-running tasks, false for only the others."),
@@ -292,12 +321,15 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         tag: z.string().optional().describe("Exact tag, ignoring case."),
         q: z.string().optional().describe("Text to find in the artifact name or, for free text, its body, ignoring case."),
         taskId: z.string().min(1).optional().describe("Only artifacts that appear in this task."),
+        projectId: projectIdFilter,
         limit: z.number().int().min(1).max(100).optional(),
       },
       annotations: READ_ONLY,
     },
     (query) => guarded(() => api.get("/api/artifacts", query)),
   );
+
+  registerProjectTools(server, api);
 
   server.registerTool(
     "list_recurrences",
@@ -339,6 +371,48 @@ export function registerTools(server: McpServer, api: ApiClient): void {
   );
 
   registerReadAndEditTools(server, api);
+}
+
+interface Project {
+  id: string;
+  name: string;
+  personal: boolean;
+}
+
+/** Os projetos: consultar e criar. Sem renomear nem apagar, como no app. */
+function registerProjectTools(server: McpServer, api: ApiClient): void {
+  server.registerTool(
+    "list_projects",
+    {
+      description:
+        "List the owner's projects, the default 'diario' first. Every task and every artifact belongs to one. Use it whenever the owner names a project: to get the 'id' to filter list_tracked_tasks, list_agenda_tasks or list_artifacts, or to put something in it. Match the name ignoring case and accents.",
+      inputSchema: {},
+      annotations: READ_ONLY,
+    },
+    () => guarded(() => api.get("/api/projects")),
+  );
+
+  server.registerTool(
+    "create_project",
+    {
+      description:
+        "Create a project, when the owner asks for a new one or wants what is being created in a project that does not exist yet (check list_projects first). Then pass the returned 'id' as 'projectId'. A name that already exists (ignoring case) is not created again: that project is returned with 'created': false.",
+      inputSchema: { name: z.string().trim().min(1).max(60).describe("The project name as the owner said it.") },
+      annotations: CREATE_ONLY,
+    },
+    ({ name }) =>
+      guarded(async () => {
+        try {
+          return { ...(await api.post<Project>("/api/projects", { name })), created: true };
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 409) throw error;
+          const projects = await api.get<Project[]>("/api/projects");
+          const existing = projects.find((project) => project.name.toLowerCase() === name.toLowerCase());
+          if (!existing) throw error;
+          return { ...existing, created: false };
+        }
+      }),
+  );
 }
 
 const id = (what: string) => z.string().min(1).describe(`Id of the ${what}.`);
@@ -384,6 +458,7 @@ function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
         name: z.string().min(1).optional(),
         body: z.string().min(1).optional().describe(SUMMARY_BODY),
         tags,
+        projectId: projectIdOnUpdate,
       },
       annotations: EDIT,
     },

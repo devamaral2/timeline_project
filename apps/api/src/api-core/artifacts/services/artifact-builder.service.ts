@@ -34,7 +34,7 @@ export class ArtifactBuilder {
 
   /** Um artefato novo a partir de `CreateArtifactInput`. `at` da o nome do alimento ("Almoco"). */
   async fromCreateInput(input: CreateArtifactInput, userId: string, at: Date): Promise<Artifact> {
-    const common = { userId, name: input.name, tags: input.tags };
+    const common = { userId, name: input.name, tags: input.tags, projectId: input.projectId };
 
     switch (input.type) {
       case undefined:

@@ -274,6 +274,22 @@ describe("entregar a falha", () => {
     expect(kit.requests.openJobs()).toEqual([]);
   });
 
+  test("o documento movido para outro projeto antes da entrega continua nele e recebe o texto", async () => {
+    const kit = setup();
+    const created = await queued(kit);
+    const document = await kit.artifactRepository.findById(created.artifactId);
+    if (!document) throw new Error("sem documento");
+    await kit.artifactRepository.update(document.revise({ projectId: "project-chile" }), actor.userId, document.revision);
+    const reservation = await kit.worker.reserve(actor);
+    if (!reservation) throw new Error("sem reserva");
+
+    await kit.worker.deliver({ requestId: created.requestId, leaseToken: reservation.leaseToken, outcome: "failed", code: "private" }, actor);
+
+    const written = await kit.artifactRepository.findById(created.artifactId);
+    expect(written?.projectId).toBe("project-chile");
+    expect(await bodyOf(kit, created.artifactId)).toContain("o vídeo é privado.");
+  });
+
   test("com o documento do pedido apagado, a falha cria outro e o pedido passa a apontar para ele", async () => {
     const kit = setup();
     const created = await queued(kit);

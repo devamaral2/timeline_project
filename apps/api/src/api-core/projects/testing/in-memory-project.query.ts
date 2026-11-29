@@ -18,6 +18,13 @@ export class InMemoryProjectQuery implements ProjectQuery {
     return [personalProjectOf(userId)];
   }
 
+  /** Resolve so os `diario`, pelo id que `personalProjectOf` monta. */
+  async byIds(ids: readonly string[]): Promise<Map<string, ProjectRef>> {
+    return new Map(
+      ids.filter((id) => id.startsWith("personal-")).map((id) => [id, personalProjectOf(id.slice("personal-".length))]),
+    );
+  }
+
   async ofTasks(taskIds: readonly string[]): Promise<Map<string, ProjectRef>> {
     const found = new Map<string, ProjectRef>();
     for (const task of this.database?.tasks ?? []) {

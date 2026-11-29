@@ -1,4 +1,4 @@
-import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository } from "../domain/ports";
+import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "../domain/ports";
 import type { ArtifactRepository } from "../domain/ports";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
@@ -140,6 +140,7 @@ export interface RequestOperationsDeps {
   createTask: CreateTaskUseCase;
   batchWriter: EntityBatchWriter;
   sql: ScopedSqlQuery;
+  projects: Pick<ProjectQuery, "list">;
   artifactBuilder: ArtifactBuilder;
   files: AgentFilesService;
   food: GenerateFoodUseCase;
@@ -174,10 +175,11 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     entity: new RequestEntityWorker({
       ...workers,
       sql: deps.sql,
+      projects: deps.projects,
       ...(deps.transcribe ? { transcribe: transcribeWith(deps.transcribe) } : {}),
     }),
     edit: new RequestEditWorker(workers),
-    query: new RequestQueryWorker({ store, runner, sql: deps.sql }),
+    query: new RequestQueryWorker({ store, runner, sql: deps.sql, projects: deps.projects }),
     finalizer: new RequestFinalizer({ store, runner }),
     editTarget: new RequestEditTargetWorker({
       store, repositories, files: deps.files, failureText: (code) => uiConfig.targetFailed[code],

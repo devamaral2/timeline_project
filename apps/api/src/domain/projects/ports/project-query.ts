@@ -7,6 +7,8 @@ export interface ProjectQuery {
    * usuario ainda nao tem nenhum projeto: e a primeira necessidade dele.
    */
   list(userId: string): Promise<ProjectRef[]>;
+  /** Os projetos entre os ids, por id. So le: nao cria o `diario`. */
+  byIds(ids: readonly string[]): Promise<Map<string, ProjectRef>>;
   /** O projeto de cada tarefa entre os ids, por id da tarefa. Tarefa que nao existe fica de fora. */
   ofTasks(taskIds: readonly string[]): Promise<Map<string, ProjectRef>>;
 }

@@ -40,7 +40,8 @@ export class UpdateArtifactUseCase {
     }
 
     const resolved = input.data !== undefined ? await this.artifactBuilder.resolveUpdateData(input) : undefined;
-    const edits = input.name !== undefined || input.tags !== undefined || resolved !== undefined;
+    const edits =
+      input.name !== undefined || input.tags !== undefined || input.projectId !== undefined || resolved !== undefined;
     const revised = edits
       ? existing.revise({
           name: input.name?.trim() || undefined,
@@ -48,6 +49,7 @@ export class UpdateArtifactUseCase {
           type: resolved?.type,
           schemaVersion: "schemaVersion" in input ? input.schemaVersion : undefined,
           data: resolved?.data,
+          projectId: input.projectId,
         })
       : undefined;
 

@@ -26,6 +26,7 @@ export function listAgendaTasksRoute(listAgendaTasks: ListAgendaTasksUseCase): A
           actor: parseEnum<Actor>("actor", query.actor as string | undefined, ACTORS),
           kind: parseEnum<TaskKind>("kind", query.kind as string | undefined, AGENDA_KINDS),
           tag: (query.tag as string | undefined)?.trim().toLowerCase() || undefined,
+          projectId: (query.projectId as string | undefined) || undefined,
           cursor,
           limit: parseLimit(query.limit as string | undefined),
         },

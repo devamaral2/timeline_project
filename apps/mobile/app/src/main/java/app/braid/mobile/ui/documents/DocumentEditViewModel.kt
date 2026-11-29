@@ -10,6 +10,9 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.TextContent
 import app.braid.mobile.domain.artifact.TextData
 import app.braid.mobile.domain.artifact.isFreeText
+import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.project.projectIdChange
 import app.braid.mobile.domain.task.HumanTaskSearch
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.TaskActor
@@ -20,6 +23,7 @@ import app.braid.mobile.domain.task.normalizeTag
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.ui.picker.EntityPickerController
 import app.braid.mobile.ui.picker.EntityPickerState
+import app.braid.mobile.ui.taskedit.TaskProjectPicker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -49,6 +53,8 @@ data class LinkedTask(
     val kind: TaskKind,
     val startedAt: Instant?,
     val relation: String? = null,
+    /** O projeto da tarefa ligada aqui, pelo cartão; a ligação que já estava gravada não o traz. */
+    val project: Project? = null,
 )
 
 /** Como o editor de markdown mostra o texto: a fonte ou a leitura (o modo dividido é só de desktop). */
@@ -93,6 +99,8 @@ sealed interface DocumentEditUiState {
         /** As tags do usuário que começam com o texto do campo "Nova tag" (`GET /api/tags`), sem as já escolhidas. */
         val tagSuggestions: List<String> = emptyList(),
         val mode: EditorMode = EditorMode.Write,
+        /** O projeto escolhido pela pessoa ou o do artefato aberto; nulo, ninguém escolheu. */
+        val project: Project? = null,
         /** As tarefas de pessoa ligadas ao artefato, na ordem em que entraram. */
         val tasks: List<LinkedTask> = emptyList(),
         /** A folha de seleção de tarefas aberta, com a busca; nula, fechada. */
@@ -115,6 +123,12 @@ sealed interface DocumentEditUiState {
         val shownType: ArtifactType get() = if (existing) editedType else kind.type
 
         val shownTypeCode: String get() = if (existing) editedTypeCode else kind.type.code
+
+        /**
+         * O que o campo "Projeto" mostra. Na criação sem escolha, é onde o artefato vai ficar: o projeto da primeira
+         * tarefa ligada. Nulo, o campo mostra `diario`.
+         */
+        val shownProject: Project? get() = project ?: if (existing) null else tasks.firstOrNull()?.project
     }
 }
 
@@ -131,6 +145,7 @@ class DocumentEditViewModel
         private val humanTasks: HumanTaskSearch,
         private val edits: TaskEditRepository,
         private val clock: AppClock,
+        projects: ProjectRepository,
     ) : ViewModel(),
         DocumentEditActions {
         private val documentId: String? = savedState["documentId"]
@@ -144,13 +159,19 @@ class DocumentEditViewModel
             )
         val state: StateFlow<DocumentEditUiState> = mutableState.asStateFlow()
 
+        /** A escolha do projeto, a mesma do formulário da tarefa. */
+        override val projectPicker = TaskProjectPicker(viewModelScope, projects)
+
         // Uma chave por tipo: trocar de Nota para Alimento e voltar não reaproveita a chave de outro corpo.
         private val idempotencyKeys = NewDocumentKind.entries.associateWith { UUID.randomUUID().toString() }.toMutableMap()
 
         // O último corpo enviado de cada tipo: corpo novo depois de uma falha pede chave nova, senão a API recusa a chave
         // reaproveitada com outro corpo (422), como no formulário de tarefa.
-        private val lastBodies = mutableMapOf<NewDocumentKind, Pair<ArtifactDraft, List<String>?>>()
+        private val lastBodies = mutableMapOf<NewDocumentKind, Triple<ArtifactDraft, List<String>?, String?>>()
         private var revision = 0
+
+        // O projeto gravado no artefato aberto: o da escolha só vai no corpo quando difere deste.
+        private var savedProject: Project? = null
 
         // As tarefas que já estavam ligadas: a lista só vai no corpo quando muda (na criação, quando há alguma).
         private var initialTaskIds: List<String> = emptyList()
@@ -198,12 +219,14 @@ class DocumentEditViewModel
                     .filter { it.actor == TaskActor.Human }
                     .map { LinkedTask(it.taskId, it.name, it.kind, it.startedAt, it.relation) }
             initialTaskIds = tasks.map { it.taskId }
+            savedProject = artifact.project
             return DocumentEditUiState.Form(
                 existing = true,
                 name = artifact.name,
                 body = (artifact.data as TextData).body,
                 tags = artifact.tags,
                 tasks = tasks,
+                project = artifact.project,
                 editedType = artifact.type,
                 editedTypeCode = artifact.typeCode,
                 now = clock.now(),
@@ -298,7 +321,7 @@ class DocumentEditViewModel
                 if (form.tasks.any { it.taskId == card.id }) {
                     form
                 } else {
-                    form.copy(tasks = form.tasks + LinkedTask(card.id, card.name, card.kind, card.startedAt))
+                    form.copy(tasks = form.tasks + LinkedTask(card.id, card.name, card.kind, card.startedAt, project = card.project))
                 }
             }
             closeTaskPicker()
@@ -306,6 +329,12 @@ class DocumentEditViewModel
 
         /** "Desligar da tarefa": tira a tarefa da lista; a gravação fica para o Salvar. */
         override fun unlinkTask(taskId: String) = edit { form -> form.copy(tasks = form.tasks.filterNot { it.taskId == taskId }) }
+
+        /** A linha "Projeto": abre a escolha; o projeto escolhido ou criado entra no rascunho e a gravação fica para o Salvar. */
+        override fun openProjectPicker() {
+            if ((mutableState.value as? DocumentEditUiState.Form)?.saving != false) return
+            projectPicker.open { project -> edit { it.copy(project = project) } }
+        }
 
         override fun removeTag(tag: String) = edit { it.copy(tags = it.tags - tag) }
 
@@ -331,11 +360,12 @@ class DocumentEditViewModel
                     val savedId =
                         when {
                             documentId != null -> {
-                                artifacts.updateText(documentId, revision, content, type, taskIds)
+                                val projectId = projectIdChange(form.project, savedProject)
+                                artifacts.updateText(documentId, revision, content, type, taskIds, projectId)
                                 documentId
                             }
-                            form.isMeal -> create(NewDocumentKind.Meal, ArtifactDraft.Meal(form.meal.trim()), taskIds)
-                            else -> create(NewDocumentKind.Text, ArtifactDraft.Text(content), taskIds)
+                            form.isMeal -> create(NewDocumentKind.Meal, ArtifactDraft.Meal(form.meal.trim()), taskIds, form.project)
+                            else -> create(NewDocumentKind.Text, ArtifactDraft.Text(content), taskIds, form.project)
                         }
                     edit { it.copy(saving = false, savedId = savedId) }
                 } catch (cancelled: CancellationException) {
@@ -360,19 +390,29 @@ class DocumentEditViewModel
             kind: NewDocumentKind,
             draft: ArtifactDraft,
             taskIds: List<String>?,
+            project: Project?,
         ): String {
-            val body = draft to taskIds
+            // Todo projeto que a pessoa escolheu vai, também o `diario`: sem o campo, a API usa o da tarefa em que nasce.
+            val projectId = project?.id
+            val body = Triple(draft, taskIds, projectId)
             val last = lastBodies[kind]
             if (last != null && last != body) idempotencyKeys[kind] = UUID.randomUUID().toString()
             lastBodies[kind] = body
-            return artifacts.create(draft, checkNotNull(idempotencyKeys[kind]), taskIds)
+            return artifacts.create(draft, checkNotNull(idempotencyKeys[kind]), taskIds, projectId)
         }
 
-        /** Revisão velha: lê a revisão atual para a próxima tentativa; o texto digitado fica como está. */
+        /**
+         * Revisão velha: lê a revisão atual para a próxima tentativa; o texto digitado fica como está. O projeto que a
+         * pessoa não trocou passa a ser o da versão nova.
+         */
         private suspend fun refreshRevision() {
             val id = documentId ?: return
             try {
-                revision = artifacts.get(id).revision
+                val latest = artifacts.get(id)
+                revision = latest.revision
+                val before = savedProject
+                savedProject = latest.project
+                edit { if (it.project?.id == before?.id) it.copy(project = latest.project) else it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

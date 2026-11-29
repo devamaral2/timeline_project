@@ -122,9 +122,9 @@ beforeAll(async () => {
         new SetConversationProjectUseCase(store, projectQuery), new SetConversationSkipReviewUseCase(store), projectQuery,
       ),
     }),
-    entity: new RequestEntityWorker({ ...deps, sql }),
+    entity: new RequestEntityWorker({ ...deps, sql, projects: new SqliteProjectQuery(ctx.db) }),
     edit: new RequestEditWorker(deps),
-    query: new RequestQueryWorker({ store, runner, sql }),
+    query: new RequestQueryWorker({ store, runner, sql, projects: new SqliteProjectQuery(ctx.db) }),
     finalizer: new RequestFinalizer({ store, runner }),
     editTarget: new RequestEditTargetWorker({
       store, repositories, files: new FakeAgentFiles(), failureText: (code) => uiConfig.targetFailed[code],

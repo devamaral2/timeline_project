@@ -31,6 +31,10 @@ export class SqliteProjectQuery implements ProjectQuery {
     return rows.map(toProjectRef);
   }
 
+  byIds(ids: readonly string[]): Promise<Map<string, ProjectRef>> {
+    return projectsByIds(this.db, ids);
+  }
+
   async ofTasks(taskIds: readonly string[]): Promise<Map<string, ProjectRef>> {
     if (taskIds.length === 0) return new Map();
     const rows = await this.db.all(

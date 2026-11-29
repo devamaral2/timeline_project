@@ -1,6 +1,8 @@
 package app.braid.mobile.data.artifacts
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.projects.ProjectDto
+import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.artifact.AgentFileData
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactData
@@ -46,6 +48,7 @@ data class ArtifactDto(
     val createdAt: String,
     val updatedAt: String,
     val model: ArtifactModelDto? = null,
+    val project: ProjectDto? = null,
 )
 
 /** A IA que escreveu o artefato. */
@@ -189,6 +192,7 @@ fun ArtifactDto.toDomain(): Artifact {
         tasks = tasks.map { it.toDomain() },
         // Um provedor que o app não conhece fica sem as duas linhas, como numa tarefa.
         model = model?.let { dto -> ModelProvider.fromCodeOrNull(dto.provider)?.let { ArtifactModel(it, dto.model) } },
+        project = project?.toDomain(),
     )
 }
 

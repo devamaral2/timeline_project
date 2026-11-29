@@ -31,6 +31,7 @@ export function listArtifactsRoute(listArtifacts: ListArtifactsUseCase): ApiRout
           tag: (query.tag as string | undefined)?.trim().toLowerCase() || undefined,
           q: normalizeSearch(query.q as string | undefined),
           taskId: (query.taskId as string | undefined) || undefined,
+          projectId: (query.projectId as string | undefined) || undefined,
           limit: parseLimit(query.limit as string | undefined),
         },
         actor,

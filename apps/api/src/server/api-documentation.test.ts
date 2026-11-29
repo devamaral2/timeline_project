@@ -97,7 +97,7 @@ describe("descrição das operações", () => {
     };
 
     expect(list.summary).toBe("Lista a agenda, em páginas");
-    expect(list.parameters.map((parameter) => parameter.name)).toEqual(["from", "to", "actor", "kind", "tag", "cursor", "limit"]);
+    expect(list.parameters.map((parameter) => parameter.name)).toEqual(["from", "to", "actor", "kind", "tag", "projectId", "cursor", "limit"]);
     expect(list.parameters.every((parameter) => !parameter.required)).toBe(true);
     expect(list.parameters.find((parameter) => parameter.name === "actor")?.schema.enum).toEqual(["human", "agent"]);
     expect(list.responses["200"].content).toEqual({ "application/json": { schema: { $ref: "#/components/schemas/AgendaPage" } } });

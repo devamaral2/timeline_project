@@ -107,6 +107,8 @@ export const artifacts = defineTable("artifacts", {
   updatedAt: c.timestamp,
   deletedAt: c.timestamp.nullable(),
   model: c.json<{ provider: string; model: string }>().nullable(),
+  /** Nulo so no artefato global (ADR 0028). */
+  projectId: c.text.nullable(),
 });
 
 export const tags = defineTable("tags", {

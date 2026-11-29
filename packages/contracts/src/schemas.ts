@@ -149,6 +149,8 @@ const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.s
 const artifactBase = {
   id: z.string(), name: z.string(), schemaVersion: z.number().int(), global: z.boolean(), derived: z.boolean(),
   tasks: z.array(artifactTaskLinkSchema).optional(), tags: z.array(z.string()),
+  // `lazy`: o esquema do projeto e declarado mais abaixo.
+  project: z.lazy(() => projectSchema).optional(),
   revision: z.number().int(), createdAt: z.string(), updatedAt: z.string(),
   model: artifactModelSchema.optional(),
 };
@@ -167,7 +169,9 @@ export const artifactSchema = z.discriminatedUnion("type", [
 
 const artifactInputBase = { name: z.string().optional(), tags: z.array(z.string()).optional() };
 
-const createArtifactVariants = <TExtra extends z.ZodRawShape>(extra: TExtra) => [
+const createArtifactVariants = <TExtra extends z.ZodRawShape>(shape: TExtra) => {
+  const extra = { projectId: z.string().optional(), ...shape };
+  return [
   z.object({ ...artifactInputBase, ...extra, type: z.literal("text").optional(), data: textDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, type: namedFreeTextTypeSchema, data: textDataSchema }).strict(),
   z.object({ ...artifactInputBase, ...extra, type: z.literal("food"), data: z.object({ inputText: z.string() }).strict() }).strict(),
@@ -176,7 +180,8 @@ const createArtifactVariants = <TExtra extends z.ZodRawShape>(extra: TExtra) => 
     data: z.object({ trackedSleepTime: z.number().optional(), score: z.number().optional() }).strict().optional(),
   }).strict(),
   z.object({ ...artifactInputBase, ...extra, type: z.literal("training"), data: z.object({ workouts: z.array(z.unknown()) }).strict().optional() }).strict(),
-] as const;
+  ] as const;
+};
 
 const foodCopySchema = z.object({ copyOf: z.string(), quantity: z.string().optional() }).strict();
 const createTaskArtifactSchema = z.union([...createArtifactVariants({}), foodCopySchema]);
@@ -348,12 +353,15 @@ export const createArtifactResponseSchema = z.object({ artifactId: z.string() })
 
 const updateArtifactBase = {
   expectedRevision: z.number().int(), ...artifactInputBase, taskIds: z.array(z.string()).optional(),
+  projectId: z.string().nullable().optional(),
 };
 
 /** `PATCH /api/artifacts/:artifactId`: com `type`, o `data` e o novo conteudo inteiro. */
 export const updateArtifactRequestSchema = z.union([
   z.object(updateArtifactBase).strict(),
-  ...artifactDataVariants({ expectedRevision: z.number().int(), taskIds: z.array(z.string()).optional() }),
+  ...artifactDataVariants({
+    expectedRevision: z.number().int(), taskIds: z.array(z.string()).optional(), projectId: z.string().nullable().optional(),
+  }),
 ]);
 
 export const tagSuggestionSchema = z.object({ id: z.string(), name: z.string() }).strict();

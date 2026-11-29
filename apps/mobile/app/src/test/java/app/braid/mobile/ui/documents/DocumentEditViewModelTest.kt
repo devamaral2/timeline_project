@@ -3,6 +3,8 @@ package app.braid.mobile.ui.documents
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.artifacts.ArtifactsApi
 import app.braid.mobile.data.artifacts.DefaultArtifactRepository
+import app.braid.mobile.data.projects.DefaultProjectRepository
+import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.data.tasks.DefaultHumanTaskSearch
 import app.braid.mobile.data.tasks.DefaultTaskEditRepository
 import app.braid.mobile.data.tasks.DefaultTaskRepository
@@ -12,6 +14,7 @@ import app.braid.mobile.data.tasks.TaskPickerApi
 import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ChatCommand
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.Fixtures
@@ -33,6 +36,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -84,6 +88,7 @@ class DocumentEditViewModelTest {
             ),
             DefaultTaskEditRepository(graph.apis.create(TaskEditApi::class.java), graph.apis.create(TaskDetailApi::class.java)),
             clock,
+            DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
         ).also(created::add)
 
     /** A lista de tarefas de pessoa e a agenda em volta de hoje que a folha "Tarefas" lê. */
@@ -721,6 +726,307 @@ class DocumentEditViewModelTest {
             viewModel.awaitSaved()
 
             assertEquals(JsonArray(emptyList()), body(patches().single()).jsonObject["taskIds"])
+        }
+
+    // Projeto
+
+    /** Abre a escolha do projeto, espera a lista e escolhe pelo nome, como a pessoa na folha. */
+    private suspend fun DocumentEditViewModel.pickProject(name: String) {
+        openProjectPicker()
+        val ready = projectPicker.state.first { it?.search?.status == PickerSearchStatus.Ready }!!
+        projectPicker.pick(ready.search.results.first { it.name == name })
+        assertNull(projectPicker.state.value)
+    }
+
+    private fun routeProjects() = backend.route("GET", "/api/projects", fixture("projects-list"))
+
+    private fun routeEditInProject() {
+        routeProjects()
+        backend.route("GET", "/api/artifacts/doc-text", fixture("documents-detail-text-in-project"))
+        backend.route("PATCH", "/api/artifacts/doc-text", MockResponse().setResponseCode(204))
+    }
+
+    private suspend fun DocumentEditViewModel.saveRevisedText() {
+        setName("Ideias revisadas")
+        setBody("# Ideias\n\nTexto novo")
+        save()
+        awaitSaved()
+    }
+
+    private val timeline = Project("project-timeline", "timeline_project", personal = false)
+
+    @Test
+    fun `a new document starts without a project and creating it neither lists projects nor sends one`() =
+        runTest {
+            backend.route("POST", "/api/artifacts", fixture("document-edit-create-response", 201))
+            val viewModel = newViewModel()
+            assertNull(viewModel.form().project)
+
+            viewModel.setBody("Só o texto")
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(Fixtures.json("document-edit-create-note-unnamed-request"), body(posts().single()))
+            assertTrue(backend.requestsTo("GET", "/api/projects").isEmpty())
+        }
+
+    @Test
+    fun `a new text document goes with the chosen project`() =
+        runTest {
+            routeProjects()
+            backend.route("POST", "/api/artifacts", fixture("document-edit-create-response", 201))
+            val viewModel = newViewModel()
+            viewModel.setBody("Só o texto")
+
+            viewModel.pickProject("timeline_project")
+            assertEquals(timeline, viewModel.form().project)
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(Fixtures.json("document-edit-create-note-in-project-request"), body(posts().single()))
+        }
+
+    @Test
+    fun `a new food goes with the chosen project too`() =
+        runTest {
+            routeProjects()
+            backend.route("POST", "/api/artifacts", fixture("document-edit-create-response", 201))
+            val viewModel = newViewModel()
+            viewModel.selectKind(NewDocumentKind.Meal)
+            viewModel.setMeal("Arroz e feijão")
+
+            viewModel.pickProject("timeline_project")
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(Fixtures.json("document-edit-create-food-in-project-request"), body(posts().single()))
+        }
+
+    @Test
+    fun `picking diario when creating sends its real id`() =
+        runTest {
+            routeProjects()
+            backend.route("POST", "/api/artifacts", fixture("document-edit-create-response", 201))
+            val viewModel = newViewModel()
+            viewModel.setBody("Só o texto")
+
+            viewModel.pickProject("diario")
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(Fixtures.json("document-edit-create-note-in-diario-request"), body(posts().single()))
+        }
+
+    /** Liga uma tarefa pela folha do "+", como a pessoa. */
+    private suspend fun DocumentEditViewModel.linkTask(taskId: String) {
+        openTaskPicker()
+        pickerReady()
+        pickTask(form().taskPicker!!.results.first { it.id == taskId })
+    }
+
+    @Test
+    fun `without a choice the new document shows the project of the first linked task and sends none`() =
+        runTest {
+            routeHumanTasks()
+            backend.route("POST", "/api/artifacts", fixture("document-edit-create-response", 201))
+            val viewModel = newViewModel()
+            viewModel.setBody("Lista de presentes")
+            assertNull(viewModel.form().shownProject)
+
+            viewModel.linkTask("task-10")
+            viewModel.linkTask("task-11")
+            assertEquals(timeline, viewModel.form().shownProject)
+            assertNull(viewModel.form().project)
+
+            // Tirar a tarefa volta ao que valia: o projeto da que ficou primeiro e, sem nenhuma, o `diario`.
+            viewModel.unlinkTask("task-10")
+            assertEquals("agent-skills", viewModel.form().shownProject?.name)
+            viewModel.unlinkTask("task-11")
+            assertNull(viewModel.form().shownProject)
+
+            viewModel.linkTask("task-10")
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            val sent = body(posts().single()).jsonObject
+            assertFalse(sent.containsKey("projectId"))
+            assertEquals(JsonArray(listOf(JsonPrimitive("task-10"))), sent["taskIds"])
+        }
+
+    @Test
+    fun `picking diario on purpose wins over the project of the linked task`() =
+        runTest {
+            routeHumanTasks()
+            routeProjects()
+            backend.route("POST", "/api/artifacts", fixture("document-edit-create-response", 201))
+            val viewModel = newViewModel()
+            viewModel.setBody("Lista de presentes")
+            viewModel.linkTask("task-10")
+
+            viewModel.pickProject("diario")
+            assertEquals("diario", viewModel.form().shownProject?.name)
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(Fixtures.json("document-edit-create-note-in-diario-with-task-request"), body(posts().single()))
+        }
+
+    @Test
+    fun `a chosen project stays when tasks are linked and unlinked`() =
+        runTest {
+            routeHumanTasks()
+            routeProjects()
+            val viewModel = newViewModel()
+            viewModel.pickProject("agent-skills")
+
+            viewModel.linkTask("task-10")
+            assertEquals("agent-skills", viewModel.form().shownProject?.name)
+            viewModel.unlinkTask("task-10")
+
+            assertEquals("agent-skills", viewModel.form().shownProject?.name)
+        }
+
+    @Test
+    fun `picking diario after a failed create changes the body and gets a new idempotency key`() =
+        runTest {
+            routeProjects()
+            backend.route("POST", "/api/artifacts", status(500))
+            val viewModel = newViewModel()
+            viewModel.setBody("Texto")
+            viewModel.save()
+            viewModel.saved()
+
+            viewModel.pickProject("diario")
+            viewModel.save()
+            viewModel.saved()
+
+            val keys = posts().map { it.getHeader("Idempotency-Key") }
+            assertNotEquals(keys[0], keys[1])
+        }
+
+    @Test
+    fun `a project changed after a failed create gets a new idempotency key`() =
+        runTest {
+            routeProjects()
+            backend.route("POST", "/api/artifacts", status(500))
+            val viewModel = newViewModel()
+            viewModel.setBody("Texto")
+            viewModel.save()
+            viewModel.saved()
+
+            viewModel.pickProject("timeline_project")
+            viewModel.save()
+            viewModel.saved()
+            viewModel.save()
+            viewModel.saved()
+
+            val keys = posts().map { it.getHeader("Idempotency-Key") }
+            assertEquals(3, keys.size)
+            assertNotEquals(keys[0], keys[1])
+            assertEquals(keys[1], keys[2])
+        }
+
+    @Test
+    fun `editing loads the project of the document and saving without changing it sends no projectId`() =
+        runTest {
+            routeEditInProject()
+            val viewModel = newViewModel("doc-text")
+            assertEquals(timeline, (viewModel.settled() as DocumentEditUiState.Form).project)
+
+            // Escolher de novo o mesmo projeto não é uma troca.
+            viewModel.pickProject("timeline_project")
+            viewModel.saveRevisedText()
+
+            assertEquals(Fixtures.json("document-edit-update-request"), body(patches().single()))
+        }
+
+    @Test
+    fun `linking a task in an edit keeps showing the project of the document`() =
+        runTest {
+            routeHumanTasks()
+            routeEditInProject()
+            val viewModel = newViewModel("doc-text")
+            viewModel.settled()
+            viewModel.unlinkTask("task-1")
+            viewModel.unlinkTask("task-3")
+
+            viewModel.linkTask("task-11")
+
+            assertEquals(timeline, viewModel.form().shownProject)
+        }
+
+    @Test
+    fun `moving the document to another project sends its id`() =
+        runTest {
+            routeEditInProject()
+            val viewModel = newViewModel("doc-text")
+            viewModel.settled()
+
+            viewModel.pickProject("agent-skills")
+            viewModel.saveRevisedText()
+
+            assertEquals(Fixtures.json("document-edit-update-project-request"), body(patches().single()))
+        }
+
+    @Test
+    fun `moving the document back to diario sends an explicit null`() =
+        runTest {
+            routeEditInProject()
+            val viewModel = newViewModel("doc-text")
+            viewModel.settled()
+
+            viewModel.pickProject("diario")
+            viewModel.saveRevisedText()
+
+            val sent = body(patches().single())
+            assertEquals(JsonNull, sent.jsonObject["projectId"])
+            assertEquals(Fixtures.json("document-edit-update-project-to-diario-request"), sent)
+        }
+
+    @Test
+    fun `after a stale revision an untouched project follows the new version and is not sent back`() =
+        runTest {
+            backend.route(
+                "GET",
+                "/api/artifacts/doc-text",
+                fixture("documents-detail-text-in-project"),
+                fixture("document-edit-reread-moved-project"),
+            )
+            backend.route("PATCH", "/api/artifacts/doc-text", status(409), MockResponse().setResponseCode(204))
+            val viewModel = newViewModel("doc-text")
+            viewModel.settled()
+            viewModel.setName("Ideias revisadas")
+            viewModel.setBody("# Ideias\n\nTexto novo")
+            viewModel.save()
+
+            assertEquals("agent-skills", viewModel.saved().project?.name)
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(Fixtures.json("document-edit-update-after-stale-request"), body(patches()[1]))
+        }
+
+    @Test
+    fun `after a stale revision the project the person chose stays and is sent`() =
+        runTest {
+            routeProjects()
+            backend.route(
+                "GET",
+                "/api/artifacts/doc-text",
+                fixture("documents-detail-text-in-project"),
+                fixture("document-edit-reread-moved-project"),
+            )
+            backend.route("PATCH", "/api/artifacts/doc-text", status(409), MockResponse().setResponseCode(204))
+            val viewModel = newViewModel("doc-text")
+            viewModel.settled()
+            viewModel.pickProject("diario")
+            viewModel.save()
+
+            assertEquals("diario", viewModel.saved().project?.name)
+            viewModel.save()
+            viewModel.awaitSaved()
+
+            assertEquals(JsonNull, body(patches()[1]).jsonObject["projectId"])
         }
 
     // Sugestões de tags e tipo

@@ -18,6 +18,7 @@ import { sqlList } from "../../database/schema/sets";
 import { NOW, sql, type SqlFragment } from "@repo/sqlite";
 import { agentStatusesBefore, REVIEW_SITUATION_ON_CLOSE } from "../../../../domain/agent-status";
 import { completeCurrentJob } from "../../../jobs/job-context";
+import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
 import { appendEntry } from "../../requests/request-rows";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
@@ -25,7 +26,11 @@ import { upsertTagIds } from "../../shared/upsert-tag-ids";
 import { mapArtifactRow, type ArtifactRow } from "../mappers/artifact-row.mapper";
 import { startFoodGeneration } from "./food-generation";
 
-export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> {
+export async function insertArtifact(tx: Tx, artifact: Artifact, scope?: ProjectScope): Promise<void> {
+  // O artefato global nao e de ninguem e nao tem projeto.
+  const projectId = artifact.userId
+    ? await resolveProjectId(tx, { ...scope, userId: artifact.userId, projectId: artifact.projectId })
+    : null;
   await tx.execute(
     artifacts.insert({
       id: artifact.id,
@@ -37,6 +42,7 @@ export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> 
       data: artifact.data,
       derived: artifact.derived,
       model: artifact.model ?? null,
+      projectId,
       createdAt: artifact.createdAt,
       updatedAt: artifact.updatedAt,
     }),
@@ -59,9 +65,16 @@ export async function updateArtifactAggregate(
   actorUserId: string,
   expectedRevision: number,
 ): Promise<void> {
+  // O artefato lido sempre traz o projeto; `null` e a edicao que o devolve a `diario`. Quem nao tem projeto no
+  // agregado deixa a coluna como esta.
+  const projectId =
+    artifact.projectId === undefined
+      ? undefined
+      : await resolveProjectId(tx, { userId: actorUserId, projectId: artifact.projectId });
   const result = await tx.execute(sql`
     UPDATE artifacts
-    SET name = ${artifact.name},
+    SET ${projectId === undefined ? sql.empty : sql`project_id = ${projectId},`}
+        name = ${artifact.name},
         type = ${artifact.type},
         schema_version = ${artifact.schemaVersion},
         data = ${sql.json(artifact.data)},
@@ -95,14 +108,54 @@ export async function updateArtifactAggregate(
  * Grava os artefatos que viajam com uma tarefa ou uma serie. Vem antes das
  * relacoes, na mesma transacao: uma relacao aponta para um artefato que ja existe.
  */
-export async function writeArtifacts(tx: Tx, writes: ArtifactWrites | undefined): Promise<void> {
+export async function writeArtifacts(
+  tx: Tx,
+  writes: ArtifactWrites | undefined,
+  scope?: ProjectScope,
+): Promise<void> {
   for (const artifact of writes?.created ?? []) {
-    await insertArtifact(tx, artifact);
+    await insertArtifact(tx, artifact, scope);
   }
   for (const { artifact, expectedRevision } of writes?.updated ?? []) {
     await updateArtifactAggregate(tx, artifact, artifact.userId ?? "", expectedRevision);
   }
   await insertDerivations(tx, writes?.derivations ?? []);
+}
+
+/**
+ * O artefato que nasce numa tarefa, sem projeto escolhido, fica no projeto dela (ADR 0028). Roda depois que as
+ * relacoes do lote existem, porque so entao se sabe em que tarefa ele nasceu e que projeto a tarefa recebeu. Com mais
+ * de uma, vale a primeira em que ele foi ligado. Sem tarefa, ele fica onde a resolucao o pos.
+ */
+export async function inheritTaskProject(tx: Tx, created: readonly Artifact[]): Promise<void> {
+  for (const artifact of created) {
+    if (!artifact.userId || artifact.projectId !== undefined) continue;
+    await tx.execute(sql`
+      UPDATE artifacts
+      SET project_id = coalesce((
+        SELECT t.project_id FROM task_artifact_relation r JOIN tasks t ON t.id = r.task_id
+        WHERE r.artifact_id = ${artifact.id} AND t.user_id = ${artifact.userId} AND t.deleted_at IS NULL
+        -- A ordem em que o lote gravou as relacoes, que e a de taskIds.
+        ORDER BY r.rowid
+        LIMIT 1
+      ), project_id)
+      WHERE id = ${artifact.id}`);
+  }
+}
+
+/** O artefato novo do modelo de uma serie, sem projeto escolhido, fica no projeto dela. */
+export async function inheritRecurrenceProject(
+  tx: Tx,
+  recurrenceId: string,
+  created: readonly Artifact[],
+): Promise<void> {
+  for (const artifact of created) {
+    if (!artifact.userId || artifact.projectId !== undefined) continue;
+    await tx.execute(sql`
+      UPDATE artifacts
+      SET project_id = coalesce((SELECT project_id FROM recurrences WHERE id = ${recurrenceId}), project_id)
+      WHERE id = ${artifact.id}`);
+  }
 }
 
 /** De qual original saiu cada copia. Nao conta como edicao de nenhum dos dois. */

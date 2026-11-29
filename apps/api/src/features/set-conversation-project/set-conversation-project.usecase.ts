@@ -1,5 +1,5 @@
 import { NotFoundError } from "../../common/http-errors";
-import { isChatKind, type ProjectRef } from "../../domain";
+import { findProjectByName, isChatKind, type ProjectRef } from "../../domain";
 import type { ProjectQuery } from "../../domain/ports";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { RequestStore } from "../../api-core/requests/request-store";
@@ -8,11 +8,6 @@ import type { RequestStore } from "../../api-core/requests/request-store";
 export type ConversationProjectResult =
   | { moved: true; project: ProjectRef; message: string }
   | { moved: false; projects: ProjectRef[]; message: string };
-
-/** Caixa, acento, espacos e o prefixo "projeto" nao diferenciam o que a pessoa disse do nome do projeto. */
-function normalized(value: string): string {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/^projeto\s+/, "");
-}
 
 /**
  * A conversa nasce no projeto `diario` e so passa a outro quando a pessoa pede no chat (ADR 0026). O agente entende
@@ -31,9 +26,8 @@ export class SetConversationProjectUseCase {
       throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     }
     const catalog = await this.projects.list(actor.userId);
-    const wanted = normalized(input.project);
     const project = catalog.find((candidate) => candidate.id === input.project.trim())
-      ?? catalog.find((candidate) => normalized(candidate.name) === wanted);
+      ?? findProjectByName(catalog, input.project);
     if (!project) {
       return {
         moved: false,

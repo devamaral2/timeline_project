@@ -10,7 +10,7 @@ import {
 import type { RecurrenceRepository } from "../../../../domain/ports";
 import { recurrenceExceptions, recurrences, taskTaskRelation } from "../../database/tables";
 import { sql } from "@repo/sqlite";
-import { writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
+import { inheritRecurrenceProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
 import { insertTaskAggregate } from "../../tasks/repositories/sqlite-task.repository";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
@@ -74,6 +74,7 @@ export async function updateRecurrenceAggregate(
       conflict: errors.conflict,
     });
   }
+  await inheritRecurrenceProject(tx, recurrence.id, artifacts?.created ?? []);
 
   await deleteUpcomingOccurrences(tx, recurrence.id, fromDay);
 }
@@ -112,6 +113,7 @@ export class SqliteRecurrenceRepository implements RecurrenceRepository {
       // Os artefatos antes: o template da serie aponta para eles.
       await writeArtifacts(tx, artifacts);
       await insertRecurrenceAggregate(tx, recurrence);
+      await inheritRecurrenceProject(tx, recurrence.id, artifacts?.created ?? []);
     });
   }
 

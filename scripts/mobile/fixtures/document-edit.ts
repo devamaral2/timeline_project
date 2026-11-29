@@ -13,7 +13,7 @@ import {
   taskCardSchema,
   updateArtifactRequestSchema,
 } from "../../../packages/contracts/src/schemas";
-import { PERSONAL_PROJECT } from "./project";
+import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
 /** Um cartão de tarefa de pessoa, como a lista e a agenda servem. */
 function humanCard(input: Record<string, unknown> & { id: string; name: string }) {
@@ -36,8 +36,20 @@ function humanCard(input: Record<string, unknown> & { id: string; name: string }
 
 const planning = humanCard({ id: "task-1", name: "Reunião de planejamento", status: "todo", startedAt: "2026-09-14T12:00:00.000Z" });
 const gifts = humanCard({ id: "task-9", name: "Comprar presentes", status: "todo", startedAt: "2026-09-16T12:00:00.000Z" });
-const lunch = humanCard({ id: "task-10", name: "Almoço com a Ana", kind: "meal", startedAt: "2026-09-15T15:00:00.000Z" });
-const gym = humanCard({ id: "task-11", name: "Academia", kind: "training", startedAt: "2026-09-13T10:00:00.000Z" });
+const lunch = humanCard({ id: "task-10", name: "Almoço com a Ana", kind: "meal", project: TIMELINE_PROJECT, startedAt: "2026-09-15T15:00:00.000Z" });
+const gym = humanCard({ id: "task-11", name: "Academia", kind: "training", project: AGENT_SKILLS_PROJECT, startedAt: "2026-09-13T10:00:00.000Z" });
+
+/** A edição da nota de `documents-detail-text` que também troca o projeto: um id, ou `null` para voltar a `diario`. */
+function updateWithProject(projectId: string | null) {
+  return updateArtifactRequestSchema.parse({
+    expectedRevision: 1,
+    name: "Ideias revisadas",
+    tags: ["trabalho", "ideias"],
+    type: "text",
+    data: { body: "# Ideias\n\nTexto novo" },
+    projectId,
+  });
+}
 
 export function documentEditFixtures(): Record<string, unknown> {
   return {
@@ -49,6 +61,32 @@ export function documentEditFixtures(): Record<string, unknown> {
     }),
     "document-edit-create-note-unnamed-request": createArtifactRequestSchema.parse({ type: "text", tags: [], data: { body: "Só o texto" } }),
     "document-edit-create-food-request": createArtifactRequestSchema.parse({ type: "food", data: { inputText: "Arroz, feijão e frango grelhado" } }),
+    "document-edit-create-note-in-project-request": createArtifactRequestSchema.parse({
+      type: "text",
+      tags: [],
+      data: { body: "Só o texto" },
+      projectId: TIMELINE_PROJECT.id,
+    }),
+    "document-edit-create-note-in-diario-request": createArtifactRequestSchema.parse({
+      type: "text",
+      tags: [],
+      data: { body: "Só o texto" },
+      projectId: PERSONAL_PROJECT.id,
+    }),
+    "document-edit-create-note-in-diario-with-task-request": createArtifactRequestSchema.parse({
+      type: "text",
+      tags: [],
+      data: { body: "Lista de presentes" },
+      taskIds: ["task-10"],
+      projectId: PERSONAL_PROJECT.id,
+    }),
+    "document-edit-create-food-in-project-request": createArtifactRequestSchema.parse({
+      type: "food",
+      data: { inputText: "Arroz e feijão" },
+      projectId: TIMELINE_PROJECT.id,
+    }),
+    "document-edit-update-project-request": updateWithProject(AGENT_SKILLS_PROJECT.id),
+    "document-edit-update-project-to-diario-request": updateWithProject(null),
     "document-edit-create-response": createArtifactResponseSchema.parse({ artifactId: "doc-new" }),
     "document-edit-create-note-with-tasks-request": createArtifactRequestSchema.parse({
       type: "text",
@@ -100,6 +138,20 @@ export function documentEditFixtures(): Record<string, unknown> {
       derived: false,
       tags: ["leitura"],
       revision: 7,
+      createdAt: "2026-09-10T12:00:00.000Z",
+      updatedAt: "2026-09-14T13:00:00.000Z",
+      data: { body: "Mudou em outro lugar" },
+    }),
+    "document-edit-reread-moved-project": artifactSchema.parse({
+      schemaVersion: 1,
+      id: "doc-text",
+      name: "Ideias para o projeto",
+      type: "text",
+      global: false,
+      derived: false,
+      tags: ["trabalho", "ideias"],
+      project: AGENT_SKILLS_PROJECT,
+      revision: 4,
       createdAt: "2026-09-10T12:00:00.000Z",
       updatedAt: "2026-09-14T13:00:00.000Z",
       data: { body: "Mudou em outro lugar" },

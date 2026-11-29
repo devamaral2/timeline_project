@@ -1,4 +1,4 @@
-import type { Artifact } from "../../domain";
+import type { Artifact, ProjectRef } from "../../domain";
 import type { ArtifactTaskLink } from "../../domain/ports";
 import type { ArtifactDto, ArtifactTaskLinkDto } from "@repo/contracts";
 
@@ -14,8 +14,11 @@ export function toArtifactTaskLinkDto(link: ArtifactTaskLink): ArtifactTaskLinkD
   };
 }
 
-/** `tasks`: onde o artefato aparece. Ausente nos artefatos que viajam dentro de uma tarefa ou da resposta do agente. */
-export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskLink[]): ArtifactDto {
+/**
+ * `tasks`: onde o artefato aparece. `project`: o projeto dele. Os dois ficam de fora nos artefatos que viajam dentro de
+ * uma tarefa ou da resposta do agente; o global nao tem projeto.
+ */
+export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskLink[], project?: ProjectRef): ArtifactDto {
   return {
     id: artifact.id,
     name: artifact.name,
@@ -26,6 +29,7 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     global: artifact.isGlobal,
     derived: artifact.derived,
     ...(tasks ? { tasks: tasks.map(toArtifactTaskLinkDto) } : {}),
+    ...(project ? { project: { id: project.id, name: project.name, personal: project.personal } } : {}),
     tags: artifact.tags,
     revision: artifact.revision,
     createdAt: artifact.createdAt.toISOString(),

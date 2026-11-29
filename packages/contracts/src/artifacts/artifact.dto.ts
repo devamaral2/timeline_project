@@ -1,4 +1,5 @@
 import type { ModelSelection } from "../agent/model.dto";
+import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskActor, TaskArtifactRelation, TaskKind } from "../tasks/task-types";
 import type { AgentFileData } from "./types/agent-file-data";
 import type { FoodData } from "./types/food-data";
@@ -52,6 +53,11 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   derived: boolean;
   /** Preenchido pela API de artefatos (vazio no artefato solto); ausente nos artefatos que uma tarefa devolve. */
   tasks?: ArtifactTaskLinkDto[];
+  /**
+   * O projeto do artefato (ADR 0028). Preenchido pela API de artefatos em todo artefato com dono; ausente no global
+   * e nos artefatos que uma tarefa devolve.
+   */
+  project?: ProjectDto;
   tags: string[];
   revision: number;
   createdAt: string;

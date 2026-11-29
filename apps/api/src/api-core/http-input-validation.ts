@@ -158,6 +158,11 @@ export function assertArtifactRequest(
   if (body?.name !== undefined && typeof body.name !== "string") throw new BadRequestError("Invalid name");
   if (body?.tags !== undefined && !isStringList(body.tags)) throw new BadRequestError("Invalid tags");
   if (body?.taskIds !== undefined && !isStringList(body.taskIds)) throw new BadRequestError("Invalid taskIds");
+  // Na edicao, `null` devolve o artefato a `diario`; ausente nao muda.
+  const { projectId } = body as { projectId?: unknown };
+  if (projectId !== undefined && !(!creating && projectId === null) && typeof projectId !== "string") {
+    throw new BadRequestError("Invalid projectId");
+  }
 }
 
 export function assertRecurrenceTemplate(template: unknown, required: boolean): void {

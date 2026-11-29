@@ -3,6 +3,7 @@ import type {
   ArtifactTaskLinkDto,
   ArtifactType,
   CreateArtifactRequest,
+  ProjectDto,
   TaskArtifactDto,
   TaskDto,
 } from "@repo/contracts";
@@ -15,6 +16,7 @@ import {
 } from "@repo/contracts/schemas";
 import { z } from "zod";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
+import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 
 /**
  * Área de artefatos: lista, leitura, criação, edição e remoção. As tarefas que
@@ -60,6 +62,8 @@ export interface StoredArtifact {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  /** Sem ele, o artefato com dono fica no `diario`, como na API. */
+  project?: ProjectDto;
   links: ArtifactLink[];
   deleted: boolean;
 }
@@ -140,7 +144,9 @@ function toDto(artifact: StoredArtifact, store?: FakeStore): ArtifactDto {
     createdAt: artifact.createdAt,
     updatedAt: artifact.updatedAt,
   };
-  return (store ? { ...dto, tasks: linksOf(artifact, store) } : dto) as ArtifactDto;
+  if (!store) return dto as ArtifactDto;
+  const project = artifact.global ? undefined : (artifact.project ?? FAKE_PERSONAL_PROJECT);
+  return { ...dto, tasks: linksOf(artifact, store), ...(project ? { project } : {}) } as ArtifactDto;
 }
 
 /**
@@ -304,6 +310,8 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
   const input = request.body as CreateArtifactRequest;
   const taskIds = unique(input.taskIds);
   if (taskIds.some((id) => !tasksTable(store).has(id))) return { status: 404 };
+  const project = input.projectId === undefined ? undefined : fakeProjectById(store, input.projectId);
+  if (input.projectId !== undefined && !project) return { status: 404 };
 
   const type: ArtifactType = input.type ?? "text";
   const id = store.nextId("art");
@@ -320,6 +328,8 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
     revision: 1,
     createdAt: now,
     updatedAt: now,
+    // Sem escolha, o projeto da primeira tarefa em que nasce.
+    project: project ?? tasksTable(store).get(taskIds[0] ?? "")?.project,
     links: taskIds.map((taskId) => ({ taskId, relation: "creates" })),
     deleted: false,
   });
@@ -346,6 +356,7 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
     taskIds?: string[];
     type?: ArtifactType;
     data?: unknown;
+    projectId?: string | null;
   };
   if (input.expectedRevision !== current.revision) return { status: 409 };
 
@@ -363,8 +374,12 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
       ? []
       : [...desired.filter((id) => !currentIds.includes(id)), ...currentIds.filter((id) => !desired.includes(id))];
 
+  const moved = input.projectId === null ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId ?? "");
+  if (input.projectId && !moved) return { status: 404 };
+
   table(store).set(current.id, {
     ...current,
+    project: input.projectId === undefined ? current.project : moved,
     name: input.name ?? current.name,
     tags: input.tags ?? current.tags,
     type: input.type ?? current.type,

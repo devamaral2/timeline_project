@@ -34,13 +34,15 @@ import app.braid.mobile.domain.project.Project
 import app.braid.mobile.ui.picker.EntityPickerSheet
 
 /**
- * A linha "Projeto" de Informações, na criação e na edição: a marca e o nome do projeto num campo que abre a escolha.
- * Sem escolha mostra `diario`, o padrão. A troca só mexe no rascunho; a gravação fica para o Salvar.
+ * A linha "Projeto" de Informações, na criação e na edição da tarefa e do artefato: a marca e o nome do projeto num
+ * campo que abre a escolha. Sem escolha mostra `diario`, o padrão. A troca só mexe no rascunho; a gravação fica para o
+ * Salvar.
  */
 @Composable
 internal fun ProjectRow(
     project: Project?,
     onOpen: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val shown = project ?: Project.Personal
     EditRow("Projeto") {
@@ -50,7 +52,7 @@ internal fun ProjectRow(
                 .defaultMinSize(minHeight = 48.dp)
                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), CircleShape)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onOpen)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
                 .padding(horizontal = 16.dp)
                 .semantics { contentDescription = "Projeto: ${shown.name}. Trocar" },
             horizontalArrangement = Arrangement.spacedBy(10.dp),
