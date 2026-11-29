@@ -1,0 +1,295 @@
+package app.braid.mobile.ui.chat
+
+import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ChatFailureCode
+import app.braid.mobile.domain.chat.ChatPolling
+import app.braid.mobile.domain.chat.ChatRepository
+import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.chatFailureText
+import app.braid.mobile.domain.chat.hermesStepsOf
+import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.endCode
+import app.braid.mobile.domain.task.isOpenAgentStatus
+import app.braid.mobile.domain.task.isSuccessAgentStatus
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Acompanhar um pedido até o fim: reler o pedido a cada [ChatPolling.intervalMs], mostrar o estado na caixa de processo e no
+ * rastro, fechar o pedido com a resposta ou com o erro, e acompanhar por trás as conversas que a tela deixou.
+ */
+internal class ChatFollower(
+    private val store: ChatStore,
+    private val repository: ChatRepository,
+    private val polling: ChatPolling,
+    private val scope: CoroutineScope,
+) {
+    private val mutableState = store.mutableState
+    private val mutableEntitiesChanged = store.mutableEntitiesChanged
+    private val visible = store.visible
+    private val following = store.following
+    private val background = store.background
+
+    /**
+     * Segue o pedido até o fim, a cada [ChatPolling.intervalMs]. O pedido já foi aceito pela API; se a consulta falhar, o
+     * mesmo id (reenvio do "Tentar de novo") retoma o acompanhamento.
+     */
+    suspend fun followRequest(
+        id: String,
+        requestId: String,
+    ) {
+        var elapsed = 0L
+        var failures = 0
+        while (id in following) {
+            visible.first { it }
+            if (id !in following) return
+            try {
+                val view = repository.request(requestId)
+                failures = 0
+                if (id !in following) return
+                if (!isOpenAgentStatus(view.status)) {
+                    finishRequest(id, view)
+                    return
+                }
+                applyView(id, view)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: ChatRequestException) {
+                failures += 1
+                if (failure.failure == ChatFailureCode.SessionExpired) {
+                    fail(id, ChatFailureCode.SessionExpired)
+                    return
+                }
+                if (failures >= polling.failuresLimit) {
+                    fail(id, ChatFailureCode.ConnectionLost)
+                    return
+                }
+            }
+            if (elapsed > polling.timeoutMs) {
+                fail(id, ChatFailureCode.ConnectionLost)
+                return
+            }
+            delay(polling.intervalMs)
+            elapsed += polling.intervalMs
+        }
+    }
+
+    /**
+     * Mostra o estado do pedido na caixa de processo e no rastro da aba "Processo". O pedido por passos que o roteador não
+     * reconhece vai ao Hermes: a caixa sai e a conversa segue como no `/hermes`, com os passos do rastro e a resposta. O
+     * modo modelo segue do mesmo jeito.
+     */
+    fun applyView(
+        id: String,
+        view: AgentRequest,
+    ) {
+        val processId = "$id-process"
+        val agent = ChatAgent.of(view.route)
+        store.commit { current ->
+            var messages =
+                if (agent != null) {
+                    current.messages.filter { it.id != processId }
+                } else {
+                    current.messages.map { if (it.id == processId) ChatMessage.Process(processId, view) else it }
+                }
+            // O Hermes e o modelo não gravam passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
+            if (agent != null) {
+                val steps = hermesStepsOf(view.entries)
+                if (steps.isNotEmpty()) {
+                    val stepsId = "$id-steps"
+                    val message = ChatMessage.HermesSteps(stepsId, steps, isOpenAgentStatus(view.status))
+                    messages =
+                        if (messages.any { it.id == stepsId }) {
+                            messages.map {
+                                if (it.id ==
+                                    stepsId
+                                ) {
+                                    message
+                                } else {
+                                    it
+                                }
+                            }
+                        } else {
+                            messages + message
+                        }
+                }
+            }
+            val pending = current.pending
+            val label = agent?.let { store.pendingLabel(it, view) }
+            current.copy(
+                messages = messages,
+                turns =
+                    current.turns.map {
+                        if (it.id ==
+                            id
+                        ) {
+                            it.copy(
+                                route = agent?.route ?: RequestRoute.Steps,
+                                running = isOpenAgentStatus(view.status),
+                                trace = view.trace,
+                            )
+                        } else {
+                            it
+                        }
+                    },
+                pending =
+                    if (label != null && isOpenAgentStatus(view.status) && pending?.id == id && pending.label != label) {
+                        pending.copy(label = label)
+                    } else {
+                        pending
+                    },
+            )
+        }
+    }
+
+    /** O pedido terminou: feito (com a agenda atualizada se algo mudou), ou falhou / foi cancelado. */
+    fun finishRequest(
+        id: String,
+        view: AgentRequest,
+    ) {
+        applyView(id, view)
+        if (isSuccessAgentStatus(view.status)) {
+            following -= id
+            store.commit { current ->
+                val answer =
+                    if (ChatAgent.of(view.route) != null) {
+                        listOf(ChatMessage.Assistant("$id-answer", view.message.orEmpty(), model = view.model))
+                    } else {
+                        emptyList()
+                    }
+                current.copy(
+                    pending = if (current.pending?.id == id) null else current.pending,
+                    messages = current.messages + answer,
+                )
+            }
+            // O agente pode ter mexido em qualquer registro; criar, editar e vincular mudam a agenda, uma consulta pura não.
+            if (ChatAgent.of(view.route) != null || view.entities.isNotEmpty()) mutableEntitiesChanged.tryEmit(Unit)
+            return
+        }
+        // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
+        if (view.entities.isNotEmpty()) mutableEntitiesChanged.tryEmit(Unit)
+        // O agente desligado: o servidor escreve o aviso, que diz mais que o texto do código.
+        val notice = if (ChatAgent.of(view.route) != null && view.errorCode == "unavailable") view.message else null
+        fail(id, ChatFailureCode.fromCode(endCode(view.status) ?: view.errorCode), notice)
+    }
+
+    /** [text] troca o texto do código pelo que o servidor escreveu (o aviso do agente desligado). */
+    fun fail(
+        id: String,
+        code: ChatFailureCode,
+        text: String? = null,
+    ) {
+        if (id !in following) return
+        following -= id
+        // Cancelar ou parar o pedido não é falha da mensagem: ela segue sem a marca de "não enviada".
+        val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
+        store.commit { current ->
+            val request = current.messages.firstOrNull { it.id == id } as? ChatMessage.User
+            current.copy(
+                pending = if (current.pending?.id == id) null else current.pending,
+                messages =
+                    current.messages.map {
+                        if (it.id == id && it is ChatMessage.User && !stopped) it.copy(failed = true) else it
+                    } +
+                        ChatMessage.Error(
+                            id = "$id-error",
+                            text = text ?: chatFailureText(code),
+                            retryText = request?.text.orEmpty(),
+                            messageId = id,
+                            reuseMessageId = code.resumable,
+                        ),
+                // O pedido acabou sem resposta: o rastro para de girar onde estava.
+                turns = current.turns.map { if (it.id == id) it.copy(running = false) else it },
+            )
+        }
+        if (code == ChatFailureCode.ConnectionLost) mutableEntitiesChanged.tryEmit(Unit)
+    }
+
+    /** Cancela o pedido aberto pela API. O que já foi gravado continua gravado; o pedido termina como cancelado. */
+    fun cancel() {
+        val current = mutableState.value.pending ?: return
+        val requestId = current.requestId ?: return
+        scope.launch {
+            try {
+                val view = repository.cancel(requestId)
+                if (mutableState.value.pending?.id == current.id) finishRequest(current.id, view)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // Sem resposta do cancelamento não se sabe o estado: o reenvio retoma o mesmo pedido.
+                fail(current.id, ChatFailureCode.ConnectionLost)
+            }
+        }
+    }
+
+    /**
+     * Acompanha por trás o turno de uma conversa deixada: a cada [ChatPolling.intervalMs] relê o pedido, avisa a agenda
+     * quando ele grava um registro (ou, no Hermes e no modelo, quando responde) e mantém a faixa "Em andamento" com o
+     * título e o status dele até o fim. Sem sessão ou depois de várias falhas seguidas, deixa de acompanhar.
+     */
+    fun watchInBackground(
+        requestId: String,
+        fallbackTitle: String,
+    ) {
+        if (!background.add(requestId)) return
+        scope.launch {
+            val touched = mutableSetOf<String>()
+            var failures = 0
+
+            fun leave() {
+                background -= requestId
+                mutableState.update { it.copy(others = it.others.filter { other -> other.id != requestId }) }
+            }
+            while (requestId in background) {
+                visible.first { it }
+                if (requestId !in background) return@launch
+                try {
+                    val view = repository.request(requestId)
+                    failures = 0
+                    if (requestId !in background) return@launch
+                    val open = isOpenAgentStatus(view.status)
+                    var changed = false
+                    for (entity in view.entities) if (touched.add("${entity.operation}:${entity.id}")) changed = true
+                    // O Hermes e o modelo podem mexer em qualquer registro: a resposta deles sempre atualiza a agenda.
+                    if (!open && ChatAgent.of(view.route) != null && isSuccessAgentStatus(view.status)) changed = true
+                    if (changed) mutableEntitiesChanged.tryEmit(Unit)
+                    if (!open) {
+                        leave()
+                        return@launch
+                    }
+                    val other = ChatOther(requestId, view.title.ifBlank { fallbackTitle }, view.status)
+                    mutableState.update { current ->
+                        current.copy(
+                            others =
+                                if (current.others.any { it.id == requestId }) {
+                                    current.others.map { if (it.id == requestId) other else it }
+                                } else {
+                                    current.others + other
+                                },
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: ChatRequestException) {
+                    failures += 1
+                    if (failure.failure == ChatFailureCode.SessionExpired || failures >= polling.failuresLimit) {
+                        leave()
+                        return@launch
+                    }
+                }
+                delay(polling.intervalMs)
+            }
+        }
+    }
+
+    /** Outra conta (ou nenhuma): nada do que a anterior deixou rodando é acompanhado. */
+    fun stopBackground() {
+        background.clear()
+        mutableState.update { it.copy(others = emptyList()) }
+    }
+}
