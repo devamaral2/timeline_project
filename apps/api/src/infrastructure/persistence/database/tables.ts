@@ -25,6 +25,7 @@ export const projects = defineTable("projects", {
   userId: c.text,
   name: c.text,
   personal: c.boolean,
+  description: c.text,
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

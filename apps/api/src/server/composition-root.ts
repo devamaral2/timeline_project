@@ -14,6 +14,10 @@ import { cancelRequestRoute } from "../features/cancel-request/cancel-request.ro
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
 import { CreateArtifactUseCase } from "../features/create-artifact/create-artifact.usecase";
 import { createProjectRoute } from "../features/create-project/create-project.route";
+import { getProjectRoute } from "../features/get-project/get-project.route";
+import { GetProjectUseCase } from "../features/get-project/get-project.usecase";
+import { updateProjectRoute } from "../features/update-project/update-project.route";
+import { UpdateProjectUseCase } from "../features/update-project/update-project.usecase";
 import { CreateProjectUseCase } from "../features/create-project/create-project.usecase";
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
@@ -189,6 +193,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
+    const getProject = new GetProjectUseCase(projectQuery, taskCardQuery, listArtifacts, materializeRecurrences);
+    const updateProject = new UpdateProjectUseCase(projectRepository);
     const updateArtifact = new UpdateArtifactUseCase(
       artifactRepository,
       artifactTaskLinkQuery,
@@ -268,6 +274,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       deleteTaskRoute(deleteTask),
       listProjectsRoute(listProjects),
       createProjectRoute(createProject),
+      getProjectRoute(getProject),
+      updateProjectRoute(updateProject),
       suggestTagsRoute(suggestTags),
       searchPlacesRoute(searchPlaces),
       listArtifactsRoute(listArtifacts),

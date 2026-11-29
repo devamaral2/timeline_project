@@ -87,6 +87,11 @@ export interface UpdateTaskInput extends TaskFields {
   artifacts?: UpdateTaskArtifactInput[];
 }
 
+/** `PATCH /api/projects/:projectId`: a descricao nova. Vazia apaga a que havia. */
+export interface UpdateProjectInput {
+  description: string;
+}
+
 /** `POST /api/projects`: o projeto novo, pelo nome. Responde com o `ProjectDto` criado. */
 export interface CreateProjectInput {
   /** De 1 a 60 caracteres depois de tirar os espacos das pontas; unico por usuario, sem distinguir maiusculas. */

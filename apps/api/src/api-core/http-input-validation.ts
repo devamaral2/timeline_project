@@ -1,7 +1,7 @@
 import { BadRequestError } from "../common/http-errors";
 import {
   createArtifactRequestSchema,
-  createProjectInputSchema,
+  createProjectInputSchema, updateProjectInputSchema,
   createTaskInputSchema,
   setTaskSituationInputSchema,
   updateArtifactRequestSchema,
@@ -30,6 +30,8 @@ export function bodyFieldsOf(schema: ZodType): Set<string> {
 const CREATE_TASK_FIELDS = bodyFieldsOf(createTaskInputSchema);
 const UPDATE_TASK_FIELDS = bodyFieldsOf(updateTaskInputSchema);
 const CREATE_PROJECT_FIELDS = bodyFieldsOf(createProjectInputSchema);
+const UPDATE_PROJECT_FIELDS = bodyFieldsOf(updateProjectInputSchema);
+const MAX_LIST_SIZE = 10_000;
 const SET_SITUATION_FIELDS = bodyFieldsOf(setTaskSituationInputSchema);
 const CREATE_ARTIFACT_FIELDS = bodyFieldsOf(createArtifactRequestSchema);
 const UPDATE_ARTIFACT_FIELDS = bodyFieldsOf(updateArtifactRequestSchema);
@@ -104,6 +106,20 @@ export function assertTaskFields(body: Record<string, unknown>, editing: boolean
 export function assertProjectFields(body: Record<string, unknown>): void {
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BadRequestError("Invalid body");
   assertKnownFields(body, CREATE_PROJECT_FIELDS);
+}
+
+/** `PATCH /api/projects/:id`: o corpo tem so `description`; o texto e o tamanho sao do dominio. */
+export function assertUpdateProjectFields(body: Record<string, unknown>): void {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BadRequestError("Invalid body");
+  assertKnownFields(body, UPDATE_PROJECT_FIELDS);
+}
+
+/** Quantas linhas de cada lista dos detalhes do projeto: cresce a cada "Mostrar mais", entao o teto e alto. */
+export function parseListSize(name: string, raw: string | undefined, fallback: number): number {
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > MAX_LIST_SIZE) throw new BadRequestError(`Invalid ${name}`);
+  return value;
 }
 
 /** O que a rota da situacao confere: o corpo tem so `situation`, e um dos tres valores. Se a tarefa aceita e do dominio. */

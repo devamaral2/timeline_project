@@ -1,0 +1,137 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { FAKE_PERSONAL_PROJECT, projectsArea } from "@/test/fake-api/projects";
+import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { setReadOnly } from "@/lib/session/read-only-store";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/user-1/projetos/project-personal",
+}));
+
+const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+vi.mock("@/lib/api/authed-fetch", async (original) => ({
+  ...(await original<typeof import("@/lib/api/authed-fetch")>()),
+  authedFetch: net.authedFetch,
+}));
+
+const { ProjectDetailScreen } = await import("./ProjectDetailScreen");
+
+let api: FakeApi;
+
+/** `count` itens numerados; o de número maior é o mexido por último. */
+const numbered = <T,>(count: number, make: (id: string, name: string, updatedAt: string) => T): T[] =>
+  Array.from({ length: count }, (_, index) => {
+    const n = String(index + 1).padStart(2, "0");
+    return make(`id-${n}`, n, `2026-09-10T10:${n}:00.000Z`);
+  });
+
+function install({ tasks = 0, artifacts = 0 } = {}) {
+  api = createFakeApi({
+    areas: [projectsArea, tasksArea, artifactsArea],
+    seed: {
+      tasks: numbered(tasks, (id, n, updatedAt) => taskFixture({ id: `task-${id}`, name: `Tarefa ${n}`, createdAt: "2026-09-01T12:00:00.000Z", updatedAt })),
+      artifacts: numbered(artifacts, (id, n, updatedAt) => artifactFixture({ id: `art-${id}`, name: `Artefato ${n}`, updatedAt })),
+    },
+  });
+  net.authedFetch.mockImplementation(api.authedFetch);
+}
+
+function renderProject(from?: string) {
+  render(<ProjectDetailScreen userId="user-1" projectId={FAKE_PERSONAL_PROJECT.id} from={from} />);
+}
+
+const section = (name: string) => screen.getByRole("region", { name });
+const rows = (name: string) => within(section(name)).queryAllByRole("link").map((link) => link.getAttribute("href"));
+
+beforeEach(() => { net.authedFetch.mockReset(); });
+afterEach(() => setReadOnly(false));
+
+test("abre com 10 tarefas e 10 artefatos, os mexidos por último, e o total de cada lista", async () => {
+  install({ tasks: 23, artifacts: 12 });
+  renderProject();
+
+  expect(await screen.findByRole("heading", { level: 1, name: "diario" })).toBeInTheDocument();
+  expect(rows("Tarefas")).toHaveLength(10);
+  expect(rows("Tarefas")[0]).toBe("/user-1/tarefas/task-id-23");
+  expect(within(section("Tarefas")).getByText("23")).toBeInTheDocument();
+  expect(rows("Artefatos")).toHaveLength(10);
+  expect(rows("Artefatos")[0]).toBe("/user-1/notas/art-id-12");
+  expect(within(section("Artefatos")).getByText("12")).toBeInTheDocument();
+});
+
+test("cada lista cresce de 10 em 10, sozinha, e volta a 10", async () => {
+  install({ tasks: 23, artifacts: 12 });
+  renderProject();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Mostrar mais 10" }));
+  await waitFor(() => expect(rows("Tarefas")).toHaveLength(20));
+  expect(rows("Artefatos")).toHaveLength(10);
+
+  fireEvent.click(within(section("Tarefas")).getByRole("button", { name: "Mostrar mais 3" }));
+  await waitFor(() => expect(rows("Tarefas")).toHaveLength(23));
+  expect(within(section("Tarefas")).queryByRole("button", { name: /Mostrar mais/ })).not.toBeInTheDocument();
+
+  fireEvent.click(within(section("Artefatos")).getByRole("button", { name: "Mostrar mais 2" }));
+  await waitFor(() => expect(rows("Artefatos")).toHaveLength(12));
+  expect(rows("Tarefas")).toHaveLength(23);
+
+  fireEvent.click(within(section("Tarefas")).getByRole("button", { name: "Mostrar menos" }));
+  expect(rows("Tarefas")).toHaveLength(10);
+  expect(rows("Artefatos")).toHaveLength(12);
+});
+
+test("com até 10 não há botão de expandir, e a lista vazia diz que não há", async () => {
+  install({ tasks: 10 });
+  renderProject();
+
+  await screen.findByRole("heading", { level: 1, name: "diario" });
+  expect(screen.queryByRole("button", { name: /Mostrar/ })).not.toBeInTheDocument();
+  expect(within(section("Artefatos")).getByText("Nenhum artefato neste projeto.")).toBeInTheDocument();
+});
+
+test("a falha ao pedir mais mantém a lista e avisa", async () => {
+  install({ tasks: 12 });
+  renderProject();
+  const more = await screen.findByRole("button", { name: "Mostrar mais 2" });
+
+  api.failNext("GET", `/api/projects/${FAKE_PERSONAL_PROJECT.id}`, 500);
+  fireEvent.click(more);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível atualizar o projeto.");
+  expect(rows("Tarefas")).toHaveLength(10);
+});
+
+test("a descrição é escrita na própria tela", async () => {
+  install();
+  renderProject();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Adicionar descrição" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Descrição do projeto" }), { target: { value: "A reforma da casa." } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() => expect(screen.queryByRole("textbox")).not.toBeInTheDocument());
+  expect(screen.getByText("A reforma da casa.")).toBeInTheDocument();
+  expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { description: "A reforma da casa." } });
+
+  fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Editar descrição" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.getByText("A reforma da casa.")).toBeInTheDocument();
+});
+
+test("o voltar leva ao detalhe de onde se veio", async () => {
+  install();
+  renderProject("/user-1/notas/art-1");
+
+  expect(await screen.findByRole("link", { name: "Voltar para o artefato" })).toHaveAttribute("href", "/user-1/notas/art-1");
+});
+
+test("projeto que não existe, ou que não é do usuário, diz só que não há projeto", async () => {
+  install();
+  render(<ProjectDetailScreen userId="user-1" projectId="outro" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Projeto não encontrado.");
+});

@@ -53,8 +53,8 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
-import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.tagColors
 import app.braid.mobile.domain.artifact.Artifact
@@ -64,6 +64,7 @@ import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.request.PENDING_MEAL_EDIT_TEXT
 import app.braid.mobile.ui.aiedit.EntityEditBar
+import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.taskdetail.DetailIcons
 import app.braid.mobile.ui.taskdetail.ModelValue
 import app.braid.mobile.ui.taskdetail.ProviderValue
@@ -76,6 +77,7 @@ fun DocumentDetailPage(
     onOpenTask: (String) -> Unit,
     onEdit: (String) -> Unit,
     onDeleted: () -> Unit,
+    onOpenProject: (String) -> Unit,
     viewModel: DocumentDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -89,6 +91,7 @@ fun DocumentDetailPage(
         state,
         onBack = onBack,
         onOpenTask = onOpenTask,
+        onOpenProject = onOpenProject,
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onEdit = onEdit,
@@ -123,6 +126,7 @@ fun DocumentDetailContent(
     state: DocumentDetailUiState,
     onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
+    onOpenProject: (String) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: (String) -> Unit,
@@ -163,7 +167,7 @@ fun DocumentDetailContent(
                         Message("Não foi possível carregar o artefato. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is DocumentDetailUiState.Ready -> ReadyContent(state, onOpenTask)
+                    is DocumentDetailUiState.Ready -> ReadyContent(state, onOpenTask, onOpenProject)
                 }
             }
         }
@@ -307,6 +311,7 @@ private fun Message(
 private fun ReadyContent(
     state: DocumentDetailUiState.Ready,
     onOpenTask: (String) -> Unit,
+    onOpenProject: (String) -> Unit,
 ) {
     val artifact = state.artifact
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, no estilo da linha de erro da exclusão.
@@ -332,8 +337,8 @@ private fun ReadyContent(
     }
     if (artifact.project != null || artifact.tags.isNotEmpty() || artifact.global || artifact.model != null) {
         Column {
-            // Só leitura: o projeto troca pela edição.
-            artifact.project?.let { project -> FactBlock("Projeto") { ProjectLine(project) } }
+            // O projeto troca pela edição; aqui a linha abre os detalhes dele.
+            artifact.project?.let { project -> FactBlock("Projeto") { ProjectDetailLink(project, onOpenProject) } }
             artifact.model?.let { writer ->
                 FactBlock("Provedor") { ProviderValue(writer.provider) }
                 FactBlock("Modelo") { ModelValue(writer.provider, writer.model) }
@@ -425,17 +430,28 @@ private fun TaskLinkRow(
     now: Instant,
     onClick: () -> Unit,
 ) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val sub = link.relation + (link.startedAt?.let { " · ${whenLabel(it, now)}" } ?: "")
+    IconLinkRow(BraidIcons.taskKind(link.kind.code), link.name, sub, onClick)
+}
+
+/** Uma linha que leva a outro detalhe: o ícone do tipo, o nome, a linha de baixo em mono e a seta. */
+@Composable
+internal fun IconLinkRow(
+    icon: List<SvgPart>,
+    title: String,
+    sub: String,
+    onClick: () -> Unit,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SvgIcon(BraidIcons.taskKind(link.kind.code), size = 20.dp, color = muted, modifier = Modifier.clearAndSetSemantics {})
+        SvgIcon(icon, size = 20.dp, color = muted, modifier = Modifier.clearAndSetSemantics {})
         Column(Modifier.weight(1f)) {
             Text(
-                link.name,
+                title,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,

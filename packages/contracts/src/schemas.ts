@@ -245,6 +245,20 @@ const SITUATION_FITS_TASK = { message: "A tarefa nao aceita situacao", path: ["s
 
 export const taskCardSchema = z.object(taskCardShape).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR).refine(situationFitsTask, SITUATION_FITS_TASK);
 
+const projectInfoShape = { ...projectSchema.shape, description: z.string(), createdAt: z.string(), updatedAt: z.string() };
+
+export const projectInfoSchema = z.object(projectInfoShape).strict();
+
+/** `GET /api/projects/:projectId`: o projeto, o comeco de cada lista e quantos sao ao todo. */
+export const projectDetailSchema = z.object({
+  ...projectInfoShape,
+  tasks: z.object({ items: z.array(taskCardSchema), total: z.number().int() }).strict(),
+  artifacts: z.object({ items: z.array(artifactSchema), total: z.number().int() }).strict(),
+}).strict();
+
+/** `PATCH /api/projects/:projectId`: a descricao nova. A API tira os espacos das pontas e confere o tamanho. */
+export const updateProjectInputSchema = z.object({ description: z.string() }).strict();
+
 export const agendaPageSchema = z.object({ items: z.array(taskCardSchema), nextCursor: z.string().optional() }).strict();
 
 const taskRequestSchema = z.object({
@@ -488,6 +502,9 @@ export const contractSchemas = {
   modelOptions: modelOptionsSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,
+  projectInfo: projectInfoSchema,
+  projectDetail: projectDetailSchema,
+  updateProjectInput: updateProjectInputSchema,
   taskCard: taskCardSchema,
   task: taskSchema,
   setTaskSituationInput: setTaskSituationInputSchema,

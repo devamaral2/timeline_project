@@ -3,7 +3,7 @@ import {
   artifactSchema,
   createArtifactRequestSchema,
   createArtifactResponseSchema,
-  createProjectInputSchema,
+  createProjectInputSchema, projectInfoSchema, projectDetailSchema, updateProjectInputSchema,
   createTaskInputSchema,
   createRecurrenceInputSchema,
   dailyReadingInputSchema,
@@ -83,6 +83,9 @@ export const documentedSchemas = {
   CreatedArtifact: createArtifactResponseSchema,
   UpdateArtifactRequest: updateArtifactRequestSchema,
   Project: projectSchema,
+  ProjectInfo: projectInfoSchema,
+  ProjectDetail: projectDetailSchema,
+  UpdateProjectInput: updateProjectInputSchema,
   CreateProjectInput: createProjectInputSchema,
   Recurrence: recurrenceSchema,
   CreateRecurrenceInput: createRecurrenceInputSchema,
@@ -368,6 +371,26 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "CreateProjectInput",
     success: { status: 201, description: "O projeto foi criado.", schema: "Project" },
     errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome." },
+  },
+
+  "GET /api/projects/{projectId}": {
+    tag: "Projetos",
+    summary: "Mostra um projeto",
+    description: "A descrição do projeto e o começo das listas de tarefas e de artefatos dele, da mexida mais recentemente para a mais antiga, com o total de cada uma. Os passos ficam de fora e uma série aparece uma vez só. O visitante do link da agenda não lê projetos.",
+    query: {
+      taskLimit: { description: "Quantas tarefas trazer.", type: "integer", minimum: 1, maximum: 10000, default: 10 },
+      artifactLimit: { description: "Quantos artefatos trazer.", type: "integer", minimum: 1, maximum: 10000, default: 10 },
+    },
+    success: { status: 200, description: "O projeto.", schema: "ProjectDetail" },
+    errors: { 400: invalid, 404: "Projeto não encontrado." },
+  },
+  "PATCH /api/projects/{projectId}": {
+    tag: "Projetos",
+    summary: "Troca a descrição de um projeto",
+    description: "A descrição vale sem os espaços das pontas, com até 2000 caracteres; vazia apaga a que havia. O nome não muda.",
+    body: "UpdateProjectInput",
+    success: { status: 200, description: "O projeto com a descrição nova.", schema: "ProjectInfo" },
+    errors: { 400: invalid, 404: "Projeto não encontrado." },
   },
 
   "GET /api/recurrences": {

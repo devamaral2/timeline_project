@@ -354,6 +354,14 @@ function searchPlaces(request: FakeRequest): FakeResult {
   };
 }
 
+/** Os cartões das tarefas de um projeto, da mexida mais recentemente para a mais antiga. */
+export function taskCardsOfProject(store: FakeStore, projectId: string): TaskCardDto[] {
+  return [...table(store).values()]
+    .filter((task) => task.project.id === projectId && task.kind !== "step")
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(toCard);
+}
+
 export const tasksArea: FakeArea = {
   name: "tarefas",
   routes: [

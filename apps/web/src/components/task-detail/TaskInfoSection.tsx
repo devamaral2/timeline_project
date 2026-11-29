@@ -2,7 +2,7 @@
 
 import type { TaskDto } from "@repo/contracts";
 import { MapPin } from "lucide-react";
-import { ProjectLine } from "@/components/projects/project-line";
+import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { DetailFact, DetailFacts, DetailSection, Prose, Reminders, TagPills } from "@/components/detail/detail-parts";
 import { cardDurationLabel } from "@/lib/tasks/card-text";
 import { mapsUrl } from "@/lib/tasks/maps-link";
@@ -15,7 +15,7 @@ import styles from "./task-detail.module.css";
  * O local abre no Google Maps. Horário padrão e "Gerado por" não entram: o contrato da tarefa não traz
  * esses dados (ver a tabela de lacunas da spec). As datas de criação e de alteração ficam no Registro, no fim.
  */
-export function TaskInfoSection({ task }: { task: TaskDto }) {
+export function TaskInfoSection({ userId, task }: { userId: string; task: TaskDto }) {
   const longRunning = task.longRunning;
   const duration = cardDurationLabel(task);
   const reminders = task.notifyOffsetsMinutes.map(reminderLabel);
@@ -25,7 +25,7 @@ export function TaskInfoSection({ task }: { task: TaskDto }) {
     <DetailSection title="Informações" labelId="task-info">
       <DetailFacts label="Informações">
         {/* Só leitura: o projeto da tarefa troca pela edição. */}
-        <DetailFact label="Projeto"><ProjectLine project={task.project} /></DetailFact>
+        <DetailFact label="Projeto"><ProjectDetailLink userId={userId} project={task.project} from={`/${userId}/tarefas/${task.id}`} /></DetailFact>
         {task.startedAt || !longRunning ? (
           <DetailFact label="Início">{task.startedAt ? momentLabel(task.startedAt) : "sem data"}</DetailFact>
         ) : null}

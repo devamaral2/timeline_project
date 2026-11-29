@@ -1,4 +1,4 @@
-import { ProjectNameTakenError, type ProjectRef } from "../../../domain";
+import { ProjectNameTakenError, ProjectNotFoundError, type ProjectDetails, type ProjectRef } from "../../../domain";
 import type { ProjectRepository } from "../../../domain/ports";
 import { personalProjectOf } from "./in-memory-project.query";
 
@@ -19,6 +19,12 @@ export class InMemoryProjectRepository implements ProjectRepository {
     const project = { id: `project-${this.sequence}`, name, personal: false };
     this.created.push({ ...project, userId });
     return project;
+  }
+
+  async updateDescription(userId: string, projectId: string, description: string): Promise<ProjectDetails> {
+    const project = [personalProjectOf(userId), ...this.of(userId)].find((candidate) => candidate.id === projectId);
+    if (!project) throw new ProjectNotFoundError();
+    return { ...project, description, createdAt: new Date(0), updatedAt: new Date(0) };
   }
 
   /** Os projetos criados por `create` para o usuario, na ordem em que nasceram. */

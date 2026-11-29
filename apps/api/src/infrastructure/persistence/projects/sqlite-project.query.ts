@@ -1,4 +1,4 @@
-import type { ProjectRef } from "../../../domain";
+import type { ProjectDetails, ProjectRef } from "../../../domain";
 import type { ProjectQuery } from "../../../domain/ports";
 import { projects, type ProjectRow } from "../database/tables";
 import { c, rowDecoder, sql } from "@repo/sqlite";
@@ -16,6 +16,20 @@ export async function projectsByIds(db: Pick<Db, "all">, ids: readonly string[])
   return new Map(rows.map((row) => [row.id, toProjectRef(row)]));
 }
 
+export function toProjectDetails(row: ProjectRow): ProjectDetails {
+  const { description, createdAt, updatedAt } = row;
+  return { ...toProjectRef(row), description, createdAt, updatedAt };
+}
+
+/** O projeto do usuario, ou `undefined` quando nao existe ou e de outro. */
+export async function findProject(db: Pick<Db, "all">, userId: string, projectId: string): Promise<ProjectDetails | undefined> {
+  const rows = await db.all(
+    sql`SELECT ${projects.select()} FROM projects WHERE id = ${projectId} AND user_id = ${userId}`,
+    projects,
+  );
+  return rows[0] ? toProjectDetails(rows[0]) : undefined;
+}
+
 const projectOfTaskRow = rowDecoder({ taskId: c.text, id: c.text, name: c.text, personal: c.boolean });
 
 export class SqliteProjectQuery implements ProjectQuery {
@@ -29,6 +43,10 @@ export class SqliteProjectQuery implements ProjectQuery {
       projects,
     );
     return rows.map(toProjectRef);
+  }
+
+  find(userId: string, projectId: string): Promise<ProjectDetails | undefined> {
+    return findProject(this.db, userId, projectId);
   }
 
   byIds(ids: readonly string[]): Promise<Map<string, ProjectRef>> {

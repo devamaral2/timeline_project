@@ -8,3 +8,11 @@ export interface ProjectRef {
   /** O projeto padrao do usuario. Cada usuario tem um so, e o nome dele e sempre `diario`. */
   personal: boolean;
 }
+
+/** O projeto como os detalhes dele mostram: a referencia, a descricao e as datas. */
+export interface ProjectDetails extends ProjectRef {
+  /** Texto da pessoa; vazio enquanto ela nao escreve. */
+  description: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

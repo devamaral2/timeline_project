@@ -50,7 +50,7 @@ export function ChatTaskDetailView({ userId, task, onChanged, onPull, notice }: 
       {request ? (
         <>
           <ChatConversationSection request={request} hermes={Boolean(task.hermes)} />
-          <ChatInfoSection task={task} request={request} />
+          <ChatInfoSection userId={userId} task={task} request={request} />
           <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} changing={isOpenRequest(request.status)} />
         </>
       ) : load === "missing" ? (

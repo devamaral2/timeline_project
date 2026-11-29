@@ -1,13 +1,24 @@
 import { ulid } from "ulid";
-import { ProjectNameTakenError, type ProjectRef } from "../../../domain";
+import { ProjectNameTakenError, ProjectNotFoundError, type ProjectDetails, type ProjectRef } from "../../../domain";
 import type { ProjectRepository } from "../../../domain/ports";
 import { projects } from "../database/tables";
 import { sql } from "@repo/sqlite";
 import type { Db } from "../shared/tx";
 import { ensurePersonalProject } from "./resolve-project";
+import { findProject } from "./sqlite-project.query";
 
 export class SqliteProjectRepository implements ProjectRepository {
   constructor(private readonly db: Db) {}
+
+  async updateDescription(userId: string, projectId: string, description: string): Promise<ProjectDetails> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`UPDATE projects SET description = ${description},
+        updated_at = ${new Date()} WHERE id = ${projectId} AND user_id = ${userId}`);
+      const found = await findProject(tx, userId, projectId);
+      if (!found) throw new ProjectNotFoundError();
+      return found;
+    });
+  }
 
   async create(userId: string, name: string): Promise<ProjectRef> {
     return this.db.transaction(async (tx) => {

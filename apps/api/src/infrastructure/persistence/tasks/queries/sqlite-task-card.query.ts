@@ -20,6 +20,7 @@ import { decodeAgendaCursor, encodeAgendaCursor } from "./agenda-cursor";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const artifactTypeRow = rowDecoder({ taskId: c.text, type: c.oneOf(ARTIFACT_TYPES) });
+const countRow = rowDecoder({ total: c.integer });
 const agendaRow = rowDecoder({ id: c.text, startedAt: c.timestamp });
 
 /** Os status de pessoa em que a tarefa ainda esta em aberto. */
@@ -122,6 +123,26 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
       ${params.limit === undefined ? sql.empty : sql`LIMIT ${params.limit}`}
     `);
     return this.cardsOf(result.map((row) => row.id));
+  }
+
+  async ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }> {
+    const where = sql`e.user_id = ${userId} AND e.project_id = ${projectId} AND e.kind <> 'step' AND e.deleted_at IS NULL
+      AND (e.recurrence_id IS NULL OR e.recurrence_detached OR e.id = (
+        SELECT o.id FROM tasks o
+        WHERE o.recurrence_id = e.recurrence_id AND NOT o.recurrence_detached AND o.deleted_at IS NULL
+        ORDER BY
+          coalesce(o.status IN ${sql.in(OPEN_STATUSES)}, 0) DESC,
+          CASE WHEN o.status IN ${sql.in(OPEN_STATUSES)} THEN o.occurrence_on END,
+          o.occurrence_on DESC
+        LIMIT 1
+      ))`;
+    const [page, counted] = await Promise.all([
+      this.db.all<{ id: string }>(sql`
+        SELECT e.id AS "id" FROM tasks e WHERE ${where}
+        ORDER BY e.updated_at DESC, e.id DESC LIMIT ${limit}`),
+      this.db.all(sql`SELECT count(*) AS "total" FROM tasks e WHERE ${where}`, countRow),
+    ]);
+    return { items: await this.cardsOf(page.map((row) => row.id)), total: counted[0]?.total ?? 0 };
   }
 
   async cardsOf(taskIds: readonly string[]): Promise<TaskCard[]> {

@@ -4,6 +4,8 @@ import { setConversationSkipReviewOperation } from "../features/set-conversation
 import { setConversationProjectOperation } from "../features/set-conversation-project/set-conversation-project.route";
 import { createArtifactOperation } from "../features/create-artifact/create-artifact.route";
 import { createProjectOperation } from "../features/create-project/create-project.route";
+import { getProjectOperation } from "../features/get-project/get-project.route";
+import { updateProjectOperation } from "../features/update-project/update-project.route";
 import { createRecurrenceOperation } from "../features/create-recurrence/create-recurrence.route";
 import { createTaskOperation } from "../features/create-task/create-task.route";
 import { deliverTranscriptionOperation } from "../features/deliver-transcription/deliver-transcription.route";
@@ -64,6 +66,8 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   deleteTaskOperation,
   listProjectsOperation,
   createProjectOperation,
+  getProjectOperation,
+  updateProjectOperation,
   suggestTagsOperation,
   searchPlacesOperation,
   listArtifactsOperation,

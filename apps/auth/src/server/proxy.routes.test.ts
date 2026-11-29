@@ -343,6 +343,8 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       ["GET", "/api/ai/config"],
       ["GET", "/api/places"],
       ["GET", "/api/projects"],
+      ["GET", "/api/projects/p1"],
+      ["PATCH", "/api/projects/p1"],
       ["GET", "/api/recurrences"],
       ["GET", "/api/tags"],
       ["GET", "/api/tasks/t1/situation"],

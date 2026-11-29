@@ -6,8 +6,8 @@ export function policyFor(method: string, path: string): {
   resource: "task" | "tag" | "artifact" | "recurrence" | "agent";
   action: "read" | "create" | "update" | "delete" | "execute";
 } {
-  // O projeto organiza as tarefas (ADR 0022): ler e criar projeto pedem as mesmas permissoes de tarefa.
-  const resource = path.startsWith("/api/tasks") || path === "/api/projects" ? "task"
+  // O projeto organiza as tarefas (ADR 0022): ler, criar e editar projeto pedem as mesmas permissoes de tarefa.
+  const resource = path.startsWith("/api/tasks") || path === "/api/projects" || path.startsWith("/api/projects/") ? "task"
     : path.startsWith("/api/tags") ? "tag"
     : path.startsWith("/api/artifacts") ? "artifact"
     : path.startsWith("/api/recurrences") ? "recurrence"

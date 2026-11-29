@@ -1,0 +1,9 @@
+/* Os detalhes do projeto usam o molde de `detail.module.css`; aqui fica só o que é dele. */
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+.empty { margin: 0; padding: 12px 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.listActions { display: flex; flex-wrap: wrap; gap: 24px; }
+.listActions > button:disabled { opacity: .6; cursor: wait; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.textarea { composes: textarea from "../edit/edit.module.css"; }
+.formActions { display: flex; justify-content: flex-end; gap: 12px; }
+.error { margin: 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
