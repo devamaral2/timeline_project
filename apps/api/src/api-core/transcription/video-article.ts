@@ -17,13 +17,14 @@ export function composeVideoArticle(
   extra: { title?: string; byline?: string } = {},
 ): ReadingArticle | null {
   const title = extra.title?.trim();
-  return composeReadingArticle({
+  const article = composeReadingArticle({
     url: video.url,
     title: title ? videoDocumentTitle(title) : provisionalVideoTitle(video.videoId),
     markdown,
     siteName: "YouTube",
     ...(extra.byline ? { byline: extra.byline } : {}),
   });
+  return article && { ...article, type: "youtube_transcript" };
 }
 
 /** O documento do vídeo de um pedido já gravado: o endereço dele é sempre o canônico, então `null` é um erro. */

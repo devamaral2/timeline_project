@@ -74,7 +74,7 @@ test("sem a leitura do dia, ela nasce a fazer às 18h, com o documento na fila e
   });
 
   const artifact = await artifactRepository.findById(result.artifactId);
-  expect(artifact).toMatchObject({ userId: actor.userId, type: "text" });
+  expect(artifact).toMatchObject({ userId: actor.userId, type: "youtube_transcript" });
   expect(bodyOf(artifact)).toBe(QUEUE_BODY);
 
   const request = await taskRepository.findById(result.requestId);

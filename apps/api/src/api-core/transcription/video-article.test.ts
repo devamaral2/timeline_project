@@ -6,6 +6,7 @@ const video = { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", videoId: "dQ
 test("o documento do vídeo tem o título provisório, a fonte YouTube e o texto", () => {
   expect(provisionalVideoTitle("dQw4w9WgXcQ")).toBe("Vídeo do YouTube (dQw4w9WgXcQ)");
   expect(composeVideoArticle(video, "Transcrição na fila")).toEqual({
+    type: "youtube_transcript",
     name: "Vídeo do YouTube (dQw4w9WgXcQ)",
     body: `Fonte: [YouTube](${video.url})\n\nTranscrição na fila\n`,
     sourceUrl: video.url,

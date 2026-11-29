@@ -76,3 +76,26 @@ test("o resultado diz que relação cada gravação tem com o que nasceu e com o
   expect([again.artifactRelation(), again.readingRelation()]).toEqual(["updates", "updates"]);
   expect([other.artifactRelation(), other.readingRelation()]).toEqual(["creates", "updates"]);
 });
+
+test("a página lida é nota e o documento de um vídeo é uma transcrição, atualizado no lugar", async () => {
+  const { gate, artifactRepository } = setup();
+  const video = { ...article, sourceUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", body: "Fonte: [YouTube](https://www.youtube.com/watch?v=dQw4w9WgXcQ)\n\nNa fila\n" };
+
+  const page = await gate.place({ actor, article });
+  const queued = await gate.place({ actor, article: { ...video, type: "youtube_transcript" } });
+  const delivered = await gate.place({ actor, article: { ...video, type: "youtube_transcript", name: "Entrevista" }, artifactId: queued.artifactId });
+
+  expect((await artifactRepository.findById(page.artifactId))?.type).toBe("text");
+  expect(delivered).toMatchObject({ artifactId: queued.artifactId, artifactCreated: false });
+  expect(await artifactRepository.findById(queued.artifactId)).toMatchObject({ type: "youtube_transcript", name: "Entrevista" });
+});
+
+test("o documento de vídeo que ainda é nota passa a transcrição quando o pedido o atualiza", async () => {
+  const { gate, artifactRepository } = setup();
+  const saved = await gate.place({ actor, article });
+
+  const again = await gate.place({ actor, article: { ...article, type: "youtube_transcript" }, artifactId: saved.artifactId });
+
+  expect(again.artifactId).toBe(saved.artifactId);
+  expect((await artifactRepository.findById(saved.artifactId))?.type).toBe("youtube_transcript");
+});
