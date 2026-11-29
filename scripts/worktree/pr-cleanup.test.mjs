@@ -4,8 +4,16 @@ import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { findAppProcesses, selectAppProcesses, stopAppProcesses } from "./dev-processes.mjs";
-import { closedPullRequest, parseWorktrees, readOpenSessions, removalBlocker, sessionsUsing } from "./pr-cleanup.mjs";
+import {
+  closedPullRequest,
+  parseWorktrees,
+  readOpenSessions,
+  readOpenT3Threads,
+  removalBlocker,
+  sessionsUsing,
+} from "./pr-cleanup.mjs";
 
 const DIR = "/repo/.claude/worktrees/a";
 const proc = (pid, ppid, command, cwd = DIR) => ({ pid, ppid, command, cwd });
@@ -124,6 +132,35 @@ test("finds only the chats that are not archived", () => {
     assert.deepEqual(readOpenSessions(join(root, "nao-existe")), []);
     writeFileSync(join(root, "account/org/local_quebrado.json"), "{");
     assert.throws(() => readOpenSessions(root), SyntaxError);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("finds only the T3 Code threads that are still open", () => {
+  const root = mkdtempSync(join(tmpdir(), "braid-t3-"));
+  const database = join(root, "statev2.sqlite");
+  try {
+    const db = new DatabaseSync(database);
+    db.exec(
+      "CREATE TABLE orchestration_v2_projection_threads (thread_id TEXT, title TEXT, archived_at TEXT, deleted_at TEXT, payload_json TEXT)",
+    );
+    const insert = db.prepare("INSERT INTO orchestration_v2_projection_threads VALUES (?, ?, ?, ?, ?)");
+    const save = (title, payload, { archived = null, deleted = null } = {}) =>
+      insert.run(title, title, archived, deleted, JSON.stringify(payload));
+    save("aberta", { worktreePath: DIR, settledOverride: null });
+    save("reaberta", { worktreePath: DIR, settledOverride: "active" });
+    save("sem campo", { worktreePath: DIR });
+    save("encerrada", { worktreePath: DIR, settledOverride: "settled" });
+    save("arquivada", { worktreePath: DIR }, { archived: "2026-11-29" });
+    save("apagada", { worktreePath: DIR }, { deleted: "2026-11-29" });
+    save("vizinha", { worktreePath: `${DIR}-2` });
+    save("modo local", { worktreePath: null });
+    db.close();
+    assert.deepEqual(sessionsUsing(readOpenT3Threads(database), DIR).sort(), ["aberta", "reaberta", "sem campo"]);
+    assert.deepEqual(readOpenT3Threads(join(root, "nao-existe.sqlite")), []);
+    new DatabaseSync(join(root, "outro-esquema.sqlite")).close();
+    assert.throws(() => readOpenT3Threads(join(root, "outro-esquema.sqlite")), /no such table/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

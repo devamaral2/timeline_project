@@ -1,6 +1,8 @@
 // Limpa as worktrees cuja PR foi fechada ou recebeu merge. Roda por um timer do
 // systemd (pr-cleanup-install.sh), porque nao ha hook do Claude Code para isso.
-// Arquivar o chat e com o app: "Auto-archive sessions when their pull request closes".
+// Um chat aberto segura a worktree: no app do Claude, ate ser arquivado (opcao
+// "Auto-archive sessions when their pull request closes"); no T3 Code, ate ser
+// encerrado (settle), arquivado ou apagado.
 //
 // Para cada worktree (nunca a principal) cujo commit atual e o ultimo de uma PR
 // encerrada:
@@ -14,6 +16,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import {
   belongsTo,
@@ -57,7 +60,7 @@ export function closedPullRequest(head, pullRequests) {
 export function removalBlocker({ locked, dirty, occupants, openSessions }) {
   if (locked) return "esta travada no git";
   if (dirty) return "tem mudancas nao commitadas";
-  if (openSessions.length) return `tem chat nao arquivado (${openSessions.join(", ")})`;
+  if (openSessions.length) return `tem chat aberto (${openSessions.join(", ")})`;
   if (occupants.length) return `tem processos abertos nela (PIDs ${occupants.join(", ")})`;
   return undefined;
 }
@@ -71,6 +74,26 @@ export function readOpenSessions(root) {
     .filter((file) => /(^|\/)local_[^/]*\.json$/.test(file))
     .map((file) => JSON.parse(readFileSync(join(root, file), "utf8")))
     .filter((session) => session.isArchived !== true);
+}
+
+// Conversas abertas no T3 Code, de qualquer provider, lidas do banco dele. Quase
+// nenhuma e arquivada: encerrar (settle) e o que diz que acabou. Sem o banco nao
+// ha T3 nesta maquina; esquema diferente lanca, para nao apagar nada na duvida.
+export function readOpenT3Threads(database) {
+  if (!existsSync(database)) return [];
+  const db = new DatabaseSync(database, { readOnly: true });
+  try {
+    return db
+      .prepare(
+        `SELECT thread_id AS sessionId, title, json_extract(payload_json, '$.worktreePath') AS worktreePath
+         FROM orchestration_v2_projection_threads
+         WHERE deleted_at IS NULL AND archived_at IS NULL
+           AND json_extract(payload_json, '$.settledOverride') IS NOT 'settled'`,
+      )
+      .all();
+  } finally {
+    db.close();
+  }
 }
 
 export function sessionsUsing(sessions, dir) {
@@ -103,6 +126,9 @@ async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
 
   // Lido por worktree, logo antes de decidir: um chat pode ter sido aberto agora.
   const sessionsDir = process.env.BRAID_APP_SESSIONS_DIR || join(homedir(), ".config/Claude/claude-code-sessions");
+  const t3Database =
+    process.env.BRAID_T3_STATE_DB ||
+    join(process.env.T3CODE_HOME || join(homedir(), ".t3"), "userdata/statev2.sqlite");
   const processes = listProcesses();
   const spared = selfAndAncestors(processes);
   // Na simulacao a aplicacao continua no ar; ela nao conta como uso da pasta.
@@ -114,7 +140,7 @@ async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
       .filter((entry) => belongsTo(entry.cwd, dir, nested) && !spared.has(entry.pid))
       .filter((entry) => !dryRun || !ignored.has(entry.pid))
       .map((entry) => entry.pid),
-    openSessions: sessionsUsing(readOpenSessions(sessionsDir), dir),
+    openSessions: sessionsUsing([...readOpenSessions(sessionsDir), ...readOpenT3Threads(t3Database)], dir),
   });
   if (blocker) {
     log(`${label}: worktree mantida, ${blocker}.`);
