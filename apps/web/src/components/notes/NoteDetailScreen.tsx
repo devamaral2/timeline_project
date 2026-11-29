@@ -27,6 +27,7 @@ import { DeleteNoteDialog } from "./DeleteNoteDialog";
 type LoadState = "loading" | "ready" | "missing" | "error";
 
 const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o artefato. Tente novamente.";
+import { useReadOnly } from "@/lib/session/read-only-store";
 
 /**
  * O artefato aberto. No topo: voltar, o tipo (em mono), o nome na serifa e os fatos (o provedor e o modelo, quando
@@ -37,6 +38,7 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o artefato. Tente 
  * e o catálogo global não têm essas ações.
  */
 export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: string }) {
+  const readOnly = useReadOnly();
   const now = useNow();
   const router = useMotionRouter();
   const [artifact, setArtifact] = useState<ArtifactDto | null>(null);
@@ -104,7 +106,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
   // Skill e agente têm o próprio campo, o pedido de edição do arquivo (`AgentFileEditBar`, dentro do conteúdo).
   const editType = artifact.type === "skill" || artifact.type === "agent" ? null : editEntityTypeOfArtifact(artifact);
 
-  const menu = ownsText ? (
+  const menu = ownsText && !readOnly ? (
     <DetailMenu label="Mais ações">
       {(close) => (
         <>
@@ -162,7 +164,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
 
       <RecordSection createdAt={artifact.createdAt} updatedAt={artifact.updatedAt} />
 
-      {editType ? (
+      {editType && !readOnly ? (
         <EntityAiEditBar
           userId={userId}
           entityType={editType}

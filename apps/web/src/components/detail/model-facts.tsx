@@ -5,6 +5,7 @@ import { type ReactNode, useEffect } from "react";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
 import { modelName } from "@/lib/agent-chat/model-selection";
 import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { DetailFact } from "./detail-parts";
 import styles from "./model-facts.module.css";
 
@@ -34,9 +35,10 @@ export function ModelFacts({ provider, model, mark }: ModelFactsProps) {
 /** O nome curto do modelo, como no seletor ("Opus 5.5"); sem ele na lista do servidor, o próprio id. */
 function ModelName({ provider, model }: { provider: ModelProvider; model: string }) {
   const { options } = useModelSelection();
-  // Sem o modo modelo (ou sem rede) fica o id.
+  // Sem o modo modelo (ou sem rede) fica o id. A lista é rota fechada para quem visita pelo link da agenda.
+  const readOnly = useReadOnly();
   useEffect(() => {
-    loadModelOptions().catch(() => undefined);
-  }, []);
+    if (!readOnly) loadModelOptions().catch(() => undefined);
+  }, [readOnly]);
   return <span className={styles.model}>{modelName(options, { provider, model })}</span>;
 }

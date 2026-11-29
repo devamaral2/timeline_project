@@ -3,6 +3,7 @@ import { ArtifactOwnershipError } from "../../domain";
 import type { ArtifactTaskLinkQuery, ArtifactRepository } from "../../domain/ports";
 import type { ArtifactDto } from "@repo/contracts";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
+import { isSharedArtifactType, isSharedTask } from "../../api-core/shared-visibility";
 
 export class GetArtifactUseCase {
   constructor(
@@ -16,8 +17,9 @@ export class GetArtifactUseCase {
     if (!artifact) return null;
     if (artifact.isGlobal) return toArtifactDto(artifact, []);
     if (artifact.userId !== actor.userId) throw new ArtifactOwnershipError();
+    if (actor.shared && !isSharedArtifactType(artifact.type)) return null;
 
-    const links = await this.linkQuery.linksOf([artifact.id]);
-    return toArtifactDto(artifact, links.get(artifact.id) ?? []);
+    const links = (await this.linkQuery.linksOf([artifact.id])).get(artifact.id) ?? [];
+    return toArtifactDto(artifact, actor.shared ? links.filter(isSharedTask) : links);
   }
 }

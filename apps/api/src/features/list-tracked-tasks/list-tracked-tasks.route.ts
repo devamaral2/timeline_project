@@ -17,6 +17,7 @@ export const listTrackedTasksOperation = {
   path: "/api/tasks/tracked",
   status: 200,
   authentication: "gateway-session",
+  sharedRead: true,
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/tasks/tracked`: as tarefas acompanhadas, de pessoa e de agente. */

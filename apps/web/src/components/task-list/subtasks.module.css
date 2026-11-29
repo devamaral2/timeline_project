@@ -118,3 +118,6 @@
   .item { animation: none; }
   .toggle .chevron, .pieFill { transition: none; }
 }
+
+/* O visitante do link da agenda vê o status sem poder trocá-lo. */
+.glyphButton[data-inert] { cursor: default; }

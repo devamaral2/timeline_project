@@ -28,13 +28,16 @@ export class ListAgendaTasksUseCase {
   ) {}
 
   async execute(input: ListAgendaTasksInput, actor: AuthenticatedUser): Promise<AgendaPageDto> {
-    // Antes de ler, as series do usuario ficam geradas ate o dia pedido.
+    // So tarefas de pessoa para o visitante: pedir as do agente nao devolve nada.
+    if (actor.shared && input.actor === "agent") return { items: [] };
+    // Antes de ler, as series do usuario ficam geradas ate o dia pedido, tambem na leitura do visitante: sao as
+    // regras do dono, com teto de um ano.
     await this.recurrences.materialize(actor.userId, input.to);
     const page = await this.taskCardQuery.agenda({
       userId: actor.userId,
       from: input.from,
       to: input.to,
-      actor: input.actor,
+      actor: actor.shared ? "human" : input.actor,
       kind: input.kind,
       tag: input.tag,
       cursor: input.cursor,

@@ -14,6 +14,8 @@ import type { AcceptInviteRouteDependencies } from "../features/accept-invite/ht
 import { acceptInviteRoutes } from "../features/accept-invite/http/accept-invite.routes";
 import type { CreateInviteRouteDependencies } from "../features/create-invite/http/create-invite.routes";
 import { createInviteRoutes } from "../features/create-invite/http/create-invite.routes";
+import type { ShareLinkRouteDependencies } from "../features/share-link/http/share-link.routes";
+import { shareLinkRoutes } from "../features/share-link/http/share-link.routes";
 import type { AuthRoute } from "./routes";
 
 /** As dependências das operações de feature já migradas para o Fastify. */
@@ -24,7 +26,8 @@ export type AuthFeatureDependencies = LoginWithPasswordRouteDependencies &
   CurrentUserRouteDependencies &
   InspectInviteRouteDependencies &
   AcceptInviteRouteDependencies &
-  CreateInviteRouteDependencies;
+  CreateInviteRouteDependencies &
+  ShareLinkRouteDependencies;
 
 /**
  * A tabela das rotas de feature, montada a partir das declarações de cada
@@ -41,5 +44,6 @@ export function authFeatureRoutes(dependencies: AuthFeatureDependencies): AuthRo
     ...inspectInviteRoutes(dependencies),
     ...acceptInviteRoutes(dependencies),
     ...createInviteRoutes(dependencies),
+    ...shareLinkRoutes(dependencies),
   ];
 }

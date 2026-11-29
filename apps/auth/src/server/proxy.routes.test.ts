@@ -6,7 +6,7 @@ import {
 } from "@repo/contracts/device-key";
 import type { AccessRequest } from "../auth-core/security/authorization.service";
 import { signJwt, type AccessTokenClaims } from "../auth-core/security/jwt";
-import { AccessDeniedError } from "../common/errors";
+import { AccessDeniedError, AuthenticationFailedError } from "../common/errors";
 import { RecordingAuthLogger } from "../common/logger";
 import { SECURITY_POLICY } from "../config/security-policy";
 import { AUTH_SCHEMA_VERSION } from "../db/readiness";
@@ -90,6 +90,9 @@ async function startProxyServer(input: {
   apiServiceUrl: string;
   authorize?: (request: AccessRequest) => Promise<void>;
   deviceKey?: DeviceKeyIdentity | null;
+  /** O segredo de link que vale, e o dono dele. */
+  shareToken?: string;
+  authorizeShared?: () => Promise<void>;
 }): Promise<ProxyServer> {
   const authorized: AccessRequest[] = [];
   const server = createAuthHttpServer({
@@ -101,6 +104,15 @@ async function startProxyServer(input: {
             authorized.push(request);
             await input.authorize?.(request);
             return { userId: request.userId, sessionId: request.sessionId, email: "", name: "" };
+          },
+          async executeSharedRead() {
+            await input.authorizeShared?.();
+          },
+        },
+        shareLinks: {
+          async execute(token) {
+            if (token !== input.shareToken) throw new AuthenticationFailedError("share link not valid");
+            return { userId: "owner-1", name: "Dona" };
           },
         },
         signingKeyService: {
@@ -298,6 +310,87 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ code: "invalid_request" });
     expect(upstream.requests).toEqual([]);
+  });
+
+  describe("visitante com o link da agenda", () => {
+    const visit = (base: string, path: string, init: RequestInit = {}) =>
+      fetch(`${base}${path}`, { ...init, headers: { "x-share-token": "segredo", ...(init.headers as Record<string, string>) } });
+
+    it("encaminha a leitura como o dono, marcada como visitante e sem o segredo", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
+
+      const response = await visit(proxy.base, "/api/tasks/t1", { headers: { "x-auth-user-id": "intruder", "x-auth-session-id": "forged" } });
+
+      expect(response.status).toBe(200);
+      expect(proxy.authorized).toEqual([]);
+      const forwarded = upstream.requests[0];
+      expect(forwarded?.headers["x-auth-user-id"]).toBe("owner-1");
+      expect(forwarded?.headers["x-auth-access"]).toBe("shared");
+      expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
+      expect(forwarded?.headers["x-share-token"]).toBeUndefined();
+    });
+
+    it.each([
+      ["POST", "/api/tasks"],
+      ["PATCH", "/api/tasks/t1"],
+      ["PUT", "/api/tasks/t1/situation"],
+      ["DELETE", "/api/artifacts/a1"],
+      ["POST", "/api/tasks/daily-reading"],
+      ["HEAD", "/api/tasks"],
+      ["GET", "/api/requests"],
+      ["GET", "/api/requests/r1"],
+      ["GET", "/api/ai/config"],
+      ["GET", "/api/places"],
+      ["GET", "/api/projects"],
+      ["GET", "/api/recurrences"],
+      ["GET", "/api/tags"],
+      ["GET", "/api/tasks/t1/situation"],
+      // O caminho conferido e o normalizado: nem `..` nem barra invertida levam a uma rota fechada.
+      ["GET", "/api/tasks/%2e%2e/requests"],
+      ["GET", "/api/tasks/..%5crequests"],
+    ])("recusa %s %s com 403, sem tocar a API", async (method, path) => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
+
+      const response = await visit(proxy.base, path, { method });
+
+      expect(response.status).toBe(403);
+      expect(upstream.requests).toEqual([]);
+    });
+
+    it("segue as permissões de leitura do dono do link", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({
+        apiServiceUrl: upstream.url,
+        shareToken: "segredo",
+        authorizeShared: async () => { throw new AccessDeniedError("denied"); },
+      });
+
+      expect((await visit(proxy.base, "/api/tasks")).status).toBe(403);
+      expect(upstream.requests).toEqual([]);
+    });
+
+    it("recusa com 401 um link desconhecido e quem não traz nada", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+      expect((await visit(proxy.base, "/api/tasks")).status).toBe(401);
+      expect((await fetch(`${proxy.base}/api/tasks`)).status).toBe(401);
+      expect(upstream.requests).toEqual([]);
+    });
+
+    it("um bearer vencido continua 401, mesmo com um link válido junto", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
+
+      const response = await visit(proxy.base, "/api/tasks", {
+        headers: { authorization: `Bearer ${accessToken({ exp: Math.floor(Date.now() / 1000) - 60 })}` },
+      });
+
+      expect(response.status).toBe(401);
+      expect(upstream.requests).toEqual([]);
+    });
   });
 
   describe("limites de corpo", () => {

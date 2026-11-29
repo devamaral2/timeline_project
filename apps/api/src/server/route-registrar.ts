@@ -161,7 +161,10 @@ async function handleRoute(
   reply: FastifyReply,
   options: RegisterApiRoutesOptions,
 ): Promise<unknown> {
-  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey);
+  // So um GET marcado atende o visitante, mesmo que uma rota de escrita venha marcada por engano.
+  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, {
+    sharedRead: route.method === "GET" && route.sharedRead === true,
+  });
   const execute = () =>
     route.handler({
       params: request.params as Record<string, string | undefined>,

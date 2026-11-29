@@ -1,7 +1,8 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import type { RuntimeEnv } from "../../config/env";
 
-const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection"];
+const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection", SHARE_TOKEN_HEADER];
 
 /**
  * Encaminha a requisição para a API com a identidade que o gateway validou.

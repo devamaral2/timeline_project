@@ -1,4 +1,5 @@
 import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
+import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE, SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthorizationService } from "../auth-core/security/authorization.service";
 import { authenticateBearer, type HeaderCarrier } from "../auth-core/security/access-token-authentication";
@@ -9,7 +10,9 @@ import { SECURITY_POLICY } from "../config/security-policy";
 import type { RuntimeEnv } from "../config/env";
 import { DEVICE_ROUTE_PREFIX, type DeviceKeyIdentity } from "../domain/device-keys/device-key";
 import { forwardToApi } from "../http/api-proxy/api-gateway.forward";
-import { policyFor } from "../http/api-proxy/gateway-policy";
+import { policyFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
+import { AccessDeniedError } from "../common/errors";
+import type { ResolveShareLinkUseCase } from "../features/share-link/usecases/share-link.usecases";
 import type { AuthRoute } from "./routes";
 
 /**
@@ -19,7 +22,8 @@ import type { AuthRoute } from "./routes";
  */
 export interface ApiProxyDependencies {
   readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "internalServiceKey" | "issuer" | "audience">;
-  readonly authorization: Pick<AuthorizationService, "execute">;
+  readonly authorization: Pick<AuthorizationService, "execute" | "executeSharedRead">;
+  readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
 }
@@ -51,8 +55,37 @@ function targetUserIdOf(body: unknown): string | undefined {
 
 type ProxyHandler = AuthRoute["handler"];
 
+/**
+ * O visitante com o link da agenda: so leitura, so da lista fechada e com a identidade do dono marcada como visitante.
+ * O caminho conferido e o mesmo que `forwardToApi` monta (com `..` e barra invertida ja resolvidos).
+ */
+async function sharedForward(
+  deps: ApiProxyDependencies,
+  token: string,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const owner = await deps.shareLinks.execute(token);
+  const resource = sharedReadResourceFor(request.method, new URL(request.url, deps.env.apiServiceUrl).pathname);
+  if (!resource) throw new AccessDeniedError("shared link only reads the agenda");
+  await deps.authorization.executeSharedRead({ userId: owner.userId, resource });
+
+  await forwardToApi(deps.env, request, reply, {
+    "x-auth-user-id": owner.userId,
+    [ACCESS_MODE_HEADER]: SHARED_ACCESS_MODE,
+  });
+}
+
 const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
+    // O link so entra sem `Authorization`: um bearer vencido continua 401, para o cliente renovar a sessao em vez
+    // de cair calado na leitura de visitante.
+    const shareToken = firstHeader(request.headers[SHARE_TOKEN_HEADER]);
+    if (shareToken && request.headers.authorization === undefined) {
+      await sharedForward(deps, shareToken, request, reply);
+      return;
+    }
+
     const actor = await authenticateBearer(headerCarrier(request), {
       keys: deps.signingKeyService,
       issuer: deps.env.issuer,

@@ -7,6 +7,12 @@ import type { NextResponse } from "next/server";
  */
 export const ACCESS_TOKEN_COOKIE = "braid_access";
 export const REFRESH_TOKEN_COOKIE = "braid_refresh";
+/**
+ * O segredo do link da agenda de quem visita sem conta (ADR 0027). Nunca convive com uma sessao: entrar ou sair
+ * apaga o cookie.
+ */
+export const SHARE_TOKEN_COOKIE = "braid_share";
+const SHARE_COOKIE_SECONDS = 30 * 24 * 60 * 60;
 
 /**
  * O refresh token so viaja para as rotas de sessao — nunca para a API do Nest,
@@ -30,7 +36,16 @@ export interface SessionTokens {
   refreshTokenExpiresAt?: string;
 }
 
+export function setShareCookie(response: NextResponse, token: string): void {
+  response.cookies.set(SHARE_TOKEN_COOKIE, token, { ...baseOptions(), path: "/", maxAge: SHARE_COOKIE_SECONDS });
+}
+
+export function clearShareCookie(response: NextResponse): void {
+  response.cookies.set(SHARE_TOKEN_COOKIE, "", { ...baseOptions(), path: "/", maxAge: 0 });
+}
+
 export function setSessionCookies(response: NextResponse, tokens: SessionTokens): void {
+  clearShareCookie(response);
   response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
     ...baseOptions(),
     path: "/",
@@ -48,6 +63,7 @@ export function setSessionCookies(response: NextResponse, tokens: SessionTokens)
 }
 
 export function clearSessionCookies(response: NextResponse): void {
+  clearShareCookie(response);
   response.cookies.set(ACCESS_TOKEN_COOKIE, "", { ...baseOptions(), path: "/", maxAge: 0 });
   response.cookies.set(REFRESH_TOKEN_COOKIE, "", { ...baseOptions(), path: REFRESH_COOKIE_PATH, maxAge: 0 });
 }

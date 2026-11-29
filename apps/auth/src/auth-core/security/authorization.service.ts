@@ -50,6 +50,19 @@ export class AuthorizationService {
     return { userId: user.id, email: user.email, name: user.name, sessionId: session.id, roles: access.roleKeys, permissions: access.permissions, denies: access.denies };
   }
 
+  /**
+   * A leitura de um visitante com o link da agenda (ADR 0027): vale o que o dono do link ainda pode ler. Nao ha
+   * sessao; quem garante que o link e a conta seguem ativos e o repositorio do link, a cada pedido.
+   */
+  async executeSharedRead(input: { userId: string; resource: "task" | "artifact" }): Promise<void> {
+    const access = await this.rbac.resolvedAccessOf(input.userId);
+    const isReader = ["member", "admin", "viewer"].some((role) => access.roleKeys.includes(role)) &&
+      !access.denies.includes("*:manage");
+    if (!isReader || (input.resource === "task" && !isAllowed(access, "task", "read"))) {
+      throw new AccessDeniedError("shared read not authorized");
+    }
+  }
+
   async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string }> {
     const [session, user] = await Promise.all([
       this.sessions.findActiveSession({ sessionId: input.sessionId, userId: input.userId }),

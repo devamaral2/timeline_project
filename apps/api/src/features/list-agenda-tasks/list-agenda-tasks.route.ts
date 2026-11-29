@@ -9,6 +9,7 @@ export const listAgendaTasksOperation = {
   path: "/api/tasks",
   status: 200,
   authentication: "gateway-session",
+  sharedRead: true,
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/tasks`: a agenda paginada do usuario, com os filtros e a janela atuais. */

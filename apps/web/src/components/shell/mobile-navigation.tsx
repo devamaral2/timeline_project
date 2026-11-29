@@ -13,6 +13,7 @@ import { type Box, boxOf, canFly, FLIGHT_BACK_MS, FLIGHT_OUT_MS, flightKeyframes
 import { HermesBot, useHermesBotState } from "@/components/ui/hermes-bot";
 import { AgendaNavIcon, ArtifactsNavIcon, TasksNavIcon } from "@/components/ui/nav-icons";
 import { SettingsView } from "./settings-view";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./shell.module.css";
 import type { HubCommandId } from "@/components/hub/hub-commands";
 import { type FreeWindow, type HubOpenDetail, hubOpenEvent } from "@/components/hub/hub-open";
@@ -111,7 +112,9 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, da
     navDirRef.current = navIndex > lastIndexRef.current ? "r" : "l";
     lastIndexRef.current = navIndex;
   }
-  const agendaChat = useAgendaChat({ live: Boolean(userId) });
+  // O visitante do link da agenda navega pelas abas, mas não tem chat, criação nem o painel.
+  const readOnly = useReadOnly();
+  const agendaChat = useAgendaChat({ live: Boolean(userId) && !readOnly });
   // O robô da barra acompanha o chat mesmo com o painel fechado: pensa enquanto
   // a IA responde e mostra o desfecho (✓ ou !) por um instante.
   const lastMessageRole = (agendaChat.chat.messages ?? []).at(-1)?.role;
@@ -206,6 +209,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
   }
 
   function openPanel(next: "hub" | "Tarefa" | "Nota") {
+    if (readOnly) return;
     rememberCommandBox();
     setMenuOpen(false);
     setPanel(next);
@@ -401,7 +405,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
     <>
       <div className={styles.bottomFade} aria-hidden />
       <button type="button" className={styles.navScrim} data-open={menuOpen ? "" : undefined} aria-label="Fechar menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />
-      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={flight?.kind === "dock" && flight.late ? undefined : flight?.kind}>
+      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-read-only={readOnly ? "" : undefined} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={flight?.kind === "dock" && flight.late ? undefined : flight?.kind}>
         <div className={styles.navDock}>
         <SectionMenu id={menuId} section={section} title={sectionTitle} open={menuOpen} onClose={() => setMenuOpen(false)} structuredSettings={Boolean(userId)} />
         <div className={styles.navTabs}>
@@ -419,7 +423,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
         </div>
         </div>
         {/* O chat fica fora da dock: um círculo próprio na ponta. O voo mede o miolo (46 px), não o aro. */}
-        <button type="button" className={styles.commandButton} data-close={panel === "hub" ? "true" : undefined} onClick={() => panel === "hub" ? closePanel() : openPanel("hub")} aria-haspopup="dialog" aria-expanded={panel === "hub"} aria-controls={dialogId} aria-label={panel === "hub" ? "Fechar chat com IA" : "Buscar e criar"}><span ref={commandRef} className={styles.commandCore}>{panel === "hub" ? <X aria-hidden /> : <HermesBot state={botState} className={styles.commandBot} />}</span></button>
+        {readOnly ? null : <button type="button" className={styles.commandButton} data-close={panel === "hub" ? "true" : undefined} onClick={() => panel === "hub" ? closePanel() : openPanel("hub")} aria-haspopup="dialog" aria-expanded={panel === "hub"} aria-controls={dialogId} aria-label={panel === "hub" ? "Fechar chat com IA" : "Buscar e criar"}><span ref={commandRef} className={styles.commandCore}>{panel === "hub" ? <X aria-hidden /> : <HermesBot state={botState} className={styles.commandBot} />}</span></button>}
       </nav>
       {flight ? <span ref={flyerRef} className={styles.hermesFlyer} aria-hidden><HermesBot state={botState} className={styles.flyerBot} /></span> : null}
       <dialog ref={dialogRef} id={dialogId} aria-labelledby={panel === "hub" ? undefined : titleId} aria-label={panel === "hub" ? "Buscar e criar" : undefined} className={styles.sectionMenu} onClose={() => { setPanel(null); setFreeWindow(null); setChatJustOpened(false); setFlight(current => current?.kind === "out" || current?.kind === "back" ? null : current); }}

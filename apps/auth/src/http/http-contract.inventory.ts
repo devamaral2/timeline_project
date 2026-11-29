@@ -80,6 +80,12 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
   { method: "POST", path: "/auth/logout-all", authentication: "bearer", success: empty(204), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Revoga todas as sessões do usuário autenticado." },
   { method: "GET", path: "/auth/me", authentication: "bearer", success: json(200, "CurrentUser"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Relê usuário, sessão e permissões no banco." },
 
+  // Link da agenda (ADR 0027).
+  { method: "GET", path: "/auth/share-link", authentication: "bearer", success: json(200, "ShareLinkStatus"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Diz se o usuário tem um link da agenda ativo." },
+  { method: "POST", path: "/auth/share-link", authentication: "bearer", success: json(201, "CreatedShareLink"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Gera o link da agenda e revoga o anterior." },
+  { method: "DELETE", path: "/auth/share-link", authentication: "bearer", success: empty(204), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Revoga o link da agenda." },
+  { method: "POST", path: "/auth/share-link/resolve", authentication: "none", success: json(200, "ShareLinkOwner"), headers: CORRELATION, documented: true, withoutCredential: 400, summary: "Diz de quem é o segredo de um link da agenda." },
+
   // Administração.
   { method: "POST", path: "/auth/admin/invites", authentication: "bearer-super-admin", success: json(201, "CreatedInvite"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria convite com papéis e permissões diretas." },
 

@@ -2,6 +2,7 @@
 
 import { LogOut, Moon, Sun } from "lucide-react";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
+import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
 
 /** A tela "Configurações" do painel: aparência e conta, as opções do antigo menu do cabeçalho. */
@@ -20,6 +21,7 @@ export function SettingsView({ darkMode, onThemeToggle, onSignedOut }: { darkMod
         {darkMode ? <Sun aria-hidden /> : <Moon aria-hidden />}
         {darkMode ? "Tema claro" : "Tema escuro"}
       </button>
+      {user && !user.readOnly ? <ShareLinkSetting /> : null}
       {user && (
         <button type="button" onClick={() => void handleSignOut()}>
           <LogOut aria-hidden />

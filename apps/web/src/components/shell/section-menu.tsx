@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronLeft, Search, X } from "lucide-react";
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 import { useViewMode, writeViewMode } from "@/lib/tasks/view-mode";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import { type SectionFacet, type SectionId, useSectionMenu } from "@/lib/navigation/section-menu";
 import styles from "./section-menu.module.css";
 import { KEYBOARD_MIN_PX } from "./use-keyboard-viewport";
@@ -48,6 +49,8 @@ const keepFocus = (event: PointerEvent) => event.preventDefault();
 export function SectionMenu({ id, section, title, open, onClose, structuredSettings = false }: { id: string; section: SectionId; title: string; open: boolean; onClose: () => void; structuredSettings?: boolean }) {
   const model = useSectionMenu(section);
   const viewMode = useViewMode();
+  // Quem visita pelo link só tem o conteúdo da pessoa: a fileira "Quem" não se aplica.
+  const readOnly = useReadOnly();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,7 +94,7 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
       { id: "agent", label: "Agentes", selected: viewMode.id === "agent", empty: false, onToggle: pickWho("agent") },
     ],
   };
-  const facets = [who, ...(model?.facets ?? [])];
+  const facets = [...(readOnly ? [] : [who]), ...(model?.facets ?? [])];
   const chosen = facets.flatMap((facet) => facet.options.filter((option) => option.selected).map((option) => ({ key: `${facet.id}:${option.id}`, option })));
   const filtered = Boolean(model?.filtered) || viewMode.id !== "all";
 

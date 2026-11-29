@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { DEVICE_PERMISSIONS_HEADER, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
+import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
 import { HttpError } from "../../common/http-errors";
 import type { ApiAuthentication } from "../api-route";
 import type { AuthenticatedUser } from "./authenticated-user";
@@ -37,7 +38,12 @@ export function authenticateGateway(
 
   const userId = read("x-auth-user-id");
   if (!userId) throw new HttpError(401, "Unauthorized");
-  return { userId, sessionId: read("x-auth-session-id") || undefined };
+  const sessionId = read("x-auth-session-id") || undefined;
+  const accessMode = read(ACCESS_MODE_HEADER);
+  if (accessMode === undefined) return { userId, sessionId };
+  // Um modo que a API nao conhece nunca vira sessao comum.
+  if (accessMode !== SHARED_ACCESS_MODE) throw new HttpError(403, "Forbidden");
+  return { userId, sessionId, shared: true };
 }
 
 /** O servico local de transcricao: a identidade do gateway com a permissao exclusiva dele. */
@@ -59,11 +65,15 @@ export function authenticateRequest(
   authentication: ApiAuthentication,
   headers: Readonly<Record<string, HeaderValue>>,
   internalServiceKey: string | undefined,
+  options: { sharedRead?: boolean } = {},
 ): AuthenticatedUser {
   if (authentication === "transcription-device-key") {
-    return authenticateTranscriptionDevice(headers, internalServiceKey);
+    const device = authenticateTranscriptionDevice(headers, internalServiceKey);
+    if (device.shared) throw new HttpError(403, "Forbidden");
+    return device;
   }
   const actor = authenticateGateway(headers, internalServiceKey);
   if (headerReader(headers)(DEVICE_PERMISSIONS_HEADER)) throw new HttpError(403, "Forbidden");
+  if (actor.shared && !options.sharedRead) throw new HttpError(403, "Forbidden");
   return actor;
 }

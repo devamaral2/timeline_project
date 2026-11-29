@@ -21,3 +21,27 @@ export function policyFor(method: string, path: string): {
   if (!action) throw new Error(`No gateway policy for ${method} ${path}`);
   return { resource, action };
 }
+
+export type SharedReadResource = "task" | "artifact";
+
+/** Um id num segmento do caminho: sem barra, barra invertida, ponto nem escape. */
+const ID = "[A-Za-z0-9_-]+";
+
+/**
+ * Tudo o que o visitante com o link da agenda pode ler (ADR 0027). A lista e fechada: rota nova nasce fechada para ele.
+ * Conversas (`/api/requests`), configuracao do agente (`/api/ai`) e `/api/places` (servico externo) ficam de fora.
+ * Recorrencias, tags e projetos ja chegam dentro das tarefas e dos artefatos: as rotas deles so servem a edicao.
+ */
+const SHARED_READ_PATHS: readonly { pattern: RegExp; resource: SharedReadResource }[] = [
+  { pattern: new RegExp(`^/api/tasks(?:/${ID})?$`), resource: "task" },
+  { pattern: new RegExp(`^/api/artifacts(?:/${ID})?$`), resource: "artifact" },
+];
+
+/**
+ * A policy do visitante, ou `null` quando o pedido nao e uma leitura liberada. O caminho precisa ser o ja normalizado,
+ * o mesmo que o encaminhamento vai pedir a API.
+ */
+export function sharedReadResourceFor(method: string, path: string): SharedReadResource | null {
+  if (method !== "GET") return null;
+  return SHARED_READ_PATHS.find((entry) => entry.pattern.test(path))?.resource ?? null;
+}
