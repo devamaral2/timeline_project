@@ -54,6 +54,23 @@ entidade, e se quer configurar o app ou tratar do modelo e do provedor, que é a
    criação, `jev/candidates.json` e `jev/link.json`. `task-edit` e `artifact-edit` ficam só para a edição pela tela de
    detalhe ([ADR 0006](./0006-edicao-por-alvo-pela-rota-por-processo.md)), que não mudou.
 
+## Evento e projeto na pergunta de escrita (2026-11-29)
+
+Pedidos como "crie um evento de leitura com o projeto X" iam ao Hermes. A pergunta `write` não citava evento, e nenhum
+exemplo de `yes` citava projeto, enquanto a lista de `no` citava (o projeto da conversa, ADR 0026). Medido no JEV: "crie
+uma tarefa de leitura" tinha 0,98 de certeza, e "crie um evento de leitura", 0,54; citar o projeto baixava mais.
+
+A pergunta passou a dizer que evento e compromisso são tarefas da agenda do app, que citar o projeto não muda a resposta,
+com exemplos de registro com projeto em várias ordens de palavras e de troca do projeto de um registro, e que criar ou
+mudar algo em outro serviço é `no`. A certeza mínima não mudou. No agente de escrita, evento e compromisso são tarefa de
+referência, com ou sem horário, e só levam status quando a pessoa pede para acompanhar.
+
+Medido com a tela `agenda`, cada conjunto em duas execuções: nas 44 frases usadas no ajuste, de 34 certas (pergunta
+anterior, uma execução) para 40 e 39; nas 30 frases separadas para conferência, de 24 (uma execução) para 27 e 26.
+Nenhum destino errado foi aceito em nenhuma execução. Ainda vão ao Hermes, em alguma execução, frases soltas ("evento de
+leitura no projeto X"), parte dos cancelamentos ("desmarca o evento do dentista") e pedidos perto da certeza mínima. As
+115 frases da medição acima não estão no repositório e não foram repetidas.
+
 ## Alternativas rejeitadas
 
 - **Manter uma pergunta por operação e só afrouxar a incerteza.** O JEV continuaria decidindo o que criar e errava com
