@@ -19,6 +19,25 @@ pnpm --filter @repo/extension run build
 Depois de mudar o código, rode o build de novo (ou `pnpm --filter @repo/extension run watch`) e
 clique em recarregar no cartão da extensão.
 
+## Produção e desenvolvimento
+
+O navegador do dia a dia fica com a extensão apontada para a produção. Para testar contra uma worktree
+ou qualquer outro endereço, abra o navegador de desenvolvimento, de dentro da worktree:
+
+```bash
+pnpm extension:dev
+```
+
+```bash
+pnpm extension:dev https://outra-worktree.braid.local:8443
+```
+
+Ele compila a extensão da worktree, copia o `dist` para `~/.local/share/braid-extension-dev/extension`
+com o nome marcado "(DEV)" e abre um Chromium com perfil próprio (`--user-data-dir`), sem os cookies nem
+o endereço do navegador do dia a dia. Na primeira vez, salve o endereço nas opções e entre no app nessa
+janela. O passo a passo e os cuidados estão em
+[docs/runbook/transcricao-youtube-producao.md](../../docs/runbook/transcricao-youtube-producao.md), seção 1.3.
+
 ## Usar
 
 Clique no ícone da extensão, ou use `Alt+Shift+L`, com a página aberta. O ícone mostra `✓` quando a

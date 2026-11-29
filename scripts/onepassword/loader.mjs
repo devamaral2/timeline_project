@@ -167,8 +167,24 @@ export function readLocalOverrides(file = resolve(ROOT, ".env.local")) {
   return overrides;
 }
 
+// O que uma worktree deriva das proprias portas e, por isso, nao precisa estar no Environment. O transcritor fala
+// com o gateway (Auth) da worktree; a TRANSCRIBER_DEVICE_KEY precisa ter sido emitida no banco dela.
+function worktreeValues(overrides) {
+  if (!overrides.WORKTREE_SLUG || !overrides.AUTH_PORT) return {};
+  return { TRANSCRIBER_API_URL: `http://127.0.0.1:${overrides.AUTH_PORT}` };
+}
+
+/** As chaves obrigatorias que nem o Environment, nem o .env.local, nem os padroes locais resolvem. */
+export function missingRequired(required, variables, localOverrides) {
+  const derived = worktreeValues(localOverrides);
+  return required.filter((key) => {
+    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key] || derived[key];
+    return typeof value !== "string" || value.length === 0;
+  });
+}
+
 export function applyLocalOverrides(environment, overrides) {
-  const env = { ...environment, ...overrides };
+  const env = { ...environment, ...overrides, ...worktreeValues(overrides) };
   if (overrides.API_PORT) {
     env.API_SERVICE_URL = `http://127.0.0.1:${overrides.API_PORT}`;
   }
@@ -294,10 +310,7 @@ export async function loadOnePasswordEnvironment(source = process.env) {
     if (cause instanceof Error && cause.message.startsWith("[1Password]")) throw cause;
     throw error(`não foi possível ler o Environment '${environmentId}': ${cause?.message ?? cause}`);
   }
-  const missing = definition.required.filter((key) => {
-    const value = variables.get(key) || localOverrides[key] || INITIAL_VALUES[key];
-    return typeof value !== "string" || value.length === 0;
-  });
+  const missing = missingRequired(definition.required, variables, localOverrides);
   if (missing.length > 0) {
     throw error(
       `configuração incompleta no Environment '${environmentId}' para o scope '${scope ?? "default"}'; variável(is) ausente(s):\n- ${missing.join("\n- ")}`,
