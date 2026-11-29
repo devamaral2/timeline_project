@@ -110,7 +110,7 @@ export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailVi
   return (
     <DetailFrame type={task.kind} leadLabel="Resumo da tarefa" bodyLabel="Conteúdo da tarefa" lead={lead}>
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
-      <TaskInfoSection task={task} />
+      <TaskInfoSection userId={userId} task={task} />
       <TaskHierarchySection userId={userId} task={task} />
       <TaskArtifactsSection
         userId={userId}

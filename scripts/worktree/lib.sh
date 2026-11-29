@@ -1,6 +1,35 @@
 # Helpers compartilhados pelos scripts de worktree. Precisa ser "sourced",
 # não executado diretamente.
 
+# O MCP de toda worktree escuta nesta faixa: e a unica que o firewall abre para o container do Hermes
+# (docs/runbook/hermes.md, secao 1.1). A primeira porta e a da principal, o padrao dos apps.
+MCP_PORT_FIRST=3900
+MCP_PORT_LAST=3999
+
+mcp_port_in_range() {
+  [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge "$MCP_PORT_FIRST" ] && [ "$1" -le "$MCP_PORT_LAST" ]
+}
+
+# Porta livre e nao reservada para o MCP de uma worktree secundaria (nunca a da principal).
+find_mcp_port() {
+  local port
+  port="$(find_unreserved_port $((MCP_PORT_FIRST + 1)))"
+  if ! mcp_port_in_range "$port"; then
+    echo "Sem porta livre para o MCP entre $((MCP_PORT_FIRST + 1)) e ${MCP_PORT_LAST}; remova worktrees que nao usa." >&2
+    return 1
+  fi
+  printf '%s' "$port"
+}
+
+# Grava KEY=value num arquivo de env, trocando a linha que ja houver.
+set_env_var() {
+  local file="$1" key="$2" value="$3" tmp
+  tmp="$(mktemp "${file}.XXXXXX")"
+  { [ -f "$file" ] && grep -v -E "^${key}=" "$file" || true; } > "$tmp"
+  printf '%s=%s\n' "$key" "$value" >> "$tmp"
+  mv "$tmp" "$file"
+}
+
 # Raiz do checkout git atual (a worktree onde o script foi chamado).
 worktree_root() {
   git rev-parse --show-toplevel

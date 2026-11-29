@@ -68,7 +68,9 @@ if [ -z "$(read_env_var "$ENV_FILE" WORKTREE_SLUG)" ]; then
   RESERVED_PORTS="$RESERVED_PORTS $API_PORT"
   AUTH_PORT="$(find_unreserved_port $((API_PORT + 1)))"
   RESERVED_PORTS="$RESERVED_PORTS $AUTH_PORT"
-  MCP_PORT="$(find_unreserved_port $((AUTH_PORT + 1)))"
+  RESERVED_PORTS="$RESERVED_PORTS $AUTH_PORT"
+  export RESERVED_PORTS
+  MCP_PORT="$(find_mcp_port)"
   # Este arquivo guarda so configuracao local derivada; os segredos continuam
   # vindo do 1Password. Com WORKTREE_SLUG, o carregador deriva das portas as URLs
   # entre os servicos.
@@ -85,6 +87,17 @@ EOT
   echo "Escrevi $ENV_FILE."
 else
   echo "Reaproveitando o $ENV_FILE existente."
+  # Worktree criada antes da faixa do MCP: a porta muda para dentro dela. Os servidores caem antes, ainda com a
+  # porta antiga, senao o MCP velho continuaria no ar (o start-dev so confere web, API e Auth).
+  OLD_MCP_PORT="$(read_env_var "$ENV_FILE" MCP_PORT)"
+  if [ "$(worktree_root)" != "$MAIN_ROOT" ] && ! mcp_port_in_range "$OLD_MCP_PORT"; then
+    RESERVED_PORTS="$(reserved_ports | tr '\n' ' ')"
+    export RESERVED_PORTS
+    NEW_MCP_PORT="$(find_mcp_port)"
+    bash "$SCRIPT_DIR/stop-dev.sh"
+    set_env_var "$ENV_FILE" MCP_PORT "$NEW_MCP_PORT"
+    echo "MCP_PORT movido de '${OLD_MCP_PORT:-vazio}' para ${NEW_MCP_PORT} (faixa ${MCP_PORT_FIRST}-${MCP_PORT_LAST})."
+  fi
 fi
 WEB_PORT="$(read_env_var "$ENV_FILE" WEB_PORT)"
 API_PORT="$(read_env_var "$ENV_FILE" API_PORT)"
@@ -132,15 +145,6 @@ pnpm turbo run build --filter='@repo/api^...' --filter='@repo/auth^...'
 pnpm db:migrate
 pnpm --filter @repo/auth run db:migrate
 
-# --- 6. admin ------------------------------------------------------------------
-step 6 "Usuario admin ${ADMIN_EMAIL}"
-pnpm --filter @repo/auth run create-admin
-
-# --- 7. build, sonda e servidores ----------------------------------------------
-step 7 "Build, sonda de saude e servidores de dev"
-# web (next build de producao) e mobile (Android SDK) nao sao necessarios para o pnpm dev.
-pnpm turbo run build --filter='!@repo/mobile' --filter='!@repo/web'
-
 # Os bancos SQLite, lidos pelo `node:sqlite` (o CLI `sqlite3` nao e pre-requisito).
 sqlite_value() {
   node -e 'const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
@@ -148,6 +152,26 @@ sqlite_value() {
     const row = db.prepare(process.argv[2]).get(...process.argv.slice(3));
     console.log(Object.values(row)[0]);' "$@"
 }
+
+# --- 6. admin ------------------------------------------------------------------
+step 6 "Usuario admin ${ADMIN_EMAIL}"
+pnpm --filter @repo/auth run create-admin
+# O MCP age como um usuario so (MCP_OWNER_USER_ID). Cada worktree tem o proprio banco do Auth, logo o proprio id do
+# admin: sem isto, o que o Hermes cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
+if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then
+  ADMIN_USER_ID="$(sqlite_value .data/auth.sqlite "SELECT id FROM users WHERE email = ?" "$ADMIN_EMAIL")"
+  if [ "$(read_env_var "$ENV_FILE" MCP_OWNER_USER_ID)" != "$ADMIN_USER_ID" ]; then
+    bash "$SCRIPT_DIR/stop-dev.sh"
+    set_env_var "$ENV_FILE" MCP_OWNER_USER_ID "$ADMIN_USER_ID"
+    echo "MCP_OWNER_USER_ID desta worktree gravado no $ENV_FILE."
+  fi
+fi
+
+# --- 7. build, sonda e servidores ----------------------------------------------
+step 7 "Build, sonda de saude e servidores de dev"
+# web (next build de producao) e mobile (Android SDK) nao sao necessarios para o pnpm dev.
+pnpm turbo run build --filter='!@repo/mobile' --filter='!@repo/web'
+
 API_TABLES="$(sqlite_value .data/api.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
 AUTH_TABLES="$(sqlite_value .data/auth.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
 ADMIN_ROWS="$(sqlite_value .data/auth.sqlite "SELECT count(*) FROM users WHERE email = ?" "$ADMIN_EMAIL")"
@@ -188,6 +212,7 @@ Worktree '$SLUG' pronta e rodando.
              (aviso de certificado no navegador? rode uma vez: pnpm caddy:trust)
   login:     ${ADMIN_EMAIL} (senha: ADMIN_PASSWORD do 1Password)
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
+  mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

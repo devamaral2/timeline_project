@@ -49,7 +49,6 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
-import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
@@ -83,6 +82,7 @@ import app.braid.mobile.ui.chat.HermesStatusLine
 import app.braid.mobile.ui.chat.VoiceButton
 import app.braid.mobile.ui.chat.VoiceUiState
 import app.braid.mobile.ui.documents.DocumentIcons
+import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.tasks.TaskKindMark
 import app.braid.mobile.ui.tasks.TaskSituationGlyph
 import app.braid.mobile.ui.tasks.TaskSituationSheet
@@ -99,6 +99,7 @@ fun AgentTaskPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
+    onOpenProject: (String) -> Unit,
     viewModel: AgentTaskViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -119,6 +120,7 @@ fun AgentTaskPage(
         onOpenTask = onOpenTask,
         onOpenArtifact = onOpenArtifact,
         onOpenChat = onOpenChat,
+        onOpenProject = onOpenProject,
         onDraftChange = viewModel::onDraftChange,
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
@@ -137,6 +139,7 @@ fun AgentTaskScreen(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
+    onOpenProject: (String) -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
@@ -171,7 +174,8 @@ fun AgentTaskScreen(
                         Message(state.message, alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onOpenChat, onSituationPick)
+                    is AgentTaskUiState.Content ->
+                        Body(state, onOpenTask, onOpenArtifact, onOpenChat, onOpenProject, onSituationPick)
                 }
             }
         }
@@ -188,6 +192,7 @@ private fun Body(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
+    onOpenProject: (String) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
     val request = content.request
@@ -197,7 +202,7 @@ private fun Body(
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
         ChatConversationSection(request, content.now) { onOpenChat(content.task.card.id, content.task.card.hermes) }
-        ChatInfoSection(content.task, request)
+        ChatInfoSection(content.task, request, onOpenProject)
         TaskRecordSection(
             content.task.createdAt ?: request.createdAt,
             content.task.updatedAt ?: request.updatedAt,
@@ -206,7 +211,7 @@ private fun Body(
         )
         return
     }
-    InfoSection(content.task, content.now)
+    InfoSection(content.task, content.now, onOpenProject)
     content.parent?.let {
         LinkedSection("Tarefa principal", "Carregando tarefa principal…", "A tarefa principal não carregou.", it, content.now, onOpenTask)
     }
@@ -283,12 +288,13 @@ private fun Header(
 private fun InfoSection(
     task: TaskDetail,
     now: Instant,
+    onOpenProject: (String) -> Unit,
 ) {
     Section("Informações") {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            // Só leitura: o projeto de uma tarefa de agente não muda depois que ela nasce.
-            FactRow("Projeto") { ProjectLine(task.card.project) }
+            // O projeto de uma tarefa de agente não muda depois que ela nasce; a linha abre os detalhes dele.
+            FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
             FactRow("Início") {
                 val startedAt = task.card.startedAt
                 if (startedAt == null) {

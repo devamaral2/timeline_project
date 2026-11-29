@@ -666,7 +666,7 @@ private fun TagField(
 
 /** O campo de texto do formulário: borda de 18dp que ganha o verde da marca no foco, como os campos do login. */
 @Composable
-private fun TextBox(
+internal fun TextBox(
     value: String,
     onValueChange: (String) -> Unit,
     description: String,
@@ -676,6 +676,7 @@ private fun TextBox(
     capitalization: KeyboardCapitalization,
     minHeight: androidx.compose.ui.unit.Dp = 52.dp,
     mono: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -699,7 +700,7 @@ private fun TextBox(
                 fontFamily = if (mono) BraidMonoFont else MaterialTheme.typography.bodyLarge.fontFamily,
             ),
         cursorBrush = SolidColor(braidBrand()),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
         decorationBox = { inner ->
             Box(
                 Modifier
@@ -730,23 +731,30 @@ private fun Footer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BraidPill(text = "Descartar", onClick = onDiscard)
-        if (form != null) {
-            Box(
-                Modifier
-                    .defaultMinSize(minHeight = 44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(enabled = !form.saving, role = Role.Button, onClick = onSave)
-                    .padding(horizontal = 24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (form.saving) "Salvando…" else "Salvar",
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+        if (form != null) SavePill(form.saving, onSave)
+    }
+}
+
+/** O "Salvar" cheio dos formulários; enquanto grava, diz "Salvando…" e não responde. */
+@Composable
+internal fun SavePill(
+    saving: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(enabled = !saving, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (saving) "Salvando…" else "Salvar",
+            color = MaterialTheme.colorScheme.onPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

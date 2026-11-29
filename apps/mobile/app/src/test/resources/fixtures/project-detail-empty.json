@@ -1,0 +1,16 @@
+{
+  "id": "project-personal",
+  "name": "diario",
+  "personal": true,
+  "description": "",
+  "createdAt": "2026-09-01T12:00:00.000Z",
+  "updatedAt": "2026-09-01T12:00:00.000Z",
+  "tasks": {
+    "items": [],
+    "total": 0
+  },
+  "artifacts": {
+    "items": [],
+    "total": 0
+  }
+}

@@ -57,6 +57,7 @@ import app.braid.mobile.ui.documents.DocumentDetailPage
 import app.braid.mobile.ui.documents.DocumentEditPage
 import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
+import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.reminders.ReminderPrompts
 import app.braid.mobile.ui.search.SearchResult
 import app.braid.mobile.ui.search.SearchScreen
@@ -314,6 +315,7 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
                         // A prévia da conversa abre o chat com ela carregada, como o web; "Ver tarefa" volta a este detalhe.
                         onOpenChat = { conversationId, hermes ->
@@ -335,9 +337,21 @@ fun AppNavHost(
                     DocumentDetailPage(
                         onBack = { navController.popBackStack() },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(EditDocumentRoute(it)) },
                         // Excluído, o artefato some: volta para a lista, não para a leitura dele.
                         onDeleted = { navController.openTab(MainTab.Documents) },
+                    )
+                }
+                composable<ProjectDetailRoute> {
+                    // O nome do voltar diz de onde se veio, como no web; só há essas duas origens.
+                    val fromArtifact =
+                        remember { navController.previousBackStackEntry?.destination?.hasRoute(DocumentDetailRoute::class) == true }
+                    ProjectDetailPage(
+                        backDescription = if (fromArtifact) "Voltar para o artefato" else "Voltar para a tarefa",
+                        onBack = { navController.popBackStack() },
+                        onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                        onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                     )
                 }
                 composable<NotificationsRoute> {

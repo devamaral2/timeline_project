@@ -154,6 +154,14 @@ function toDto(artifact: StoredArtifact, store?: FakeStore): ArtifactDto {
  * `GET /api/tasks/{id}` embute em `artifacts`: cada um com a relação do vínculo e o artefato inteiro, globais
  * e cópias derivadas incluídos, e sem os apagados.
  */
+/** Os artefatos de um projeto, do editado mais recentemente para o mais antigo, como a lista da API. */
+export function artifactsOfProject(store: FakeStore, projectId: string): ArtifactDto[] {
+  return [...table(store).values()]
+    .filter((artifact) => !artifact.deleted && !artifact.derived && !artifact.global && (artifact.project ?? FAKE_PERSONAL_PROJECT).id === projectId)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((artifact) => toDto(artifact, store));
+}
+
 export function artifactsOfTask(store: FakeStore, taskId: string): TaskArtifactDto[] {
   const found: { link: ArtifactLink; artifact: StoredArtifact }[] = [];
   for (const artifact of table(store).values()) {

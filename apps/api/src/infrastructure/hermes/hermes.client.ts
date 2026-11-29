@@ -2,6 +2,7 @@ import { RetryableJobError } from "../jobs/jobs.service";
 import type { AgentTraceDto, ModelProvider } from "@repo/contracts";
 import { isModelProvider } from "../../api-core/dto/task.dto";
 import { HermesTraceTracker, type HermesTraceEvent } from "./hermes-trace";
+import { hermesMcpMarker, type HermesMcpTarget } from "./hermes-mcp-marker";
 
 export interface HermesChatInput {
   text: string;
@@ -27,6 +28,8 @@ export interface HermesChat {
 export interface HermesClientConfig {
   url: string;
   apiKey: string | undefined;
+  /** Em desenvolvimento, o MCP que cada pedido leva consigo. Sem isto, vale o do `config.yaml` do Hermes. */
+  mcp?: HermesMcpTarget;
   /** Uma resposta do Hermes pode incluir modelo e ferramentas; o padrao cobre o pior caso comum. */
   timeoutMs?: number;
   /** De quanto em quanto tempo consulta o resultado quando o stream de eventos cai. */
@@ -78,7 +81,9 @@ export class HermesClient implements HermesChat {
 
     // Ate aqui o Hermes ainda nao agiu: uma falha de conexao pode ser repetida pela fila.
     const trace = new HermesTraceTracker(text);
-    const runId = await this.start(context ? `${text}\n\n${context}` : text, sessionId, combined, timeout, signal);
+    // O marcador do MCP vai por ultimo: o plugin vale o ultimo, e um escrito pela pessoa no texto nao passa por cima.
+    const input = [text, context, this.config.mcp ? hermesMcpMarker(this.config.mcp) : undefined].filter(Boolean).join("\n\n");
+    const runId = await this.start(input, sessionId, combined, timeout, signal);
 
     // O Hermes costuma fechar a execucao sem dizer o modelo: o configurado nele e lido em paralelo (a resposta o espera, no maximo o prazo da consulta).
     const configured = this.configuredModel(combined);

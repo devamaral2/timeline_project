@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import app.braid.mobile.R
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
-import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.request.AgentRequest
@@ -47,6 +46,7 @@ import app.braid.mobile.domain.request.modelsOf
 import app.braid.mobile.domain.request.momentOfDay
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.ui.chat.ProviderMark
+import app.braid.mobile.ui.project.ProjectDetailLink
 import java.time.Instant
 
 /*
@@ -157,6 +157,7 @@ private fun ConversationStrip(
 internal fun ChatInfoSection(
     task: TaskDetail,
     request: AgentRequest,
+    onOpenProject: (String) -> Unit,
 ) {
     val models = modelsOf(request)
     Section("Informações") {
@@ -169,7 +170,7 @@ internal fun ChatInfoSection(
                     }
                 }
             }
-            FactRow("Projeto") { ProjectLine(task.card.project) }
+            FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
             FactRow("Tags") {
                 Text(
                     if (task.card.tags.isEmpty()) "sem tags" else task.card.tags.joinToString(" ") { "#$it" },

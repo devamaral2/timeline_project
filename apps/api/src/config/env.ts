@@ -32,6 +32,9 @@ const serverSchema = z.object({
   // O MCP da agenda (apps/mcp), pelo qual o modelo le, cria e edita as entidades do dono. Sem o token, o modelo so
   // conversa. Sem a URL, vale a porta local do MCP (`MCP_PORT`).
   MCP_URL: z.string().url().optional(),
+  // O endereco do MCP que cada pedido ao Hermes leva consigo, visto de dentro do container dele. So existe em
+  // desenvolvimento com o Hermes local; em producao o `config.yaml` do Hermes aponta para o unico MCP.
+  HERMES_MCP_URL: z.string().url().optional(),
   MCP_TOKEN: z.string().min(32).optional(),
   // O dono que o MCP representa: so ele usa o modo modelo enquanto as ferramentas da agenda estao ligadas.
   MCP_OWNER_USER_ID: z.string().min(1).optional(),
@@ -68,14 +71,33 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
     MCP_URL: read("MCP_URL") ?? localMcpUrl(orUndefined(source?.MCP_PORT ?? process.env.MCP_PORT)),
+    HERMES_MCP_URL: read("HERMES_MCP_URL") ?? devHermesMcpUrl({
+      nodeEnv: source?.NODE_ENV ?? process.env.NODE_ENV,
+      hermesUrl: read("HERMES_URL"),
+      mcpPort: orUndefined(source?.MCP_PORT ?? process.env.MCP_PORT),
+    }),
     MCP_TOKEN: read("MCP_TOKEN"),
     MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
   });
 }
 
-/** Em desenvolvimento o MCP sobe no loopback, na porta da worktree (`MCP_PORT`, 3003 por padrao). */
+/** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (`MCP_PORT`): a primeira da faixa 3900-3999. */
+const DEFAULT_MCP_PORT = "3900";
+
+/** Em desenvolvimento o MCP sobe no loopback, na porta da worktree. */
 function localMcpUrl(port: string | undefined): string {
-  return `http://127.0.0.1:${port ?? "3003"}/mcp`;
+  return `http://127.0.0.1:${port ?? DEFAULT_MCP_PORT}/mcp`;
+}
+
+/**
+ * Um Hermes no loopback e o container local, um so para todas as worktrees: cada pedido precisa dizer qual MCP usar,
+ * e do container o computador se chama `host.docker.internal`. Em producao, ou com um Hermes em outro endereco, nada.
+ */
+function devHermesMcpUrl(input: { nodeEnv?: string; hermesUrl?: string; mcpPort?: string }): string | undefined {
+  if (input.nodeEnv === "production") return undefined;
+  const hermes = input.hermesUrl ?? "http://127.0.0.1:8642";
+  if (!URL.canParse(hermes) || !["127.0.0.1", "localhost", "[::1]"].includes(new URL(hermes).hostname)) return undefined;
+  return `http://host.docker.internal:${input.mcpPort ?? DEFAULT_MCP_PORT}/mcp`;
 }
 
 /**

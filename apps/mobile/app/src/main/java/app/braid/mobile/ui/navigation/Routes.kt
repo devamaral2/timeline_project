@@ -34,6 +34,15 @@ data class EditDocumentRoute(
     val documentId: String,
 )
 
+/**
+ * Os detalhes de um projeto, abertos só pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato; o ViewModel
+ * lê o [projectId] do argumento. O voltar da pilha leva ao detalhe de origem.
+ */
+@Serializable
+data class ProjectDetailRoute(
+    val projectId: String,
+)
+
 /** O detalhe de uma tarefa, aberto pela Agenda e pelas ligações do próprio detalhe; o ViewModel lê o [taskId] do argumento. */
 @Serializable
 data class TaskDetailRoute(

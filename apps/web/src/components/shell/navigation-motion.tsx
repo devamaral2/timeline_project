@@ -32,7 +32,8 @@ export function NavigationMotion() {
       const url = new URL(anchor.href, window.location.href);
       if (url.origin !== window.location.origin || url.pathname === window.location.pathname || SERVER_PATH.test(url.pathname)) return;
       event.preventDefault();
-      const kind = navKind(window.location.pathname, url.pathname);
+      // `data-nav-open`: a lista de onde todo link entra num registro, mesmo quando o caminho dele é mais raso.
+      const kind = anchor.closest("[data-nav-open]") ? "open" : navKind(window.location.pathname, url.pathname);
       startNavigationTransition(kind, () => router.push(`${url.pathname}${url.search}${url.hash}`), anchor.closest("li") ?? anchor);
     }
     // Na captura: antes do `Link`, que desiste da navegação ao ver o clique já tratado.

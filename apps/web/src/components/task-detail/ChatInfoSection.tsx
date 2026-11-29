@@ -5,7 +5,7 @@ import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/deta
 import { ModelName } from "@/components/detail/model-facts";
 import { HermesAgentMark } from "@/components/hub/hermes-agent-mark";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
-import { ProjectLine } from "@/components/projects/project-line";
+import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { type ConversationModel, modelKey, modelsOf } from "@/lib/tasks/chat-conversation";
 import styles from "./chat-task-detail.module.css";
 
@@ -28,7 +28,7 @@ function UsedModel({ provider, model, hermes }: ConversationModel) {
  * no fim. A escolha de revisão da conversa (Revisada ou Guardada) não mora aqui: ela está embaixo da última resposta do
  * chat (ADR 0026); a situação aparece no topo.
  */
-export function ChatInfoSection({ task, request }: { task: TaskDto; request: RequestDto }) {
+export function ChatInfoSection({ userId, task, request }: { userId: string; task: TaskDto; request: RequestDto }) {
   const models = modelsOf(request);
 
   return (
@@ -41,7 +41,7 @@ export function ChatInfoSection({ task, request }: { task: TaskDto; request: Req
             </ul>
           </DetailFact>
         ) : null}
-        <DetailFact label="Projeto"><ProjectLine project={task.project} /></DetailFact>
+        <DetailFact label="Projeto"><ProjectDetailLink userId={userId} project={task.project} from={`/${userId}/tarefas/${task.id}`} /></DetailFact>
         <DetailFact label="Tags">
           {task.tags.length > 0 ? <span className={styles.tags}>{task.tags.map((tag) => `#${tag}`).join(" ")}</span> : <span className={styles.tags}>sem tags</span>}
         </DetailFact>

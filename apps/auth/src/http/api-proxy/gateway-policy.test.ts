@@ -9,6 +9,7 @@ describe("policyFor", () => {
     ["/api/tasks", "task"],
     ["/api/tasks/task-1", "task"],
     ["/api/projects", "task"],
+    ["/api/projects/01J0000000000000000000000", "task"],
     ["/api/tags", "tag"],
     ["/api/artifacts", "artifact"],
     ["/api/artifacts/artifact-1", "artifact"],

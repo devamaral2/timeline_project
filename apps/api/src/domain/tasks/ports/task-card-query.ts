@@ -57,6 +57,12 @@ export interface TaskCardQuery {
   agenda(params: AgendaQueryParams): Promise<AgendaPage>;
   /** Uma serie aparece uma vez so, pela proxima ocorrencia em aberto. */
   tracked(params: TrackedQueryParams): Promise<TaskCard[]>;
+  /**
+   * As tarefas vivas de um projeto, sem os passos, da mexida mais recentemente para a mais antiga: as `limit`
+   * primeiras e quantas sao ao todo. Uma serie aparece uma vez so (a ocorrencia em aberto mais antiga ou, sem
+   * nenhuma, a ultima); a ocorrencia destacada aparece por si.
+   */
+  ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }>;
   /** Os cartoes das tarefas vivas entre os ids, na ordem dos ids. */
   cardsOf(taskIds: readonly string[]): Promise<TaskCard[]>;
 }

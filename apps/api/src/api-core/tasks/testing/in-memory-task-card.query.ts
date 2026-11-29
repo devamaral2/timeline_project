@@ -103,6 +103,14 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
     return this.cardsOf(rows.map((task) => task.id));
   }
 
+  async ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }> {
+    // Em memoria toda tarefa fica no `diario` do dono.
+    const matching = this.database.tasks
+      .filter((task) => task.userId === userId && personalProjectOf(userId).id === projectId && task.kind !== "step")
+      .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime() || compareIds(right.id, left.id));
+    return { items: await this.cardsOf(matching.slice(0, limit).map((task) => task.id)), total: matching.length };
+  }
+
   async cardsOf(taskIds: readonly string[]): Promise<TaskCard[]> {
     const cards: TaskCard[] = [];
     for (const id of taskIds) {

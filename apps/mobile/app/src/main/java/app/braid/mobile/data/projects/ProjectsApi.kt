@@ -4,9 +4,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
 
-/** `GET /api/projects` e `POST /api/projects`, as mesmas rotas que o web usa. */
+/** `/api/projects`, as mesmas rotas que o web usa. */
 interface ProjectsApi {
     @GET("api/projects")
     suspend fun list(): List<ProjectDto>
@@ -16,6 +19,21 @@ interface ProjectsApi {
     suspend fun create(
         @Body body: JsonObject,
     ): ProjectDto
+
+    /** Os detalhes do projeto; cada limite diz quantos itens do começo da lista vêm. */
+    @GET("api/projects/{projectId}")
+    suspend fun detail(
+        @Path("projectId") projectId: String,
+        @Query("taskLimit") taskLimit: Int,
+        @Query("artifactLimit") artifactLimit: Int,
+    ): ProjectDetailDto
+
+    /** O corpo é `{ description }` (até 2000 caracteres; vazia apaga). */
+    @PATCH("api/projects/{projectId}")
+    suspend fun update(
+        @Path("projectId") projectId: String,
+        @Body body: JsonObject,
+    ): ProjectInfoDto
 }
 
 /** `projectSchema` do `packages/contracts`: o projeto viaja como `{ id, name, personal }`. */

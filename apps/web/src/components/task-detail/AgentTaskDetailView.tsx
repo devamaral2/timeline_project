@@ -55,7 +55,7 @@ export function AgentTaskDetailView({ userId, task, onChanged, onPull, notice }:
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
       {request ? (
         <>
-          <AgentInfoSection task={task} />
+          <AgentInfoSection userId={userId} task={task} />
           <TaskHierarchySection userId={userId} task={task} />
           <AgentEntriesSection entries={request.trace?.entries ?? []} />
           <AgentStepsSection steps={request.steps} />

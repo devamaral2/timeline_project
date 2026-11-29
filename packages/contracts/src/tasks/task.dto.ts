@@ -12,6 +12,23 @@ export interface ProjectDto {
   personal: boolean;
 }
 
+/** O projeto com a descricao e as datas: a resposta de `PATCH /api/projects/:projectId`. */
+export interface ProjectInfoDto extends ProjectDto {
+  /** Vazia enquanto a pessoa nao escreve. */
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * `GET /api/projects/:projectId`: os detalhes do projeto. De cada lista vem o comeco, do mexido mais recentemente para o mais
+ * antigo (10, ou o que `taskLimit` e `artifactLimit` pedirem), e `total`, quantos sao ao todo.
+ */
+export interface ProjectDetailDto extends ProjectInfoDto {
+  tasks: { items: TaskCardDto[]; total: number };
+  artifacts: { items: ArtifactDto[]; total: number };
+}
+
 /** A serie de que a tarefa e uma ocorrencia. */
 export interface TaskRecurrenceDto {
   id: string;

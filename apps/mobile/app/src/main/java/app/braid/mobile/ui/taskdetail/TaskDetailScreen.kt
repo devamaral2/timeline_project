@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -67,7 +68,6 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
-import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.tagColors
@@ -85,6 +85,7 @@ import app.braid.mobile.domain.task.mapsUrl
 import app.braid.mobile.domain.task.momentLabel
 import app.braid.mobile.domain.task.taskInfo
 import app.braid.mobile.ui.aiedit.EntityEditBar
+import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.taskartifacts.ArtifactPickerSheet
 import app.braid.mobile.ui.taskartifacts.TaskArtifactsSection
 import app.braid.mobile.ui.taskedit.TaskEditIcons
@@ -103,12 +104,20 @@ fun TaskDetailPage(
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
+    /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
+    onOpenProject: (String) -> Unit,
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
     if ((state as? TaskDetailUiState.Content)?.task?.actor == TaskActor.Agent) {
-        AgentTaskPage(onBack = onBack, onOpenTask = onOpenTask, onOpenArtifact = onOpenArtifact, onOpenChat = onOpenChat)
+        AgentTaskPage(
+            onBack = onBack,
+            onOpenTask = onOpenTask,
+            onOpenArtifact = onOpenArtifact,
+            onOpenChat = onOpenChat,
+            onOpenProject = onOpenProject,
+        )
         return
     }
     val deleted = (state as? TaskDetailUiState.Content)?.deleted == true
@@ -127,6 +136,7 @@ fun TaskDetailPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onOpenTask = onOpenTask,
+        onOpenProject = onOpenProject,
         onChangeStatus = viewModel::changeStatus,
         onChangePriority = viewModel::changePriority,
         onAskDelete = viewModel::askDelete,
@@ -177,6 +187,7 @@ fun TaskDetailScreen(
     onAskDelete: () -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
+    onOpenProject: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     /** O "+" da seção Artefatos: abre o seletor do tipo da tarefa e grava a escolha na hora. */
     onAddArtifact: () -> Unit = {},
@@ -217,7 +228,17 @@ fun TaskDetailScreen(
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
                     is TaskDetailUiState.Content ->
-                        Body(state, onOpenTask, onOpenArtifact, onAddArtifact, addVideo, addVideoActions, onChangeStatus, onChangePriority)
+                        Body(
+                            state,
+                            onOpenTask,
+                            onOpenProject,
+                            onOpenArtifact,
+                            onAddArtifact,
+                            addVideo,
+                            addVideoActions,
+                            onChangeStatus,
+                            onChangePriority,
+                        )
                 }
             }
         }
@@ -234,6 +255,54 @@ internal fun TopBar(
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
+    DetailTopBar(
+        title = "TAREFA",
+        onBack = onBack,
+        menu =
+            if (onDelete == null) {
+                null
+            } else {
+                { close ->
+                    if (onEdit != null) {
+                        DropdownMenuItem(
+                            text = { Text("Editar", fontSize = 14.sp) },
+                            leadingIcon = {
+                                SvgIcon(
+                                    TaskEditIcons.pencil,
+                                    size = 18.dp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            onClick = {
+                                close()
+                                onEdit()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error, fontSize = 14.sp) },
+                        leadingIcon = { SvgIcon(DetailIcons.trash, size = 18.dp, color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            close()
+                            onDelete()
+                        },
+                    )
+                }
+            },
+    )
+}
+
+/**
+ * O topo de um detalhe: voltar, o [title] no centro e, com [menu], o "Mais ações". [menu] recebe o `close` para
+ * encerrar o menu antes de agir.
+ */
+@Composable
+internal fun DetailTopBar(
+    title: String,
+    onBack: () -> Unit,
+    backDescription: String = "Voltar",
+    menu: (@Composable (close: () -> Unit) -> Unit)? = null,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
@@ -241,7 +310,7 @@ internal fun TopBar(
     ) {
         Box(
             Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack).semantics {
-                contentDescription = "Voltar"
+                contentDescription = backDescription
             },
             contentAlignment = Alignment.Center,
         ) {
@@ -256,7 +325,7 @@ internal fun TopBar(
             )
         }
         Text(
-            text = "TAREFA",
+            text = title,
             modifier = Modifier.weight(1f).semantics { heading() },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = BraidMonoFont,
@@ -266,7 +335,7 @@ internal fun TopBar(
             textAlign = TextAlign.Center,
         )
         Box(contentAlignment = Alignment.Center) {
-            if (onDelete != null) {
+            if (menu != null) {
                 Box(
                     Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { menuOpen = true }.semantics {
                         contentDescription = "Mais ações"
@@ -284,30 +353,7 @@ internal fun TopBar(
                     )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    if (onEdit != null) {
-                        DropdownMenuItem(
-                            text = { Text("Editar", fontSize = 14.sp) },
-                            leadingIcon = {
-                                SvgIcon(
-                                    TaskEditIcons.pencil,
-                                    size = 18.dp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            onClick = {
-                                menuOpen = false
-                                onEdit()
-                            },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error, fontSize = 14.sp) },
-                        leadingIcon = { SvgIcon(DetailIcons.trash, size = 18.dp, color = MaterialTheme.colorScheme.error) },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                    )
+                    menu { menuOpen = false }
                 }
             } else {
                 Spacer(Modifier.size(48.dp))
@@ -336,7 +382,7 @@ internal fun Message(
 
 /** A linha de aviso do detalhe: o erro de uma troca que não gravou, ou de um puxar que não leu. */
 @Composable
-private fun NoticeLine(text: String) {
+internal fun NoticeLine(text: String) {
     Text(
         text = text,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
@@ -350,6 +396,7 @@ private fun NoticeLine(text: String) {
 private fun Body(
     content: TaskDetailUiState.Content,
     onOpenTask: (String) -> Unit,
+    onOpenProject: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
     onAddArtifact: () -> Unit,
     addVideo: AddVideoState,
@@ -362,7 +409,7 @@ private fun Body(
     content.pullNotice?.let { NoticeLine(it) }
     Header(content, onChangeStatus, onChangePriority)
     content.notice?.let { NoticeLine(it) }
-    InfoSection(task)
+    InfoSection(task, onOpenProject)
     content.parent?.let {
         LinkedSection("Tarefa principal", "Carregando tarefa principal…", "A tarefa principal não carregou.", it, content.now, onOpenTask)
     }
@@ -552,14 +599,17 @@ internal fun FactText(text: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InfoSection(task: TaskDetail) {
+private fun InfoSection(
+    task: TaskDetail,
+    onOpenProject: (String) -> Unit,
+) {
     val info = taskInfo(task)
     val context = LocalContext.current
     Section("Informações") {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            // Só leitura: o projeto da tarefa troca pela edição.
-            FactRow("Projeto") { ProjectLine(task.card.project) }
+            // O projeto da tarefa troca pela edição; aqui a linha abre os detalhes dele.
+            FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
             info.start?.let { FactRow("Início") { FactText(it) } }
             FactRow(info.endLabel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -684,11 +734,9 @@ internal fun openMap(
 private const val CLAMP_LENGTH = 180
 private const val CLAMP_LINES = 3
 
-/** A descrição: texto corrido, com "Ler mais" quando passa de três linhas. */
+/** A descrição das Informações: o rótulo em mono e o texto. */
 @Composable
 private fun Description(text: String) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val long = text.length > CLAMP_LENGTH || text.split("\n").size > CLAMP_LINES
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "DESCRIÇÃO",
@@ -698,6 +746,16 @@ private fun Description(text: String) {
             lineHeight = 16.sp,
             letterSpacing = 0.08.em,
         )
+        ClampedText(text)
+    }
+}
+
+/** Texto corrido, com "Ler mais" quando passa de três linhas (o `Prose` do web). */
+@Composable
+internal fun ClampedText(text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val long = text.length > CLAMP_LENGTH || text.split("\n").size > CLAMP_LINES
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = text,
             color = MaterialTheme.colorScheme.onBackground,
@@ -707,22 +765,35 @@ private fun Description(text: String) {
             overflow = TextOverflow.Ellipsis,
         )
         if (long) {
-            Text(
-                text = if (open) "Ler menos" else "Ler mais",
-                modifier =
-                    Modifier
-                        .defaultMinSize(
-                            minHeight = 44.dp,
-                        ).clickable(role = Role.Button) { open = !open }
-                        .padding(vertical = 10.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                textDecoration = TextDecoration.Underline,
-            )
+            UnderlinedAction(if (open) "Ler menos" else "Ler mais", onClick = { open = !open })
         }
     }
 }
+
+/** A ação em texto sublinhado do detalhe (o `readMore` do web); desligada, fica apagada. */
+@Composable
+internal fun UnderlinedAction(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    Text(
+        text = text,
+        modifier =
+            Modifier
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .defaultMinSize(
+                    minHeight = 44.dp,
+                ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(vertical = 10.dp),
+        color = MaterialTheme.colorScheme.onBackground,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        textDecoration = TextDecoration.Underline,
+    )
+}
+
+private const val DISABLED_ALPHA = 0.6f
 
 @Composable
 internal fun LinkedSection(

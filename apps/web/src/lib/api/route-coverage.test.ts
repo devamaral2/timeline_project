@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
-import { createProject, listProjects, projectsRoutes } from "./projects";
+import { createProject, getProject, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
@@ -140,6 +140,8 @@ const cases: Case[] = [
   ...casesOf("projetos", projectsRoutes, {
     listProjects: () => listProjects(),
     createProject: () => createProject("braid"),
+    getProject: () => getProject("ID", { taskLimit: 10, artifactLimit: 10 }),
+    updateProjectDescription: () => updateProjectDescription("ID", "a"),
   }),
   ...casesOf("artefatos", artifactsRoutes, {
     listArtifacts: () => listArtifacts(),

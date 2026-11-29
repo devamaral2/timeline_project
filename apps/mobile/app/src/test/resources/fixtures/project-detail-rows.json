@@ -1,0 +1,87 @@
+{
+  "now": "2026-09-14T15:00:00.000Z",
+  "tasks": [
+    {
+      "id": "task-23",
+      "sub": "A fazer · Hoje, 09:00"
+    },
+    {
+      "id": "task-22",
+      "sub": "Feito · Ontem, 12:00"
+    },
+    {
+      "id": "task-21",
+      "sub": "Só agenda · Amanhã, 15:00"
+    },
+    {
+      "id": "task-20",
+      "sub": "Trabalhando · há 12 min"
+    },
+    {
+      "id": "task-19",
+      "sub": "Concluído · há 2 dias"
+    },
+    {
+      "id": "task-18",
+      "sub": "Em curso · Prazo 30 nov"
+    },
+    {
+      "id": "task-17",
+      "sub": "A fazer · Sem data"
+    },
+    {
+      "id": "task-16",
+      "sub": "A fazer · Sem data"
+    },
+    {
+      "id": "task-15",
+      "sub": "A fazer · Sem data"
+    },
+    {
+      "id": "task-14",
+      "sub": "A fazer · Sem data"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art-12",
+      "sub": "Nota · hoje, 09:12"
+    },
+    {
+      "id": "art-11",
+      "sub": "Refeição · ontem, 18:00"
+    },
+    {
+      "id": "art-10",
+      "sub": "Notícias · 10 set., 07:10"
+    },
+    {
+      "id": "art-09",
+      "sub": "Nota · 10 set., 07:09"
+    },
+    {
+      "id": "art-08",
+      "sub": "Nota · 10 set., 07:08"
+    },
+    {
+      "id": "art-07",
+      "sub": "Nota · 10 set., 07:07"
+    },
+    {
+      "id": "art-06",
+      "sub": "Nota · 10 set., 07:06"
+    },
+    {
+      "id": "art-05",
+      "sub": "Nota · 10 set., 07:05"
+    },
+    {
+      "id": "art-04",
+      "sub": "Nota · 10 set., 07:04"
+    },
+    {
+      "id": "art-03",
+      "sub": "Nota · 10 set., 07:03"
+    }
+  ]
+}

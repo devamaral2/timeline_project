@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   BackLink, DetailFact, DetailFacts, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, LinkList, LinkRow, MenuItem, TagPills, detailIcon,
 } from "@/components/detail/detail-parts";
-import { ProjectLine } from "@/components/projects/project-line";
+import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { EntityAiEditBar } from "@/components/detail/EntityAiEditBar";
 import { ModelFacts } from "@/components/detail/model-facts";
 import { RecordSection } from "@/components/detail/record-section";
@@ -146,7 +146,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
           {artifact.project || artifact.tags.length || artifact.global || artifact.model ? (
             <DetailFacts label="Informações">
               {/* Só leitura: o projeto troca pela edição. */}
-              {artifact.project ? <DetailFact label="Projeto"><ProjectLine project={artifact.project} /></DetailFact> : null}
+              {artifact.project ? <DetailFact label="Projeto"><ProjectDetailLink userId={userId} project={artifact.project} from={`/${userId}/notas/${artifact.id}`} /></DetailFact> : null}
               {artifact.model ? <ModelFacts provider={artifact.model.provider} model={artifact.model.model} /> : null}
               {artifact.tags.length ? <DetailFact label="Tags"><TagPills tags={artifact.tags} label="Tags do artefato" /></DetailFact> : null}
               {artifact.global ? <DetailFact label="Origem">Catálogo global</DetailFact> : null}

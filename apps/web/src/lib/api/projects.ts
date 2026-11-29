@@ -1,10 +1,12 @@
-import type { ProjectDto } from "@repo/contracts";
+import type { ProjectDetailDto, ProjectDto, ProjectInfoDto } from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
 export const projectsRoutes = {
   listProjects: "GET /api/projects",
   createProject: "POST /api/projects",
+  getProject: "GET /api/projects/{projectId}",
+  updateProjectDescription: "PATCH /api/projects/{projectId}",
 } as const;
 
 /** Os projetos do usuario: `diario` primeiro e os outros por nome. */
@@ -18,4 +20,14 @@ export function listProjects(): Promise<ProjectDto[]> {
  */
 export function createProject(name: string): Promise<ProjectDto> {
   return apiRequest<ProjectDto>("POST", "/api/projects", { body: { name } });
+}
+
+/** Os detalhes do projeto, com as `taskLimit` primeiras tarefas e os `artifactLimit` primeiros artefatos. */
+export function getProject(id: string, limits: { taskLimit: number; artifactLimit: number }): Promise<ProjectDetailDto> {
+  return apiRequest<ProjectDetailDto>("GET", `/api/projects/${encodeURIComponent(id)}`, { query: limits });
+}
+
+/** Troca a descrição do projeto; vazia apaga a que havia. */
+export function updateProjectDescription(id: string, description: string): Promise<ProjectInfoDto> {
+  return apiRequest<ProjectInfoDto>("PATCH", `/api/projects/${encodeURIComponent(id)}`, { body: { description } });
 }

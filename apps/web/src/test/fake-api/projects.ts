@@ -1,7 +1,9 @@
 import type { ProjectDto } from "@repo/contracts";
-import { createProjectInputSchema, projectSchema } from "@repo/contracts/schemas";
+import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import type { FakeArea, FakeStore } from ".";
+import { artifactsOfProject } from "./artifacts";
+import { taskCardsOfProject } from "./tasks";
 
 /**
  * Área de projetos: a lista do usuário e a criação. Enquanto nada escolhe o projeto, toda tarefa e todo pedido da API
@@ -14,6 +16,14 @@ export const FAKE_PERSONAL_PROJECT: ProjectDto = { id: "project-personal", name:
 
 const PROJECTS = "projects";
 const MAX_NAME_LENGTH = 60;
+const DESCRIPTIONS = "project-descriptions";
+const EPOCH = "2026-09-01T12:00:00.000Z";
+
+/** A descrição guardada de um projeto: para o seed (`{ "project-descriptions": [{ id, description }] }`). */
+function infoOf(store: FakeStore, project: ProjectDto) {
+  const stored = store.table<{ id: string; description: string }>(DESCRIPTIONS).get(project.id);
+  return { ...project, description: stored?.description ?? "", createdAt: EPOCH, updatedAt: EPOCH };
+}
 
 function others(store: FakeStore): ProjectDto[] {
   return [...store.table<ProjectDto>(PROJECTS).values()].filter((project) => !project.personal);
@@ -27,6 +37,38 @@ export function fakeProjectById(store: FakeStore, id: string): ProjectDto | unde
 export const projectsArea: FakeArea = {
   name: "projects",
   routes: [
+    {
+      method: "GET",
+      path: "/api/projects/:projectId",
+      output: projectDetailSchema,
+      handle: (request, store) => {
+        const project = fakeProjectById(store, request.params.projectId);
+        if (!project) return { status: 404 };
+        const tasks = taskCardsOfProject(store, project.id);
+        const artifacts = artifactsOfProject(store, project.id);
+        return {
+          status: 200,
+          body: {
+            ...infoOf(store, project),
+            tasks: { items: tasks.slice(0, Number(request.query.get("taskLimit") ?? 10)), total: tasks.length },
+            artifacts: { items: artifacts.slice(0, Number(request.query.get("artifactLimit") ?? 10)), total: artifacts.length },
+          },
+        };
+      },
+    },
+    {
+      method: "PATCH",
+      path: "/api/projects/:projectId",
+      input: updateProjectInputSchema,
+      output: projectInfoSchema,
+      handle: (request, store) => {
+        const project = fakeProjectById(store, request.params.projectId);
+        if (!project) return { status: 404 };
+        const description = (request.body as { description: string }).description.trim();
+        store.table<{ id: string; description: string }>(DESCRIPTIONS).set(project.id, { id: project.id, description });
+        return { status: 200, body: infoOf(store, project) };
+      },
+    },
     {
       method: "GET",
       path: "/api/projects",

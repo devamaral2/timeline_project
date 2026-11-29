@@ -1,4 +1,4 @@
-import type { ProjectRef } from "../../../domain";
+import type { ProjectDetails, ProjectRef } from "../../../domain";
 import type { ProjectQuery } from "../../../domain/ports";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 
@@ -16,6 +16,13 @@ export class InMemoryProjectQuery implements ProjectQuery {
 
   async list(userId: string): Promise<ProjectRef[]> {
     return [personalProjectOf(userId)];
+  }
+
+  /** So o `diario` do proprio usuario, sem descricao. */
+  async find(userId: string, projectId: string): Promise<ProjectDetails | undefined> {
+    const personal = personalProjectOf(userId);
+    if (projectId !== personal.id) return undefined;
+    return { ...personal, description: "", createdAt: new Date(0), updatedAt: new Date(0) };
   }
 
   /** Resolve so os `diario`, pelo id que `personalProjectOf` monta. */

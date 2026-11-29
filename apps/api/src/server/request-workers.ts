@@ -190,7 +190,13 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     // O Hermes desligado nao tem cliente: o fallback que chega a ele termina com o aviso.
     hermes: new HermesTurnWorker(
       store,
-      env.AI_AUTOMATION === "on" ? new HermesClient({ url: env.HERMES_URL, apiKey: env.HERMES_API_KEY }) : undefined,
+      env.AI_AUTOMATION === "on"
+        ? new HermesClient({
+            url: env.HERMES_URL,
+            apiKey: env.HERMES_API_KEY,
+            ...(env.HERMES_MCP_URL && env.MCP_TOKEN ? { mcp: { url: env.HERMES_MCP_URL, token: env.MCP_TOKEN } } : {}),
+          })
+        : undefined,
     ),
     // Sem nenhuma chave de provedor nao ha agente: a rota responde 404 e um pedido antigo termina com o aviso.
     model: new ModelTurnWorker(store, modelAgent(env)),

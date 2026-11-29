@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 const schema = z.object({
-  MCP_PORT: z.coerce.number().int().positive().default(3003),
+  /** Em desenvolvimento a porta fica entre 3900 e 3999 (`scripts/dev.mjs`); em producao a imagem fixa a 3003. */
+  MCP_PORT: z.coerce.number().int().positive().default(3900),
   // 127.0.0.1 por padrao; no cluster o Deployment define 0.0.0.0 e a NetworkPolicy limita quem chega.
   MCP_HOST: z.string().min(1).default("127.0.0.1"),
   /** Bearer que o Hermes apresenta. Gerado por ambiente; nunca o mesmo da chave do gateway. */

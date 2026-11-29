@@ -46,3 +46,24 @@ test("queue config has defaults and bounds concurrency", () => {
   expect(getJobsEnv({}).AI_JOBS_POLL_MS).toBe(500);
   expect(() => getJobsEnv({ AI_JOBS_CONCURRENCY: "0" })).toThrow();
 });
+
+test("com o Hermes local, cada pedido leva o MCP da worktree, pelo nome que o container usa", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("NODE_ENV", "test");
+  vi.stubEnv("MCP_URL", "");
+
+  expect(getServerEnv({ MCP_PORT: "3912", HERMES_URL: "http://127.0.0.1:8642" })).toMatchObject({
+    HERMES_MCP_URL: "http://host.docker.internal:3912/mcp",
+    MCP_URL: "http://127.0.0.1:3912/mcp",
+  });
+  vi.stubEnv("MCP_PORT", "");
+  vi.stubEnv("HERMES_URL", "");
+  expect(getServerEnv({}).HERMES_MCP_URL).toBe("http://host.docker.internal:3900/mcp");
+});
+
+test("em produção, ou com um Hermes em outro endereço, o pedido não leva MCP", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+
+  expect(getServerEnv({ NODE_ENV: "production", HERMES_URL: "http://127.0.0.1:8642" }).HERMES_MCP_URL).toBeUndefined();
+  expect(getServerEnv({ NODE_ENV: "test", HERMES_URL: "http://hermes.braid.svc.cluster.local:8642" }).HERMES_MCP_URL).toBeUndefined();
+});
