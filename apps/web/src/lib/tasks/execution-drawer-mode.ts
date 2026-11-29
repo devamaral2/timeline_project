@@ -5,7 +5,7 @@ import { DEFAULT_EXECUTION_MODE, drawerGrows, type ExecutionDrawerMode, isExecut
 
 /**
  * A altura que a pessoa escolheu para a gaveta de execução. Fica guardada no aparelho e vale nas três abas; sem
- * escolha, ou com o armazenamento bloqueado, vale o padrão (três linhas).
+ * escolha, ou com o armazenamento bloqueado, vale o padrão (uma linha).
  */
 export const EXECUTION_MODE_STORAGE_KEY = "braid-execution-drawer";
 const CHANGE_SIGNAL = "braid-execution-drawer-change";

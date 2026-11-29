@@ -9,9 +9,9 @@ import type { TaskCardDto, TaskStatus } from "@repo/contracts";
 /** O filtro de status da consulta: os status em andamento, vindos do grupo dos contratos. */
 export const EXECUTION_STATUS_FILTER: TaskStatus[] = [...IN_PROGRESS_AGENT_STATUSES];
 
-/** As alturas da gaveta: uma linha, três linhas (padrão) ou todas. */
+/** As alturas da gaveta: uma linha (padrão), três linhas ou todas. */
 export type ExecutionDrawerMode = "one" | "three" | "all";
-export const DEFAULT_EXECUTION_MODE: ExecutionDrawerMode = "three";
+export const DEFAULT_EXECUTION_MODE: ExecutionDrawerMode = "one";
 
 /** Quantas execuções a altura de três mostra. */
 export const EXECUTION_PEEK = 3;

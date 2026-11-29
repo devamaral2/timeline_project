@@ -239,21 +239,21 @@ class ExecutionDrawerViewModelTest {
         }
 
     @Test
-    fun `the height starts at three rows and each change is saved`() =
+    fun `the height starts at one line and each change is saved`() =
         runTest {
             backend.route("GET", listPath, fixture("execution-list-empty"))
             val viewModel = newViewModel()
-            assertEquals(ExecutionDrawerMode.Three, viewModel.state.first { it.ready }.mode)
+            assertEquals(ExecutionDrawerMode.One, viewModel.state.first { it.ready }.mode)
 
             viewModel.setMode(ExecutionDrawerMode.All)
             assertEquals(ExecutionDrawerMode.All, viewModel.state.value.mode)
-            assertTrue("three to all grows", viewModel.state.value.grow)
-            viewModel.setMode(ExecutionDrawerMode.One)
-            assertFalse("all to one shrinks", viewModel.state.value.grow)
+            assertTrue("one to all grows", viewModel.state.value.grow)
+            viewModel.setMode(ExecutionDrawerMode.Three)
+            assertFalse("all to three shrinks", viewModel.state.value.grow)
             withContext(Dispatchers.Default) {
                 withTimeout(5_000) {
                     while (viewModes.executionDrawer.mode.first() !=
-                        ExecutionDrawerMode.One
+                        ExecutionDrawerMode.Three
                     ) {
                         delay(5)
                     }

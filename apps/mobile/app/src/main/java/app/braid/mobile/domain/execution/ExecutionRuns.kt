@@ -14,7 +14,7 @@ import java.time.Instant
  * `apps/web/src/lib/tasks/execution-runs.ts`; as fixtures geradas por ele conferem as duas.
  */
 
-/** As alturas da gaveta: uma linha, três linhas (o padrão) ou todas. [code] é o que fica guardado no aparelho. */
+/** As alturas da gaveta: uma linha (o padrão), três linhas ou todas. [code] é o que fica guardado no aparelho. */
 enum class ExecutionDrawerMode(
     val code: String,
     /** Da menor para a maior: a gaveta cresce quando a nova altura tem posto maior. */
@@ -29,7 +29,7 @@ enum class ExecutionDrawerMode(
     fun growsTo(to: ExecutionDrawerMode): Boolean = to.rank > rank
 
     companion object {
-        val Default = Three
+        val Default = One
 
         /** O modo com este código; qualquer outro valor (inclusive `null`) vale o padrão. */
         fun fromCode(code: String?): ExecutionDrawerMode = entries.firstOrNull { it.code == code } ?: Default
