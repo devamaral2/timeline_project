@@ -20,11 +20,16 @@ encontra na lista de tarefas e se reabre pelo detalhe.
 1. **Tipo novo `chat`.** A tarefa de agente da conversa tem `kind = "chat"`. O `request` continua para o que não é
    conversa: a edição por IA do detalhe, a voz, o pedido de uma tarefa de agente.
 2. **A conversa nasce com a primeira mensagem.** O "+" só limpa o chat. A tarefa é gravada quando a primeira mensagem
-   sai, já com o esboço que a tela mostra: o título provisório vem do começo da mensagem (`requestTitleOf`) e o
-   status é `preparing`. Ao fim do primeiro turno o agente reescreve o título: descritivo e o mais curto possível
-   ("Treinos da semana", não "Monte meus treinos da semana: força na terça…"). Os turnos seguintes não mexem nele.
-   O título sai de um job curto, enfileirado quando o primeiro turno termina, com o modelo do agente de roteamento:
-   funciona igual nas três rotas, porque o Hermes e o modo modelo respondem texto livre e não devolvem um título.
+   sai, já com o esboço que a tela mostra: o título por código da primeira mensagem (`chatTitleOf`: sem o comando
+   do começo, sem saudação nem cortesia ("oi", "por favor", "você pode"…), sem a pontuação do fim, com maiúscula
+   inicial e cortado em ~40 caracteres numa palavra, com "…"; sem nada que sobre, o começo da mensagem como
+   `requestTitleOf`) e o status é `preparing`. Depois do primeiro turno que **deu certo** (turno que falhou ou foi
+   interrompido não conta) o modelo melhora o nome, se ele ainda é o de código: descritivo e o mais curto possível
+   ("Treinos da semana", não "Monte meus treinos da semana: força na terça…"). O nome que a pessoa deu vale mais, e se o
+   modelo falha fica o de código. Por quê: o nome precisa ser bom na hora, sem esperar pelo modelo, e o modelo só é
+   chamado quando há uma resposta para nomear.
+   O título sai de um job curto, enfileirado quando esse turno termina, com o modelo do agente de roteamento (rápido, sem
+   raciocínio): funciona igual nas três rotas, porque o Hermes e o modo modelo respondem texto livre e não devolvem um título.
 3. **Cada mensagem é um turno da mesma tarefa.** O turno grava, em `task_entries`:
    - a mensagem da pessoa (`message`, papel `user`);
    - os pensamentos e as ferramentas (`thought`, `trace`);
