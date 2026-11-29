@@ -45,7 +45,7 @@ describe("tarefas novas", () => {
     ]);
 
     expect(ctx.store.stepRecords[0]?.status).toBe("completed");
-    const entities = await ctx.store.entities("r1");
+    const entities = await ctx.store.entities({ id: "r1" });
     expect(entities.map((entity) => [entity.kind, entity.operation, entity.summary.name])).toEqual([
       ["task", "create", "Refeição"], ["artifact", "create", food?.name],
       ["task", "create", "Nadar na praia"], ["task", "create", "Voltar para casa e ver o filme"],
@@ -263,7 +263,7 @@ describe("artefatos de texto novos", () => {
 
     expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { type: "text", name: "Ideia", data: { body: "Visão semanal" } } });
     expect(ctx.database.tasks).toEqual([]);
-    expect(await ctx.store.entities("r1")).toMatchObject([{ kind: "artifact", operation: "create", finalized: false, links: [] }]);
+    expect(await ctx.store.entities({ id: "r1" })).toMatchObject([{ kind: "artifact", operation: "create", finalized: false, links: [] }]);
   });
 
   test("guardar um video do YouTube vira o pedido de transcricao, nao uma nota com o link", async () => {
@@ -287,7 +287,7 @@ describe("artefatos de texto novos", () => {
     expect(asked).toEqual([["https://www.youtube.com/watch?v=dQw4w9WgXcQ", ctx.request.userId]]);
     expect(ctx.batchWriter.commits[0]?.artifacts).toEqual([]);
     expect(ctx.store.stepRecords[0]?.status).toBe("completed");
-    expect(await ctx.store.entities("r1")).toMatchObject([{ kind: "artifact", operation: "create", summary: { name: "Vídeo do YouTube (dQw4w9WgXcQ)" } }]);
+    expect(await ctx.store.entities({ id: "r1" })).toMatchObject([{ kind: "artifact", operation: "create", summary: { name: "Vídeo do YouTube (dQw4w9WgXcQ)" } }]);
   });
 
   test("o agente liga o artefato a tarefa nova da mesma resposta, e a ligacao nasce no mesmo lote", async () => {
@@ -304,7 +304,7 @@ describe("artefatos de texto novos", () => {
     const pauta = createdArtifact(ctx.batchWriter.commits[0]?.artifacts[0]);
     const meeting = ctx.database.tasks[0];
     expect(meeting?.artifactLinks).toEqual([{ artifactId: pauta?.id, relation: "creates", fromRecurrence: false }]);
-    const entities = await ctx.store.entities("r1");
+    const entities = await ctx.store.entities({ id: "r1" });
     expect(entities.map((entity) => [entity.kind, entity.operation, entity.finalized])).toEqual([
       ["task", "create", false], ["artifact", "create", true],
     ]);
@@ -324,7 +324,7 @@ describe("artefatos de texto novos", () => {
     const stored = await ctx.taskRepository.findById(meeting.id);
     expect(stored?.artifactLinks).toHaveLength(1);
     expect(stored?.revision).toBe(meeting.revision + 1);
-    expect((await ctx.store.entities("r1")).map((entity) => [entity.kind, entity.operation])).toEqual([
+    expect((await ctx.store.entities({ id: "r1" })).map((entity) => [entity.kind, entity.operation])).toEqual([
       ["task", "update"], ["artifact", "create"],
     ]);
   });
@@ -362,7 +362,7 @@ describe("series novas", () => {
     const batch = ctx.batchWriter.commits[0];
     expect(batch?.recurrences).toHaveLength(1);
     expect(batch?.tasks).toHaveLength(1);
-    const [entity] = await ctx.store.entities("r1");
+    const [entity] = await ctx.store.entities({ id: "r1" });
     expect(entity).toMatchObject({ kind: "task", operation: "create", summary: { name: "Corrida", series: true } });
   });
 
@@ -457,7 +457,7 @@ async function seedTask(ctx: ReturnType<typeof setupRequest>, name = "Trabalhar"
 }
 
 const candidate = (kind: EditCandidate["kind"], id: string, name: string): EditCandidate => ({ kind, id, name });
-const updated = async (ctx: ReturnType<typeof setupRequest>) => ctx.store.entities("r1");
+const updated = async (ctx: ReturnType<typeof setupRequest>) => ctx.store.entities({ id: "r1" });
 
 describe("mudancas em tarefas que ja existem", () => {
   test("'parei de trabalhar' altera so o fim planejado da tarefa candidata, num commit proprio", async () => {

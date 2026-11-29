@@ -88,7 +88,7 @@ describe("o dono lê os arquivos", () => {
     expect(backups).toHaveLength(2);
     expect(backups[0]).toMatchObject({ path: SKILL, sizeBytes: SKILL_TEXT.length });
 
-    await restoreAgentFileBackup(SKILL, backups[0]!.id);
+    await restoreAgentFileBackup(SKILL, backups[0].id);
     expect(await readAgentFileText(SKILL)).toBe(SKILL_TEXT);
   });
 

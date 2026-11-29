@@ -1,7 +1,7 @@
 [
   {
     "id": "R00000000000000000000000C3",
-    "kind": "request",
+    "kind": "chat",
     "route": "steps",
     "status": "running",
     "title": "Criar nota de compras",
@@ -25,7 +25,7 @@
   },
   {
     "id": "R00000000000000000000000C2",
-    "kind": "request",
+    "kind": "chat",
     "route": "hermes",
     "status": "running",
     "title": "Resumir meu e-mail",
@@ -42,7 +42,7 @@
   },
   {
     "id": "R00000000000000000000000C1",
-    "kind": "request",
+    "kind": "chat",
     "route": "steps",
     "status": "completed",
     "title": "Já terminou",
@@ -75,7 +75,7 @@
   },
   {
     "id": "R00000000000000000000000B9",
-    "kind": "request",
+    "kind": "chat",
     "route": "steps",
     "status": "waiting",
     "title": "Sem texto",

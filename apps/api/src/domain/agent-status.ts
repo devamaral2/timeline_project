@@ -1,5 +1,5 @@
-import { KINDS_WITHOUT_SITUATION } from "@repo/contracts";
-import type { AgentTaskStatus, Situation } from "./sets";
+import { KINDS_WITHOUT_SITUATION, type RequestRoute } from "@repo/contracts";
+import type { AgentTaskKind, AgentTaskStatus, Situation } from "./sets";
 
 /**
  * Os quatro grupos de status de agente. E aqui, e so aqui, que se decide se um pedido ou um passo
@@ -83,6 +83,17 @@ export function agentStatusesBefore(to: AgentTaskStatus): AgentTaskStatus[] {
 }
 
 /**
+ * De onde uma conversa (`chat`) volta a andar quando chega uma mensagem nova: do fim de qualquer turno. E a unica
+ * volta que a tabela de transicoes nao tem, e so a conversa a faz; `rolled_back` nao reabre.
+ */
+export const CHAT_REOPENABLE_AGENT_STATUSES = ["completed", "interrupted", "failed", "cancelled"] as const satisfies readonly AgentTaskStatus[];
+
+/** O status com que o turno novo de uma conversa comeca, o mesmo de um pedido novo na rota dele. */
+export function startStatusOf(route: RequestRoute): "preparing" | "queued" {
+  return route === "steps" ? "preparing" : "queued";
+}
+
+/**
  * A politica de parar um pedido ou passo, num lugar so: o que estava `running` deixa `interrupted` (pode haver trabalho
  * pela metade), o que ainda nao comecou deixa `cancelled`. O SQL do SQLite e o store em memoria leem estas constantes.
  */
@@ -105,9 +116,31 @@ export const REVIEW_SITUATION_ON_CLOSE = "to_review" as const satisfies Situatio
  * Quem nunca tem situacao (o passo e a execucao agendada) e quem a aceita (um pedido de agente num status final): a regra
  * mora nos contratos, onde o esquema do cartao e a gaveta de execucao do web a alcancam.
  */
-/** A situacao que o fechamento de um pedido deixa nele: nenhuma nos tipos que nunca tem (passo, agendada, conteudo guardado). */
-export function situationOnClose(kind: string): Situation | undefined {
-  return (KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind) ? undefined : REVIEW_SITUATION_ON_CLOSE;
+/**
+ * A conversa de chat nasce com "Pular revisao" ligada (ADR 0026): o turno que termina bem deixa a situacao `reviewed`, e
+ * a conversa vai para Finalizadas. Desligada, o turno deixa `to_review`, como todo outro pedido. So o fim com sucesso
+ * pula a revisao: um turno que falhou, foi interrompido ou cancelado fica para revisar mesmo com a opcao ligada, para
+ * uma falha nunca sumir da vista.
+ */
+export const REVIEW_SITUATION_WHEN_SKIPPED = "reviewed" as const satisfies Situation;
+
+/** A tarefa de agente que e uma conversa do assistente (ADR 0026). A unica comparacao com o literal `"chat"` no TypeScript. */
+export function isChatKind(kind: string | undefined): kind is "chat" {
+  return kind === "chat";
+}
+
+/**
+ * A situacao que o fechamento de um pedido deixa nele, no status final `status`: nenhuma nos tipos que nunca tem (passo,
+ * agendada, conteudo guardado). So a conversa de chat que terminou bem (`completed`) pula a revisao, e `skipReview`
+ * ausente vale ligado; qualquer outro fim deixa `to_review`.
+ *
+ * A mesma regra existe em SQL, para o fechamento gravar tudo num comando so: `onCloseSituation`
+ * (`infrastructure/persistence/requests/agent-status-sql.ts`). Mudou aqui, muda la; o teste
+ * `agent-status-sql.integration.test.ts` prova que as duas concordam em todo tipo e em todo status final.
+ */
+export function situationOnClose(kind: AgentTaskKind, status: AgentTaskStatus, skipReview?: boolean): Situation | undefined {
+  if ((KINDS_WITHOUT_SITUATION as readonly string[]).includes(kind)) return undefined;
+  return isChatKind(kind) && isSuccessAgentStatus(status) && skipReview !== false ? REVIEW_SITUATION_WHEN_SKIPPED : REVIEW_SITUATION_ON_CLOSE;
 }
 
 export { acceptsSituation, KINDS_WITHOUT_SITUATION } from "@repo/contracts";

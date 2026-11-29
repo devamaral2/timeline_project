@@ -102,12 +102,13 @@ fun TaskDetailPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
     if ((state as? TaskDetailUiState.Content)?.task?.actor == TaskActor.Agent) {
-        AgentTaskPage(onBack = onBack, onOpenTask = onOpenTask, onOpenArtifact = onOpenArtifact)
+        AgentTaskPage(onBack = onBack, onOpenTask = onOpenTask, onOpenArtifact = onOpenArtifact, onOpenChat = onOpenChat)
         return
     }
     val deleted = (state as? TaskDetailUiState.Content)?.deleted == true

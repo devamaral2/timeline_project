@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { AgentTaskStatus, TaskCardDto, HumanTaskStatus } from "@repo/contracts";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
+import { HermesChatMarks } from "@/components/hub/hermes-chat-marks";
 import { ProjectMark } from "@/components/projects/project-line";
 import { TaskKindMark } from "./task-kind-mark";
 import { TaskPriorityMark } from "./task-priority-mark";
@@ -105,6 +106,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
                 <ProviderMark provider={card.model.provider} />
               </span>
             ) : null}
+            {isAgent && card.hermes ? <HermesChatMarks named providerClassName={styles.provider} botClassName={styles.hermes} /> : null}
             {isAgent ? null : <TaskPriorityMark priority={card.priority} />}
             <ProjectMark project={card.project} labelled />
           </span>

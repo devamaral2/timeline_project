@@ -2,7 +2,7 @@ import type { AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSect
 import { isCancelledAgentStatus, isFinalAgentStatus, isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
 import { dispatchConfig, stepLabel } from "./request-config";
 import { ENTITY_AGENT } from "./request-steps";
-import type { DispatchRecord, RequestEntityRecord, RequestRecord, StepRecord } from "./request-store";
+import { askedAt, type DispatchRecord, type RequestEntityRecord, type RequestRecord, type StepRecord } from "./request-store";
 
 const MAX_TEXT = 4_000;
 const MAX_SUMMARY = 160;
@@ -34,6 +34,8 @@ const ROUTE_LABELS: Record<string, string> = {
   query: "consultar registros",
   write: "criar ou atualizar registros",
   config: "configuração do app (modo modelo)",
+  conversation_project: "pôr a conversa num projeto",
+  conversation_review: "mandar a conversa para revisão",
 };
 const AGENT_TASK = "tarefa de agente (Hermes)";
 
@@ -96,7 +98,7 @@ function requestEntry(request: RequestRecord): AgentTraceEntryDto {
   if (request.context?.entityId) fields.push({ label: "Registro aberto", value: request.context.entityId });
   return {
     id: `${request.id}-request`, kind: "request", label: "Pedido", summary: firstLine(request.prompt), status: "done",
-    startedAt: request.createdAt.toISOString(),
+    startedAt: askedAt(request).toISOString(),
     ...(fields.length > 0 ? { fields } : {}),
     sections: [{ title: "Mensagem", text: clip(request.prompt) }],
     raw: { prompt: clip(request.prompt), context: request.context ?? null },
@@ -106,7 +108,7 @@ function requestEntry(request: RequestRecord): AgentTraceEntryDto {
 function routingEntry(request: RequestRecord, steps: readonly StepRecord[]): AgentTraceEntryDto | undefined {
   const base = {
     id: `${request.id}-routing`, kind: "routing" as const, label: "Roteamento do pedido",
-    startedAt: request.createdAt.toISOString(),
+    startedAt: askedAt(request).toISOString(),
   };
   const dispatch: DispatchRecord | undefined = request.dispatch;
   if (!dispatch) {
@@ -298,7 +300,7 @@ export function toRequestTrace(
     ...steps.flatMap((step) => [stepEntry(step, entities), ...thoughtEntries(step)]),
     ...(answer ? [answer] : []),
   ];
-  const durationMs = elapsed(request.createdAt, request.finishedAt);
+  const durationMs = elapsed(askedAt(request), request.finishedAt);
   const fields: AgentTraceField[] = [];
   if (request.dispatch?.model) fields.push({ label: "Roteador", value: request.dispatch.model });
   fields.push({ label: "Agentes", value: String(steps.length) });
@@ -310,7 +312,7 @@ export function toRequestTrace(
   return {
     route: "steps",
     status: isSuccessAgentStatus(request.status) ? "done" : isFinalAgentStatus(request.status) ? "failed" : "running",
-    startedAt: request.createdAt.toISOString(),
+    startedAt: askedAt(request).toISOString(),
     ...(durationMs !== undefined ? { durationMs } : {}),
     fields,
     entries,

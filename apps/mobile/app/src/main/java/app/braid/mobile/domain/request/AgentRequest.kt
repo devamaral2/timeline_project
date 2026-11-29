@@ -173,6 +173,32 @@ data class AgentRequest(
     val project: Project = Project.Personal,
     /** A situação do pedido que terminou, que o usuário muda; ausente enquanto o pedido está aberto. */
     val situation: TaskSituation? = null,
+    /** Só na conversa (`chat`): os turnos em ordem; `text`, `status` e o resto espelham o último. */
+    val turns: List<RequestTurn> = emptyList(),
+    /**
+     * Só na conversa (`chat`): "Pular revisão", que nasce ligada. Ligada, o turno que termina bem deixa a situação `reviewed`
+     * (Finalizadas); desligada, e num turno que falhou ou foi interrompido, `to_review` (Para agora). Ausente no contrato vale ligada (conversas antigas, outros pedidos).
+     */
+    val skipReview: Boolean = true,
+)
+
+/**
+ * Um turno da conversa: a mensagem da pessoa, quando ele começou e terminou (ainda aberto: [finishedAt] nulo) e o que ele
+ * fez, na forma do pedido (`requestTurnSchema`): o chat monta a conversa carregada com isso.
+ */
+data class RequestTurn(
+    val id: String,
+    val text: String,
+    val createdAt: Instant,
+    val finishedAt: Instant?,
+    val route: RequestRoute = RequestRoute.Steps,
+    val status: TaskStatus = TaskStatus.Completed,
+    val steps: List<RequestStep> = emptyList(),
+    val entities: List<RequestEntity> = emptyList(),
+    val message: String? = null,
+    val errorCode: String? = null,
+    val progress: String? = null,
+    val trace: AgentTrace? = null,
 )
 
 /** O primeiro pedido da sessão, que a seção "Sessão" mostra e abre. */
@@ -217,6 +243,15 @@ interface AgentRequestRepository {
         entityId: String,
         selection: ModelSelection?,
     ): String
+
+    /**
+     * Liga ou desliga "Pular revisão" da conversa (`PUT /api/requests/{id}/skip-review`). Desligar com o turno terminado põe a
+     * situação em `to_review` no servidor; quem chama já mostrou isso e desfaz se a chamada falhar.
+     */
+    suspend fun setSkipReview(
+        id: String,
+        skipReview: Boolean,
+    )
 
     /** Cancela o que o agente não terminou e devolve o pedido. O pedido de alimento (409) sobe como [FoodRequestCancelException]. */
     suspend fun cancel(id: String): AgentRequest

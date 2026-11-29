@@ -42,7 +42,7 @@ test("puts the SQLite file of the API under the monorepo root unless told otherw
 });
 
 test("queue config has defaults and bounds concurrency", () => {
-  expect(getJobsEnv({}).AI_JOBS_CONCURRENCY).toBe(4);
+  expect(getJobsEnv({}).AI_JOBS_CONCURRENCY).toBe(8);
   expect(getJobsEnv({}).AI_JOBS_POLL_MS).toBe(500);
   expect(() => getJobsEnv({ AI_JOBS_CONCURRENCY: "0" })).toThrow();
 });

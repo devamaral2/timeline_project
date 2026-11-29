@@ -63,6 +63,7 @@ function splitFrontmatter(text: string): { summary: string[]; body: string } {
 /** O sumário com a fonte do resto do texto, quebrando a linha ao chegar na borda do cartão (sem rolagem lateral). */
 function FileSummary({ lines }: { lines: string[] }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela.
     <div className={styles.fileSummary} role="group" aria-label="Sumário do arquivo">
       {lines.map((line, index) => {
         const split = /^([\w.-]+):(?:\s+(.*))?$/.exec(line);
@@ -76,10 +77,10 @@ function FileSummary({ lines }: { lines: string[] }) {
 function FileRendered({ text }: { text: string }) {
   const { summary, body } = splitFrontmatter(text);
   return (
-    <div className={styles.fileRendered} aria-label="Texto do arquivo">
+    <section className={styles.fileRendered} aria-label="Texto do arquivo">
       {summary.length > 0 ? <FileSummary lines={summary} /> : null}
       <MarkdownView source={body} />
-    </div>
+    </section>
   );
 }
 
@@ -105,12 +106,16 @@ function AgentFileBody({ read }: { read: ReadState }) {
   if (read.status === "loading") return <DetailMessage>Lendo o arquivo…</DetailMessage>;
   return (
     <>
+      {/* biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela. */}
       <div className={styles.fileModes} role="group" aria-label="Modo de exibição">
         <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>Markdown</button>
         <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>Texto bruto</button>
       </div>
       {raw
-        ? <pre className={styles.fileText} aria-label="Texto do arquivo">{read.text}</pre>
+        ? (
+          // biome-ignore lint/a11y/useSemanticElements: o <pre> guarda as quebras do texto bruto; o region só lhe dá nome.
+          <pre className={styles.fileText} role="region" aria-label="Texto do arquivo">{read.text}</pre>
+        )
         : <FileRendered text={read.text} />}
     </>
   );

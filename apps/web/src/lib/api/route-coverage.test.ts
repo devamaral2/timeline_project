@@ -7,7 +7,7 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, listProjects, projectsRoutes } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationSkipReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 
@@ -45,13 +45,15 @@ const declaredRoutes: string[] = [
 /**
  * Rotas do catálogo que o web não chama: quem chama é outro cliente. A extensão do navegador
  * (`apps/extension/src/api.ts`) guarda a página lida por `daily-reading`; o serviço local de transcrição reserva,
- * renova e entrega os pedidos pelas três rotas `transcription-worker`, com a chave de dispositivo.
+ * renova e entrega os pedidos pelas três rotas `transcription-worker`, com a chave de dispositivo; o MCP (`apps/mcp`)
+ * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`.
  */
 const otherClientRoutes: string[] = [
   "POST /api/tasks/daily-reading",
   "POST /api/transcription-worker/next",
   "POST /api/transcription-worker/lease",
   "POST /api/transcription-worker/deliver",
+  "PUT /api/requests/{requestId}/project",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -163,6 +165,7 @@ const cases: Case[] = [
     getRequest: () => getRequest("ID"),
     listRequests: () => listRequests(),
     cancelRequest: () => cancelRequest("ID"),
+    setConversationSkipReview: () => setConversationSkipReview("ID", false),
   }),
   ...casesOf("transcrição", transcriptionRoutes, {
     requestTranscription: () => requestTranscription("https://youtu.be/dQw4w9WgXcQ"),

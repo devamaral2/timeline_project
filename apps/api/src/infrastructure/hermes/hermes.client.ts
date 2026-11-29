@@ -4,6 +4,8 @@ import { HermesTraceTracker, type HermesTraceEvent } from "./hermes-trace";
 
 export interface HermesChatInput {
   text: string;
+  /** O que o agente deve saber alem do que a pessoa escreveu (o id da conversa): segue na mesma mensagem, fora do `text` que o rastro mostra. */
+  context?: string;
   /** Identifica a sessao no Hermes: a mesma sessao continua o assunto e a memoria dele. */
   sessionId: string;
   signal?: AbortSignal;
@@ -65,14 +67,14 @@ interface RunEvent {
 export class HermesClient implements HermesChat {
   constructor(private readonly config: HermesClientConfig) {}
 
-  async chat({ text, sessionId, signal, onTrace }: HermesChatInput): Promise<HermesReply> {
+  async chat({ text, context, sessionId, signal, onTrace }: HermesChatInput): Promise<HermesReply> {
     if (!this.config.apiKey) throw new HermesRequestError("HERMES_API_KEY is not configured");
     const timeout = AbortSignal.timeout(this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
     // Ate aqui o Hermes ainda nao agiu: uma falha de conexao pode ser repetida pela fila.
     const trace = new HermesTraceTracker(text);
-    const runId = await this.start(text, sessionId, combined, timeout, signal);
+    const runId = await this.start(context ? `${text}\n\n${context}` : text, sessionId, combined, timeout, signal);
 
     // Depois de iniciada, nada e repetido: o Hermes pode ter criado ou editado entidades. Toda falha vira definitiva.
     try {

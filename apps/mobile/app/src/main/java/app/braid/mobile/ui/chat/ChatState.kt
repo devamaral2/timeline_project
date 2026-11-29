@@ -5,11 +5,14 @@ import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.HermesStep
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
+import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.task.TaskStatus
+import java.time.Instant
 
 /** Uma linha da conversa. */
 sealed interface ChatMessage {
@@ -19,6 +22,8 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val failed: Boolean = false,
+        /** Quando a mensagem foi enviada: a conversa a mostra na faixa da pessoa ("07:42 · você") quando passou tempo (`userMessageMeta`). */
+        val at: Instant? = null,
     ) : ChatMessage
 
     /** A resposta (ou um aviso do chat, como o do modo Hermes): markdown, sempre texto puro. */
@@ -73,6 +78,26 @@ data class ChatPending(
     val requestId: String? = null,
 )
 
+/**
+ * Uma conversa deixada com o "+" que ainda tem turno rodando: a faixa "Em andamento" da conversa nova mostra o [title] e o
+ * [status]. [id] é o da conversa (a tarefa `chat`).
+ */
+data class ChatOther(
+    val id: String,
+    val title: String,
+    val status: TaskStatus,
+)
+
+/**
+ * A conversa (tarefa `chat`) que o chat abriu pelo detalhe: o link "Ver tarefa" do topo usa o [id] e o [title], e [model] é o que a
+ * conversa fixou no modo modelo (o nome dele é o título do chat).
+ */
+data class OpenedConversation(
+    val id: String,
+    val title: String,
+    val model: ModelSelection? = null,
+)
+
 /** O estado do robô do botão do agente: segue o chat mesmo com ele fechado. */
 enum class BotState { Idle, Listening, Thinking, Done, Error }
 
@@ -112,9 +137,29 @@ data class ChatUiState(
     /** A janela livre da Agenda que abriu o chat: vai anexada ao campo e ao próximo pedido. */
     val freeWindow: FreeWindow? = null,
     val todayKey: String = "",
+    /** As outras conversas com turno rodando, que o chat acompanha por trás; vazia, a faixa "Em andamento" some. */
+    val others: List<ChatOther> = emptyList(),
+    /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
+    val conversation: OpenedConversation? = null,
+    /**
+     * O modelo que a conversa da tela fixou no primeiro turno (o seletor só vale para a primeira mensagem de uma conversa
+     * nova); nulo no Hermes e enquanto não há conversa.
+     */
+    val conversationModel: ModelSelection? = null,
     val voice: VoiceUiState = VoiceUiState(),
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
+
+    /** Quem responde: o assistente da agenda, o Hermes ou, no modo modelo de uma conversa que fixou um, o nome dele. */
+    val responderName: String
+        get() {
+            val fixed = conversation?.model
+            return when {
+                agentMode == null -> "Assistente"
+                agentMode == ChatAgent.Model && fixed != null -> modelName(model.options, fixed)
+                else -> agentMode.title
+            }
+        }
 
     /**
      * O seletor de modelo do campo: existe com as opções do servidor lidas, no assistente da agenda (a escolha vai em cada

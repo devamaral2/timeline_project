@@ -39,7 +39,7 @@ export async function runStep(
   signal: AbortSignal | undefined,
   body: (input: { request: RequestRecord; step: StepRecord; timings: Record<string, number> }) => Promise<void>,
 ): Promise<void> {
-  const [request, steps] = await Promise.all([store.find(payload.requestId), store.steps(payload.requestId)]);
+  const [request, steps] = await Promise.all([store.find(payload.requestId), store.steps({ id: payload.requestId })]);
   const step = steps.find((candidate) => candidate.id === payload.stepId);
   if (!request || !step || !isInProgressAgentStatus(request.status) || !isInProgressAgentStatus(step.status)) return;
   await store.markStepRunning(step.id);

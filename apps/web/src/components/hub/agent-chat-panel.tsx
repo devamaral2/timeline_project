@@ -22,8 +22,9 @@ import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
-import { modelFooter } from "@/lib/agent-chat/model-selection";
+import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
+import { userMessageMeta } from "@/lib/agent-chat/user-message-time";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ModelOptionsDto, RequestScreenContext } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
@@ -34,6 +35,9 @@ import type { FreeWindow } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
+import { ConversationLink } from "./conversation-link";
+import { OtherConversations } from "./other-conversations";
+import { openConversationInChat } from "./open-conversation";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import { HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, parseCommand } from "./hub-commands";
@@ -41,6 +45,13 @@ import styles from "@/components/shell/shell.module.css";
 
 /** O nome no topo do chat enquanto as mensagens vão a um agente de modo (`/hermes`, `/modelo`). */
 const AGENT_NAMES = { hermes: "Hermes", model: "Modelo" } as const;
+
+/** Quem responde na conversa: o assistente da agenda, o Hermes ou o modelo (pelo nome, numa conversa que fixou um). */
+function responderName(chat: ReturnType<typeof useAgentChat>): string {
+  if (!chat.agentMode) return "Assistente";
+  if (chat.agentMode === "model" && chat.conversation?.model) return modelName(chat.model.options, chat.conversation.model);
+  return AGENT_NAMES[chat.agentMode];
+}
 
 /** Quanto a voz precisa ficar parada para o que foi dito seguir para a IA. */
 const SILENCE_SEND_MS = 1800;
@@ -203,6 +214,7 @@ export function AgentChatPanel({
 
   const lastMessage = chat.messages.at(-1);
   const lastMessageId = lastMessage?.id;
+  const userMeta = userMessageMeta(chat.messages);
   const progressLabel = chat.pending ? pendingStepLabel(chat.messages, chat.pending) : undefined;
   // Rola ate o fim a cada mensagem nova ou passo de progresso.
   useEffect(() => {
@@ -255,6 +267,13 @@ export function AgentChatPanel({
       return;
     }
     if (!hasText) return;
+    // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
+    if (chat.conversationModel && isModelCommand(draft)) {
+      if (listening) cancel();
+      updatePrompt("");
+      chat.showConversationModel();
+      return;
+    }
     // `/model` abre a folha da escolha do modelo (o campo não mostra o modelo); não vira mensagem.
     if (picker.choice && isModelCommand(draft)) {
       if (listening) cancel();
@@ -340,12 +359,12 @@ export function AgentChatPanel({
           type="button"
           className={`${styles.chatIconButton} ${styles.chatNew}`}
           onClick={chat.startNewConversation}
-          disabled={view === "home" || Boolean(chat.pending)}
+          disabled={view === "home"}
           aria-label="Nova conversa"
         >
           <Plus aria-hidden />
         </button>
-        <h2 className={styles.chatLive}>{chat.agentMode ? AGENT_NAMES[chat.agentMode] : "Assistente"}</h2>
+        <h2 className={styles.chatLive}>{responderName(chat)}</h2>
         <div className={styles.chatHeaderActions}>
           {onToggleExpanded ? (
             <button type="button" className={styles.chatIconButton} data-chat-control onClick={onToggleExpanded} aria-label={expanded ? "Recolher para o painel" : "Expandir para tela inteira"}>
@@ -359,6 +378,16 @@ export function AgentChatPanel({
           ) : null}
         </div>
       </div>
+
+      {chat.conversation ? (
+        <ConversationLink
+          title={chat.conversation.title}
+          href={entityHref ? entityHref({ kind: "task", id: chat.conversation.id, change: "updated" }) : undefined}
+          onOpen={onClose}
+        />
+      ) : null}
+
+      <OtherConversations conversations={chat.others} onOpen={(id) => void openConversationInChat(id)} />
 
       {view === "conversation" ? (
         <fieldset className={styles.chatPanes} aria-label="Vista do chat">
@@ -421,6 +450,7 @@ export function AgentChatPanel({
                 <ChatBubble
                   key={message.id}
                   message={message}
+                  meta={userMeta.get(message.id)}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.pending ? chat.send : undefined}
                   onRetry={chat.pending ? undefined : chat.retry}
                   entityHref={entityHref}
@@ -493,6 +523,8 @@ export function AgentChatPanel({
 
 interface ChatBubbleProps {
   message: AgentChatMessage;
+  /** A linha em cima da fala da pessoa ("07:42 · você"); ausente quando a fala não a merece (`userMessageMeta`). */
+  meta?: string;
   onRetry?: (id: string) => void;
   /** Envia a alternativa escolhida numa resposta; ausente quando a resposta ja nao espera escolha. */
   onChoose?: (choice: string) => void;
@@ -507,10 +539,11 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`hermes-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
+function ChatBubble({ message, meta, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       <li className={styles.chatBubble} data-role="user">
+        {meta ? <span className={styles.chatBubbleMeta}>{meta}</span> : null}
         <p>{message.text}</p>
       </li>
     );

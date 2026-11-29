@@ -109,6 +109,23 @@ test("the new project takes only a name", () => {
   expect(createProjectInputSchema.safeParse({}).success).toBe(false);
 });
 
+test("a chat request carries its turns in order, and a card of kind chat passes", () => {
+  const chat = {
+    id: "chat-1", kind: "chat", route: "steps", status: "queued", title: "Almocei", project: card.project,
+    createdAt: "2026-01-01", updatedAt: "2026-01-01", text: "segunda", steps: [], entities: [], turnId: "m2",
+    turns: [
+      { id: "m1", route: "steps", status: "completed", text: "primeira", createdAt: "2026-01-01", finishedAt: "2026-01-01", steps: [], entities: [], message: "feito" },
+      { id: "m2", route: "steps", status: "queued", text: "segunda", createdAt: "2026-01-01", steps: [], entities: [] },
+    ],
+  };
+  expect(requestSchema.parse(chat)).toEqual(chat);
+  expect(requestSchema.safeParse({ ...chat, turns: [{ ...chat.turns[0], extra: 1 }] }).success).toBe(false);
+  expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running" }).kind).toBe("chat");
+  // Uma conversa com o Hermes diz que e dele; o valor so pode ser `true`.
+  expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: true }).hermes).toBe(true);
+  expect(taskCardSchema.safeParse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: false }).success).toBe(false);
+});
+
 const agentCard = { ...card, actor: "agent", kind: "request", status: "completed" };
 
 test("a finished agent request carries its situation, and only the three values are known", () => {

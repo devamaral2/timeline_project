@@ -60,6 +60,7 @@ function RestoreBackupDialog({ when, busy, error, onCancel, onConfirm }: {
   }, [onCancel, busy]);
 
   return createPortal(
+    // biome-ignore lint/a11y/useKeyWithClickEvents: o clique fora fecha; pelo teclado, o Esc fecha (o efeito acima).
     <div
       className={dialogOverlayClass}
       role="alertdialog"

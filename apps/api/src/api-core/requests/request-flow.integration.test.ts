@@ -1,6 +1,6 @@
 import type { AgentTraceDto, ModelSelection } from "@repo/contracts";
 import { ulid } from "ulid";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { getJobsEnv } from "../../config/env";
 import { Artifact, ProjectNotFoundError, type FoodData } from "../../domain";
 import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
@@ -14,7 +14,10 @@ import { SqliteTaskRepository } from "../../infrastructure/persistence/tasks/rep
 import { SqliteJobStore } from "../../infrastructure/persistence/jobs/sqlite-job.store";
 import { SqliteRecurrenceRepository } from "../../infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository";
 import { SqliteCandidateQuery } from "../../infrastructure/persistence/requests/sqlite-candidate.query";
+import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
+import { SetConversationProjectUseCase } from "../../features/set-conversation-project/set-conversation-project.usecase";
+import { SetConversationSkipReviewUseCase } from "../../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
 import { sql } from "@repo/sqlite";
 import { trackedTask } from "../../infrastructure/persistence/testing/fixtures";
 import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
@@ -23,6 +26,8 @@ import { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import type { ParsedTaskCommand } from "../tasks/gateways/task-command-parsing.gateway";
+import { ChatTitleWorker } from "./chat-title-worker";
+import { ConversationActionsFromUseCases } from "./conversation-actions";
 import { HermesTurnWorker } from "./hermes-turn-worker";
 import { ModelTurnWorker } from "./model-turn-worker";
 import { RequestAgentRunner } from "./request-agent-runner";
@@ -74,6 +79,8 @@ let command: ParsedTaskCommand;
 const gateway = new ScriptedStructuredGateway();
 const foodParsing = new ScriptedFoodParsing();
 const actor = { userId: "user-1" };
+/** As chamadas ao modelo dos agentes do pedido: o titulo da conversa e outra chamada, depois do primeiro turno. */
+const agentCalls = () => gateway.calls.filter((call) => call.schemaName !== "chat_title");
 
 // Hoje: os candidatos de edicao sao as tarefas de ontem, hoje e amanha.
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -100,15 +107,20 @@ beforeAll(async () => {
   const createTask = new CreateTaskUseCase(tasks, artifacts, artifactBuilder, batchWriter);
   store = new SqliteRequestStore(database);
   const sql = new SqliteScopedSqlQuery(ctx.db);
+  const projectQuery = new SqliteProjectQuery(ctx.db);
   const runner = new RequestAgentRunner(gateway, { thoughts: store, reasoning: "low" });
 
-  // O JEV so responde as tres perguntas do destino; o resto e do agente de escrita.
+  // O JEV so responde as perguntas do destino; o resto e do agente de escrita.
   const jev = scriptedJev(() => dispatchAnswers(route));
 
   const deps = { store, runner, batchWriter, repositories, createTask };
   operations = new RequestOperations(jobs, store, {
     dispatcher: new RequestDispatcher(store, jev.client, {
       candidates: new SqliteCandidateQuery(database), model: async () => configModel,
+      // A conversa age sobre si mesma pelos casos de uso, sem o Hermes (o `hermes` daqui nem foi combinado nestes casos).
+      conversation: new ConversationActionsFromUseCases(
+        new SetConversationProjectUseCase(store, projectQuery), new SetConversationSkipReviewUseCase(store), projectQuery,
+      ),
     }),
     entity: new RequestEntityWorker({ ...deps, sql }),
     edit: new RequestEditWorker(deps),
@@ -123,6 +135,7 @@ beforeAll(async () => {
     voice: new VoiceTaskWorker({
       store, parsing: { parseCommand: async () => command }, createTask, batchWriter,
     }),
+    title: new ChatTitleWorker({ store, runner }),
     food: new GenerateFoodUseCase(artifacts, foodParsing),
   });
   operations.startHandlers();
@@ -144,6 +157,8 @@ beforeEach(async () => {
   await ctx.reset();
   await query("DELETE FROM status_log");
   gateway.outputs.clear();
+  // O titulo que o agente da a toda conversa; os testes do titulo trocam ou tiram.
+  gateway.outputs.set("chat_title", { title: "Título do agente" });
   gateway.reasonings.clear();
   gateway.calls.length = 0;
   gateway.failure = undefined;
@@ -187,7 +202,7 @@ const statusOf = async (taskId: string) =>
 const jobStatuses = async () =>
   (await query<{ kind: string; status: string }>("SELECT kind, status FROM jobs ORDER BY created_at, id")).rows;
 
-/** O pedido fecha para revisar, e nenhum passo ganha situacao: so o pedido tem. */
+/** A conversa que termina bem fecha revisada (ela nasce com "Pular revisao" ligada) e as outras para revisar; nenhum passo ganha situacao: so ela tem. */
 async function situations(requestId: string): Promise<{ request: string | null; steps: Array<string | null> }> {
   const { rows } = await query<{ id: string; kind: string; situation: string | null }>(
     "SELECT id, kind, situation FROM tasks WHERE actor = 'agent' ORDER BY id",
@@ -198,26 +213,26 @@ async function situations(requestId: string): Promise<{ request: string | null; 
   };
 }
 
-test("situacao: o pedido por passos que conclui fica para revisar, e o passo, sem situacao", async () => {
+test("situacao: a conversa por passos que conclui fica revisada, e o passo, sem situacao", async () => {
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "meal", 12)] }));
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   expect(await situations(requestId)).toEqual({ request: null, steps: [] });
   await drain();
 
-  expect(await operations.view(requestId, actor)).toMatchObject({ status: "completed", situation: "to_review" });
-  expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "completed", situation: "reviewed" });
+  expect(await situations(requestId)).toEqual({ request: "reviewed", steps: [null] });
 });
 
-test("situacao: o pedido que falha fica para revisar", async () => {
+test("situacao: a conversa que falha fica para revisar, mesmo com Pular revisao ligada", async () => {
   gateway.outputs.set("failure_explainer", { message: "Não consegui registrar o almoço." });
   const requestId = await operations.start({ userId: "user-1", text: "almocei arroz" }, actor);
   await drain();
 
-  expect(await operations.view(requestId, actor)).toMatchObject({ status: "failed", situation: "to_review" });
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "failed", situation: "to_review", skipReview: true });
   expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
 });
 
-test("situacao: o pedido cancelado enquanto rodava fica interrompido e para revisar, e os passos, sem situacao", async () => {
+test("situacao: a conversa cancelada enquanto rodava fica interrompida e para revisar, e os passos, sem situacao", async () => {
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "meal", 12)] }));
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   await jobs.tick();
@@ -227,14 +242,14 @@ test("situacao: o pedido cancelado enquanto rodava fica interrompido e para revi
   expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null] });
 });
 
-test("situacao: o pedido do Hermes que conclui fica para revisar", async () => {
+test("situacao: a conversa do Hermes que conclui fica revisada", async () => {
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   hermesReply = async () => ({ text: "Pronto.", trace });
   const hermesId = await operations.start({ userId: "user-1", text: "fallback: oi" }, actor);
   await drain();
 
-  expect(await operations.view(hermesId, actor)).toMatchObject({ status: "completed", situation: "to_review" });
-  expect(await situations(hermesId)).toEqual({ request: "to_review", steps: [] });
+  expect(await operations.view(hermesId, actor)).toMatchObject({ status: "completed", situation: "reviewed" });
+  expect(await situations(hermesId)).toEqual({ request: "reviewed", steps: [] });
 });
 
 test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento ligado e os nutrientes sao calculados depois", async () => {
@@ -253,7 +268,7 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
   expect((await jobStatuses()).every((job) => job.status === "succeeded")).toBe(true);
 
   const view = await operations.view(requestId, actor);
-  expect(view).toMatchObject({ status: "completed", title: "comendo 300g de arroz, depois vou nadar", text: "comendo 300g de arroz, depois vou nadar" });
+  expect(view).toMatchObject({ status: "completed", title: "Título do agente", text: "comendo 300g de arroz, depois vou nadar" });
   expect(view.message).toBeUndefined();
   expect(view.steps.map((step) => [step.agent, step.label, step.status])).toEqual([
     ["entity", "Criando e atualizando registros", "completed"],
@@ -280,7 +295,7 @@ test("o exemplo-guia: um passo so grava tudo, a refeicao nasce com o alimento li
   expect(foodParsing.texts).toEqual(["300g de arroz"]);
   const list = await operations.list(actor);
   expect(list.map((request) => [request.route, request.kind, request.status]).sort()).toEqual([
-    ["food", "build_request", "completed"], ["steps", "request", "completed"],
+    ["food", "build_request", "completed"], ["steps", "chat", "completed"],
   ]);
   const build = list.find((request) => request.route === "food");
   expect(build).toMatchObject({ text: "300g de arroz", entities: [{ kind: "artifact", id: food?.id, operation: "update" }] });
@@ -310,10 +325,10 @@ test("a nota que o agente liga a tarefa nova nasce ligada, no mesmo lote, sem ou
     artifactLinks: [{ artifactId: agenda?.id, relation: "creates", fromRecurrence: false }],
   });
   // Uma chamada ao modelo, e so ela: a do agente de escrita.
-  expect(gateway.calls.map((call) => call.schemaName)).toEqual(["entity"]);
+  expect(agentCalls().map((call) => call.schemaName)).toEqual(["entity"]);
 });
 
-test("edicao: o agente de escrita recebe os candidatos do servidor e muda so o que o pedido cita; uma continuacao aponta para o primeiro pedido", async () => {
+test("edicao: o agente de escrita recebe os candidatos do servidor e muda so o que o pedido cita; a continuacao e o segundo turno da conversa", async () => {
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Reunião", "common", 12)] }));
   const first = await operations.start({ userId: "user-1", text: "reunião ao meio-dia" }, actor);
   await drain();
@@ -324,15 +339,17 @@ test("edicao: o agente de escrita recebe os candidatos do servidor e muda so o q
   await drain();
 
   const view = await operations.view(second, actor);
+  expect(second).toBe(first);
   expect(view).toMatchObject({
-    status: "completed", sessionId: first,
+    status: "completed", turnId: expect.any(String),
     steps: [{ agent: "entity", status: "completed" }],
     entities: [{ kind: "task", id: meeting?.id, name: "Reunião", operation: "update" }],
   });
-  expect((await operations.view(first, actor)).sessionId).toBeUndefined();
+  expect(view.turns).toHaveLength(2);
+  expect(view.sessionId).toBeUndefined();
   expect(await tasks.findById(meeting?.id as string)).toMatchObject({ estimatedFinishAt: new Date(iso(14)), revision: 2 });
   // O agente recebeu a reuniao entre os candidatos que o servidor listou; o JEV nao escolheu nenhum.
-  expect(gateway.calls.at(-1)?.user).toContain(meeting?.id as string);
+  expect(agentCalls().at(-1)?.user).toContain(meeting?.id as string);
   const routing = view.trace?.entries.find((entry) => entry.kind === "routing");
   expect(routing?.fields).toContainEqual({ label: "Candidatos de edição", value: "1" });
   expect(routing?.fields).toContainEqual({ label: "Destino", value: "criar ou atualizar registros" });
@@ -351,7 +368,7 @@ test("consulta: as linhas ficam no passo e so enxergam as tarefas de pessoa do u
   const view = await operations.view(requestId, actor);
   expect(view.status).toBe("completed");
   expect(view.steps).toMatchObject([{ agent: "query", status: "completed", result: { columns: ["name"], rows: [["Reunião"]], truncated: false } }]);
-  expect(gateway.calls.at(-1)?.user).toContain("Esquema:");
+  expect(agentCalls().at(-1)?.user).toContain("Esquema:");
 });
 
 test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLite, e a resposta fica no pedido", async () => {
@@ -372,8 +389,10 @@ test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLit
 
   expect(histories).toEqual([[], [{ role: "user", text: "oi" }, { role: "assistant", text: "Modelo: oi" }]]);
   expect(selections).toEqual([model, model]);
+  // A segunda mensagem e um turno da conversa: o id e o mesmo.
+  expect(second.id).toBe(first.id);
   expect(await operations.view(second.id, actor)).toMatchObject({
-    route: "model", status: "completed", message: "Modelo: e agora?", sessionId: first.id, trace: { route: "model" }, model,
+    kind: "chat", route: "model", status: "completed", message: "Modelo: e agora?", trace: { route: "model" }, model,
   });
 });
 
@@ -397,7 +416,7 @@ test("configuracao do app vai ao modo modelo, com o modelo padrao do ambiente; s
     route: "model", status: "completed", message: "Modelo: qual modelo você está usando?", steps: [], model: configModel,
   });
   expect(selections).toEqual([configModel]);
-  expect(gateway.calls).toEqual([]);
+  expect(agentCalls()).toEqual([]);
 
   // Sem o modo modelo para este usuario, quem atende e o Hermes.
   configModel = undefined;
@@ -420,7 +439,7 @@ test("tarefa de agente e `fallback:` vao ao Hermes, na sessao da conversa", asyn
   await drain();
   const view = await operations.view(first, actor);
   expect(view).toMatchObject({ route: "hermes", status: "completed", message: "Hermes: me conta uma piada", steps: [] });
-  expect(gateway.calls).toEqual([]);
+  expect(agentCalls()).toEqual([]);
 
   // `fallback:` pula o JEV e vai direto, sem o prefixo, na mesma sessao do Hermes.
   const second = await operations.start({ userId: "user-1", text: "fallback: e outra", sessionId: first }, actor);
@@ -558,7 +577,7 @@ test("cancelar: os jobs vivos param, o pedido que rodava fica interrompido, o pa
 
   expect((await jobStatuses()).filter((job) => job.kind === "request-step").map((job) => job.status)).toEqual(["cancelled"]);
   expect((await query("SELECT 1 FROM tasks WHERE actor = 'human'")).rows).toHaveLength(0);
-  expect(gateway.calls).toHaveLength(0);
+  expect(agentCalls()).toHaveLength(0);
   expect(await operations.view(requestId, actor)).toMatchObject({ status: "interrupted", entities: [] });
 });
 
@@ -695,7 +714,9 @@ test("projeto: o projectId das tres rotas vale sobre a sessao, e o projeto de ou
   const hermes = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1", sessionId: first, projectId: other }, actor);
   const modelTurn = await operations.startModel({ userId: "user-1", text: "oi", clientMessageId: "m1", sessionId: first, projectId: other, model }, actor);
 
-  expect((await operations.view(chat, actor)).project.id).toBe(other);
+  // A conversa fica no projeto dela: mudar de projeto no meio e um pedido a parte (ticket 130).
+  expect(chat).toBe(first);
+  expect((await operations.view(chat, actor)).project.id).toBe(braid);
   expect(hermes.project.id).toBe(other);
   expect(modelTurn.project.id).toBe(other);
 
@@ -759,7 +780,7 @@ test("ciclo de vida: o pedido entregue ao Hermes ou ao modo modelo vai a queued,
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   const seen: string[] = [];
   hermesReply = async (input) => {
-    seen.push((await statusOf(input.sessionId.replace("braid-user-1-", "")))!);
+    seen.push((await statusOf(input.sessionId.replace("braid-user-1-", ""))) ?? "");
     return { text: "ok", trace };
   };
   modelReply = async () => ({ text: "ok", trace: { ...trace, route: "model" } });
@@ -807,7 +828,7 @@ test.each([["preparing"], ["queued"], ["starting"], ["waiting"]])("cancelar em %
   expect(view).toMatchObject({ status: "cancelled", errorCode: "cancelled" });
   expect(await historyOf(accepted.id)).toEqual([...new Set(["queued", status, "cancelled"])]);
   expect((await query("SELECT finished_at FROM tasks WHERE id = $1", [accepted.id])).rows[0]?.finished_at).not.toBeNull();
-  // O fim passa pelo mesmo fechamento: o pedido fica para revisar.
+  // O fim passa pelo mesmo fechamento: so o turno que termina bem pula a revisao, e cancelar nao e isso.
   expect(await situations(accepted.id)).toEqual({ request: "to_review", steps: [] });
 });
 
@@ -815,7 +836,7 @@ test("cancelar em running deixa interrupted, e os passos seguem: o queued vira c
   const requestId = await operations.start({ userId: "user-1", text: "almocei" }, actor);
   // O pedido ainda esta `preparing`: desdobrar em dois passos o deixa `running`; um dos passos ja roda.
   const [queuedStep, runningStep] = [ulid(), ulid()];
-  await store.beginSteps(requestId, [
+  await store.beginSteps({ id: requestId }, [
     { id: queuedStep, agent: "entity", expected: "many" }, { id: runningStep, agent: "query", expected: "one" },
   ]);
   await query("UPDATE tasks SET status = 'running' WHERE id = $1", [runningStep]);
@@ -826,7 +847,7 @@ test("cancelar em running deixa interrupted, e os passos seguem: o queued vira c
   expect(await statusOf(runningStep)).toBe("interrupted");
   expect((await query("SELECT finished_at FROM tasks WHERE id IN ($1, $2)", [queuedStep, runningStep])).rows.every((row) => row.finished_at)).toBe(true);
   expect(await historyOf(requestId)).toEqual(["preparing", "running", "interrupted"]);
-  // O pedido interrompido fica para revisar; os passos, cancelado e interrompido, nao tem situacao.
+  // A conversa interrompida fica para revisar; os passos, cancelado e interrompido, nao tem situacao.
   expect(await situations(requestId)).toEqual({ request: "to_review", steps: [null, null] });
 });
 
@@ -883,11 +904,509 @@ test("uma transicao fora da lista e recusada e um pedido final nao reabre", asyn
   await operations.cancel(accepted.id, actor);
   expect(await statusOf(accepted.id)).toBe("cancelled");
   // Cancelado e um fim: nada o reabre, nem o worker, nem o despacho, nem uma nova finalizacao.
-  await store.markStarting(accepted.id);
-  await store.markRunning(accepted.id);
-  await store.beginSteps(accepted.id, [{ id: ulid(), agent: "entity", expected: "many" }]);
-  await store.handToHermes(accepted.id, { answers: {}, uncertain: [] });
+  await store.markStarting({ id: accepted.id });
+  await store.markRunning({ id: accepted.id });
+  await store.beginSteps({ id: accepted.id }, [{ id: ulid(), agent: "entity", expected: "many" }]);
+  await store.handToHermes({ id: accepted.id }, { answers: {}, uncertain: [] });
   await store.finish(accepted.id, "failed", {});
   expect(await historyOf(accepted.id)).toEqual(["queued", "cancelled"]);
   expect(await stepIdsOf(accepted.id)).toEqual([]);
+});
+
+// ---- A tarefa de chat (spec 135, ticket 123): a conversa e uma tarefa, cada mensagem e um turno dela. ----
+
+const hermesTrace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
+const say = (text: string, sessionId?: string, clientMessageId = text) =>
+  operations.start({ userId: "user-1", text, clientMessageId, ...(sessionId ? { sessionId } : {}) }, actor);
+const chats = async () => (await query<{ id: string }>("SELECT id FROM tasks WHERE kind = 'chat'")).rows.map((row) => row.id);
+
+/** Chama `tick` ate `done()` ser verdade: um handler que espera um portao nunca termina sozinho. */
+async function until(done: () => boolean | Promise<boolean>): Promise<void> {
+  await expect.poll(async () => { await jobs.tick(); return done(); }, { timeout: 5000, interval: 20 }).toBe(true);
+}
+
+test("chat: duas mensagens da mesma conversa sao dois turnos de uma tarefa so, com a mensagem, a resposta e o turnId nas entradas", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+
+  const first = await say("me conta uma piada", undefined, "m1");
+  await drain();
+  const second = await say("e outra", first, "m2");
+  expect(second).toBe(first);
+  await drain();
+
+  expect(await chats()).toEqual([first]);
+  expect((await query("SELECT 1 FROM tasks WHERE kind = 'request'")).rows).toHaveLength(0);
+  const view = await operations.view(first, actor);
+  // A conversa espelha o ultimo turno e traz todos, em ordem.
+  expect(view).toMatchObject({
+    kind: "chat", status: "completed", title: "Título do agente", turnId: "m2", text: "e outra", message: "Hermes: e outra",
+    turns: [
+      { id: "m1", route: "hermes", status: "completed", text: "me conta uma piada", message: "Hermes: me conta uma piada" },
+      { id: "m2", route: "hermes", status: "completed", text: "e outra", message: "Hermes: e outra" },
+    ],
+  });
+  expect(view.sessionId).toBeUndefined();
+  const { rows } = await query<{ kind: string; role: string | null; content: string | null; data: { turnId?: string } }>(
+    "SELECT kind, role, content, data FROM task_entries WHERE task_id = $1 AND kind = 'message' ORDER BY id", [first],
+  );
+  expect(rows.map((row) => [row.role, row.content, row.data.turnId])).toEqual([
+    ["user", "me conta uma piada", "m1"], ["agent", "Hermes: me conta uma piada", "m1"],
+    ["user", "e outra", "m2"], ["agent", "Hermes: e outra", "m2"],
+  ]);
+  // Tudo o que o turno grava na conversa leva o turnId.
+  const untagged = await query("SELECT kind FROM task_entries WHERE task_id = $1 AND data->>'turnId' IS NULL", [first]);
+  expect(untagged.rows).toEqual([]);
+});
+
+test("chat: os passos da rota por passos sao tarefas step da conversa, com o turnId, e cada turno enxerga so os seus", async () => {
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "common", 12)] }));
+  const first = await say("almocei", undefined, "m1");
+  await drain();
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Jantar", "common", 20)] }));
+  await say("jantei", first, "m2");
+  await drain();
+
+  const steps = await query<{ id: string; data: { turnId?: string } }>("SELECT t.id, t.data FROM tasks t WHERE t.kind = 'step' ORDER BY t.id");
+  expect(steps.rows.map((row) => row.data.turnId)).toEqual(["m1", "m2"]);
+  const view = await operations.view(first, actor);
+  expect(view.turns?.map((turn) => [turn.id, turn.steps.length, turn.entities.map((entity) => entity.name)])).toEqual([
+    ["m1", 1, ["Almoço"]], ["m2", 1, ["Jantar"]],
+  ]);
+  expect(view).toMatchObject({ status: "completed", steps: [{ agent: "entity" }], entities: [{ name: "Jantar" }] });
+  expect(view.entities).toHaveLength(1);
+});
+
+test("chat: o status da tarefa e o do ultimo turno e volta ao inicio com uma mensagem nova", async () => {
+  route = undefined;
+  hermesReply = async () => ({ text: "ok", trace: hermesTrace });
+  const first = await say("oi", undefined, "m1");
+  await drain();
+  expect(await historyOf(first)).toEqual(["preparing", "queued", "starting", "running", "completed"]);
+  expect(await situations(first)).toEqual({ request: "reviewed", steps: [] });
+
+  await say("e agora?", first, "m2");
+  expect(await statusOf(first)).toBe("preparing");
+  expect(await situations(first)).toEqual({ request: null, steps: [] });
+  expect(await operations.view(first, actor)).toMatchObject({ status: "preparing", turnId: "m2" });
+  await drain();
+  expect(await historyOf(first)).toEqual([
+    "preparing", "queued", "starting", "running", "completed", "preparing", "queued", "starting", "running", "completed",
+  ]);
+  expect(await situations(first)).toEqual({ request: "reviewed", steps: [] });
+});
+
+test("chat: Pular revisao nasce ligada; desligada, o turno que termina deixa to_review e o seguinte, ligada de novo, reviewed", async () => {
+  route = undefined;
+  hermesReply = async () => ({ text: "ok", trace: hermesTrace });
+  const chat = await say("oi", undefined, "m1");
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true });
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
+
+  expect(await store.setSkipReview(chat, "user-1", false)).toEqual({ skipReview: false, situation: "to_review" });
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: false, situation: "to_review" });
+
+  await say("e agora?", chat, "m2");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", skipReview: false, situation: "to_review" });
+
+  await store.setSkipReview(chat, "user-1", true);
+  await say("mais uma", chat, "m3");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
+});
+
+/** A conversa onde a pessoa ja disse uma coisa, para o pedido seguinte agir sobre ela. */
+async function conversationOnSteps(): Promise<string> {
+  route = "write";
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Almoço", "common", 12)] }));
+  const chat = await say("almocei", undefined, "m1");
+  await drain();
+  return chat;
+}
+
+test("chat: pedir no chat para pôr a conversa num projeto e feito pela rota por passos, sem Hermes e sem passo, e o turno responde o projeto", async () => {
+  const casa = await newProject("Casa");
+  const chat = await conversationOnSteps();
+  route = "conversation_project";
+  hermesReply = async () => { throw new Error("o Hermes nao deveria ser chamado"); };
+  const calls = agentCalls().length;
+  await say("põe esta conversa no projeto casa", chat, "m2");
+  await drain();
+
+  const view = await operations.view(chat, actor);
+  expect(view).toMatchObject({
+    status: "completed", project: { id: casa, name: "Casa" }, turnId: "m2",
+    turns: [{ id: "m1" }, { id: "m2", status: "completed", message: "A conversa está no projeto Casa.", steps: [] }],
+  });
+  expect(view.message).toBe("A conversa está no projeto Casa.");
+  // O mesmo turno termina como todo outro: a mensagem do agente e a marca do fim, sem passo, sem Hermes e sem agente de modelo.
+  expect(agentCalls()).toHaveLength(calls);
+  expect((await jobStatuses()).map((job) => job.kind)).not.toContain("hermes-turn");
+  expect(await historyOf(chat)).toEqual(["preparing", "running", "completed", "preparing", "running", "completed"]);
+  expect(await situations(chat)).toEqual({ request: "reviewed", steps: [null] });
+  expect((await query("SELECT 1 FROM tasks WHERE kind = 'step' AND data->>'turnId' = 'm2'")).rows).toHaveLength(0);
+});
+
+test("chat: o projeto que nao existe nao muda nada, e a resposta lista os que existem", async () => {
+  await newProject("Casa");
+  const chat = await conversationOnSteps();
+  const before = (await operations.view(chat, actor)).project;
+  route = "conversation_project";
+  await say("põe esta conversa no projeto Marte", chat, "m2");
+  await drain();
+
+  const view = await operations.view(chat, actor);
+  expect(view.project).toEqual(before);
+  expect(view).toMatchObject({ status: "completed" });
+  expect(view.message).toMatch(/^Não encontrei o projeto "Marte"\. Os projetos que existem: .*Casa/);
+});
+
+test("chat: pedir no chat para mandar a conversa para revisao desliga Pular revisao e o proprio turno fecha para revisar", async () => {
+  const chat = await conversationOnSteps();
+  expect(await operations.view(chat, actor)).toMatchObject({ skipReview: true, situation: "reviewed" });
+  route = "conversation_review";
+  hermesReply = async () => { throw new Error("o Hermes nao deveria ser chamado"); };
+  await say("manda esta conversa para revisão", chat, "m2");
+  await drain();
+
+  expect(await operations.view(chat, actor)).toMatchObject({
+    status: "completed", skipReview: false, situation: "to_review",
+    turns: [{ id: "m1" }, { id: "m2", status: "completed", message: "A conversa está para revisão: a opção Pular revisão ficou desligada." }],
+  });
+  expect((await jobStatuses()).map((job) => job.kind)).not.toContain("hermes-turn");
+});
+
+test("chat: o destino que o JEV escolheu fica na marca do fim de cada turno, inclusive o das acoes da conversa", async () => {
+  const chat = await conversationOnSteps();
+  route = "conversation_review";
+  await say("manda esta conversa para revisão", chat, "m2");
+  await drain();
+  const { rows } = await query("SELECT data->'dispatch'->>'route' AS route FROM task_entries WHERE task_id = $1 AND kind = 'result' AND data->>'type' = 'turn' ORDER BY id", [chat]);
+  expect(rows).toEqual([{ route: "write" }, { route: "conversation_review" }]);
+});
+
+test("chat: a mensagem enviada com o turno anterior rodando espera por ele, e conversas diferentes rodam juntas", async () => {
+  route = undefined;
+  const started: string[] = [];
+  const gates = new Map<string, () => void>();
+  hermesReply = async (input) => {
+    started.push(input.text);
+    await new Promise<void>((resolve) => gates.set(input.text, resolve));
+    return { text: `ok ${input.text}`, trace: hermesTrace };
+  };
+
+  const a = await say("a1");
+  const b = await say("b1");
+  const a2 = await say("a2", a);
+  expect(a2).toBe(a);
+  // Os dois primeiros turnos rodam ao mesmo tempo; o terceiro espera o primeiro e nem entra na fila ainda.
+  await until(() => started.length === 2);
+  expect([...started].sort()).toEqual(["a1", "b1"]);
+  expect((await query("SELECT 1 FROM jobs WHERE kind = 'hermes-turn' AND status = 'queued'")).rows).toHaveLength(0);
+  expect(await statusOf(a)).toBe("running");
+  // O turno que espera aparece na conversa, na fila; o status da tarefa segue o turno que anda.
+  expect(await operations.view(a, actor)).toMatchObject({
+    turnId: "a2", status: "queued", turns: [{ id: "a1", status: "running" }, { id: "a2", status: "queued", text: "a2" }],
+  });
+
+  gates.get("a1")?.();
+  await until(() => started.includes("a2"));
+  // b1 segue rodando enquanto a2 comeca: nenhum turno de uma conversa atrapalha a outra.
+  expect(started).toEqual(expect.arrayContaining(["a1", "b1", "a2"]));
+  expect(await statusOf(b)).toBe("running");
+  const keys = await query<{ concurrency_key: string | null }>("SELECT concurrency_key FROM jobs WHERE kind = 'hermes-turn' ORDER BY created_at, id");
+  expect(keys.rows.map((row) => row.concurrency_key)).toEqual([a, b, a]);
+
+  gates.get("b1")?.();
+  gates.get("a2")?.();
+  await jobs.idle();
+  await drain();
+  expect(await operations.view(a, actor)).toMatchObject({ status: "completed", turns: [{ id: "a1", status: "completed" }, { id: "a2", status: "completed", message: "ok a2" }] });
+  expect(await operations.view(b, actor)).toMatchObject({ status: "completed", message: "ok b1" });
+});
+
+test("chat: reenviar a mesma mensagem nao abre outro turno", async () => {
+  route = undefined;
+  hermesReply = async () => ({ text: "ok", trace: hermesTrace });
+  const first = await say("oi", undefined, "m1");
+  expect(await say("oi", undefined, "m1")).toBe(first);
+  await drain();
+  const second = await say("de novo", first, "m2");
+  expect(await say("de novo", first, "m2")).toBe(second);
+  await drain();
+
+  expect(await chats()).toEqual([first]);
+  expect((await operations.view(first, actor)).turns?.map((turn) => turn.id)).toEqual(["m1", "m2"]);
+  expect((await query("SELECT 1 FROM jobs WHERE kind = 'request-dispatch'")).rows).toHaveLength(2);
+});
+
+test("chat: cancelar fecha so o turno em andamento; o que esperava atras dele segue", async () => {
+  route = undefined;
+  const started: string[] = [];
+  const gates = new Map<string, () => void>();
+  hermesReply = async (input) => {
+    started.push(input.text);
+    if (input.text === "primeira") await new Promise<void>((resolve) => gates.set(input.text, resolve));
+    return { text: `ok ${input.text}`, trace: hermesTrace };
+  };
+  const chat = await say("primeira", undefined, "m1");
+  await say("segunda", chat, "m2");
+  await until(() => started.includes("primeira"));
+
+  const cancelled = await operations.cancel(chat, actor);
+  expect(cancelled.turns).toMatchObject([{ id: "m1", status: "interrupted", errorCode: "cancelled" }, { id: "m2", status: "preparing" }]);
+  // O turno cancelado acorda depois e nao fecha o turno seguinte.
+  gates.get("primeira")?.();
+  await drain();
+
+  const view = await operations.view(chat, actor);
+  expect(view).toMatchObject({ status: "completed", message: "ok segunda", turnId: "m2" });
+  expect(view.turns).toMatchObject([
+    { id: "m1", status: "interrupted", errorCode: "cancelled" },
+    { id: "m2", status: "completed", message: "ok segunda" },
+  ]);
+  expect(view.turns?.[0]?.message).toBeUndefined();
+  expect(started).toEqual(["primeira", "segunda"]);
+});
+
+test("chat: o turno que falha deixa a conversa failed e a mensagem seguinte a reabre", async () => {
+  route = undefined;
+  hermesReply = async () => { throw new HermesRequestError("caiu"); };
+  const chat = await say("oi", undefined, "m1");
+  await drain();
+  // Falhou: fica para revisar mesmo com "Pular revisao" ligada, para a falha nao sumir da vista.
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", situation: "to_review", skipReview: true, turns: [{ id: "m1", status: "failed" }] });
+
+  hermesReply = async () => ({ text: "voltei", trace: hermesTrace });
+  await say("e agora?", chat, "m2");
+  const reopened = await operations.view(chat, actor);
+  expect(reopened).toMatchObject({ status: "preparing" });
+  expect(reopened.errorCode).toBeUndefined();
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({
+    status: "completed", turns: [{ id: "m1", status: "failed" }, { id: "m2", status: "completed", message: "voltei" }],
+  });
+  expect((await operations.view(chat, actor)).errorCode).toBeUndefined();
+});
+
+test("chat: o segundo turno recebe o primeiro como contexto, na rota do modelo, na do Hermes e no agente de escrita", async () => {
+  const histories: ModelChatInput["history"][] = [];
+  modelReply = async (input) => {
+    histories.push(input.history);
+    return { text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } };
+  };
+  route = "config";
+  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  const model = await say("qual modelo você está usando?", undefined, "m1");
+  await drain();
+  await say("e o esforço?", model, "m2");
+  await drain();
+  expect(histories).toEqual([[], [
+    { role: "user", text: "qual modelo você está usando?" }, { role: "assistant", text: "Modelo: qual modelo você está usando?" },
+  ]]);
+
+  const seen: Array<{ text: string; sessionId: string }> = [];
+  hermesReply = async (input) => { seen.push({ text: input.text, sessionId: input.sessionId }); return { text: `Hermes: ${input.text}`, trace: hermesTrace }; };
+  route = undefined;
+  const hermes = await say("me conta uma piada", undefined, "h1");
+  await drain();
+  await say("e outra", hermes, "h2");
+  await drain();
+  // A sessao do Hermes e a conversa: os dois turnos chegam a ela.
+  expect(seen).toEqual([
+    { text: "me conta uma piada", sessionId: `braid-user-1-${hermes}` }, { text: "e outra", sessionId: `braid-user-1-${hermes}` },
+  ]);
+
+  route = "write";
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Reunião", "common", 12)] }));
+  const writes = await say("reunião ao meio-dia", undefined, "w1");
+  await drain();
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Retro", "common", 15)] }));
+  await say("e uma retro às 15h", writes, "w2");
+  await drain();
+  const prompt = gateway.calls.filter((call) => call.schemaName === "entity").at(-1)?.user ?? "";
+  expect(prompt).toContain("reunião ao meio-dia");
+  expect(prompt).toContain("e uma retro às 15h");
+  expect(gateway.calls.filter((call) => call.schemaName === "entity")[0]?.user).not.toContain("Conversa até aqui");
+});
+
+test("chat: a conversa nasce no projeto pedido, e uma mensagem com sessao que nao e conversa abre outra", async () => {
+  route = undefined;
+  hermesReply = async () => ({ text: "ok", trace: hermesTrace });
+  const braid = await newProject("braid");
+  const chat = await operations.start({ userId: "user-1", text: "oi", projectId: braid }, actor);
+  await drain();
+  await say("e agora?", chat);
+  await drain();
+  expect((await operations.view(chat, actor)).project.id).toBe(braid);
+
+  // Uma sessao antiga (um pedido `request` ligado por follow_up) fica como esta: so de leitura.
+  const old = await operations.startEdit({ userId: "user-1", text: "antigo", entityType: "task", entityId: "t1" }, actor);
+  await drain();
+  const fresh = await say("continuando", old);
+  expect(fresh).not.toBe(old);
+  expect((await operations.view(fresh, actor)).kind).toBe("chat");
+  expect((await operations.view(old, actor)).kind).toBe("request");
+});
+
+test("chat: a conversa com o Hermes e uma tarefa chat; os turnos seguintes vao ao Hermes na mesma sessao, a do id da conversa", async () => {
+  const seen: Array<{ text: string; sessionId: string }> = [];
+  hermesReply = async (input) => { seen.push({ text: input.text, sessionId: input.sessionId }); return { text: `Hermes: ${input.text}`, trace: hermesTrace }; };
+
+  const first = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
+  await drain();
+  const second = await operations.startHermes({ userId: "user-1", text: "e agora?", sessionId: first.id, clientMessageId: "h2" }, actor);
+  await drain();
+
+  expect(second.id).toBe(first.id);
+  expect(await chats()).toEqual([first.id]);
+  expect((await query("SELECT 1 FROM tasks WHERE kind = 'request'")).rows).toHaveLength(0);
+  expect(seen).toEqual([
+    { text: "oi", sessionId: `braid-user-1-${first.id}` }, { text: "e agora?", sessionId: `braid-user-1-${first.id}` },
+  ]);
+  const view = await operations.view(first.id, actor);
+  expect(view).toMatchObject({ kind: "chat", route: "hermes", status: "completed", turns: [{ id: "h1" }, { id: "h2" }] });
+  expect(view.turns?.map((turn) => [turn.route, turn.message])).toEqual([["hermes", "Hermes: oi"], ["hermes", "Hermes: e agora?"]]);
+  expect((await query("SELECT data->>'mode' AS mode FROM tasks WHERE id = $1", [first.id])).rows).toEqual([{ mode: "hermes" }]);
+});
+
+test("chat: a conversa no modo modelo guarda o provedor, o modelo e o esforco do primeiro turno e os usa em todos", async () => {
+  const first = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const other = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } as const;
+  const selections: ModelChatInput["selection"][] = [];
+  modelReply = async (input) => { selections.push(input.selection); return { text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } }; };
+
+  const opened = await operations.startModel({ userId: "user-1", text: "oi", clientMessageId: "m1", model: first }, actor);
+  await drain();
+  // O campo do chat pode ter mudado de escolha: a conversa segue com a do primeiro turno.
+  await operations.startModel({ userId: "user-1", text: "e agora?", sessionId: opened.id, clientMessageId: "m2", model: other }, actor);
+  await drain();
+
+  expect(selections).toEqual([first, first]);
+  expect(await operations.view(opened.id, actor)).toMatchObject({ kind: "chat", route: "model", model: first, turns: [{ id: "m1" }, { id: "m2" }] });
+  expect((await query("SELECT data->>'mode' AS mode FROM tasks WHERE id = $1", [opened.id])).rows).toEqual([{ mode: "model" }]);
+});
+
+test("chat: a rota e da conversa; uma mensagem de outra rota abre outra conversa, no mesmo projeto", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
+  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const braid = await newProject("braid");
+
+  const agenda = await operations.start({ userId: "user-1", text: "oi", projectId: braid }, actor);
+  await drain();
+  const hermes = await operations.startHermes({ userId: "user-1", text: "oi, Hermes", sessionId: agenda, clientMessageId: "h1" }, actor);
+  await drain();
+  const claude = await operations.startModel({ userId: "user-1", text: "oi, modelo", sessionId: hermes.id, clientMessageId: "m1", model }, actor);
+  await drain();
+  const back = await say("de volta", claude.id);
+  await drain();
+
+  expect(new Set([agenda, hermes.id, claude.id, back]).size).toBe(4);
+  expect([hermes, claude].map((view) => view.project.id)).toEqual([braid, braid]);
+  expect((await operations.view(agenda, actor)).turns).toHaveLength(1);
+  // A mensagem da rota por passos continua a conversa da rota por passos.
+  expect(await say("e mais", back)).toBe(back);
+});
+
+// ---- O titulo da conversa (spec 135, ticket 129 e rodada 2 D): nasce por codigo; o agente o melhora depois de um turno que deu certo. ----
+
+const titleCalls = () => gateway.calls.filter((call) => call.schemaName === "chat_title");
+
+test("titulo: ao fim do primeiro turno que da certo o agente troca o de codigo, igual nas tres rotas, e os turnos seguintes nao mexem", async () => {
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
+  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  gateway.outputs.set("entity", entityAnswer({ tasks: [task("Reunião", "common", 12)] }));
+
+  const titles: Array<[DispatchRoute | undefined, string]> = [["write", "Reunião de meio-dia"], [undefined, "Piada"], ["config", "Modelo em uso"]];
+  for (const [which, title] of titles) {
+    route = which;
+    gateway.outputs.set("chat_title", { title });
+    const text = `Monte isto com muitas palavras na rota ${which ?? "hermes"}`;
+    const chat = await say(text, undefined, `t-${title}`);
+    // Enquanto o turno nao termina o titulo e o de codigo: a mensagem sem enfeite, cortada em palavra.
+    expect(await operations.view(chat, actor)).toMatchObject({ title: "Monte isto com muitas palavras na rota…" });
+    await drain();
+    expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title });
+
+    gateway.outputs.set("chat_title", { title: "Outro nome" });
+    await say("e depois?", chat, `u-${title}`);
+    await drain();
+    expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title });
+  }
+  expect(titleCalls()).toHaveLength(3);
+  // O titulo usa o modelo do servidor: a escolha do usuario para a conversa nao vai nele.
+  expect(titleCalls().every((call) => call.model === undefined)).toBe(true);
+});
+
+test("titulo: o de codigo tira saudacao e cortesia, e o modelo o troca so depois do turno", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  gateway.outputs.set("chat_title", { title: "Treinos da semana" });
+
+  const chat = await say("Oi, bom dia! Por favor, você pode montar meus treinos da semana?", undefined, "g1");
+  expect(await operations.view(chat, actor)).toMatchObject({ title: "Montar meus treinos da semana" });
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Treinos da semana" });
+});
+
+test("titulo: o primeiro turno falha e nao enfileira; o segundo da certo, enfileira, e o modelo le a resposta dele", async () => {
+  route = undefined;
+  gateway.outputs.set("chat_title", { title: "Treinos da semana" });
+  hermesReply = async () => { throw new HermesRequestError("caiu"); };
+
+  const chat = await say("Oi, monte meus treinos da semana", undefined, "f1");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "failed", title: "Monte meus treinos da semana" });
+  expect((await jobStatuses()).filter((job) => job.kind === "chat-title")).toEqual([]);
+  expect(titleCalls()).toHaveLength(0);
+
+  hermesReply = async () => ({ text: "Treino montado.", trace: hermesTrace });
+  await say("tente de novo", chat, "f2");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Treinos da semana" });
+  expect((await jobStatuses()).filter((job) => job.kind === "chat-title")).toMatchObject([{ status: "succeeded" }]);
+  expect(titleCalls()).toHaveLength(1);
+  // A pergunta e a primeira mensagem; a resposta e a do turno que deu certo.
+  expect(titleCalls()[0]?.user).toContain("Oi, monte meus treinos da semana");
+  expect(titleCalls()[0]?.user).toContain("Treino montado.");
+
+  // Um turno seguinte, com o nome ja trocado, nao enfileira.
+  await say("e agora?", chat, "f3");
+  await drain();
+  expect(titleCalls()).toHaveLength(1);
+});
+
+test("titulo: o turno interrompido nao enfileira", async () => {
+  route = undefined;
+  hermesReply = async () => { throw new HermesRunInterruptedError("reiniciou"); };
+
+  const chat = await say("Monte meus treinos", undefined, "i1");
+  await drain();
+
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "interrupted", title: "Monte meus treinos" });
+  expect(titleCalls()).toHaveLength(0);
+});
+
+test("titulo: o job que falha deixa o titulo por codigo e a conversa segue normal", async () => {
+  route = undefined;
+  hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
+  gateway.outputs.delete("chat_title");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  const chat = await say("Monte meus treinos da semana", undefined, "m1");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Monte meus treinos da semana", message: "Hermes: Monte meus treinos da semana" });
+  expect((await jobStatuses()).filter((job) => job.kind === "chat-title")).toMatchObject([{ status: "failed" }]);
+
+  // A conversa continua: o proximo turno roda e nao pede titulo de novo.
+  await say("e agora?", chat, "m2");
+  await drain();
+  expect(await operations.view(chat, actor)).toMatchObject({ status: "completed", title: "Monte meus treinos da semana", message: "Hermes: e agora?" });
+  expect(titleCalls()).toHaveLength(1);
+  warn.mockRestore();
 });

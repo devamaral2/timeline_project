@@ -1,0 +1,32 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "failed",
+  "title": "Treinos da semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "monte meus treinos da semana",
+  "steps": [],
+  "entities": [],
+  "errorCode": "limit_reached",
+  "turnId": "t1",
+  "turns": [
+    {
+      "id": "t1",
+      "route": "steps",
+      "status": "failed",
+      "text": "monte meus treinos da semana",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "finishedAt": "2026-09-14T14:48:20.000Z",
+      "steps": [],
+      "entities": [],
+      "errorCode": "limit_reached"
+    }
+  ]
+}

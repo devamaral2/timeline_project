@@ -43,7 +43,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; ind
       <Link href={`/${userId}/tarefas/${card.id}`} className={styles.link}>
         {lead ? (
           <span className={styles.up} aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
           </span>
         ) : null}
         <ProjectMark project={card.project} labelled />

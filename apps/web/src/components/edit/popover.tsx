@@ -59,6 +59,8 @@ export function Popover({ anchor, label, dialog = false, onClose, children }: Po
   return createPortal(
     <div className={styles.layer} data-sheet>
       <div className={styles.scrim} aria-hidden />
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: o painel só vira dialog quando pedido; o Tab dele fecha o painel. */}
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: o aria-label só vai junto do role dialog. */}
       <div
         ref={panelRef}
         className={styles.panel}
@@ -102,14 +104,14 @@ export function OptionList<T extends string>({ label, options, value, onPick, au
   const selectedIndex = options.findIndex((option) => option.value === value);
   const [active, setActive] = useState(Math.max(0, selectedIndex));
 
+  // Só ao montar: depois disso quem mexe no foco é o teclado.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a opção marcada ao abrir é a que vale.
   useLayoutEffect(() => {
     const list = listRef.current;
     const item = list?.children[Math.max(0, selectedIndex)];
     if (!list || !(item instanceof HTMLElement)) return;
     if (centerSelected) list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
     if (autoFocus) item.focus({ preventScroll: true });
-    // Só ao montar: depois disso quem mexe no foco é o teclado.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: a opção marcada ao abrir é a que vale.
   }, []);
 
   function move(index: number) {
@@ -149,12 +151,13 @@ export function OptionList<T extends string>({ label, options, value, onPick, au
   }
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: o listbox com opções desenhadas não existe como elemento nativo.
+    // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: o listbox com opções desenhadas não existe como elemento nativo.
     <ul ref={listRef} role="listbox" aria-label={label} className={`${styles.options} ${className ?? ""}`} onKeyDown={onKeyDown}>
       {options.map((option, index) => (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: o teclado fica no onKeyDown da lista (setas, Enter e espaço).
         <li
           key={option.value}
-          // biome-ignore lint/a11y/useSemanticElements: idem.
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: idem.
           role="option"
           aria-selected={option.value === value}
           data-value={option.value}

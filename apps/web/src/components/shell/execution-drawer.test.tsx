@@ -376,7 +376,7 @@ test("a gaveta publica o quanto cobre do pé da tela, acompanha a altura e tira 
 
   // A gaveta cresce (de três para todas): a medida acompanha.
   box.top = 480;
-  act(() => observers.forEach((callback) => callback()));
+  act(() => observers.forEach((callback) => { callback(); }));
   expect(clearance()).toBe("320px");
 
   unmount();

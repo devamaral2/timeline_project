@@ -80,6 +80,7 @@ export function TaskEditReminderSection({ draft, noDeadline = false, error: refu
 
       {!noDeadline && adding ? (
         // Não é um <form>: a edição já é um, e formulário dentro de formulário é HTML inválido.
+        // biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela.
         <div className={edit.chips} role="group" aria-label="Novo lembrete">
           <input
             type="number"

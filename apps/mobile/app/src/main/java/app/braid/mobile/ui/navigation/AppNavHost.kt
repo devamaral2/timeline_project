@@ -33,6 +33,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.session.SessionState
@@ -194,7 +195,13 @@ fun AppNavHost(
     val links =
         remember(navController) {
             ChatEntityLinks(
-                openTask = { navController.navigate(TaskDetailRoute(it)) },
+                // "Ver tarefa" do chat aberto pelo detalhe volta a ele: com o detalhe dessa tarefa já à vista, só o chat se fecha.
+                openTask = { id ->
+                    val current = navController.currentBackStackEntry
+                    val showing =
+                        current?.destination?.hasRoute(TaskDetailRoute::class) == true && current.toRoute<TaskDetailRoute>().taskId == id
+                    if (!showing) navController.navigate(TaskDetailRoute(id))
+                },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
             )
         }
@@ -230,9 +237,12 @@ fun AppNavHost(
     var lastTab by remember { mutableStateOf(currentTab) }
     if (currentTab != null) SideEffect { lastTab = currentTab }
     val undocking = flight.current?.kind == FlightKind.Undock
-    LaunchedEffect(currentTab != null, undocking) {
+    // No detalhe a barra sai, menos com o chat aberto por cima ("Continuar de onde parou" da tarefa de chat): aí ela
+    // volta, com o botão que fecha o chat, como em qualquer tela. O web faz o mesmo (`shell.module.css`).
+    val barShown = currentTab != null || chatState.open
+    LaunchedEffect(barShown, undocking) {
         when {
-            currentTab == null -> barAlpha.animateTo(0f, tween(BAR_AWAY_MS))
+            !barShown -> barAlpha.animateTo(0f, tween(BAR_AWAY_MS))
             undocking -> {
                 barAlpha.snapTo(0f)
                 delay(BAR_RETURN_DELAY_MS)
@@ -289,6 +299,12 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
+                        // A prévia da conversa abre o chat com ela carregada, como o web; "Ver tarefa" volta a este detalhe.
+                        onOpenChat = { conversationId, hermes ->
+                            menuOpen = false
+                            chat.openConversation(conversationId, hermes)
+                            chat.open()
+                        },
                     )
                 }
                 composable<TaskEditRoute> { TaskEditPage(onLeave = { navController.popBackStack() }) }
@@ -356,7 +372,7 @@ fun AppNavHost(
                 }
             }
             if (session is SessionState.SignedIn) ReminderPrompts(Modifier.align(Alignment.TopCenter))
-            val barTab = currentTab ?: lastTab.takeIf { barAlpha.value > 0f }
+            val barTab = currentTab ?: (lastTab ?: MainTab.entries.first()).takeIf { barAlpha.value > 0f }
             if (barTab != null) {
                 if (menuOpen && currentTab != null) {
                     // Tocar fora do menu o fecha; o scrim não pinta nada.

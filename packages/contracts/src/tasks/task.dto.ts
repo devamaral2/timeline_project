@@ -68,6 +68,11 @@ export interface TaskCardDto {
    * levou nenhuma (rota por passos, Hermes) e em tarefa de pessoa. A lista so desenha o simbolo do provedor.
    */
   model?: ModelSelection;
+  /**
+   * So na conversa (tarefa `chat`) que o primeiro turno abriu com o Hermes: a lista desenha o robô ao lado da marca do
+   * provedor (o Hermes roda pelo OpenRouter, que e a marca). Ausente nas demais; nunca `false`.
+   */
+  hermes?: true;
 }
 
 export interface TaskArtifactDto {

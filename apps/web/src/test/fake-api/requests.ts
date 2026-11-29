@@ -1,5 +1,5 @@
 import { isOpenAgentStatus } from "@repo/contracts";
-import type { ModelOptionsDto, ModelSelection, RequestDto } from "@repo/contracts";
+import type { ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
@@ -15,6 +15,10 @@ import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 const REQUESTS = "requests";
 const OWNERS = "requestOwners";
 const CLIENT_MESSAGES = "clientMessages";
+/** Os turnos que uma conversa já fechou quando a mensagem seguinte chegou; o último turno é o do próprio pedido. */
+const PAST_TURNS = "pastTurns";
+/** A rota do primeiro turno de cada conversa: ela a fixa (assistente da agenda, Hermes ou modelo). */
+const MODES = "conversationModes";
 
 const requestId = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 const clientMessageId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
@@ -49,6 +53,10 @@ const startHermesBody = z.object({
 });
 
 const startModelBody = startHermesBody.extend({ model: modelSelectionSchema });
+
+/** `PUT /api/requests/:requestId/skip-review`: a opção "Pular revisão" da conversa; a API devolve a opção, a situação e a frase. */
+const skipReviewBody = z.object({ skipReview: z.boolean() }).strict();
+const skipReviewResult = z.object({ skipReview: z.boolean(), situation: z.enum(["to_review", "reviewed", "bookmarked"]).optional(), message: z.string() });
 
 const startVoiceBody = z.object({
   transcript: z.string().trim().min(1).max(1000),
@@ -128,6 +136,7 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
       { method: "GET", path: "/api/requests", output: listSchema, handle: list },
       { method: "GET", path: "/api/requests/:requestId", output: requestSchema, handle: read },
       { method: "POST", path: "/api/requests/:requestId/cancel", output: requestSchema, handle: cancel },
+      { method: "PUT", path: "/api/requests/:requestId/skip-review", input: skipReviewBody, output: skipReviewResult, handle: setSkipReview },
     ],
   };
 }
@@ -172,6 +181,32 @@ function owners(store: FakeStore) {
   return store.table<string>(OWNERS);
 }
 
+function pastTurns(store: FakeStore) {
+  return store.table<RequestTurnDto[]>(PAST_TURNS);
+}
+
+/** O turno que o topo da conversa descreve agora: o pedido sem a identidade da tarefa. */
+function currentTurn(request: RequestDto): RequestTurnDto {
+  return {
+    id: request.turnId ?? request.id,
+    route: request.route,
+    status: request.status,
+    text: request.text ?? "",
+    createdAt: request.updatedAt,
+    ...(isOpenAgentStatus(request.status) ? {} : { finishedAt: request.updatedAt }),
+    steps: request.steps,
+    entities: request.entities,
+    ...(request.message ? { message: request.message } : {}),
+    ...(request.errorCode ? { errorCode: request.errorCode } : {}),
+    ...(request.progress ? { progress: request.progress } : {}),
+    ...(request.trace ? { trace: request.trace } : {}),
+  };
+}
+
+function modes(store: FakeStore) {
+  return store.table<RequestDto["route"]>(MODES);
+}
+
 function clientMessages(store: FakeStore) {
   return store.table<string>(CLIENT_MESSAGES);
 }
@@ -205,13 +240,16 @@ function sessionFault(store: FakeStore, owner: string, sessionId: string | undef
 
 function accept(
   store: FakeStore,
-  fields: { owner: string; route: RequestDto["route"]; text?: string; sessionId?: string; clientMessageId?: string; model?: ModelSelection },
+  fields: {
+    owner: string; route: RequestDto["route"]; text?: string; sessionId?: string; clientMessageId?: string; model?: ModelSelection;
+    kind?: RequestDto["kind"]; turnId?: string;
+  },
 ): RequestDto {
   const id = newRequestId(store);
   const now = new Date().toISOString();
   const request = requestSchema.parse({
     id,
-    kind: "request",
+    kind: fields.kind ?? "request",
     route: fields.route,
     status: "queued",
     title: titleOf(fields.text ?? ""),
@@ -223,6 +261,9 @@ function accept(
     steps: [],
     entities: [],
     model: fields.model,
+    turnId: fields.turnId,
+    // A conversa nasce com "Pular revisão" ligada.
+    ...(fields.kind === "chat" ? { skipReview: true } : {}),
   }) as RequestDto;
   requests(store).set(id, request);
   owners(store).set(id, fields.owner);
@@ -247,12 +288,35 @@ function startText(options: ModelOptionsDto | undefined) {
     if (again) return { status: 202, body: { requestId: again } };
     const fault = sessionFault(store, body.userId, body.sessionId);
     if (fault) return fault;
-    const created = accept(store, {
-      owner: body.userId, route: "steps", text: body.text, sessionId: body.sessionId, clientMessageId: body.clientMessageId,
-      model: body.model,
-    });
-    return { status: 202, body: { requestId: created.id } };
+    // Como a API: a mensagem do chat é um turno da conversa, uma tarefa `chat`.
+    return openTurn(store, { ...body, route: "steps" });
   };
+}
+
+/**
+ * A mensagem do chat: com o id de uma conversa da mesma rota, mais um turno dela (o mesmo id na resposta; o modelo e o
+ * de quem a abriu); com qualquer outra sessão, ou com a de outra rota, nasce uma conversa nova.
+ */
+function openTurn(
+  store: FakeStore,
+  body: { userId: string; text: string; sessionId?: string | undefined; clientMessageId?: string | undefined; model?: ModelSelection | undefined; route: "steps" | "hermes" | "model" },
+): FakeResult {
+  const turnId = body.clientMessageId ?? newRequestId(store);
+  const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
+  if (conversation?.kind === "chat" && (modes(store).get(conversation.id) ?? "steps") === body.route) {
+    pastTurns(store).set(conversation.id, [...(pastTurns(store).get(conversation.id) ?? []), currentTurn(conversation)]);
+    const { message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, ...kept } = conversation;
+    requests(store).set(conversation.id, requestSchema.parse({
+      ...kept, status: "queued", route: body.route, text: body.text, turnId, steps: [], entities: [], updatedAt: new Date().toISOString(),
+    }) as RequestDto);
+    if (body.clientMessageId !== undefined) clientMessages(store).set(`${body.userId}\u0000${body.clientMessageId}`, conversation.id);
+    return { status: 202, body: { requestId: conversation.id } };
+  }
+  const created = accept(store, {
+    owner: body.userId, route: body.route, text: body.text, clientMessageId: body.clientMessageId, model: body.model, kind: "chat", turnId,
+  });
+  modes(store).set(created.id, body.route);
+  return { status: 202, body: { requestId: created.id } };
 }
 
 function startEdit(options: ModelOptionsDto | undefined) {
@@ -270,14 +334,8 @@ function startHermes(request: FakeRequest, store: FakeStore): FakeResult {
   if (again) return { status: 202, body: requests(store).get(again) };
   const fault = sessionFault(store, body.userId, body.sessionId);
   if (fault) return fault;
-  const created = accept(store, {
-    owner: body.userId,
-    route: "hermes",
-    text: body.text,
-    sessionId: body.sessionId,
-    clientMessageId: body.clientMessageId,
-  });
-  return { status: 202, body: created };
+  const turn = openTurn(store, { ...body, route: "hermes" });
+  return { status: 202, body: requests(store).get((turn.body as { requestId: string }).requestId) };
 }
 
 /** A mensagem ao modelo: o corpo do Hermes mais a escolha; provedor sem chave ou modelo fora da lista é 400. */
@@ -289,15 +347,8 @@ function startModel(options: ModelOptionsDto) {
     if (again) return { status: 202, body: requests(store).get(again) };
     const fault = sessionFault(store, body.userId, body.sessionId);
     if (fault) return fault;
-    const created = accept(store, {
-      owner: body.userId,
-      route: "model",
-      text: body.text,
-      sessionId: body.sessionId,
-      clientMessageId: body.clientMessageId,
-      model: body.model,
-    });
-    return { status: 202, body: created };
+    const turn = openTurn(store, { ...body, route: "model" });
+    return { status: 202, body: requests(store).get((turn.body as { requestId: string }).requestId) };
   };
 }
 
@@ -325,7 +376,30 @@ function list(request: FakeRequest, store: FakeStore): FakeResult {
 function read(request: FakeRequest, store: FakeStore): FakeResult {
   const found = requests(store).get(request.params.requestId ?? "");
   if (!found) return { status: 404 };
+  // Uma conversa traz os turnos que fechou e o de agora; a lista (`list`) não traz turnos. Uma conversa semeada com
+  // `turns` (testes de tela) responde com eles.
+  if (found.kind === "chat") return { status: 200, body: { ...found, turns: found.turns ?? [...(pastTurns(store).get(found.id) ?? []), currentTurn(found)] } };
   return { status: 200, body: found };
+}
+
+/** Só a conversa. Desligar com o turno terminado põe `to_review` na hora; com o turno em andamento muda só a opção. */
+function setSkipReview(request: FakeRequest, store: FakeStore): FakeResult {
+  const current = requests(store).get(request.params.requestId ?? "");
+  if (current?.kind !== "chat") return { status: 404 };
+  const { skipReview } = request.body as z.infer<typeof skipReviewBody>;
+  const situation = !skipReview && !isOpenAgentStatus(current.status) ? "to_review" : current.situation;
+  const next = requestSchema.parse({ ...current, skipReview, ...(situation ? { situation } : {}), updatedAt: new Date().toISOString() }) as RequestDto;
+  requests(store).set(current.id, next);
+  return {
+    status: 200,
+    body: {
+      skipReview,
+      ...(next.situation ? { situation: next.situation } : {}),
+      message: skipReview
+        ? "A revisão desta conversa passa a ser pulada: cada turno concluído termina revisado."
+        : "A conversa está para revisão: a opção Pular revisão ficou desligada.",
+    },
+  };
 }
 
 function cancel(request: FakeRequest, store: FakeStore): FakeResult {
@@ -338,6 +412,7 @@ function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   const cancelled = requestSchema.parse({
     ...current,
     status: "cancelled",
+    // Como a API: só o turno que termina bem pula a revisão; cancelar deixa para revisar, com a opção ligada ou não.
     situation: "to_review",
     errorCode: "cancelled",
     updatedAt: new Date().toISOString(),

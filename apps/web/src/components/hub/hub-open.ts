@@ -8,9 +8,17 @@ export interface FreeWindow {
   endsAtMidnight: boolean;
 }
 
+/** A conversa (tarefa `chat`) que o painel abre carregada: o "Continuar de onde parou" do detalhe a pede. */
+export interface HubOpenConversation {
+  id: string;
+  /** A conversa e do Hermes (o cartão da tarefa sabe; o rastro dos turnos não distingue o fallback do assistente). */
+  hermes?: boolean;
+}
+
 /** O que acompanha o pedido de abrir o painel do Hermes. */
 export interface HubOpenDetail {
   freeWindow?: FreeWindow;
+  conversation?: HubOpenConversation;
 }
 
 /**

@@ -5,6 +5,9 @@ date: 2026-11-14
 
 # IA sem tabelas próprias: pedido e passo são eventos, com fila única em `jobs`
 
+> Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o item 5 (a sessão como relação `follow_up`) vale só para os pedidos
+> antigos; a conversa nova é a tarefa `chat`, e cada mensagem é um turno dela.
+
 ## Contexto
 
 A IA tem nove tabelas: `ai_jobs`, `ai_job_outbox`, `ai_processes`, `ai_process_steps`, `ai_process_entities`,

@@ -184,7 +184,7 @@ describe("busca", () => {
     fireEvent.change(searchbox(), { target: { value: "leite" } });
 
     await waitFor(() => expect(lastQuery()).toEqual({ q: "leite" }));
-    expect(listedIds()).toEqual(["art-texto"]);
+    await waitFor(() => expect(listedIds()).toEqual(["art-texto"]));
   });
 
   test("nenhum artefato combina com a busca: avisa, e Limpar filtros volta à lista inteira", async () => {

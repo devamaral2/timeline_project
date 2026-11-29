@@ -17,6 +17,7 @@ import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestStep
+import app.braid.mobile.domain.request.RequestTurn
 import app.braid.mobile.domain.request.TraceEntry
 import app.braid.mobile.domain.request.TraceField
 import app.braid.mobile.domain.request.TraceKind
@@ -59,6 +60,42 @@ data class RequestDto(
     val trace: RequestTraceDto? = null,
     /** O provedor, o modelo e o esforço escolhidos para o pedido; ausente quando ele não levou escolha. */
     val model: ModelSelectionDto? = null,
+    /** Só na conversa (`kind: "chat"`): os turnos em ordem; o topo do pedido espelha o último. */
+    val turns: List<RequestTurnDto> = emptyList(),
+    /** Só na conversa (`kind: "chat"`): "Pular revisão"; ausente vale ligada. */
+    val skipReview: Boolean? = null,
+)
+
+/** `PUT /api/requests/{id}/skip-review`. */
+@Serializable
+data class SkipReviewBody(
+    val skipReview: Boolean,
+)
+
+/** A resposta do `PUT`: a opção que ficou, a situação (se o turno já terminou) e a frase que o agente lê; o app só olha o status. */
+@Serializable
+data class ConversationSkipReviewDto(
+    val skipReview: Boolean,
+    val situation: String? = null,
+    val message: String = "",
+)
+
+/** `requestTurnSchema`: um turno da conversa, com o que ele fez; o topo do pedido espelha o último. */
+@Serializable
+data class RequestTurnDto(
+    val id: String,
+    val route: String = "steps",
+    val status: String = "completed",
+    val text: String,
+    val createdAt: String,
+    /** Quando o turno terminou; ausente enquanto ele está aberto. */
+    val finishedAt: String? = null,
+    val steps: List<RequestStepDto> = emptyList(),
+    val entities: List<RequestEntityDto> = emptyList(),
+    val message: String? = null,
+    val errorCode: String? = null,
+    val progress: String? = null,
+    val trace: RequestTraceDto? = null,
 )
 
 @Serializable
@@ -239,6 +276,8 @@ fun RequestDto.toDomain(): AgentRequest =
         model = model?.toDomain(),
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
+        turns = turns.map { it.toDomain() },
+        skipReview = skipReview != false,
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
@@ -283,6 +322,22 @@ private fun RequestTraceDto.toDomain() =
         durationMs = durationMs,
         fields = fields.map { TraceField(it.label, it.value) },
         entries = entries.mapNotNull { it.toDomain() },
+    )
+
+private fun RequestTurnDto.toDomain() =
+    RequestTurn(
+        id = id,
+        text = text,
+        createdAt = instantOf(createdAt),
+        finishedAt = finishedAt?.let(::instantOrNull),
+        route = RequestRoute.fromCode(route),
+        status = TaskStatus.fromCode(status),
+        steps = steps.map { RequestStep(it.id, it.agent, it.label, TaskStatus.fromCode(it.status), it.result?.toDomain()) },
+        entities = entities.map { it.toDomain() },
+        message = message,
+        errorCode = errorCode,
+        progress = progress,
+        trace = trace?.toDomain(),
     )
 
 private fun RequestEntityDto.toDomain() =

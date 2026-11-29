@@ -249,14 +249,15 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   }, [mode, navigation, stripMounted]);
 
   // No modo por dia, o carrossel tem a altura do dia visível, não a do dia mais longo da semana.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as tarefas e a carga mudam a altura do dia: medem de novo.
   useEffect(() => {
     const strip = daysRef.current;
     if (mode !== "day" || !strip) return;
     const current = strip.querySelector<HTMLElement>(`[data-agenda-day="${selectedDay}"]`);
     if (!current) return;
-    const fit = () => { strip.style.height = `${current.offsetHeight}px`; };
-    fit();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    const fitHeight = () => { strip.style.height = `${current.offsetHeight}px`; };
+    fitHeight();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fitHeight);
     observer?.observe(current);
     return () => { observer?.disconnect(); strip.style.height = ""; };
   }, [mode, selectedDay, tasksByDay, loadState]);

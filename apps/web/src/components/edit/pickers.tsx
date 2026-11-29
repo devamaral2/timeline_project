@@ -90,6 +90,7 @@ function Calendar({ value, onPick }: { value: string; onPick: (value: string) =>
   // O foco só vai atrás do dia quando o teclado o moveu (e ao abrir): tocar nas setas do mês não o rouba.
   const follow = useRef(true);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o cursor que mudou é o que leva o foco ao dia.
   useEffect(() => {
     if (!follow.current) return;
     follow.current = false;

@@ -91,9 +91,9 @@ export const EXCECOES: { motivo: string; palavra: RegExp }[] = [
     palavra: /prevent|eventua(l|is)/i,
   },
   {
-    motivo: "eventos de DOM e de teclado (tipos, ouvintes, dispatch) e utilitarios de teste deles",
+    motivo: "eventos de DOM e de teclado (tipos, ouvintes, dispatch), utilitarios de teste deles e a regra do Biome que os cobra",
     palavra:
-      /^(add|remove)EventListener$|^dispatchEvent$|^createEvent$|^initEvent$|^(Custom|Keyboard|Mouse|Pointer|Change|Form|Touch|Focus|Drag|Clipboard|Submit|UI|Wheel|Input|Message|Composition|Animation|Transition|BeforeUnload|PageTransition|Progress|Storage|Error|Close|Hash|PopState|Security|Media|Toggle)Event$|^EventTarget$|^EventListener(OrObject)?$|^EventSource$|^(fire|user)Event$|^userEvent$|^user-event$|^eventPhase$|^nativeEvent$|^bubbles$|^useEffectEvent$|^MouseEventHandler$|^(Keyboard|Mouse|Pointer|Change|Form|Touch|Focus|Drag|Clipboard)EventHandler$|^(on|onchange)event$/i,
+      /^(add|remove)EventListener$|^dispatchEvent$|^createEvent$|^initEvent$|^(Custom|Keyboard|Mouse|Pointer|Change|Form|Touch|Focus|Drag|Clipboard|Submit|UI|Wheel|Input|Message|Composition|Animation|Transition|BeforeUnload|PageTransition|Progress|Storage|Error|Close|Hash|PopState|Security|Media|Toggle)Event$|^EventTarget$|^EventListener(OrObject)?$|^EventSource$|^(fire|user)Event$|^userEvent$|^user-event$|^eventPhase$|^nativeEvent$|^bubbles$|^useEffectEvent$|^MouseEventHandler$|^(Keyboard|Mouse|Pointer|Change|Form|Touch|Focus|Drag|Clipboard)EventHandler$|^(on|onchange)event$|^useKeyWithClickEvents$/i,
   },
   {
     motivo: "eventos de DOM do navegador citados por nome (SpeechRecognition, CSS pointer-events)",

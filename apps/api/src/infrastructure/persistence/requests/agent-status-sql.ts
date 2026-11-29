@@ -4,13 +4,15 @@ import {
   KINDS_WITHOUT_SITUATION,
   OPEN_AGENT_STATUSES,
   REVIEW_SITUATION_ON_CLOSE,
+  REVIEW_SITUATION_WHEN_SKIPPED,
   STOPPABLE_RUNNING_STATUS,
   STOPPED_BEFORE_RUNNING,
   STOPPED_FROM_RUNNING,
+  SUCCESS_AGENT_STATUSES,
 } from "../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../domain/sets";
 import { sqlList } from "../database/schema/sets";
-import { sql } from "@repo/sqlite";
+import { sql, type SqlFragment } from "@repo/sqlite";
 
 /**
  * O SQL dos grupos e das politicas de status de agente, montado num lugar so. O store de pedidos e o pedido de
@@ -30,6 +32,14 @@ export const STOPPED_STATUS = stoppedStatus("status");
 export const STOPPED_STATUS_OF_STEP = stoppedStatus("s.status");
 /**
  * O fechamento do pedido grava a situacao junto com o status final (a politica de revisao esta em `agent-status`), menos
- * nas tarefas que nunca tem situacao: o passo, a execucao agendada e o conteudo guardado.
+ * nas tarefas que nunca tem situacao: o passo, a execucao agendada e o conteudo guardado. A conversa de chat com "Pular
+ * revisao" ligada (`data.skipReview`, ligada quando ausente) fecha `reviewed` so quando o turno terminou bem; falha,
+ * interrupcao e cancelamento fecham `to_review`. `status` e o status que a mesma gravacao deixa no pedido.
+ *
+ * E a mesma regra de `situationOnClose` (`domain/agent-status.ts`), em SQL; `agent-status-sql.integration.test.ts` prova
+ * que as duas concordam.
  */
-export const ON_CLOSE_SITUATION = sql`CASE WHEN kind IN (${sqlList(KINDS_WITHOUT_SITUATION)}) THEN NULL ELSE ${REVIEW_SITUATION_ON_CLOSE} END`;
+export const onCloseSituation = (status: SqlFragment) => sql`CASE
+  WHEN kind IN (${sqlList(KINDS_WITHOUT_SITUATION)}) THEN NULL
+  WHEN kind = 'chat' AND ${status} IN (${sqlList(SUCCESS_AGENT_STATUSES)}) AND COALESCE(data->>'skipReview', 1) <> 0 THEN ${REVIEW_SITUATION_WHEN_SKIPPED}
+  ELSE ${REVIEW_SITUATION_ON_CLOSE} END`;

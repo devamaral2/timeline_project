@@ -98,6 +98,7 @@ fun AgentTaskPage(
     onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
     viewModel: AgentTaskViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,10 +118,12 @@ fun AgentTaskPage(
         onRefresh = viewModel::pull,
         onOpenTask = onOpenTask,
         onOpenArtifact = onOpenArtifact,
+        onOpenChat = onOpenChat,
         onDraftChange = viewModel::onDraftChange,
         onSend = viewModel::send,
         onCancel = viewModel::cancel,
         onSituationPick = viewModel::chooseSituation,
+        onToggleSkipReview = viewModel::toggleSkipReview,
         onToggleVoice = viewModel::toggleVoice,
     )
 }
@@ -134,11 +137,13 @@ fun AgentTaskScreen(
     onRefresh: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
     onToggleVoice: () -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
+    onToggleSkipReview: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -168,11 +173,12 @@ fun AgentTaskScreen(
                         Message(state.message, alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onSituationPick)
+                    is AgentTaskUiState.Content -> Body(state, onOpenTask, onOpenArtifact, onOpenChat, onSituationPick, onToggleSkipReview)
                 }
             }
         }
-        if (state is AgentTaskUiState.Content) {
+        // A conversa continua no chat: o detalhe dela não tem o campo do agente no rodapé.
+        if (state is AgentTaskUiState.Content && !state.isChat) {
             RequestBar(state, voice, onDraftChange, onSend, onCancel, onToggleVoice)
         }
     }
@@ -183,12 +189,20 @@ private fun Body(
     content: AgentTaskUiState.Content,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
+    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
+    onToggleSkipReview: () -> Unit,
 ) {
     val request = content.request
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
     content.pullNotice?.let { Alert(it) }
     Header(content.task, request, content.situationError, onSituationPick)
+    if (content.isChat) {
+        // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
+        ChatConversationSection(request, content.now) { onOpenChat(content.task.card.id, content.task.card.hermes) }
+        ChatInfoSection(content.task, request, content.now, content.savingSkipReview, content.skipReviewError, onToggleSkipReview)
+        return
+    }
     InfoSection(content.task, content.now)
     content.parent?.let {
         LinkedSection("Tarefa principal", "Carregando tarefa principal…", "A tarefa principal não carregou.", it, content.now, onOpenTask)

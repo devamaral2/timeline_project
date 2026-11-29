@@ -165,3 +165,14 @@
   width: 15px;
   height: 13px;
 }
+
+/* O robô do Hermes da conversa: o desenho em contorno, no tamanho da marca do provedor (16 px), colado a ela. */
+.hermes {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  font-size: 16px;
+  color: var(--muted-foreground);
+}
