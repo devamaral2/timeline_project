@@ -72,6 +72,10 @@ contar quando é arquivado (opção "Auto-archive sessions when their pull reque
 no T3 Code, quando a conversa é encerrada (settle), arquivada ou apagada. Os testes são
 `pnpm worktree:test`.
 
+Quando uma rodada do timer remove alguma worktree, ela dispara o serviço
+`braid-android-release`, que publica no Drive uma versão nova do Android a partir da
+`origin/main`; detalhes em "Versão automática" de `docs/mobile-release.md`.
+
 ## Paridade web ↔ mobile
 
 O app Android (`apps/mobile`) repercute a experiência mobile do web

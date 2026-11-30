@@ -9,6 +9,8 @@
 //   1. encerra a aplicacao, uma vez so (religar depois e respeitado);
 //   2. remove a worktree (teardown.sh, que apaga os bancos SQLite dela) se ela
 //      estiver limpa e sem uso. A branch local fica.
+// Se alguma foi removida e BRAID_AFTER_REMOVAL_UNIT nomeia um servico (o timer
+// define o do APK, ver android-release.mjs), dispara esse servico no fim.
 //
 // Uso: node scripts/worktree/pr-cleanup.mjs [--dry-run]
 
@@ -18,6 +20,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { stateFiles } from "./android-release.mjs";
 import {
   belongsTo,
   findAppProcesses,
@@ -102,6 +105,11 @@ export function sessionsUsing(sessions, dir) {
     .map((session) => session.title || session.sessionId);
 }
 
+// O servico a disparar depois da rodada; undefined quando nao ha o que disparar.
+export function unitToStart({ removed, dryRun, unit }) {
+  return !dryRun && removed > 0 && unit ? unit : undefined;
+}
+
 const run = (command, args, options) => execFileSync(command, args, { encoding: "utf8", ...options });
 
 async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
@@ -147,7 +155,9 @@ async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
     return;
   }
   log(`${label}: ${dryRun ? "removeria" : "removendo"} a worktree.`);
-  if (!dryRun) run("bash", [join(SCRIPT_DIR, "teardown.sh"), dir], { cwd: mainRoot, stdio: "inherit" });
+  if (dryRun) return false;
+  run("bash", [join(SCRIPT_DIR, "teardown.sh"), dir], { cwd: mainRoot, stdio: "inherit" });
+  return true;
 }
 
 async function main(args) {
@@ -165,17 +175,28 @@ async function main(args) {
   );
 
   let failures = 0;
+  let removed = 0;
   for (const worktree of others) {
     const pr = closedPullRequest(worktree.head, pullRequests);
     if (!pr || !existsSync(worktree.path)) continue;
     const nested = others.map((other) => other.path).filter((path) => path !== worktree.path && isInside(path, worktree.path));
     const log = (message) => console.log(`[${worktree.path.slice(principal.path.length + 1) || worktree.path}] ${message}`);
     try {
-      await cleanup(worktree, pr, { mainRoot: principal.path, nested, dryRun, log });
+      if (await cleanup(worktree, pr, { mainRoot: principal.path, nested, dryRun, log })) removed += 1;
     } catch (error) {
       failures += 1;
       log(`falhou: ${error.message}`);
     }
+  }
+  // Antes de olhar as falhas: uma worktree com erro nao anula as removidas.
+  const unit = unitToStart({ removed, dryRun, unit: process.env.BRAID_AFTER_REMOVAL_UNIT });
+  if (unit) {
+    const { dir, request } = stateFiles(principal.path);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(request, `${new Date().toISOString()}\n`);
+    // --no-block: o build passa do tempo limite desta rodada.
+    run("systemctl", ["--user", "start", "--no-block", unit]);
+    console.log(`${removed} worktree(s) removida(s): ${unit} disparado.`);
   }
   if (failures) process.exitCode = 1;
 }
