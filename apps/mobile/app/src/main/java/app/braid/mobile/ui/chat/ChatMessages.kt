@@ -25,7 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,20 +70,30 @@ class ChatEntityLinks(
     }
 }
 
-/** Um círculo que gira: o passo em andamento e o "Entendendo o pedido…". */
+/**
+ * Um círculo que gira: o passo em andamento e o "Entendendo o pedido…". O giro é um laço, fora da escala de movimento
+ * (`Motion`), e pára quando o sistema pede menos animação, como no web (`prefers-reduced-motion`).
+ */
 @Composable
 internal fun Spinner(
     size: Dp,
     color: Color,
     modifier: Modifier = Modifier,
+    strokeWidth: Float = 2.2f,
 ) {
-    val angle by rememberInfiniteTransition(label = "spinner").animateFloat(
+    val angle by rememberSpinnerAngle(rememberReducedMotion())
+    SvgIcon(BraidIcons.spinner, size = size, color = color, strokeWidth = strokeWidth, modifier = modifier.rotate(angle))
+}
+
+@Composable
+private fun rememberSpinnerAngle(reduced: Boolean): State<Float> {
+    if (reduced) return remember { mutableFloatStateOf(0f) }
+    return rememberInfiniteTransition(label = "spinner").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
         label = "spinnerAngle",
     )
-    SvgIcon(BraidIcons.spinner, size = size, color = color, strokeWidth = 2.2f, modifier = modifier.rotate(angle))
 }
 
 /** A mensagem de quem escreve: só o texto, na faixa de largura inteira sobre o fundo `secondary`. */

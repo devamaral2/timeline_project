@@ -46,6 +46,7 @@ import app.braid.mobile.domain.request.modelsOf
 import app.braid.mobile.domain.request.momentOfDay
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.ui.chat.ProviderMark
+import app.braid.mobile.ui.chat.Spinner
 import app.braid.mobile.ui.project.ProjectDetailLink
 import java.time.Instant
 
@@ -106,12 +107,11 @@ private fun ConversationStrip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SvgIcon(
-                    BraidIcons.spinner,
+                Spinner(
                     size = 14.dp,
                     color = braidTokens().warning,
-                    strokeWidth = 2f,
                     modifier = Modifier.clearAndSetSemantics {},
+                    strokeWidth = 2f,
                 )
                 Text(progress, color = muted, fontSize = 13.sp, lineHeight = 18.sp)
             }

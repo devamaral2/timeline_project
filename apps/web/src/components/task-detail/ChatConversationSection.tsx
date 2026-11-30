@@ -28,7 +28,7 @@ export function ChatConversationSection({ request, hermes = false }: { request: 
         </span>
         {conversation.progress ? (
           <span className={styles.progress}>
-            <LoaderCircle aria-hidden size={14} strokeWidth={2} />
+            <LoaderCircle aria-hidden size={14} strokeWidth={2} data-spin />
             {conversation.progress}
           </span>
         ) : null}
