@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { releaseReason, syncClone } from "./android-release.mjs";
+import { releaseReason, requestRelease, stateFiles, syncClone } from "./android-release.mjs";
 import { unitToStart } from "./pr-cleanup.mjs";
 
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
@@ -56,6 +56,25 @@ test("keeps its own clone on origin/main and leaves any other folder alone", () 
     writeFileSync(join(other, "meu.txt"), "x");
     assert.throws(() => syncClone(other, origin), /nao e o clone deste script/);
     assert.ok(existsSync(join(other, "meu.txt")));
+  });
+});
+
+test("queues a settle into the service, or publishes here when it is missing", () => {
+  withRepo((repo) => {
+    const { request } = stateFiles(repo);
+    const started = [];
+    assert.equal(
+      requestRelease(repo, () => started.push("servico")),
+      "servico",
+    );
+    assert.deepEqual(started, ["servico"]);
+    assert.match(readFileSync(request, "utf8"), /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(
+      requestRelease(repo, () => {
+        throw new Error("unit nao instalada");
+      }),
+      "aqui",
+    );
   });
 });
 

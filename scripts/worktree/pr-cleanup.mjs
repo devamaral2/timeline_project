@@ -8,7 +8,9 @@
 // encerrada:
 //   1. encerra a aplicacao, uma vez so (religar depois e respeitado);
 //   2. remove a worktree (teardown.sh, que apaga os bancos SQLite dela) se ela
-//      estiver limpa e sem uso. A branch local fica.
+//      estiver limpa e sem uso;
+//   3. apaga a branch do PR: a local sempre, a remota so quando houve merge (num
+//      PR fechado sem merge os commits so existem nela).
 // Se alguma foi removida e BRAID_AFTER_REMOVAL_UNIT nomeia um servico (o timer
 // define o do APK, ver android-release.mjs), dispara esse servico no fim.
 //
@@ -46,7 +48,12 @@ export function parseWorktrees(porcelain) {
           return space === -1 ? [line, ""] : [line.slice(0, space), line.slice(space + 1)];
         }),
       );
-      return { path: fields.get("worktree"), head: fields.get("HEAD"), locked: fields.has("locked") };
+      return {
+        path: fields.get("worktree"),
+        head: fields.get("HEAD"),
+        branch: fields.get("branch")?.replace(/^refs\/heads\//, ""),
+        locked: fields.has("locked"),
+      };
     });
 }
 
@@ -57,6 +64,26 @@ export function closedPullRequest(head, pullRequests) {
   const matches = pullRequests.filter((pr) => pr.headRefOid === head);
   if (matches.some((pr) => pr.state === "OPEN")) return undefined;
   return matches[0];
+}
+
+// A branch do PR acompanha a worktree. A de um fork fica de fora: o nome dela
+// nao e o deste repositorio, e apagar por nome poderia atingir outra branch. A
+// branch da principal nunca entra, nem quando o nome coincide.
+export function branchToDelete(pr, mainBranch) {
+  if (!pr || pr.isCrossRepository || !pr.headRefName) return undefined;
+  return pr.headRefName === mainBranch ? undefined : pr.headRefName;
+}
+
+// A branch so sai quando ainda aponta para o commit da PR: se alguem
+// reaproveitou o nome para outro trabalho, ela fica.
+export function pointsTo(tip, head) {
+  return Boolean(tip) && tip === head;
+}
+
+// A remota so sai com merge: num PR fechado sem merge ela e o unico lugar dos
+// commits.
+export function remoteBranchRemovable({ state, tip, head }) {
+  return state === "MERGED" && pointsTo(tip, head);
 }
 
 // Por que a worktree ainda nao pode ser removida; undefined quando pode.
@@ -112,7 +139,52 @@ export function unitToStart({ removed, dryRun, unit }) {
 
 const run = (command, args, options) => execFileSync(command, args, { encoding: "utf8", ...options });
 
-async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
+// Consultas que podem nao ter resposta (sem origin, sem a branch): o erro fica
+// em silencio, sem encher o log do timer.
+const tryRun = (command, args, options) => {
+  try {
+    return run(command, args, { stdio: ["ignore", "pipe", "ignore"], ...options });
+  } catch {
+    return undefined;
+  }
+};
+
+// Depois do teardown: a worktree ja saiu, entao a branch local esta livre e some
+// com o trabalho encerrado. Uma falha aqui nao desfaz a remocao da worktree; so
+// fica registrada no log do timer.
+export function deleteBranches({ mainRoot, pr, head, siblingBranches, mainBranch, dryRun, log }) {
+  const branch = branchToDelete(pr, mainBranch);
+  if (!branch) return;
+
+  if (siblingBranches.includes(branch)) {
+    log(`branch local ${branch} mantida, ela esta em outra worktree.`);
+  } else {
+    const localTip = tryRun("git", ["-C", mainRoot, "rev-parse", "--verify", `refs/heads/${branch}`])?.trim();
+    if (!pointsTo(localTip, head)) {
+      if (localTip) log(`branch local ${branch} mantida, ela aponta para outro commit.`);
+    } else {
+      log(`${dryRun ? "apagaria" : "apagando"} a branch local ${branch}.`);
+      if (!dryRun && tryRun("git", ["-C", mainRoot, "branch", "-D", branch]) === undefined) {
+        log(`a branch local ${branch} nao saiu.`);
+      }
+    }
+  }
+
+  const listing = tryRun("git", ["-C", mainRoot, "ls-remote", "--heads", "origin", `refs/heads/${branch}`]) ?? "";
+  const remoteTip = listing.trim().split(/\s+/)[0] || undefined;
+  if (remoteBranchRemovable({ state: pr.state, tip: remoteTip, head })) {
+    log(`${dryRun ? "apagaria" : "apagando"} a branch remota ${branch}.`);
+    if (!dryRun && tryRun("git", ["-C", mainRoot, "push", "--quiet", "origin", "--delete", branch]) === undefined) {
+      log(`a branch remota ${branch} nao saiu.`);
+    }
+  } else if (remoteTip && !pointsTo(remoteTip, head)) {
+    log(`branch remota ${branch} mantida, ela aponta para outro commit.`);
+  } else if (remoteTip && pr.state !== "MERGED") {
+    log(`branch remota ${branch} mantida: PR fechada sem merge, os commits so existem nela.`);
+  }
+}
+
+async function cleanup(worktree, pr, { mainRoot, nested, siblingBranches, mainBranch, dryRun, log }) {
   const dir = worktree.path;
   const markerPath = join(dir, MARKER);
   const handled = existsSync(markerPath) && readFileSync(markerPath, "utf8").trim() === worktree.head;
@@ -155,9 +227,9 @@ async function cleanup(worktree, pr, { mainRoot, nested, dryRun, log }) {
     return;
   }
   log(`${label}: ${dryRun ? "removeria" : "removendo"} a worktree.`);
-  if (dryRun) return false;
-  run("bash", [join(SCRIPT_DIR, "teardown.sh"), dir], { cwd: mainRoot, stdio: "inherit" });
-  return true;
+  if (!dryRun) run("bash", [join(SCRIPT_DIR, "teardown.sh"), dir], { cwd: mainRoot, stdio: "inherit" });
+  deleteBranches({ mainRoot, pr, head: worktree.head, siblingBranches, mainBranch, dryRun, log });
+  return !dryRun;
 }
 
 async function main(args) {
@@ -168,10 +240,22 @@ async function main(args) {
   const worktrees = parseWorktrees(run("git", ["-C", SCRIPT_DIR, "worktree", "list", "--porcelain"]));
   // A primeira da lista e sempre a principal, que nunca entra na limpeza.
   const [principal, ...others] = worktrees;
+  const mainBranch = run("git", ["-C", principal.path, "rev-parse", "--abbrev-ref", "HEAD"]).trim();
   const pullRequests = JSON.parse(
-    run("gh", ["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefOid"], {
-      cwd: principal.path,
-    }),
+    run(
+      "gh",
+      [
+        "pr",
+        "list",
+        "--state",
+        "all",
+        "--limit",
+        "500",
+        "--json",
+        "number,state,headRefOid,headRefName,isCrossRepository",
+      ],
+      { cwd: principal.path },
+    ),
   );
 
   let failures = 0;
@@ -179,10 +263,19 @@ async function main(args) {
   for (const worktree of others) {
     const pr = closedPullRequest(worktree.head, pullRequests);
     if (!pr || !existsSync(worktree.path)) continue;
-    const nested = others.map((other) => other.path).filter((path) => path !== worktree.path && isInside(path, worktree.path));
+    const siblings = others.filter((other) => other.path !== worktree.path);
+    const nested = siblings.map((other) => other.path).filter((path) => isInside(path, worktree.path));
     const log = (message) => console.log(`[${worktree.path.slice(principal.path.length + 1) || worktree.path}] ${message}`);
+    const options = {
+      mainRoot: principal.path,
+      nested,
+      siblingBranches: siblings.map((other) => other.branch).filter(Boolean),
+      mainBranch,
+      dryRun,
+      log,
+    };
     try {
-      if (await cleanup(worktree, pr, { mainRoot: principal.path, nested, dryRun, log })) removed += 1;
+      if (await cleanup(worktree, pr, options)) removed += 1;
     } catch (error) {
       failures += 1;
       log(`falhou: ${error.message}`);
