@@ -4,7 +4,7 @@
 - `apps/mobile`: Android native app (Kotlin + Compose) that mirrors the web experience.
 - `apps/api`: business use cases and the HTTP API for tasks, artifacts, recurrences, and AI requests.
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
-- `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from the API, runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
+- `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
 - `packages/contracts`: shared data contracts and types.
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.
@@ -16,7 +16,7 @@ Toda criação de worktree DEVE seguir esse comando e não pode pular nenhum pas
 (`scripts/worktree/provision-env.sh`): alias `<worktree>.braid.local` (Caddy +
 `/etc/hosts`), `node_modules` íntegros, os bancos SQLite da própria worktree
 (`.data/api.sqlite` e `.data/auth.sqlite`), migrations, usuário `admin@admin.com`
-(senha `ADMIN_PASSWORD`) e servidores de dev no ar. Ao final, informe o link `https://<worktree>.braid.local:8443`.
+(senha `ADMIN_PASSWORD`), a chave do transcritor (ADR 0029) e servidores de dev no ar. Ao final, informe o link `https://<worktree>.braid.local:8443`.
 A criação só termina com o app aberto e logado: quem rodou o comando, em qualquer momento
 da conversa e qualquer que seja o provider, faz em seguida, sem esperar pedido, os passos de
 "Abrir o app logado".

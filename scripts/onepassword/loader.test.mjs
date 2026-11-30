@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, missingRequired, scopeKeys, defaultScope } from "./loader.mjs";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -135,30 +135,13 @@ test("keeps the browser backend on Auth and the API service internal", () => {
   assert.equal(environment.AUTH_DATABASE_URL, undefined);
 });
 
-test("points a worktree's transcriber at its own gateway, over the 1Password address", () => {
-  const environment = applyLocalOverrides(
-    { TRANSCRIBER_API_URL: "https://auth.example.test", AUTH_PORT: "3002", WEB_PORT: "3000" },
-    { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102" },
-  );
-
-  assert.equal(environment.TRANSCRIBER_API_URL, "http://127.0.0.1:3102");
-});
-
-test("keeps the 1Password transcriber address outside a worktree", () => {
+test("never swaps the transcriber production address for a worktree's gateway", () => {
+  // O destino de producao e o par endereco + chave do 1Password; as worktrees o transcritor descobre sozinho.
   const fromOnePassword = { TRANSCRIBER_API_URL: "https://auth.example.test", AUTH_PORT: "3002", WEB_PORT: "3000" };
 
-  // O .env.local da principal: sem WORKTREE_SLUG.
-  for (const overrides of [{}, { AUTH_PORT: "3102" }, { POSTGRES_HOST_PORT: "54391", AUTH_PORT: "3102" }]) {
+  for (const overrides of [{}, { AUTH_PORT: "3102" }, { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102" }]) {
     assert.equal(applyLocalOverrides(fromOnePassword, overrides).TRANSCRIBER_API_URL, "https://auth.example.test");
   }
-});
-
-test("a worktree does not need the transcriber address in 1Password", () => {
-  const required = scopeKeys("transcriber-runtime").required;
-  const variables = new Map([["TRANSCRIBER_DEVICE_KEY", "bdk_teste"]]);
-
-  assert.deepEqual(missingRequired(required, variables, { WORKTREE_SLUG: "minha-feature", AUTH_PORT: "3102" }), []);
-  assert.deepEqual(missingRequired(required, variables, {}), ["TRANSCRIBER_API_URL"]);
 });
 
 test("keeps the worktree's own web origin", () => {
@@ -231,9 +214,11 @@ test("defines minimal production scopes without requiring mobile or test variabl
   assert.deepEqual(scopeKeys("mcp-runtime").required, ["MCP_TOKEN", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID"]);
 });
 
-test("the transcriber scope asks only for the device key and the gateway address", () => {
-  assert.deepEqual(scopeKeys("transcriber-runtime").required, ["TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY"]);
-  assert.ok(scopeKeys("transcriber-runtime").optional.includes("HF_TOKEN"));
+test("the transcriber scope starts without a production target", () => {
+  assert.deepEqual(scopeKeys("transcriber-runtime").required, []);
+  for (const key of ["TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN"]) {
+    assert.ok(scopeKeys("transcriber-runtime").optional.includes(key));
+  }
 });
 
 test("the default scope loads the transcriber keys when present but does not require them", () => {

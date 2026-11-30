@@ -50,6 +50,7 @@
     "app:open": "bash scripts/worktree/open-app.sh",
     "extension:dev": "bash scripts/extension/dev-browser.sh",
     "worktree:stop-dev": "bash scripts/worktree/stop-dev.sh",
+    "worktree:transcriber-key": "node scripts/onepassword/exec.mjs bash scripts/worktree/transcriber-key.sh",
     "worktree:teardown": "node scripts/onepassword/exec.mjs bash scripts/worktree/teardown.sh",
     "worktree:pr-cleanup": "node scripts/worktree/pr-cleanup.mjs",
     "worktree:pr-cleanup:install": "bash scripts/worktree/pr-cleanup-install.sh",

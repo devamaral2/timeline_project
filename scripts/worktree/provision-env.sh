@@ -8,7 +8,7 @@
 #   4. bancos SQLite da propria worktree: .data/api.sqlite e .data/auth.sqlite
 #      (ADR 0024 e 0025); nenhum Postgres
 #   5. build das dependencias de workspace da API e do Auth e migrations das duas
-#   6. usuario admin (senha de ADMIN_PASSWORD)
+#   6. usuario admin (senha de ADMIN_PASSWORD) e a chave do transcritor (ADR 0029)
 #   7. build, sonda de saude (bases, tabela de jobs, admin) e servidores de dev
 #   8. API respondendo, login de teste e link para abrir no navegador
 #
@@ -156,6 +156,8 @@ sqlite_value() {
 # --- 6. admin ------------------------------------------------------------------
 step 6 "Usuario admin ${ADMIN_EMAIL}"
 pnpm --filter @repo/auth run create-admin
+# Com a chave, o servico de transcricao desta maquina passa a atender os pedidos desta worktree.
+bash "$SCRIPT_DIR/transcriber-key.sh"
 # O MCP age como um usuario so (MCP_OWNER_USER_ID). Cada worktree tem o proprio banco do Auth, logo o proprio id do
 # admin: sem isto, o que o Hermes cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
 if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then

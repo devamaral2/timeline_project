@@ -5,7 +5,7 @@ Leitura diária pediu (spec #39). A VPS só guarda o pedido e chama o Claude Hai
 é aqui, onde há placa de vídeo e a internet de casa que o YouTube não bloqueia.
 
 ```text
-VPS (API)                                         computador de casa (este app)
+API (VPS ou worktree desta máquina)                computador de casa (este app)
   pedido na fila ◄── POST /api/transcription-worker/next ──── busca, um por vez
                  ◄── POST …/lease (etapa + %) ───────────────  renova o lease enquanto trabalha
                  ◄── POST …/deliver (resultado ou falha) ────  entrega
@@ -38,6 +38,29 @@ sucesso, o pedido volta à fila do mesmo jeito.
 
 Ao subir, o serviço atualiza o `yt-dlp` e limpa o cache; depois limpa uma vez por dia. Áudio com mais de 7 dias
 é apagado.
+
+## Destinos
+
+Um serviço só atende a produção e as worktrees desta máquina (ADR 0029). Como é ele quem busca os pedidos, ele
+precisa saber onde perguntar: cada **destino** é um gateway (Auth) com a chave de dispositivo emitida no banco dele.
+O resultado volta para o destino em que o pedido foi reservado. Quem escolhe o ambiente de um pedido é quem o cria:
+na extensão, o endereço das opções dela.
+
+| Destino | Endereço | Chave |
+| --- | --- | --- |
+| `produção` | `TRANSCRIBER_API_URL` (1Password) | `TRANSCRIBER_DEVICE_KEY` (1Password) |
+| cada worktree e a principal | `http://127.0.0.1:<AUTH_PORT do .env.local dela>` (a principal, sem a variável, usa `3002`) | `.agents/runtime/transcriber-key.json` dela, emitida no banco local |
+
+- **Descoberta.** A cada volta o serviço pergunta ao `git worktree list` quais checkouts existem e atende os que têm o
+  arquivo da chave. Não há nada a configurar nem a reiniciar quando uma branch aparece ou some.
+- **A chave de um checkout** nasce no provisionamento. Numa worktree criada antes disso, e na principal, rode na raiz
+  dela `pnpm worktree:transcriber-key`. Ele só enxerga os pedidos de uma conta: `admin@admin.com`, ou o e-mail dado
+  (`pnpm worktree:transcriber-key voce@exemplo.com`).
+- **Segurança.** O endereço local é sempre o loopback: o que se lê de uma worktree é a porta e a chave dela, e a chave
+  de produção nunca vai para outro endereço.
+- **Produção pela metade** (só o endereço ou só a chave) vira um aviso no log; as worktrees continuam atendidas.
+- **Um pedido por vez**, alternando entre os destinos. Um destino fora do ar não atrasa os outros, e a falha dele só
+  aparece no log quando muda. O serviço só recua (até 5 min) quando nenhum destino responde e a produção é um deles.
 
 ## Instalar
 
@@ -100,7 +123,8 @@ O modelo é gated: crie uma conta no Hugging Face, aceite os termos de
 
 ### 4. A chave de dispositivo e o 1Password
 
-No lugar onde o Auth tem acesso ao banco (a VPS ou uma worktree):
+A de produção, onde o Auth tem acesso ao banco dela (a VPS). A de uma worktree sai de `pnpm worktree:transcriber-key`
+(seção "Destinos"):
 
 ```bash
 pnpm --filter @repo/auth run device-key -- issue --email SEU_EMAIL --label "pc de casa"
@@ -133,7 +157,7 @@ OP_SERVICE_ACCOUNT_TOKEN=...
 OP_ENVIRONMENT_ID=...
 ENV
 
-# Confere o 1Password e as variáveis antes de ligar:
+# Confere o acesso ao 1Password antes de ligar. Se falta algo da produção, quem diz é o log do serviço:
 ONEPASSWORD_SCOPE=transcriber-runtime pnpm secrets:check
 
 systemctl --user daemon-reload
@@ -156,12 +180,13 @@ A chave de dispositivo nunca é registrada.
 
 ## Configuração
 
-Tudo é variável de ambiente; o que está em negrito é obrigatório (vem do 1Password).
+Tudo é variável de ambiente, e nenhuma é obrigatória: sem o par de produção (do 1Password), o serviço atende só as
+worktrees desta máquina.
 
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
-| **`TRANSCRIBER_API_URL`** | | Endereço do gateway |
-| **`TRANSCRIBER_DEVICE_KEY`** | | Chave de dispositivo (`bdk_…`) |
+| `TRANSCRIBER_API_URL` | | Endereço do gateway de produção |
+| `TRANSCRIBER_DEVICE_KEY` | | Chave de dispositivo de produção (`bdk_…`) |
 | `TRANSCRIBER_MAX_DURATION_HOURS` | `4` | Teto de duração do vídeo |
 | `TRANSCRIBER_MAX_AUDIO_MB` | `500` | Teto de tamanho do áudio |
 | `TRANSCRIBER_CACHE_DIR` | `~/.cache/braid-transcriber` | Pasta do cache de áudio |
@@ -192,5 +217,7 @@ pnpm --filter @repo/transcriber run typecheck
 pnpm --filter @repo/transcriber run build
 ```
 
-Rodar de verdade, no foreground, com o 1Password (processa a fila real: só com a chave emitida):
-`pnpm transcriber:start`.
+Rodar de verdade, no foreground, com o 1Password: `pnpm transcriber:start`. Ele atende todos os destinos, a produção
+inclusive. Para testar uma mudança neste app, pare antes o serviço instalado (`systemctl --user stop
+braid-transcriber`) ou dê ao do terminal outra pasta de cache (`TRANSCRIBER_CACHE_DIR`): cada processo apaga
+`<cache>/work` ao subir.

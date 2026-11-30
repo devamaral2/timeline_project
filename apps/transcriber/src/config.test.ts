@@ -7,8 +7,8 @@ describe("configuração do serviço", () => {
   it("usa os padrões da spec: 4 h, 500 MB, 7 dias", () => {
     const config = loadConfig(base);
 
-    expect(config.apiUrl).toBe("https://auth.exemplo.com");
-    expect(config.deviceKey).toBe("bdk_segredo");
+    expect(config.production).toEqual({ apiUrl: "https://auth.exemplo.com", deviceKey: "bdk_segredo" });
+    expect(config.warnings).toEqual([]);
     expect(config.service.limits).toEqual({ maxDurationSeconds: 4 * 3600, maxAudioBytes: 500 * 1024 * 1024 });
     expect(config.cacheTtlMs).toBe(7 * 24 * 3600 * 1000);
     expect(config.cacheDir).toBe("/home/rafa/.cache/braid-transcriber");
@@ -34,17 +34,23 @@ describe("configuração do serviço", () => {
     expect(loadConfig({ ...base, XDG_CACHE_HOME: "/xdg" }).cacheDir).toBe("/xdg/braid-transcriber");
   });
 
-  it("lista tudo o que falta de uma vez, sem repetir a chave", () => {
-    const failure = (() => {
-      try {
-        loadConfig({ HOME: "/home/rafa" });
-      } catch (cause) {
-        return cause;
-      }
-    })();
-    expect(failure).toBeInstanceOf(ConfigError);
-    expect((failure as Error).message).toContain("TRANSCRIBER_API_URL");
-    expect((failure as Error).message).toContain("TRANSCRIBER_DEVICE_KEY");
+  it("sem endereço e sem chave, não há destino de produção e isso não é erro", () => {
+    const config = loadConfig({ HOME: "/home/rafa" });
+
+    expect(config.production).toBeNull();
+    expect(config.warnings).toEqual([]);
+  });
+
+  it.each([
+    ["TRANSCRIBER_DEVICE_KEY", { TRANSCRIBER_DEVICE_KEY: "bdk_segredo" }, "TRANSCRIBER_API_URL"],
+    ["TRANSCRIBER_API_URL", { TRANSCRIBER_API_URL: "https://auth.exemplo.com" }, "TRANSCRIBER_DEVICE_KEY"],
+  ])("só com %s, avisa o que falta e segue sem a produção, sem repetir a chave", (_given, env, missing) => {
+    const config = loadConfig({ ...env, HOME: "/home/rafa" });
+
+    expect(config.production).toBeNull();
+    expect(config.warnings).toHaveLength(1);
+    expect(config.warnings[0]).toContain(missing);
+    expect(config.warnings[0]).not.toContain("bdk_segredo");
   });
 
   it.each([["TRANSCRIBER_MAX_DURATION_HOURS", "0"], ["TRANSCRIBER_MAX_AUDIO_MB", "abc"], ["TRANSCRIBER_CACHE_DAYS", "-1"]])(

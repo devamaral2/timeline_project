@@ -11,9 +11,10 @@ export class ConfigError extends Error {
 }
 
 export interface Config {
-  apiUrl: string;
-  /** Nunca vai para o log. */
-  deviceKey: string;
+  /** O destino de produção, quando o endereço e a chave estão os dois definidos. A chave nunca vai para o log. */
+  production: { apiUrl: string; deviceKey: string } | null;
+  /** O que o serviço deve dizer ao subir, sem impedir que ele suba. */
+  warnings: string[];
   service: ServiceConfig;
   cacheDir: string;
   cacheTtlMs: number;
@@ -52,12 +53,10 @@ export function loadConfig(env: Env): Config {
   };
 
   const apiUrl = (env.TRANSCRIBER_API_URL ?? "").trim().replace(/\/+$/, "");
-  if (!apiUrl) problems.push("TRANSCRIBER_API_URL não está definida (o endereço público do gateway, ex.: https://auth.seudominio)");
-  else if (!/^https?:\/\//.test(apiUrl)) problems.push("TRANSCRIBER_API_URL deve começar com http:// ou https://");
+  if (apiUrl && !/^https?:\/\//.test(apiUrl)) problems.push("TRANSCRIBER_API_URL deve começar com http:// ou https://");
 
   const deviceKey = (env.TRANSCRIBER_DEVICE_KEY ?? "").trim();
-  if (!deviceKey) problems.push("TRANSCRIBER_DEVICE_KEY não está definida (a chave de dispositivo, no 1Password)");
-  else if (!deviceKey.startsWith(DEVICE_KEY_PREFIX)) {
+  if (deviceKey && !deviceKey.startsWith(DEVICE_KEY_PREFIX)) {
     problems.push(`TRANSCRIBER_DEVICE_KEY não parece uma chave de dispositivo (deveria começar com ${DEVICE_KEY_PREFIX})`);
   }
 
@@ -68,13 +67,21 @@ export function loadConfig(env: Env): Config {
 
   if (problems.length > 0) throw new ConfigError(problems);
 
+  // Pela metade, a produção fica de fora sem derrubar o serviço: as worktrees continuam sendo atendidas.
+  const production = apiUrl && deviceKey ? { apiUrl, deviceKey } : null;
+  const warnings: string[] = [];
+  if (!production && (apiUrl || deviceKey)) {
+    const missing = apiUrl ? "TRANSCRIBER_DEVICE_KEY" : "TRANSCRIBER_API_URL";
+    warnings.push(`não vou atender a produção: falta ${missing} no 1Password`);
+  }
+
   const home = env.HOME ?? homedir();
   const cacheDir = env.TRANSCRIBER_CACHE_DIR || join(env.XDG_CACHE_HOME || join(home, ".cache"), "braid-transcriber");
   const dataDir = join(env.XDG_DATA_HOME || join(home, ".local", "share"), "braid-transcriber");
 
   return {
-    apiUrl,
-    deviceKey,
+    production,
+    warnings,
     service: {
       limits: { maxDurationSeconds, maxAudioBytes },
       pollMs,

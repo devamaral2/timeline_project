@@ -8,8 +8,10 @@ import {
   LeaseLostError,
   WorkerAuthError,
   type AudioStore,
+  type Target,
   type Whisper,
   type WorkerApi,
+  type WorkerTargets,
   type YtDlp,
 } from "./ports";
 import { type Limits, processRequest } from "./process-request";
@@ -29,7 +31,7 @@ export interface ServiceConfig {
 }
 
 export interface ServiceDeps {
-  api: WorkerApi;
+  targets: WorkerTargets;
   ytdlp: YtDlp;
   whisper: Whisper;
   diarizer: Diarizer;
@@ -42,11 +44,17 @@ export interface ServiceDeps {
 }
 
 /**
- * O laço do serviço local: um pedido por vez, do pedido reservado à entrega. Se o computador desliga, o serviço
- * morre, ou o lease se perde, nada é entregue: o lease vence e a API devolve o pedido à fila.
+ * O laço do serviço local: um pedido por vez, do pedido reservado à entrega, entre todos os destinos (ADR 0029). Quem
+ * reservou o pedido é quem recebe a renovação do lease e a entrega. Se o computador desliga, o serviço morre, ou o
+ * lease se perde, nada é entregue: o lease vence e a API devolve o pedido à fila.
  */
 export class TranscriberService {
   private lastCleanup: Date | null = null;
+  /** O destino do último pedido: a próxima volta começa no seguinte, para nenhum esperar os outros esvaziarem. */
+  private lastServed: string | null = null;
+  /** A falha em curso de cada destino, para o log só falar quando ela muda. */
+  private readonly failing = new Map<string, string>();
+  private announced: string | null = null;
 
   constructor(private readonly deps: ServiceDeps) {}
 
@@ -82,23 +90,61 @@ export class TranscriberService {
     this.deps.log.info("serviço parado");
   }
 
-  /** Uma volta: limpa o cache se já é hora, busca um pedido e o trata. */
+  /**
+   * Uma volta: limpa o cache se já é hora, pergunta aos destinos, um a um, e trata o primeiro pedido que achar.
+   * `"error"` é o que faz o serviço recuar: nenhum destino respondeu e há um de fora desta máquina entre eles.
+   */
   async runOnce(signal: AbortSignal): Promise<"idle" | "handled" | "error"> {
-    const { api, log, config, now } = this.deps;
+    const { targets, config, now } = this.deps;
     if (!this.lastCleanup || now().getTime() - this.lastCleanup.getTime() >= config.cleanupIntervalMs) await this.cleanCache();
 
-    let reservation: TranscriptionReservation | null;
-    try {
-      reservation = await api.next();
-    } catch (cause) {
-      if (cause instanceof WorkerAuthError) log.error(`${cause.message}; confira a chave no 1Password (ela pode ter sido revogada)`);
-      else log.warn(`não consegui buscar pedidos: ${errorMessage(cause)}`);
-      return "error";
-    }
-    if (!reservation) return "idle";
+    const current = await targets.list();
+    this.announce(current);
 
-    await this.handle(reservation, signal);
-    return "handled";
+    const start = current.findIndex((target) => target.name === this.lastServed) + 1;
+    let failed = 0;
+    for (const target of [...current.slice(start), ...current.slice(0, start)]) {
+      if (signal.aborted) break;
+      let reservation: TranscriptionReservation | null;
+      try {
+        reservation = await target.api.next();
+      } catch (cause) {
+        failed += 1;
+        this.reportFailure(target, cause);
+        continue;
+      }
+      if (this.failing.delete(target.name)) this.deps.log.child(`[${target.name}]`).info("voltou a responder");
+      if (!reservation) continue;
+
+      this.lastServed = target.name;
+      await this.handle(target, reservation, signal);
+      return "handled";
+    }
+    const nothingAnswered = failed > 0 && failed === current.length;
+    return nothingAnswered && current.some((target) => !target.local) ? "error" : "idle";
+  }
+
+  /** Diz no log quais são os destinos, quando a lista muda. */
+  private announce(current: Target[]): void {
+    const names = current.map((target) => target.name).join(", ") || "nenhum por enquanto";
+    if (names === this.announced) return;
+    this.announced = names;
+    this.deps.log.info(`destinos: ${names}`);
+    for (const name of this.failing.keys()) {
+      if (!current.some((target) => target.name === name)) this.failing.delete(name);
+    }
+  }
+
+  private reportFailure(target: Target, cause: unknown): void {
+    const log = this.deps.log.child(`[${target.name}]`);
+    const hint = target.local ? "rode pnpm worktree:transcriber-key nela" : "confira a chave no 1Password (ela pode ter sido revogada)";
+    const message = cause instanceof WorkerAuthError ? `${cause.message}; ${hint}` : `não consegui buscar pedidos: ${errorMessage(cause)}`;
+    if (this.failing.get(target.name) === message) return;
+    this.failing.set(target.name, message);
+    if (cause instanceof WorkerAuthError) log.error(message);
+    // Worktree parada é o normal de uma máquina de desenvolvimento.
+    else if (target.local) log.info(message);
+    else log.warn(message);
   }
 
   private async cleanCache(): Promise<void> {
@@ -112,9 +158,9 @@ export class TranscriberService {
     }
   }
 
-  private async handle(reservation: TranscriptionReservation, shutdown: AbortSignal): Promise<void> {
-    const { api, ytdlp, whisper, diarizer, cache, config, now } = this.deps;
-    const log = this.deps.log.child(`[pedido ${reservation.requestId}]`);
+  private async handle({ name, api }: Target, reservation: TranscriptionReservation, shutdown: AbortSignal): Promise<void> {
+    const { ytdlp, whisper, diarizer, cache, config, now } = this.deps;
+    const log = this.deps.log.child(`[${name}]`).child(`[pedido ${reservation.requestId}]`);
     log.info(`pedido reservado: ${reservation.url}`);
 
     const work = new AbortController();
@@ -141,11 +187,12 @@ export class TranscriberService {
       }
       if (outcome.kind === "failed") {
         log.error(`falhou (${outcome.code}): ${outcome.detail}`);
-        await this.deliver({ requestId: reservation.requestId, leaseToken: reservation.leaseToken, outcome: "failed", code: outcome.code }, log);
+        await this.deliver(api, { requestId: reservation.requestId, leaseToken: reservation.leaseToken, outcome: "failed", code: outcome.code }, log);
         return;
       }
       log.info(`transcrição pronta: ${outcome.result.segments.length} fala(s), ${outcome.result.comments.length} comentário(s)`);
       await this.deliver(
+        api,
         { requestId: reservation.requestId, leaseToken: reservation.leaseToken, outcome: "completed", result: outcome.result },
         log,
       );
@@ -156,8 +203,8 @@ export class TranscriberService {
   }
 
   /** Entrega com repetição para falha de rede. Sem conseguir, o pedido volta à fila quando o lease vencer. */
-  private async deliver(input: TranscriptionDeliveryInput, log: Logger): Promise<void> {
-    const { api, config, sleep } = this.deps;
+  private async deliver(api: WorkerApi, input: TranscriptionDeliveryInput, log: Logger): Promise<void> {
+    const { config, sleep } = this.deps;
     const noAbort = new AbortController().signal;
     let current = input;
     for (let attempt = 0; ; attempt += 1) {

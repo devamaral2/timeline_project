@@ -14,7 +14,7 @@ Este runbook cobre duas frentes:
 
 Regra que vale para o documento inteiro: **nenhuma chave ou token é colado em chat, commit,
 arquivo versionado ou `.env.local`**. Segredo só entra no 1Password; os dois arquivos locais
-citados aqui (`op.env` e `transcriber.env`) ficam fora do Git e com permissão `600`.
+citados aqui (`op.env` e `transcriber-key.json`) ficam fora do Git e com permissão `600`.
 
 Onde aparece `SEUDOMINIO`, use o domínio real da produção.
 
@@ -41,9 +41,9 @@ então o item "rodar o sync das skills" da nota deixou de ser pendência manual.
 | `whisper-cli` (whisper.cpp com Vulkan) | Pronto, em `~/.local/bin` | o binário compilado transcreveu `samples/jfk.wav` na RX 6600 |
 | `cmake`, `vulkan-headers`, `spirv-headers`, `shaderc`, `vulkan-icd-loader`, `vulkan-radeon` | Instalados | `pacman -Q` |
 | `yt-dlp` | Binário em `~/.local/bin/yt-dlp` (o do pacman continua instalado) | `ls`, `pacman -Q` |
-| `apps/transcriber/dist` no checkout principal | **Não existe** | falta rodar o build |
+| `apps/transcriber/dist` no checkout principal | Compilado em 2026-11-29 com o código anterior à ADR 0029 | recompilar depois do merge |
 | `~/.config/braid-transcriber/op.env` | **Não existe** (só é preciso na opção 2 do C5) | pasta ausente |
-| `braid-transcriber.service` instalado | **Não** | `systemctl --user list-unit-files` |
+| `braid-transcriber.service` instalado | Sim, **desativado** até o build novo na `main` | `systemctl --user is-enabled` |
 | Unidade de teste `braid-transcriber-fichas-b` | Não está mais carregada | `systemctl --user list-units` |
 | `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` | No shell **e no gerenciador de usuário do systemd** (vêm de `~/.config/uwsm/env.d/90-secrets`) | presença conferida sem imprimir |
 | Linger do usuário | `yes` | `loginctl show-user` (o serviço sobe no boot, sem login) |
@@ -223,11 +223,11 @@ pnpm --filter @repo/extension run build
 Depois, em `chrome://extensions`, recarregar a extensão e conferir: clique com Produção ativo
 guarda em produção; trocar pelo menu mostra `DEV`; clique guarda na worktree; voltar tira o emblema.
 
-### 1.5 A extensão em desenvolvimento não basta para testar a transcrição
+### 1.5 Quem transcreve o pedido de cada ambiente
 
-Num vídeo do YouTube a extensão só cria o pedido. Quem transcreve é o serviço local, e **cada
-transcritor atende uma API só**, com uma chave de dispositivo emitida no banco daquela API. Para
-testar a transcrição numa worktree é preciso um transcritor apontado para ela: seção 3.
+Num vídeo do YouTube a extensão só cria o pedido, na API do endereço configurado nela. Quem
+transcreve é o serviço local: o mesmo processo atende a produção e as worktrees desta máquina
+que têm a própria chave (ADR 0029, seção 3).
 
 ---
 
@@ -271,11 +271,9 @@ Sobre o valor de `TRANSCRIBER_API_URL`:
   serve. O `deploy-k3s.md` manda proteger o `auth.` com o Cloudflare Access, mas o
   `confirmar-roteamento-cloudflare-auth-api.md` diz que essa regra é incompatível com o Auth
   público, e o teste sem chave não encontrou Access na rota do transcritor.
-- Em desenvolvimento local o gateway é `http://localhost:3002` no checkout principal. Numa
-  worktree, o carregador monta `http://127.0.0.1:<AUTH_PORT>` a partir do `.env.local` dela e
-  ignora o endereço do 1Password. **A chave não é trocada**: a do 1Password continua sendo
-  entregue, e o Auth da worktree recusa uma chave de produção. Para testar numa worktree, siga a
-  seção 3.
+- `TRANSCRIBER_API_URL` e `TRANSCRIBER_DEVICE_KEY` são só o destino de **produção**. As
+  worktrees e o checkout principal em desenvolvimento o serviço descobre sozinho (ADR 0029,
+  seção 3); o carregador não troca o endereço do 1Password dentro de uma worktree.
 
 **Lugar 3: as duas variáveis do carregador**, `OP_SERVICE_ACCOUNT_TOKEN` (a credencial que deixa
 o carregador ler o Environment e entregar `TRANSCRIBER_*` em memória) e `OP_ENVIRONMENT_ID` (qual
@@ -390,8 +388,9 @@ Conferência, na raiz do repositório, sem imprimir valor nenhum:
 ONEPASSWORD_SCOPE=transcriber-runtime pnpm secrets:check
 ```
 
-Esperado: "acesso confirmado" e a lista com `TRANSCRIBER_API_URL`, `TRANSCRIBER_DEVICE_KEY` e
-`HF_TOKEN`. Se faltar uma obrigatória, o comando diz qual.
+Esperado: "acesso confirmado". Nenhuma dessas chaves é obrigatória (ADR 0029), e o comando lista
+os nomes do escopo existam eles ou não. Quem diz se a produção ficou completa é o log do serviço:
+`produção em https://…`, ou o aviso `não vou atender a produção: falta …`.
 
 ### 2.4 Fase C: no computador de casa
 
@@ -609,53 +608,43 @@ Depois apague `TRANSCRIBER_DEVICE_KEY` do 1Password ou troque pela nova.
 
 ## 3. Testar a transcrição em desenvolvimento
 
-Produção e desenvolvimento convivem: o serviço instalado atende a produção e uma **segunda
-unidade, transitória,** atende a worktree em teste.
+O serviço instalado já atende a worktree em teste: não há segunda unidade, arquivo de variáveis
+nem pasta de cache separada.
 
-1. Suba a worktree (`pnpm worktree:new <caminho> -b <branch>`) e anote o link
-   `https://<worktree>.braid.local:8443` e a porta do Auth dela (`AUTH_PORT` no `.env.local`
-   da worktree, ou `pnpm caddy:status`).
-2. Emita uma chave **no banco da worktree**, a partir da raiz dela. A CLI precisa das variáveis do
-   Auth, por isso passa pelo carregador do 1Password, e vai sem `--` depois de `device-key` (o pnpm
-   repassa o `--` à CLI, que o recusa). A saída mostra a chave (`key=bdk_…`) uma única vez:
-
-```bash
-node scripts/onepassword/exec.mjs pnpm --filter @repo/auth run device-key issue --email admin@admin.com --label "dev"
-```
-
-3. Crie `.agents/runtime/transcriber.env` na worktree (a pasta é ignorada pelo Git), com `chmod 600`:
-
-| Variável | Valor |
-| --- | --- |
-| `TRANSCRIBER_API_URL` | `http://127.0.0.1:<AUTH_PORT da worktree>` (o gateway do Auth, não a porta da API) |
-| `TRANSCRIBER_DEVICE_KEY` | a `bdk_…` do passo 2 |
-| `TRANSCRIBER_CACHE_DIR` | uma pasta **diferente** da de produção, por exemplo `~/.cache/braid-transcriber-dev` |
-| `TRANSCRIBER_POLL_SECONDS` | `5`, para o teste não esperar meio minuto |
-| `TRANSCRIBER_YTDLP_UPDATE` | `true`, para não atualizar o yt-dlp a cada subida |
-
-   A pasta de cache separada é obrigatória: cada serviço apaga `<cache>/work` ao subir, e com a
-   mesma pasta um derrubaria o trabalho do outro. A chave aqui é de um banco local descartável;
-   é a única exceção à regra de segredo só no 1Password, e ela nunca serve em produção.
-
-4. Suba a unidade transitória a partir da raiz da worktree:
+1. Suba a worktree (`pnpm worktree:new <caminho> -b <branch>`). O provisionamento emite a chave
+   dela, no banco dela, em `.agents/runtime/transcriber-key.json` (`chmod 600`, ignorado pelo Git).
+   A chave de um banco local descartável é a única exceção à regra de segredo só no 1Password, e
+   ela nunca serve em produção. Numa worktree antiga, ou no checkout principal em
+   desenvolvimento, rode na raiz dela:
 
 ```bash
-systemd-run --user --unit=braid-transcriber-dev --working-directory="$PWD" --property=EnvironmentFile="$PWD/.agents/runtime/transcriber.env" "$(command -v pnpm)" --filter @repo/transcriber run serve
+pnpm worktree:transcriber-key
 ```
+
+2. Confira no log que ela entrou na lista de destinos:
 
 ```bash
-journalctl --user -u braid-transcriber-dev -f
+journalctl --user -u braid-transcriber -f
 ```
 
-5. Aponte a extensão para a worktree (seção 1.3 ou, depois da mudança, o seletor da 1.4), entre
-   como `admin@admin.com` e guarde um vídeo.
-6. A formatação precisa da `ANTHROPIC_API_KEY` no Environment local; sem ela o pedido termina
+3. Aponte a extensão para a worktree (seção 1.3 ou, depois da mudança, o seletor da 1.4), entre
+   como `admin@admin.com` e guarde um vídeo. A linha do pedido sai com o nome da worktree:
+   `[<worktree>] [pedido …]`.
+4. A formatação precisa da `ANTHROPIC_API_KEY` no Environment local; sem ela o pedido termina
    `failed` na worktree também.
-7. Ao terminar:
+
+Para testar uma mudança **no próprio transcritor**, pare o serviço instalado, que também
+atenderia a worktree, e rode o da branch no terminal:
 
 ```bash
-systemctl --user stop braid-transcriber-dev
+systemctl --user stop braid-transcriber
 ```
+
+```bash
+pnpm transcriber:start
+```
+
+Ele atende todos os destinos, a produção inclusive. Depois, `systemctl --user start braid-transcriber`.
 
 ---
 
