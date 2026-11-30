@@ -44,8 +44,9 @@ tarefa delegada deixa estes passos com quem o chamou.
 O T3 Code cria a worktree sozinho, sem os hooks do Claude Code. Para ela, o passo
 obrigatório é `bash scripts/worktree/t3-setup.sh`, que cumpre os mesmos itens acima.
 O `t3.json` declara essa ação (roda na criação da worktree, com `async` desligado, e
-segura o agente até terminar) e a que encerra a aplicação quando a conversa é
-encerrada. Elas só valem depois de importadas, uma vez, nas ações do T3 com o escopo
+segura o agente até terminar), a que encerra a aplicação quando a conversa é
+encerrada e a que publica o Android no mesmo momento (`--request` no
+`android-release.mjs`; ver "Versão automática" em `docs/mobile-release.md`). Elas só valem depois de importadas, uma vez, nas ações do T3 com o escopo
 deste projeto (Settings → Projects → Actions; o botão "Import scripts" só aparece com o
 projeto escolhido no topo, nunca em "All projects"): no escopo global, a falta do script
 faria falhar a criação de conversas com worktree nos outros projetos.

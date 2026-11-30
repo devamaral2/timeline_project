@@ -44,8 +44,15 @@ instala os dois; rodar a limpeza à mão não dispara o serviço.
   última execução fica em `dist/mobile/` dele. A assinatura e as URLs vêm de
   `apps/mobile/.secrets/release.env` da principal.
 - O commit publicado fica em `.git/braid-android-release/publicado` e só avança
-  quando o envio ao Drive termina. Uma falha é tentada de novo na próxima remoção,
-  ou na hora com `systemctl --user start braid-android-release`.
+  quando o envio ao Drive termina. Uma falha é tentada de novo na próxima remoção
+  ou settle, ou na hora com `systemctl --user start braid-android-release`.
+
+O T3 Code remove as próprias worktrees, então a limpeza nunca as veria para
+publicar. Por isso a ação "Publicar Android" do `t3.json` roda no settle
+(`android-release.mjs --request`) e anota o pedido no mesmo serviço. Settle é o
+fim da conversa e, na maioria das vezes, o merge da PR. Sem o serviço instalado
+nesta máquina, a ação publica ali mesmo; as ações do `t3.json` são importadas uma
+vez em Settings → Projects → Actions.
 
 Log: `journalctl --user -u braid-android-release`. Para saber se geraria agora:
 `node scripts/worktree/android-release.mjs --check`; `--no-drive` compila sem
