@@ -28,6 +28,29 @@ keystore, a versão e as URLs de produção dentro do APK (e que não sobrou
 `dist/mobile/braid-latest.apk`. Mudanças não commitadas em `apps/mobile` ou
 `packages` entram no APK; o script avisa quando há alguma.
 
+## Versão automática
+
+Quando uma rodada do timer de limpeza remove ao menos uma worktree, ela dispara o
+serviço de usuário `braid-android-release`
+(`scripts/worktree/android-release.mjs`). `pnpm worktree:pr-cleanup:install`
+instala os dois; rodar a limpeza à mão não dispara o serviço.
+
+- Gera só se a `origin/main` mudou `apps/mobile`, `packages/contracts`,
+  `packages/theme` ou `packages/timeline` desde o último APK automático. Sem APK
+  automático anterior, gera.
+- Roda `release.sh --drive`, com testes e sem `--bump`: a base da versão é a de
+  `apps/mobile/package.json` e nada muda no repositório.
+- Compila num clone próprio, em `~/.local/share/braid/android-release`; o APK da
+  última execução fica em `dist/mobile/` dele. A assinatura e as URLs vêm de
+  `apps/mobile/.secrets/release.env` da principal.
+- O commit publicado fica em `.git/braid-android-release/publicado` e só avança
+  quando o envio ao Drive termina. Uma falha é tentada de novo na próxima remoção,
+  ou na hora com `systemctl --user start braid-android-release`.
+
+Log: `journalctl --user -u braid-android-release`. Para saber se geraria agora:
+`node scripts/worktree/android-release.mjs --check`; `--no-drive` compila sem
+publicar.
+
 ## Google Drive
 
 O `--drive` envia `braid-<versão>.apk` e `braid-latest.apk` para a pasta
