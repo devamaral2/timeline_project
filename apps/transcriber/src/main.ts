@@ -8,6 +8,7 @@ import { PyannoteDiarizer, WhisperCpp } from "./executors/local-tools";
 import { RealYtDlp } from "./executors/ytdlp";
 import { createLogger } from "./logger";
 import { TranscriberService } from "./service";
+import { combineTargets, LocalWorktreeTargets } from "./targets/discover";
 
 const log = createLogger();
 
@@ -30,8 +31,15 @@ async function main(): Promise<void> {
   // O que sobrou de um trabalho interrompido (WAV temporário) não vale nada.
   await rm(workDir, { recursive: true, force: true });
 
+  const createApi = (apiUrl: string, deviceKey: string) => new HttpWorkerApi(apiUrl, deviceKey);
+  const production = config.production
+    ? { name: "produção", local: false, api: createApi(config.production.apiUrl, config.production.deviceKey) }
+    : null;
+  // A unidade do systemd roda na raiz do checkout principal; de qualquer pasta do repositório o git lista todos.
+  const local = new LocalWorktreeTargets({ repoDir: process.cwd(), run: runCommand, createApi, log });
+
   const service = new TranscriberService({
-    api: new HttpWorkerApi(config.apiUrl, config.deviceKey),
+    targets: combineTargets(production, local, log),
     ytdlp: new RealYtDlp(runCommand, { bin: config.ytdlpBin, updateCommand: config.ytdlpUpdate, extraArgs: config.ytdlpExtraArgs }),
     whisper: new WhisperCpp(runCommand, {
       ffmpegBin: config.ffmpegBin,
@@ -63,7 +71,9 @@ async function main(): Promise<void> {
     });
   }
 
-  log.info(`buscando pedidos em ${config.apiUrl} (um por vez, a cada ${config.service.pollMs / 1000} s quando a fila está vazia)`);
+  for (const warning of config.warnings) log.warn(warning);
+  if (config.production) log.info(`produção em ${config.production.apiUrl}`);
+  log.info(`buscando pedidos, um por vez, a cada ${config.service.pollMs / 1000} s quando as filas estão vazias`);
   await service.run(shutdown.signal);
 }
 

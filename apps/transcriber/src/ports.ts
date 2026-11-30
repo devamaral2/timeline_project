@@ -51,6 +51,20 @@ export interface WorkerApi {
   deliver(input: TranscriptionDeliveryInput): Promise<TranscriptionDeliveryResult>;
 }
 
+/** Um lugar de onde vêm pedidos: a produção, ou o Auth de uma worktree desta máquina. */
+export interface Target {
+  /** O nome no log; único entre os destinos de uma volta. */
+  name: string;
+  /** Uma worktree desta máquina: parar é normal e perguntar de novo não custa nada. */
+  local: boolean;
+  api: WorkerApi;
+}
+
+export interface WorkerTargets {
+  /** Os destinos de agora: worktrees aparecem e somem com o serviço no ar. */
+  list(): Promise<Target[]>;
+}
+
 /** O lease não é mais nosso (venceu, ou o pedido foi cancelado): a API devolveu 409. O pedido já voltou à fila. */
 export class LeaseLostError extends Error {
   constructor() {

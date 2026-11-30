@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AudioCache } from "./cache/audio-cache";
-import { silentLogger } from "./logger";
+import { createLogger, silentLogger } from "./logger";
 import { DeliveryTooLargeError, LeaseLostError, WorkerAuthError } from "./ports";
 import { TranscriberService } from "./service";
-import { FakeAudioStore, FakeDiarizer, FakeWhisper, FakeWorkerApi, FakeYtDlp, reservation, video } from "./testing/fakes";
+import { FakeAudioStore, FakeDiarizer, FakeWhisper, FakeWorkerApi, FakeYtDlp, fixedTargets, reservation, video } from "./testing/fakes";
 
 const DAY = 24 * 3600 * 1000;
 
@@ -21,7 +21,7 @@ describe("serviço local", () => {
 
   const service = (overrides: Partial<ConstructorParameters<typeof TranscriberService>[0]> = {}) =>
     new TranscriberService({
-      api,
+      targets: fixedTargets({ name: "produção", local: false, api }),
       ytdlp,
       whisper,
       diarizer: new FakeDiarizer(),
@@ -232,6 +232,115 @@ describe("serviço local", () => {
       expect(sleeps).toEqual([30_000, 60_000, 120_000, 240_000, 300_000, 300_000]);
     });
   });
+
+  describe("vários destinos", () => {
+    let branch: FakeWorkerApi;
+    let lines: string[];
+    const production = () => ({ name: "produção", local: false, api });
+    const worktree = () => ({ name: "minha-branch", local: true, api: branch });
+
+    beforeEach(() => {
+      branch = new FakeWorkerApi();
+      lines = [];
+    });
+
+    const logged = () => createLogger((line) => lines.push(line));
+    const stopAfter = (count: number) => async (ms: number) => {
+      sleeps.push(ms);
+      if (sleeps.length === count) shutdown.abort();
+    };
+
+    it("renova e entrega só no destino em que o pedido foi reservado", async () => {
+      branch.queue.push(reservation("req-branch"));
+
+      expect(await service({ targets: fixedTargets(production(), worktree()), log: logged() }).runOnce(shutdown.signal)).toBe("handled");
+
+      expect(branch.deliveries[0]).toMatchObject({ requestId: "req-branch", outcome: "completed" });
+      expect(branch.renewals.length).toBeGreaterThan(0);
+      expect(api.deliveries).toEqual([]);
+      expect(api.renewals).toEqual([]);
+      expect(lines.some((line) => line.includes("[minha-branch] [pedido req-branch]"))).toBe(true);
+    });
+
+    it("com pedidos em dois destinos, alterna: um não deixa o outro esperando", async () => {
+      api.queue.push(reservation("prod-1"), reservation("prod-2"));
+      branch.queue.push(reservation("branch-1"));
+      const running = service({ targets: fixedTargets(production(), worktree()) });
+
+      await running.runOnce(shutdown.signal);
+      await running.runOnce(shutdown.signal);
+
+      expect(api.deliveries.map((item) => item.requestId)).toEqual(["prod-1"]);
+      expect(branch.deliveries.map((item) => item.requestId)).toEqual(["branch-1"]);
+    });
+
+    it("um destino fora do ar não atrapalha o outro", async () => {
+      api.nextError = new Error("fora do ar");
+      branch.queue.push(reservation("req-branch"));
+
+      expect(await service({ targets: fixedTargets(production(), worktree()) }).runOnce(shutdown.signal)).toBe("handled");
+
+      expect(branch.deliveries).toHaveLength(1);
+    });
+
+    it("com um destino que responde, a falha do outro não faz o serviço recuar", async () => {
+      branch.nextError = new Error("fetch failed");
+      const running = service({ targets: fixedTargets(production(), worktree()), sleep: stopAfter(3) });
+
+      await running.run(shutdown.signal);
+
+      expect(sleeps).toEqual([30_000, 30_000, 30_000]);
+    });
+
+    it("só com worktrees paradas, não recua: a que subir é atendida no intervalo normal", async () => {
+      branch.nextError = new Error("fetch failed");
+      const running = service({ targets: fixedTargets(worktree()), sleep: stopAfter(3) });
+
+      await running.run(shutdown.signal);
+
+      expect(sleeps).toEqual([30_000, 30_000, 30_000]);
+    });
+
+    it("registra a falha de um destino uma vez, e quando ele volta", async () => {
+      branch.nextError = new Error("fetch failed");
+      const running = service({ targets: fixedTargets(worktree()), log: logged() });
+
+      await running.runOnce(shutdown.signal);
+      await running.runOnce(shutdown.signal);
+      branch.nextError = null;
+      await running.runOnce(shutdown.signal);
+
+      expect(lines.filter((line) => line.includes("fetch failed"))).toHaveLength(1);
+      expect(lines.filter((line) => line.includes("[minha-branch] voltou a responder"))).toHaveLength(1);
+    });
+
+    it("relê os destinos a cada volta: um que aparece é atendido, um que some é largado", async () => {
+      let current = [production()];
+      const running = service({ targets: { list: async () => current }, log: logged() });
+      branch.queue.push(reservation("req-branch"));
+
+      expect(await running.runOnce(shutdown.signal)).toBe("idle");
+      current = [production(), worktree()];
+      expect(await running.runOnce(shutdown.signal)).toBe("handled");
+      current = [production()];
+      expect(await running.runOnce(shutdown.signal)).toBe("idle");
+
+      expect(lines.filter((line) => line.includes("destinos:"))).toEqual([
+        "INFO  destinos: produção",
+        "INFO  destinos: produção, minha-branch",
+        "INFO  destinos: produção",
+      ]);
+    });
+
+    it("sem nenhum destino, fica esperando sem cair", async () => {
+      const running = service({ targets: fixedTargets(), log: logged(), sleep: stopAfter(2) });
+
+      await running.run(shutdown.signal);
+
+      expect(sleeps).toEqual([30_000, 30_000]);
+      expect(lines.filter((line) => line.includes("destinos:"))).toEqual(["INFO  destinos: nenhum por enquanto"]);
+    });
+  });
 });
 
 describe("limpeza real do cache ao subir", () => {
@@ -252,7 +361,7 @@ describe("limpeza real do cache ao subir", () => {
 
     const cache = new AudioCache(dir, 7 * DAY);
     const svc = new TranscriberService({
-      api: new FakeWorkerApi(),
+      targets: fixedTargets(),
       ytdlp: new FakeYtDlp(),
       whisper: new FakeWhisper(),
       diarizer: new FakeDiarizer(),

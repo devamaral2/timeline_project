@@ -1,4 +1,4 @@
-import type { AudioFile, AudioStore, Diarizer, WorkerApi, Whisper, YtDlp } from "../ports";
+import type { AudioFile, AudioStore, Diarizer, Target, WorkerApi, WorkerTargets, Whisper, YtDlp } from "../ports";
 import { type RawComment, RequestFailure, type SpeakerTurn, type TimedText, type VideoMetadata } from "../types";
 
 export const VIDEO_URL = "https://www.youtube.com/watch?v=abc123";
@@ -121,6 +121,10 @@ export class FakeWorkerApi implements WorkerApi {
       ? ({ requestId: input.requestId, status: "running" } as const)
       : ({ requestId: input.requestId, status: "failed", code: input.code } as const);
   }
+}
+
+export function fixedTargets(...targets: Target[]): WorkerTargets {
+  return { list: async () => targets };
 }
 
 export function reservation(requestId = "req-1") {
