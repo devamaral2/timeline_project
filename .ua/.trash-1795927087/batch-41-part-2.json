@@ -1,0 +1,692 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "type": "file",
+      "name": "sqlite-candidate.query.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "summary": "Consulta candidatos (tarefas do dia, séries de recorrência e artefatos) em SQLite para alimentar o router de pedidos, aplicando limites e descrevendo as recorrências.",
+      "tags": [
+        "query",
+        "sqlite",
+        "candidates",
+        "requests"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/main.ts",
+      "type": "file",
+      "name": "main.ts",
+      "filePath": "apps/api/src/main.ts",
+      "summary": "Entrypoint do processo da API: carrega o env, cria o runtime de composição, sobe o Fastify e registra o shutdown gracioso.",
+      "tags": [
+        "entry-point",
+        "bootstrap",
+        "server",
+        "lifecycle"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/server/request-workers.ts",
+      "type": "file",
+      "name": "request-workers.ts",
+      "filePath": "apps/api/src/server/request-workers.ts",
+      "summary": "Composição dos workers e operações de pedidos: cria gateways de modelo, agentes, arquivos de agente, operações de request e o job de formatação de transcrição.",
+      "tags": [
+        "composition-root",
+        "workers",
+        "wiring",
+        "requests"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts:SqliteCandidateQuery",
+      "type": "class",
+      "name": "SqliteCandidateQuery",
+      "summary": "Consulta em SQLite os candidatos do dia (tarefas, séries e artefatos) usados pelo router de pedidos, respeitando um shortlist e limites por tipo.",
+      "tags": [
+        "query",
+        "sqlite",
+        "candidates"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 53,
+        "end": 131
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/main.ts:bootstrap",
+      "type": "function",
+      "name": "bootstrap",
+      "summary": "Carrega env e banco, cria o runtime da API, sobe o servidor Fastify e instala handlers de SIGINT/SIGTERM para shutdown gracioso.",
+      "tags": [
+        "entry-point",
+        "bootstrap",
+        "lifecycle"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 15,
+        "end": 42
+      }
+    },
+    {
+      "id": "function:apps/api/src/server/request-workers.ts:createAgentFiles",
+      "type": "function",
+      "name": "createAgentFiles",
+      "summary": "Monta o serviço de arquivos de agente com os donos de configuração derivados do env.",
+      "tags": [
+        "factory",
+        "agent-config",
+        "wiring"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 65,
+        "end": 73
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/server/request-workers.ts:createDailyReading",
+      "type": "function",
+      "name": "createDailyReading",
+      "summary": "Cria o gate de leitura diária a partir das dependências de tarefas e configurações de fuso e limites.",
+      "tags": [
+        "factory",
+        "tasks",
+        "gate"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 76,
+        "end": 92
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/server/request-workers.ts:stepGateway",
+      "type": "function",
+      "name": "stepGateway",
+      "summary": "Instancia o gateway de completions estruturadas escolhendo o provider conforme as chaves disponíveis no env.",
+      "tags": [
+        "factory",
+        "gateway",
+        "provider"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 99,
+        "end": 108
+      }
+    },
+    {
+      "id": "function:apps/api/src/server/request-workers.ts:modelAgent",
+      "type": "function",
+      "name": "modelAgent",
+      "summary": "Compõe o ModelAgent com provider selecionado, tools de agenda e o system prompt do modelo.",
+      "tags": [
+        "factory",
+        "model-agent",
+        "wiring"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 115,
+        "end": 131
+      }
+    },
+    {
+      "id": "function:apps/api/src/server/request-workers.ts:createRequestOperations",
+      "type": "function",
+      "name": "createRequestOperations",
+      "summary": "Monta o conjunto de operações de pedidos (gateway de modelo, transcrição e agente) usado pelos workers de request.",
+      "tags": [
+        "factory",
+        "requests",
+        "wiring"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 158,
+        "end": 199
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/server/request-workers.ts:registerFormatTranscriptionJob",
+      "type": "function",
+      "name": "registerFormatTranscriptionJob",
+      "summary": "Registra o handler do job de formatação de transcrição, ligando sucesso e falha ao caso de uso correspondente.",
+      "tags": [
+        "job-registration",
+        "transcription",
+        "wiring"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 211,
+        "end": 235
+      },
+      "exported": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "class:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts:SqliteCandidateQuery",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "class:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts:SqliteCandidateQuery",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/main.ts",
+      "to": "function:apps/api/src/main.ts:bootstrap",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:createAgentFiles",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:createAgentFiles",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:createDailyReading",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:createDailyReading",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:stepGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:modelAgent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:createRequestOperations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:createRequestOperations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:registerFormatTranscriptionJob",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "function:apps/api/src/server/request-workers.ts:registerFormatTranscriptionJob",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/main.ts",
+      "to": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/main.ts",
+      "to": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/main.ts",
+      "to": "file:apps/api/src/config/load-env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/main.ts",
+      "to": "file:apps/api/src/server/composition-root.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/model-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/model-prompt.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-query-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/server/request-workers.ts",
+      "to": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

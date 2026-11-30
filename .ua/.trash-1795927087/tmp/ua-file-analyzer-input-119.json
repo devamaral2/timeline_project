@@ -1,0 +1,77 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "scripts/worktree/caddy.sh",
+      "language": "shell",
+      "sizeLines": 185,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/hosts-install.sh",
+      "language": "shell",
+      "sizeLines": 23,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/hosts.sh",
+      "language": "shell",
+      "sizeLines": 54,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/lib.sh",
+      "language": "shell",
+      "sizeLines": 83,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/open-app.sh",
+      "language": "shell",
+      "sizeLines": 49,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/provision-env.sh",
+      "language": "shell",
+      "sizeLines": 193,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/setup.sh",
+      "language": "shell",
+      "sizeLines": 45,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/start-dev.sh",
+      "language": "shell",
+      "sizeLines": 46,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/stop-dev.sh",
+      "language": "shell",
+      "sizeLines": 86,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/worktree/teardown.sh",
+      "language": "shell",
+      "sizeLines": 60,
+      "fileCategory": "script"
+    }
+  ],
+  "batchImportData": {
+    "scripts/worktree/caddy.sh": [],
+    "scripts/worktree/hosts-install.sh": [],
+    "scripts/worktree/hosts.sh": [],
+    "scripts/worktree/lib.sh": [],
+    "scripts/worktree/open-app.sh": [],
+    "scripts/worktree/provision-env.sh": [],
+    "scripts/worktree/setup.sh": [],
+    "scripts/worktree/start-dev.sh": [],
+    "scripts/worktree/stop-dev.sh": [],
+    "scripts/worktree/teardown.sh": []
+  }
+}

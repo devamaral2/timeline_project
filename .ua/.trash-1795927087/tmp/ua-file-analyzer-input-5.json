@@ -1,0 +1,402 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "language": "kotlin",
+      "sizeLines": 184,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "language": "kotlin",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 262,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "language": "kotlin",
+      "sizeLines": 195,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt",
+      "language": "kotlin",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "language": "kotlin",
+      "sizeLines": 535,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "language": "kotlin",
+      "sizeLines": 351,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "language": "kotlin",
+      "sizeLines": 268,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "language": "kotlin",
+      "sizeLines": 799,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "language": "kotlin",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt",
+      "language": "kotlin",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "language": "kotlin",
+      "sizeLines": 679,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 451,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 225,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 739,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 387,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "language": "kotlin",
+      "sizeLines": 83,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 413,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 198,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "language": "kotlin",
+      "sizeLines": 506,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "language": "kotlin",
+      "sizeLines": 649,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "language": "kotlin",
+      "sizeLines": 469,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 251,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 123,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "language": "kotlin",
+      "sizeLines": 90,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "language": "kotlin",
+      "sizeLines": 168,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 360,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 245,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 158,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "language": "kotlin",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "language": "kotlin",
+      "sizeLines": 318,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "language": "kotlin",
+      "sizeLines": 400,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "language": "kotlin",
+      "sizeLines": 85,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechDictation.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/HumanTaskSearch.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/NotificationFeed.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt": []
+  }
+}

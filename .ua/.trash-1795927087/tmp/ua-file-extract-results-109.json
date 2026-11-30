@@ -1,0 +1,350 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 6,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 6,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 6
+    }
+  },
+  "results": [
+    {
+      "path": "docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 45,
+      "nonEmptyLines": 35,
+      "sections": [
+        {
+          "heading": "Conteúdo guardado: dois tipos de tarefa de agente, fora da agenda",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 10
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 32
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0022-projeto-em-toda-tarefa.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 89,
+      "nonEmptyLines": 78,
+      "sections": [
+        {
+          "heading": "Projeto em toda tarefa",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 21
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 74
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 80
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 306,
+      "nonEmptyLines": 254,
+      "sections": [
+        {
+          "heading": "Tarefa de agente: status próprios, situação, gavetas e gaveta de execução",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Status de agente",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Contexto",
+          "level": 3,
+          "line": 17
+        },
+        {
+          "heading": "Decisão",
+          "level": 3,
+          "line": 24
+        },
+        {
+          "heading": "Significado e quem grava",
+          "level": 3,
+          "line": 59
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 3,
+          "line": 98
+        },
+        {
+          "heading": "Consequências",
+          "level": 3,
+          "line": 104
+        },
+        {
+          "heading": "`awaiting_transcription`",
+          "level": 3,
+          "line": 111
+        },
+        {
+          "heading": "Situação",
+          "level": 2,
+          "line": 129
+        },
+        {
+          "heading": "Contexto",
+          "level": 3,
+          "line": 131
+        },
+        {
+          "heading": "Decisão",
+          "level": 3,
+          "line": 137
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 3,
+          "line": 176
+        },
+        {
+          "heading": "Consequências",
+          "level": 3,
+          "line": 185
+        },
+        {
+          "heading": "A linha da tarefa de agente",
+          "level": 2,
+          "line": 192
+        },
+        {
+          "heading": "Decisão",
+          "level": 3,
+          "line": 194
+        },
+        {
+          "heading": "A gaveta de execução",
+          "level": 2,
+          "line": 209
+        },
+        {
+          "heading": "Contexto",
+          "level": 3,
+          "line": 211
+        },
+        {
+          "heading": "Decisão",
+          "level": 3,
+          "line": 216
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 3,
+          "line": 243
+        },
+        {
+          "heading": "Consequências",
+          "level": 3,
+          "line": 250
+        },
+        {
+          "heading": "As quatro gavetas da lista",
+          "level": 2,
+          "line": 261
+        },
+        {
+          "heading": "Contexto",
+          "level": 3,
+          "line": 263
+        },
+        {
+          "heading": "Decisão",
+          "level": 3,
+          "line": 270
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 3,
+          "line": 297
+        },
+        {
+          "heading": "Consequências",
+          "level": 3,
+          "line": 303
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 25
+      }
+    },
+    {
+      "path": "docs/adr/0024-api-em-sqlite-sem-orm.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 56,
+      "nonEmptyLines": 48,
+      "sections": [
+        {
+          "heading": "A API em SQLite, com SQL à mão no lugar do Drizzle",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 21
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 44
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0025-auth-em-sqlite.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 54,
+      "nonEmptyLines": 46,
+      "sections": [
+        {
+          "heading": "O auth em SQLite, com os dados de acesso copiados do Postgres",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0026-tarefa-de-chat.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 145,
+      "nonEmptyLines": 137,
+      "sections": [
+        {
+          "heading": "A conversa do assistente é uma tarefa de agente `chat`, e cada mensagem é um turno dela",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 20
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 139
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+  "nodes": [
+    {
+      "id": "service:infra/docker-compose.local.yml",
+      "type": "service",
+      "name": "docker-compose.local.yml",
+      "summary": "Compose local que sobe um PostgreSQL 17 em 127.0.0.1 para a cópia única dos dados do Auth e para o teardown de worktrees que ainda carregam COMPOSE_PROJECT_NAME; a API e o Auth já usam SQLite e não dependem dele.",
+      "tags": ["containerization", "postgres", "local-dev", "docker-compose"],
+      "complexity": "simple",
+      "filePath": "infra/docker-compose.local.yml"
+    },
+    {
+      "id": "document:ops/hermes/skills/productivity/personal-tasks-and-timeline/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md — Personal Tasks and Artifacts (Braid MCP)",
+      "summary": "Skill do Hermes que ensina o agente a operar as ferramentas do Braid MCP para tarefas pessoais: vocabulário, superfície de ferramentas, campos de uma tarefa, artifacts, procedimento e armadilhas.",
+      "tags": ["documentation", "agent-skill", "mcp", "productivity", "procedure"],
+      "complexity": "moderate",
+      "filePath": "ops/hermes/skills/productivity/personal-tasks-and-timeline/SKILL.md"
+    },
+    {
+      "id": "file:ops/production/hermes-update.service",
+      "type": "file",
+      "name": "hermes-update.service",
+      "summary": "Unit systemd oneshot que roda `/opt/braid/bin/hermes-update.sh` depois do k3s para atualizar o Hermes para a imagem stable e validá-la, conforme o ADR 004.",
+      "tags": ["systemd", "deployment", "production", "automation"],
+      "complexity": "simple",
+      "filePath": "ops/production/hermes-update.service"
+    },
+    {
+      "id": "file:ops/production/hermes-update.timer",
+      "type": "file",
+      "name": "hermes-update.timer",
+      "summary": "Timer diário às 04:00 (com jitter de 10 min e `Persistent=true`) que dispara a atualização do Hermes na VPS, recuperando a execução se a máquina estava desligada.",
+      "tags": ["systemd", "scheduling", "production", "automation"],
+      "complexity": "simple",
+      "filePath": "ops/production/hermes-update.timer"
+    },
+    {
+      "id": "file:packages/contracts/src/device-key.ts",
+      "type": "file",
+      "name": "device-key.ts",
+      "summary": "Constantes compartilhadas da chave de dispositivo: nome do header de permissões, permissão de trabalho de transcrição, prefixo da chave e limite de bytes do corpo de entrega.",
+      "tags": ["contract", "authentication", "constants", "shared-package"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/device-key.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/index.ts",
+      "type": "file",
+      "name": "contracts index (barrel)",
+      "summary": "Barrel único de `@repo/contracts`: reexporta apenas tipos (`export type *`) das tarefas, artifacts, recorrências e do agente, com a exceção dos grupos de status de agente, para que o JS emitido fique vazio.",
+      "tags": ["barrel", "contract", "types-only", "shared-package"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/index.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/daily-reading.ts",
+      "type": "file",
+      "name": "daily-reading.ts",
+      "summary": "Contrato da tarefa \"Leitura diária\" usada pela extensão do Chrome para guardar a página aberta em markdown no dia corrente.",
+      "tags": ["contract", "data-model", "daily-reading", "browser-extension"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/tasks/daily-reading.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/place-suggestion.dto.ts",
+      "type": "file",
+      "name": "place-suggestion.dto.ts",
+      "summary": "DTO de sugestão de local: o formato mínimo que a API devolve ao sugerir locais para uma tarefa.",
+      "tags": ["contract", "dto", "data-model", "places"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/tasks/place-suggestion.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/tag-suggestion.dto.ts",
+      "type": "file",
+      "name": "tag-suggestion.dto.ts",
+      "summary": "DTO de sugestão de tag consumido pelos clientes web e Android ao oferecer tags para uma tarefa.",
+      "tags": ["contract", "dto", "data-model", "tags"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/tasks/tag-suggestion.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/transcription-request.ts",
+      "type": "file",
+      "name": "transcription-request.ts",
+      "summary": "Contrato do pedido de transcrição de vídeo criado pela API: identifica o endereço a transcrever e o estado do pedido dentro da tarefa de conteúdo.",
+      "tags": ["contract", "data-model", "transcription", "youtube"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/tasks/transcription-request.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/transcription-worker.ts",
+      "type": "file",
+      "name": "transcription-worker.ts",
+      "summary": "Contrato entre a API e o serviço local de transcrição (`apps/transcriber`): reservar o próximo pedido, renovar o lease com o estágio e o percentual, e entregar os dados do vídeo, as falas por locutor e os códigos fechados de falha.",
+      "tags": ["contract", "transcription", "lease", "data-model"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/tasks/transcription-worker.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/youtube.test.ts",
+      "type": "file",
+      "name": "youtube.test.ts",
+      "summary": "Testes de contrato de `youtubeVideoLinkOf` cobrindo as variações de link do YouTube (youtu.be, shorts, watch com parâmetro `v`) e entradas inválidas.",
+      "tags": ["test", "contract", "youtube", "unit-test"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/youtube.test.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/youtube.ts",
+      "type": "file",
+      "name": "youtube.ts",
+      "summary": "Normaliza links do YouTube em um identificador de vídeo canônico, reconhecendo hosts e caminhos de short link antes de validar o formato do ID.",
+      "tags": ["contract", "url-parsing", "youtube", "utility"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/youtube.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/index.ts",
+      "type": "file",
+      "name": "sqlite index",
+      "summary": "Barrel do `@repo/sqlite` que reexporta `DatabaseSync` e `StatementSync` do driver nativo, centralizando o import do banco SQLite para API e Auth.",
+      "tags": ["barrel", "database", "sqlite", "shared-package"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/src/index.ts"
+    },
+    {
+      "id": "file:packages/theme/src/mobile-theme-generation.test.ts",
+      "type": "file",
+      "name": "mobile-theme-generation.test.ts",
+      "summary": "Teste que garante que o gerador de tema escreve o arquivo de tema do app Android a partir dos tokens compartilhados, mantendo web e mobile em sincronia.",
+      "tags": ["test", "theme", "code-generation", "mobile-parity"],
+      "complexity": "simple",
+      "filePath": "packages/theme/src/mobile-theme-generation.test.ts"
+    },
+    {
+      "id": "file:packages/theme/src/project-mark.test.ts",
+      "type": "file",
+      "name": "project-mark.test.ts",
+      "summary": "Testes de `projectInitials` verificando as iniciais geradas para nomes de projeto em camelCase, kebab-case e com pontuação.",
+      "tags": ["test", "theme", "unit-test", "project-mark"],
+      "complexity": "simple",
+      "filePath": "packages/theme/src/project-mark.test.ts"
+    },
+    {
+      "id": "file:packages/theme/src/project-mark.ts",
+      "type": "file",
+      "name": "project-mark.ts",
+      "summary": "Deriva as iniciais exibidas na marca de um projeto, quebrando o nome em palavras por camelCase e separadores antes de pegar a primeira letra de até duas palavras.",
+      "tags": ["theme", "project-mark", "string-utility", "shared-package"],
+      "complexity": "simple",
+      "filePath": "packages/theme/src/project-mark.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/clock.ts",
+      "type": "file",
+      "name": "clock.ts",
+      "summary": "Relógio compartilhado que mantém um único `setInterval` por segundo e notifica os assinantes, além de expor um snapshot para `useSyncExternalStore`, evitando timers duplicados na timeline.",
+      "tags": ["timeline", "clock", "subscription", "react-store"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/clock.ts"
+    },
+    {
+      "id": "file:robo/Robô do Hermes · estados e transições-html/Icone-chat.dc.html",
+      "type": "file",
+      "name": "Icone-chat.dc.html",
+      "summary": "Mockup HTML standalone exportado de ferramenta de design que documenta os estados e transições do ícone de chat do robô do Hermes; é referência visual, não código de produção.",
+      "tags": ["design-reference", "mockup", "markup", "animation"],
+      "complexity": "moderate",
+      "filePath": "robo/Robô do Hermes · estados e transições-html/Icone-chat.dc.html"
+    },
+    {
+      "id": "document:robo/Robô do Hermes · estados e transições-html/README.md",
+      "type": "document",
+      "name": "Robô do Hermes · estados e transições — README",
+      "summary": "Explica que a pasta guarda um mockup de referência visual exportado de ferramenta de design, quais arquivos ele contém e como abri-lo.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "robo/Robô do Hermes · estados e transições-html/README.md"
+    },
+    {
+      "id": "file:robo/Robô do Hermes · estados e transições-html/support.js",
+      "type": "file",
+      "name": "support.js (dc-runtime gerado)",
+      "summary": "Runtime gerado e minificado que renderiza os arquivos `.dc.html` de referência de design: parser de template, registro de componentes, estilos inline e montagem via React.",
+      "tags": ["design-reference", "generated-code", "runtime", "renderer"],
+      "complexity": "complex",
+      "filePath": "robo/Robô do Hermes · estados e transições-html/support.js"
+    },
+    {
+      "id": "file:scripts/e2e/auth-login-flow.mjs",
+      "type": "file",
+      "name": "auth-login-flow.mjs",
+      "summary": "Smoke test de ponta a ponta do login contra os três servidores já rodando: faz login pelo `apps/auth`, confirma que web e API aceitam a sessão, exercita o fluxo mobile e revoga as sessões ao final.",
+      "tags": ["e2e-test", "authentication", "smoke-test", "cli-script"],
+      "complexity": "complex",
+      "filePath": "scripts/e2e/auth-login-flow.mjs"
+    },
+    {
+      "id": "file:scripts/extension/dev-browser.sh",
+      "type": "file",
+      "name": "dev-browser.sh",
+      "summary": "Sobe um Chrome com perfil temporário e a extensão carregada sem empacotar, para desenvolvimento manual do fluxo de salvar a página em \"Leitura diária\".",
+      "tags": ["developer-tooling", "shell-script", "browser-extension", "local-dev"],
+      "complexity": "moderate",
+      "filePath": "scripts/extension/dev-browser.sh"
+    },
+    {
+      "id": "file:scripts/typesafe/classify-task.ts",
+      "type": "file",
+      "name": "classify-task.ts",
+      "summary": "Script exploratório que usa o SDK do TypeSafe/Jev para classificar comandos em linguagem natural (criar/editar tarefa, múltiplas tarefas, consulta) sobre uma lista fixa de comandos de teste.",
+      "tags": ["experiment", "classifier", "typesafe", "cli-script"],
+      "complexity": "moderate",
+      "filePath": "scripts/typesafe/classify-task.ts"
+    },
+    {
+      "id": "file:scripts/worktree/braid-hosts",
+      "type": "file",
+      "name": "braid-hosts",
+      "summary": "Helper root que mantém o bloco `<slug>.braid.local` no `/etc/hosts` de forma idempotente, validando o slug e reescrevendo apenas o trecho entre marcadores.",
+      "tags": ["worktree", "shell-script", "hosts", "developer-tooling"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/braid-hosts"
+    },
+    {
+      "id": "function:packages/contracts/src/youtube.ts:youtubeVideoLinkOf",
+      "type": "function",
+      "name": "youtubeVideoLinkOf",
+      "summary": "Extrai o ID canônico de um vídeo do YouTube a partir de um link arbitrário, cobrindo short links, shorts e `watch?v=`, e devolve `null` quando o formato não é reconhecido.",
+      "tags": ["url-parsing", "youtube", "validator", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 25, "end": 46 }
+    },
+    {
+      "id": "function:packages/theme/src/project-mark.ts:projectInitials",
+      "type": "function",
+      "name": "projectInitials",
+      "summary": "Devolve em maiúsculas a primeira letra de até duas palavras do nome do projeto, base para a marca visual exibida no hub.",
+      "tags": ["theme", "project-mark", "string-utility", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 17, "end": 23 }
+    },
+    {
+      "id": "function:packages/timeline/src/clock.ts:subscribeToSeconds",
+      "type": "function",
+      "name": "subscribeToSeconds",
+      "summary": "Registra um assinante e garante um único `setInterval` de segundo em segundo, chamando todos os listeners e limpando o timer quando o último assinante sai.",
+      "tags": ["subscription", "clock", "react-store", "exported"],
+      "complexity": "moderate",
+      "lineRange": { "start": 19, "end": 35 }
+    },
+    {
+      "id": "function:packages/timeline/src/clock.ts:secondsSnapshot",
+      "type": "function",
+      "name": "secondsSnapshot",
+      "summary": "Retorna o valor estável do segundo atual para `useSyncExternalStore`, arredondando para baixo o timestamp em milissegundos.",
+      "tags": ["clock", "react-store", "snapshot", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 48, "end": 54 }
+    },
+    {
+      "id": "function:scripts/e2e/auth-login-flow.mjs:browser",
+      "type": "function",
+      "name": "browser",
+      "summary": "Implementa um navegador mínimo com jar de cookies em memória, reenviando o `Set-Cookie` devolvido pelo web nas requisições seguintes.",
+      "tags": ["e2e-test", "cookies", "http-client", "helper"],
+      "complexity": "moderate",
+      "lineRange": { "start": 59, "end": 80 }
+    },
+    {
+      "id": "function:scripts/e2e/auth-login-flow.mjs:webFlow",
+      "type": "function",
+      "name": "webFlow",
+      "summary": "Exercita o caminho de login do navegador: envia as credenciais ao `apps/auth`, guarda a sessão e confirma que a API responde o dia com ela.",
+      "tags": ["e2e-test", "authentication", "web", "verification"],
+      "complexity": "moderate",
+      "lineRange": { "start": 84, "end": 116 }
+    },
+    {
+      "id": "function:scripts/e2e/auth-login-flow.mjs:mobileFlow",
+      "type": "function",
+      "name": "mobileFlow",
+      "summary": "Repete o login pelo fluxo do app Android (token em header) e verifica que a API autentica com a sessão criada, revogando-a no fim.",
+      "tags": ["e2e-test", "authentication", "mobile", "verification"],
+      "complexity": "moderate",
+      "lineRange": { "start": 118, "end": 148 }
+    },
+    {
+      "id": "function:scripts/typesafe/classify-task.ts:testarIntencaoDoComando",
+      "type": "function",
+      "name": "testarIntencaoDoComando",
+      "summary": "Envia um comando em linguagem natural ao Jev e imprime a intenção escolhida entre criar/editar tarefa única, múltiplas tarefas e consulta, junto do comando original.",
+      "tags": ["classifier", "typesafe", "experiment", "cli"],
+      "complexity": "moderate",
+      "lineRange": { "start": 62, "end": 97 }
+    }
+  ],
+  "edges": [
+    { "source": "service:infra/docker-compose.local.yml", "target": "file:packages/sqlite/src/index.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/contracts/src/youtube.ts", "target": "function:packages/contracts/src/youtube.ts:youtubeVideoLinkOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/contracts/src/youtube.ts", "target": "function:packages/contracts/src/youtube.ts:youtubeVideoLinkOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/contracts/src/youtube.test.ts", "target": "file:packages/contracts/src/youtube.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/contracts/src/youtube.ts", "target": "file:packages/contracts/src/youtube.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/theme/src/project-mark.ts", "target": "function:packages/theme/src/project-mark.ts:projectInitials", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/theme/src/project-mark.ts", "target": "function:packages/theme/src/project-mark.ts:projectInitials", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/theme/src/project-mark.test.ts", "target": "file:packages/theme/src/project-mark.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/theme/src/project-mark.ts", "target": "file:packages/theme/src/project-mark.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/clock.ts", "target": "function:packages/timeline/src/clock.ts:subscribeToSeconds", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/clock.ts", "target": "function:packages/timeline/src/clock.ts:subscribeToSeconds", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/clock.ts", "target": "function:packages/timeline/src/clock.ts:secondsSnapshot", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/clock.ts", "target": "function:packages/timeline/src/clock.ts:secondsSnapshot", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:scripts/e2e/auth-login-flow.mjs", "target": "function:scripts/e2e/auth-login-flow.mjs:browser", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:scripts/e2e/auth-login-flow.mjs", "target": "function:scripts/e2e/auth-login-flow.mjs:webFlow", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:scripts/e2e/auth-login-flow.mjs", "target": "function:scripts/e2e/auth-login-flow.mjs:mobileFlow", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "function:scripts/e2e/auth-login-flow.mjs:webFlow", "target": "function:scripts/e2e/auth-login-flow.mjs:browser", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:scripts/e2e/auth-login-flow.mjs:mobileFlow", "target": "function:scripts/e2e/auth-login-flow.mjs:browser", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "file:scripts/typesafe/classify-task.ts", "target": "function:scripts/typesafe/classify-task.ts:testarIntencaoDoComando", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "document:robo/Robô do Hermes · estados e transições-html/README.md", "target": "file:robo/Robô do Hermes · estados e transições-html/Icone-chat.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:robo/Robô do Hermes · estados e transições-html/Icone-chat.dc.html", "target": "file:robo/Robô do Hermes · estados e transições-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "file:packages/contracts/src/index.ts", "target": "file:packages/contracts/src/tasks/daily-reading.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/contracts/src/index.ts", "target": "file:packages/contracts/src/tasks/transcription-request.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/contracts/src/index.ts", "target": "file:packages/contracts/src/tasks/transcription-worker.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/contracts/src/index.ts", "target": "file:packages/contracts/src/tasks/tag-suggestion.dto.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/contracts/src/index.ts", "target": "file:packages/contracts/src/tasks/place-suggestion.dto.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/contracts/src/device-key.ts", "target": "file:packages/contracts/src/tasks/transcription-worker.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+    { "source": "document:ops/hermes/skills/productivity/personal-tasks-and-timeline/SKILL.md", "target": "file:packages/contracts/src/tasks/daily-reading.ts", "type": "related", "weight": 0.5, "direction": "forward" }
+  ]
+}

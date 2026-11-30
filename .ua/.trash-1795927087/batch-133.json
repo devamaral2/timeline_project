@@ -1,0 +1,485 @@
+{
+  "nodes": [
+    {
+      "id": "file:design system/Tarefa · detalhe · celular · Noite-html/Tarefa-Detalhe-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Tarefa-Detalhe-Celular-Noite",
+      "summary": "Arte-final de referência do detalhe de uma tarefa na versão celular, no tema Noite (escuro). Fixa em estilos inline os valores exatos de cor, tipografia, espaçamento e raio que a implementação deve replicar nos componentes reais.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "mobile",
+        "dark-theme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefa · detalhe · celular · Noite-html/Tarefa-Detalhe-Celular-Noite.dc.html"
+    },
+    {
+      "id": "file:design system/Tarefa · detalhe · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "Tarefa · detalhe · celular · Noite-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefa · detalhe · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Tarefa · detalhe · desktop · Névoa-html/Tarefa-Detalhe-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Tarefa-Detalhe-Desktop-Nevoa",
+      "summary": "Arte-final de referência do detalhe de tarefa na versão desktop, no tema Névoa (claro). Serve de especificação visual do layout largo, com os tokens de cor e tipografia embutidos no HTML.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "desktop",
+        "light-theme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefa · detalhe · desktop · Névoa-html/Tarefa-Detalhe-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "file:design system/Tarefa · detalhe · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "Tarefa · detalhe · desktop · Névoa-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefa · detalhe · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "document:design system/Tarefa · detalhe · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "Tarefa · detalhe · desktop · Névoa-html — README",
+      "summary": "Explica que o arquivo é um mockup exportado de uma ferramenta de design e deve ser tratado como referência (não código de produção), descrevendo o conteúdo da pasta e como servi-lo localmente para visualização.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefa · detalhe · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Tarefas · celular · Noite-html/Tarefas-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Tarefas-Celular-Noite",
+      "summary": "Arte-final de referência da lista de tarefas na versão celular, tema Noite. Define visualmente a lista, os cartões e os estados das tarefas que a tela mobile precisa reproduzir.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "task-list",
+        "dark-theme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefas · celular · Noite-html/Tarefas-Celular-Noite.dc.html"
+    },
+    {
+      "id": "file:design system/Tarefas · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "Tarefas · celular · Noite-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefas · celular · Noite-html/support.js"
+    },
+    {
+      "id": "document:design system/Tarefas · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Tarefas · celular · Noite-html — README",
+      "summary": "Documento de apoio do mockup da lista de tarefas no celular, orientando a tratá-lo como referência de valores visuais e explicando os arquivos e o modo de visualização.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefas · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Tarefas · desktop · Névoa-html/Tarefas-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Tarefas-Desktop-Nevoa",
+      "summary": "Arte-final de referência da lista de tarefas na versão desktop, tema Névoa. Especifica a grade, a densidade e a hierarquia tipográfica da visão de tarefas em tela larga.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "task-list",
+        "desktop"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefas · desktop · Névoa-html/Tarefas-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "file:design system/Tarefas · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "Tarefas · desktop · Névoa-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefas · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "document:design system/Tarefas · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "Tarefas · desktop · Névoa-html — README",
+      "summary": "README do mockup de lista de tarefas desktop: avisa que é referência visual, lista os arquivos da pasta e indica como abrir a página localmente.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tarefas · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Tipografia-html/Tipografia.dc.html",
+      "type": "file",
+      "name": "Tipografia",
+      "summary": "Prancha tipográfica do design system: apresenta as três vozes do produto (Newsreader para títulos, Figtree para interface e JetBrains Mono para dados técnicos) com a escala completa, de display-xl a mono e cronômetro.",
+      "tags": [
+        "design-reference",
+        "typography",
+        "design-tokens",
+        "markup",
+        "style-guide"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tipografia-html/Tipografia.dc.html"
+    },
+    {
+      "id": "file:design system/Tipografia-html/support.js",
+      "type": "file",
+      "name": "Tipografia-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tipografia-html/support.js"
+    },
+    {
+      "id": "document:design system/Tipografia-html/README.md",
+      "type": "document",
+      "name": "Tipografia-html — README",
+      "summary": "README da prancha tipográfica, explicando que a página é uma referência de mockup e como servi-la para inspecionar a escala de fontes.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tipografia-html/README.md"
+    },
+    {
+      "id": "file:design system/Tipos, estados e tags-html/Cores-Funcao.dc.html",
+      "type": "file",
+      "name": "Cores-Funcao",
+      "summary": "Prancha de cores por função e de tipos, estados e tags do design system. Documenta a paleta semântica (evento, tarefa, nota, IA) e os selos de estado usados nos cartões e detalhes.",
+      "tags": [
+        "design-reference",
+        "color-tokens",
+        "states",
+        "markup",
+        "style-guide"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tipos, estados e tags-html/Cores-Funcao.dc.html"
+    },
+    {
+      "id": "file:design system/Tipos, estados e tags-html/support.js",
+      "type": "file",
+      "name": "Tipos, estados e tags-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tipos, estados e tags-html/support.js"
+    },
+    {
+      "id": "document:design system/Tipos, estados e tags-html/README.md",
+      "type": "document",
+      "name": "Tipos, estados e tags-html — README",
+      "summary": "README da prancha de cores por função e estados, com a orientação de tratá-la como referência de mockup e as instruções de visualização.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/Tipos, estados e tags-html/README.md"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/Buscar-Chat-Comandos-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Chat-Comandos-Celular-Noite",
+      "summary": "Arte-final de referência do menu de comandos do chat com IA no celular, tema Noite. Mostra o disparo de comandos rápidos que criam tarefas, notas e eventos a partir da conversa.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "ai-chat",
+        "mobile"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/Buscar-Chat-Comandos-Celular-Noite.dc.html"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "Buscar e criar · Chat com IA · comandos · celular · Noite-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/support.js"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · Chat com IA · comandos · celular · Noite-html — README",
+      "summary": "README do mockup de comandos do chat com IA no celular: descreve o conteúdo da pasta e reforça que a página é referência visual, não implementação.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Chat-Celular-Noite",
+      "summary": "Arte-final de referência do painel do chat com IA sobreposto à tela no celular, tema Noite. Define a altura do painel, o campo de busca e a lista de sugestões de criação.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "ai-chat",
+        "overlay"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "Buscar e criar · Chat com IA · painel · celular · Noite-html / support.js",
+      "summary": "Bundle gerado do dc-runtime que renderiza os artefatos do design canvas: lê o template `<x-dc>` (via `<script type=\"text/x-dc\">`), carrega React/ReactDOM de `vendor/` e transforma marcação HTML estática em componentes React com estilos inline. É infraestrutura de visualização do mockup, não código de produção do app.",
+      "tags": [
+        "design-runtime",
+        "generated-code",
+        "react",
+        "renderer",
+        "support-script"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/support.js"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · Chat com IA · painel · celular · Noite-html — README",
+      "summary": "README do mockup do painel do chat com IA no celular, listando os arquivos e explicando como abrir a página para inspeção visual.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/Buscar-Chat-Expandido-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Chat-Expandido-Celular-Noite",
+      "summary": "Arte-final de referência do chat com IA em tela inteira no celular, tema Noite. Concentra o histórico da conversa, as mensagens e o campo de entrada na versão expandida.",
+      "tags": [
+        "design-reference",
+        "mockup",
+        "markup",
+        "ai-chat",
+        "fullscreen"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/Buscar-Chat-Expandido-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · Chat com IA · tela inteira · celular · Noite-html — README",
+      "summary": "README do mockup do chat em tela inteira no celular, com o aviso de que é referência de design e as instruções para servi-lo localmente.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/README.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:design system/Tarefa · detalhe · celular · Noite-html/Tarefa-Detalhe-Celular-Noite.dc.html",
+      "target": "file:design system/Tarefa · detalhe · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Tarefa · detalhe · desktop · Névoa-html/Tarefa-Detalhe-Desktop-Nevoa.dc.html",
+      "target": "file:design system/Tarefa · detalhe · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Tarefa · detalhe · desktop · Névoa-html/README.md",
+      "target": "file:design system/Tarefa · detalhe · desktop · Névoa-html/Tarefa-Detalhe-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Tarefas · celular · Noite-html/Tarefas-Celular-Noite.dc.html",
+      "target": "file:design system/Tarefas · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Tarefas · celular · Noite-html/README.md",
+      "target": "file:design system/Tarefas · celular · Noite-html/Tarefas-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Tarefas · desktop · Névoa-html/Tarefas-Desktop-Nevoa.dc.html",
+      "target": "file:design system/Tarefas · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Tarefas · desktop · Névoa-html/README.md",
+      "target": "file:design system/Tarefas · desktop · Névoa-html/Tarefas-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Tipografia-html/Tipografia.dc.html",
+      "target": "file:design system/Tipografia-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Tipografia-html/README.md",
+      "target": "file:design system/Tipografia-html/Tipografia.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Tipos, estados e tags-html/Cores-Funcao.dc.html",
+      "target": "file:design system/Tipos, estados e tags-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Tipos, estados e tags-html/README.md",
+      "target": "file:design system/Tipos, estados e tags-html/Cores-Funcao.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/Buscar-Chat-Comandos-Celular-Noite.dc.html",
+      "target": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/README.md",
+      "target": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/Buscar-Chat-Comandos-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html",
+      "target": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/README.md",
+      "target": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/README.md",
+      "target": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/Buscar-Chat-Expandido-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

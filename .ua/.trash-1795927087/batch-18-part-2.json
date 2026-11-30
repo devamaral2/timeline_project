@@ -1,0 +1,291 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/tasks/task-priority-mark.tsx",
+      "type": "file",
+      "name": "task-priority-mark.tsx",
+      "summary": "Marca de prioridade da tarefa: exporta os rótulos em português e desenha a barra de prioridade com a quantidade de barras preenchidas conforme o nível, marcando o valor acessível.",
+      "tags": ["componente", "prioridade", "icone", "acessibilidade"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-priority-mark.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-row.test.tsx",
+      "type": "file",
+      "name": "task-row.test.tsx",
+      "summary": "Suíte de testes da linha de tarefa: monta cards por meio do helper `cardOf` e verifica situação, status, atraso, tempo, tags e comportamento dos cliques.",
+      "tags": ["teste", "linha-tarefa", "vitest", "fixture"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/tasks/task-row.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-row.tsx",
+      "type": "file",
+      "name": "task-row.tsx",
+      "summary": "Componente central da linha/card de tarefa na agenda: calcula atraso, rótulo de quando e duração, mostra o glifo de situação, o nome do status, o título, as tags e a condução do agente.",
+      "tags": ["componente", "linha-tarefa", "agenda", "card", "interacao"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-row.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-situation-picker.tsx",
+      "type": "file",
+      "name": "task-situation-picker.tsx",
+      "summary": "Seletor em popover das situações da tarefa: monta as opções a partir de `situationOptions`, usa `RowPicker` como casca e devolve a situação escolhida ao fechar.",
+      "tags": ["componente", "seletor", "situacao", "popover"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/task-situation-picker.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-situation.tsx",
+      "type": "file",
+      "name": "task-situation.tsx",
+      "summary": "Define o vocabulário de situações da tarefa (`TASK_SITUATIONS`, nomes e opções) e desenha o glifo correspondente, com opção de ser apenas decorativo para leitores de tela.",
+      "tags": ["dominio-situacao", "glifo", "constantes", "acessibilidade"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/task-situation.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "file",
+      "name": "task-status-glyph.tsx",
+      "summary": "Glifo de status da tarefa que distingue quem age (pessoa ou agente): expõe `taskStatusName` para o rótulo acessível e desenha o status humano ou delega ao ícone de agente.",
+      "tags": ["componente", "status-tarefa", "glifo", "acessibilidade"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-status-glyph.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-status-picker.tsx",
+      "type": "file",
+      "name": "task-status-picker.tsx",
+      "summary": "Seletor em popover dos status que o usuário pode aplicar a uma tarefa, filtrando as opções humanas do card com `humanStatusOptions` e exibindo cada uma com seu nome acessível.",
+      "tags": ["componente", "seletor", "status-tarefa", "popover"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/task-status-picker.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "file",
+      "name": "task-visuals.ts",
+      "summary": "Mapa de apresentação do tipo de tarefa: associa cada `HumanTaskKind` a um ícone e rótulo em português, com fallback para tipos novos vindos do backend, e formata antecedência de notificação em minutos ou dias.",
+      "tags": ["mapeamento", "icones", "rotulos", "dominio-tarefa", "utility"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-visuals.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/button-styles.ts",
+      "type": "file",
+      "name": "button-styles.ts",
+      "summary": "Exporta as classes utilitárias de botão usadas em todo o web (primário, contorno, destrutivo e botão de ícone), concentrando a variação visual em um único lugar.",
+      "tags": ["estilos", "tailwind", "botao", "design-system"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/button-styles.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/dialog-styles.ts",
+      "type": "file",
+      "name": "dialog-styles.ts",
+      "summary": "Concentra as classes dos diálogos (overlay, painel, cabeçalho, rodapé e título) para que todos os modais do web tenham a mesma aparência.",
+      "tags": ["estilos", "tailwind", "dialogo", "design-system"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/dialog-styles.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-bot.test.tsx",
+      "type": "file",
+      "name": "hermes-bot.test.tsx",
+      "summary": "Testes do mascote Hermes: verificam o estado inicial e como o componente reage a `pending` e `failed`, incluindo a variante simples sem animação.",
+      "tags": ["teste", "hermes", "vitest", "componente"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/hermes-bot.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-bot.tsx",
+      "type": "file",
+      "name": "hermes-bot.tsx",
+      "summary": "Mascote do Hermes usado como indicador de atividade: o hook `useHermesBotState` deriva o estado (idle, pending, failed) a partir das props e atrasa a volta ao repouso, evitando piscadas.",
+      "tags": ["componente", "mascote", "hermes", "hook", "animacao"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/ui/hermes-bot.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/list-skeleton.tsx",
+      "type": "file",
+      "name": "list-skeleton.tsx",
+      "summary": "Esqueleto de carregamento para listas: repete linhas pulsantes conforme a prop `rows` e mantém um rótulo acessível para leitores de tela.",
+      "tags": ["componente", "skeleton", "carregamento", "acessibilidade"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/list-skeleton.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/type-icons.tsx",
+      "type": "file",
+      "name": "type-icons.tsx",
+      "summary": "Biblioteca de ícones SVG por natureza de tarefa (refeição, sono, treino, movimento, leitura, carta, YouTube), com um renderizador `TypeIconPaths` que transforma os paths em elementos React.",
+      "tags": ["icones", "svg", "tipo-tarefa", "design-system", "biblioteca"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/ui/type-icons.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-priority-mark.tsx:TaskPriorityMark",
+      "type": "function",
+      "name": "TaskPriorityMark",
+      "summary": "Desenha a barra de prioridade: monta o array de barras conforme o nível, preenche as ativas e aplica nome acessível vindo de `taskPriorityLabels`.",
+      "tags": ["componente", "prioridade", "svg", "exportado"],
+      "complexity": "simple",
+      "lineRange": [27, 56]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-row.test.tsx:cardOf",
+      "type": "function",
+      "name": "cardOf",
+      "summary": "Helper de teste que produz um card de tarefa completo a partir de overrides, servindo de base para os cenários da suíte da linha.",
+      "tags": ["fixture", "teste", "card-tarefa", "helper"],
+      "complexity": "simple",
+      "lineRange": [8, 26]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-row.tsx:TaskRow",
+      "type": "function",
+      "name": "TaskRow",
+      "summary": "Componente exportado da linha de tarefa: calcula atraso, rótulo de quando e duração pelo read model, dispara os callbacks de status e situação e renderiza título, tags e condução do agente.",
+      "tags": ["componente", "linha-tarefa", "card", "interacao", "exportado"],
+      "complexity": "complex",
+      "lineRange": [45, 127]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-situation-picker.tsx:TaskSituationPicker",
+      "type": "function",
+      "name": "TaskSituationPicker",
+      "summary": "Envolve `RowPicker` com a lista de situações possíveis, destacando a atual e chamando `onPick` ao escolher.",
+      "tags": ["componente", "seletor", "situacao", "exportado"],
+      "complexity": "simple",
+      "lineRange": [14, 31]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-situation.tsx:TaskSituationGlyph",
+      "type": "function",
+      "name": "TaskSituationGlyph",
+      "summary": "Renderiza o desenho da situação da tarefa com tamanho configurável, aplicando rótulo acessível só quando não for decorativo.",
+      "tags": ["componente", "glifo", "situacao", "acessibilidade"],
+      "complexity": "simple",
+      "lineRange": [24, 49]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-status-glyph.tsx:taskStatusName",
+      "type": "function",
+      "name": "taskStatusName",
+      "summary": "Resolve o nome em português de um status considerando o ator: delega ao nome do status de agente quando quem age é a IA e usa o rótulo humano nos demais casos.",
+      "tags": ["rotulos", "status-tarefa", "acessibilidade", "exportado"],
+      "complexity": "simple",
+      "lineRange": [23, 27]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-status-glyph.tsx:TaskStatusGlyph",
+      "type": "function",
+      "name": "TaskStatusGlyph",
+      "summary": "Escolhe entre o glifo de status humano e o ícone de agente conforme quem executa a tarefa, aplicando o nome acessível calculado por `taskStatusName`.",
+      "tags": ["componente", "glifo", "status-tarefa", "exportado"],
+      "complexity": "moderate",
+      "lineRange": [35, 80]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-status-picker.tsx:TaskStatusPicker",
+      "type": "function",
+      "name": "TaskStatusPicker",
+      "summary": "Lista dentro de `RowPicker` os status humanos disponíveis para o card, renderizando cada opção com o glifo e o nome acessível do status.",
+      "tags": ["componente", "seletor", "status-tarefa", "exportado"],
+      "complexity": "simple",
+      "lineRange": [18, 41]
+    },
+    {
+      "id": "function:apps/web/src/components/ui/hermes-bot.tsx:useHermesBotState",
+      "type": "function",
+      "name": "useHermesBotState",
+      "summary": "Hook que traduz `pending`/`failed` em um estado visual do mascote, mantendo o estado animado por um tempo mínimo antes de voltar ao repouso e limpando os timers na desmontagem.",
+      "tags": ["hook", "estado", "hermes", "timer", "exportado"],
+      "complexity": "moderate",
+      "lineRange": [16, 34]
+    },
+    {
+      "id": "function:apps/web/src/components/ui/hermes-bot.tsx:HermesBot",
+      "type": "function",
+      "name": "HermesBot",
+      "summary": "Componente do mascote que aplica o estado vindo do hook, classes por estado e a variante `plain`, usada quando o desenho não deve animar.",
+      "tags": ["componente", "mascote", "hermes", "exportado"],
+      "complexity": "simple",
+      "lineRange": [40, 69]
+    },
+    {
+      "id": "function:apps/web/src/components/ui/list-skeleton.tsx:ListSkeleton",
+      "type": "function",
+      "name": "ListSkeleton",
+      "summary": "Gera as linhas pulsantes do esqueleto de lista a partir da prop `rows`, mantendo a marcação acessível com `aria-busy`.",
+      "tags": ["componente", "skeleton", "carregamento", "exportado"],
+      "complexity": "simple",
+      "lineRange": [9, 22]
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/web/src/components/tasks/task-priority-mark.tsx", "target": "function:apps/web/src/components/tasks/task-priority-mark.tsx:TaskPriorityMark", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-priority-mark.tsx", "target": "function:apps/web/src/components/tasks/task-priority-mark.tsx:TaskPriorityMark", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.test.tsx", "target": "function:apps/web/src/components/tasks/task-row.test.tsx:cardOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "function:apps/web/src/components/tasks/task-row.tsx:TaskRow", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "function:apps/web/src/components/tasks/task-row.tsx:TaskRow", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation-picker.tsx", "target": "function:apps/web/src/components/tasks/task-situation-picker.tsx:TaskSituationPicker", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation-picker.tsx", "target": "function:apps/web/src/components/tasks/task-situation-picker.tsx:TaskSituationPicker", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation.tsx", "target": "function:apps/web/src/components/tasks/task-situation.tsx:TaskSituationGlyph", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation.tsx", "target": "function:apps/web/src/components/tasks/task-situation.tsx:TaskSituationGlyph", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "function:apps/web/src/components/tasks/task-status-glyph.tsx:taskStatusName", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "function:apps/web/src/components/tasks/task-status-glyph.tsx:taskStatusName", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "function:apps/web/src/components/tasks/task-status-glyph.tsx:TaskStatusGlyph", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "function:apps/web/src/components/tasks/task-status-glyph.tsx:TaskStatusGlyph", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "function:apps/web/src/components/tasks/task-status-picker.tsx:TaskStatusPicker", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "function:apps/web/src/components/tasks/task-status-picker.tsx:TaskStatusPicker", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.tsx", "target": "function:apps/web/src/components/ui/hermes-bot.tsx:useHermesBotState", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.tsx", "target": "function:apps/web/src/components/ui/hermes-bot.tsx:useHermesBotState", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.tsx", "target": "function:apps/web/src/components/ui/hermes-bot.tsx:HermesBot", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.tsx", "target": "function:apps/web/src/components/ui/hermes-bot.tsx:HermesBot", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/list-skeleton.tsx", "target": "function:apps/web/src/components/ui/list-skeleton.tsx:ListSkeleton", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/list-skeleton.tsx", "target": "function:apps/web/src/components/ui/list-skeleton.tsx:ListSkeleton", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/components/tasks/task-priority-mark.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.test.tsx", "target": "file:apps/web/src/components/tasks/task-row.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/hub/hermes-chat-marks.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/hub/provider-marks.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/projects/project-line.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/agent-status-names.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/task-priority-mark.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/task-row.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/task-situation.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/lib/tasks/card-text.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation-picker.tsx", "target": "file:apps/web/src/components/task-detail/TaskChoice.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation-picker.tsx", "target": "file:apps/web/src/components/task-detail/task-detail.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation-picker.tsx", "target": "file:apps/web/src/components/tasks/row-picker.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation-picker.tsx", "target": "file:apps/web/src/components/tasks/task-situation.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "file:apps/web/src/components/tasks/agent-status-names.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "file:apps/web/src/components/task-detail/TaskChoice.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "file:apps/web/src/components/task-detail/task-detail.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "file:apps/web/src/components/tasks/row-picker.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-picker.tsx", "target": "file:apps/web/src/lib/tasks/task-read-model.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-visuals.ts", "target": "file:apps/web/src/components/ui/type-icons.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.test.tsx", "target": "file:apps/web/src/components/ui/hermes-bot.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.tsx", "target": "file:apps/web/src/components/ui/hermes-bot.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/list-skeleton.tsx", "target": "file:apps/web/src/components/ui/list-skeleton.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "function:apps/web/src/components/tasks/task-status-glyph.tsx:TaskStatusGlyph", "target": "function:apps/web/src/components/tasks/task-status-glyph.tsx:taskStatusName", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/components/tasks/task-status-picker.tsx:TaskStatusPicker", "target": "function:apps/web/src/components/tasks/task-status-glyph.tsx:taskStatusName", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-row.tsx", "target": "file:apps/web/src/lib/tasks/task-read-model.ts", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/type-icons.tsx", "target": "file:apps/web/src/components/tasks/task-visuals.ts", "type": "related", "weight": 0.5, "direction": "forward" },
+
+    { "source": "file:apps/web/src/components/tasks/task-row.test.tsx", "target": "file:apps/web/src/components/tasks/task-row.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/components/ui/hermes-bot.test.tsx", "target": "file:apps/web/src/components/ui/hermes-bot.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

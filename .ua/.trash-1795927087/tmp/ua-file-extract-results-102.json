@@ -1,0 +1,26 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 0,
+  "filesSkipped": [
+    "apps/web/src/components/notes/agent-file-backups.module.css",
+    "apps/web/src/components/notes/markdown.module.css",
+    "apps/web/src/components/notes/meal-recipe.module.css",
+    "apps/web/src/components/notes/note-body.module.css",
+    "apps/web/src/components/notes/note-sheet.module.css",
+    "apps/web/src/components/notes/notes.module.css",
+    "apps/web/src/components/notes/summary-cards.module.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 0,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": []
+}

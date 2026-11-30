@@ -1,0 +1,1253 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "type": "file",
+      "name": "NoteSheet.tsx",
+      "summary": "Selo do tipo de nota: converte o tipo do artefato no ícone correspondente e renderiza o glifo nos formatos de lista e de detalhe.",
+      "tags": [
+        "component",
+        "ui",
+        "notes",
+        "artifact-icon",
+        "presentation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/NoteSheet.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteSheet.tsx:noteTypeIcon",
+      "type": "function",
+      "name": "noteTypeIcon",
+      "summary": "Mapeia o tipo do artefato para o ícone visual correspondente.",
+      "tags": [
+        "utility",
+        "icons",
+        "notes"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        22,
+        25
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteSheet.tsx:TypeGlyph",
+      "type": "function",
+      "name": "TypeGlyph",
+      "summary": "Renderiza o glifo do tipo, delegando a escolha do ícone a noteTypeIcon.",
+      "tags": [
+        "component",
+        "icons",
+        "notes"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        58,
+        61
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteSheet.tsx:NoteSheet",
+      "type": "function",
+      "name": "NoteSheet",
+      "summary": "Selo do tipo de nota nos tamanhos de lista e de detalhe, com classe extra opcional.",
+      "tags": [
+        "component",
+        "notes",
+        "presentation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        70,
+        83
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "type": "file",
+      "name": "NotesScreen.tsx",
+      "summary": "Tela principal de notas e leitura diária, com busca com debounce, filtros por facetas, pull-to-refresh, menu de seção e gavetas de artefatos agrupadas por categoria.",
+      "tags": [
+        "screen",
+        "notes",
+        "search",
+        "filters",
+        "pull-refresh"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/notes/NotesScreen.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NotesScreen.tsx:ArtifactRow",
+      "type": "function",
+      "name": "ArtifactRow",
+      "summary": "Linha de artefato com tipo visual, fatos de apoio, tags coloridas e link para o artefato.",
+      "tags": [
+        "component",
+        "artifacts",
+        "list-row"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        29,
+        58
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NotesScreen.tsx:NotesScreen",
+      "type": "function",
+      "name": "NotesScreen",
+      "summary": "Orquestra busca, filtros, refresh, gavetas e listagem de artefatos da tela de notas.",
+      "tags": [
+        "component",
+        "screen",
+        "state"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        66,
+        217
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/SummaryCards.test.tsx",
+      "type": "file",
+      "name": "SummaryCards.test.tsx",
+      "summary": "Testes de renderização dos cartões de resumo de um documento, cobrindo os tipos de cartão produzidos por summaryCardsOf.",
+      "tags": [
+        "test",
+        "testing-library",
+        "notes",
+        "summary-cards"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/SummaryCards.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "type": "file",
+      "name": "SummaryCards.tsx",
+      "summary": "Renderiza os cartões de resumo de uma nota ou documento: grupos de métricas com barras de pico, listas dobráveis, links internos com scroll para âncoras e player de transcrição do YouTube.",
+      "tags": [
+        "component",
+        "summary-cards",
+        "notes",
+        "anchors",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/notes/SummaryCards.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/SummaryCards.tsx:Card",
+      "type": "function",
+      "name": "Card",
+      "summary": "Cartão individual de resumo com título, valor de destaque, fontes e ações.",
+      "tags": [
+        "component",
+        "summary-cards",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        59,
+        113
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/SummaryCards.tsx:Row",
+      "type": "function",
+      "name": "Row",
+      "summary": "Linha de métrica do cartão, com link opcional para a fonte.",
+      "tags": [
+        "component",
+        "summary-cards",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        115,
+        126
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/SummaryCards.tsx:PeakTrack",
+      "type": "function",
+      "name": "PeakTrack",
+      "summary": "Barra de faixas de pico calculada a partir dos intervalos das linhas do grupo.",
+      "tags": [
+        "component",
+        "chart",
+        "summary-cards"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        129,
+        146
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/SummaryCards.tsx:Rows",
+      "type": "function",
+      "name": "Rows",
+      "summary": "Lista dobrável de linhas de métrica com botão de ver mais e ver menos.",
+      "tags": [
+        "component",
+        "summary-cards",
+        "collapse"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        148,
+        167
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/SummaryCards.tsx:TextGroup",
+      "type": "function",
+      "name": "TextGroup",
+      "summary": "Grupo de textos dobrável, com controle de expansão das entradas.",
+      "tags": [
+        "component",
+        "summary-cards",
+        "collapse"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        169,
+        183
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/SummaryCards.tsx:SummaryCards",
+      "type": "function",
+      "name": "SummaryCards",
+      "summary": "Renderiza as seções de cartões, trata cliques em âncoras internas e embute o player de transcrição.",
+      "tags": [
+        "component",
+        "summary-cards",
+        "anchors"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        191,
+        286
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "type": "file",
+      "name": "ProjectPickerDialog.tsx",
+      "summary": "Diálogo de escolha de projeto com busca por nome e ação inline de criação de projeto, apoiado no EntityPickerDialog compartilhado.",
+      "tags": [
+        "component",
+        "dialog",
+        "projects",
+        "search",
+        "create"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/projects/ProjectPickerDialog.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/projects/ProjectPickerDialog.tsx:ProjectPickerDialog",
+      "type": "function",
+      "name": "ProjectPickerDialog",
+      "summary": "Diálogo de seleção de projeto com busca assíncrona por nome.",
+      "tags": [
+        "component",
+        "dialog",
+        "projects"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        37,
+        52
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/projects/ProjectPickerDialog.tsx:ProjectCreateAction",
+      "type": "function",
+      "name": "ProjectCreateAction",
+      "summary": "Ação de criação de projeto dentro do diálogo, com estados de envio, erro e foco inicial.",
+      "tags": [
+        "component",
+        "form",
+        "projects"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        63,
+        99
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/projects/project-line.test.tsx",
+      "type": "file",
+      "name": "project-line.test.tsx",
+      "summary": "Testes de renderização da linha e do selo de projeto, verificando iniciais, cor e rótulo exibidos.",
+      "tags": [
+        "test",
+        "projects",
+        "component"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/projects/project-line.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "file",
+      "name": "project-line.tsx",
+      "summary": "Componentes compactos que exibem um projeto como selo colorido com iniciais ou como linha com nome, usados em cartões e telas de detalhe.",
+      "tags": [
+        "component",
+        "projects",
+        "presentation",
+        "ui"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/projects/project-line.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/projects/project-line.tsx:ProjectMark",
+      "type": "function",
+      "name": "ProjectMark",
+      "summary": "Selo colorido do projeto com iniciais e rótulo opcional para acessibilidade.",
+      "tags": [
+        "component",
+        "projects",
+        "badge"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        23
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/projects/project-line.tsx:ProjectLine",
+      "type": "function",
+      "name": "ProjectLine",
+      "summary": "Linha com selo e nome do projeto, com opção de mostrar a marca primeiro.",
+      "tags": [
+        "component",
+        "projects",
+        "presentation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        29,
+        38
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "type": "file",
+      "name": "execution-drawer.tsx",
+      "summary": "Gaveta que lista as execuções de agentes em andamento, com contagem de runs, modo expandido ou recolhido e limpeza conforme o clearance de execução.",
+      "tags": [
+        "component",
+        "drawer",
+        "execution",
+        "agents",
+        "shell"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/shell/execution-drawer.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/shell/execution-drawer.tsx:RunRow",
+      "type": "function",
+      "name": "RunRow",
+      "summary": "Linha de execução com projeto, status do agente e passo atual.",
+      "tags": [
+        "component",
+        "execution",
+        "list-row"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        31,
+        60
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/execution-drawer.tsx:ExecutionDrawer",
+      "type": "function",
+      "name": "ExecutionDrawer",
+      "summary": "Gaveta de execuções com contagem, controle de modo de exibição e mapa das runs visíveis.",
+      "tags": [
+        "component",
+        "drawer",
+        "execution"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        69,
+        128
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "file",
+      "name": "navigation-motion.tsx",
+      "summary": "Integra o roteador do Next com View Transitions: intercepta cliques em links internos, escolhe o tipo de animação e expõe useMotionRouter para navegação animada.",
+      "tags": [
+        "component",
+        "navigation",
+        "motion",
+        "view-transition",
+        "hook"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/shell/navigation-motion.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/shell/navigation-motion.tsx:NavigationMotion",
+      "type": "function",
+      "name": "NavigationMotion",
+      "summary": "Componente que intercepta cliques de navegação e dispara transições de view.",
+      "tags": [
+        "component",
+        "navigation",
+        "motion"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        16,
+        44
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/navigation-motion.tsx:useMotionRouter",
+      "type": "function",
+      "name": "useMotionRouter",
+      "summary": "Hook que embrulha o router do Next para navegar, voltar e substituir com animação.",
+      "tags": [
+        "hook",
+        "navigation",
+        "motion"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        47,
+        59
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/shell/notification-bell.test.tsx",
+      "type": "file",
+      "name": "notification-bell.test.tsx",
+      "summary": "Testes do sino de notificações, cobrindo o feed, a marcação de leitura e um armazenamento em memória.",
+      "tags": [
+        "test",
+        "notifications",
+        "testing-library"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/shell/notification-bell.test.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.test.tsx:memoryStorage",
+      "type": "function",
+      "name": "memoryStorage",
+      "summary": "Implementação em memória da Storage API usada nos testes.",
+      "tags": [
+        "test-helper",
+        "storage",
+        "mock"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        34,
+        46
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "type": "file",
+      "name": "notification-bell.tsx",
+      "summary": "Sino de notificações do shell: alimenta um feed com tarefas devidas e próximas, marca itens como lidos no localStorage e dispara notificações nativas do navegador.",
+      "tags": [
+        "component",
+        "notifications",
+        "hook",
+        "browser-api",
+        "shell"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/shell/notification-bell.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.tsx:showBrowserNotification",
+      "type": "function",
+      "name": "showBrowserNotification",
+      "summary": "Exibe a notificação nativa do navegador e navega ao destino ao clicar.",
+      "tags": [
+        "browser-api",
+        "notifications",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        28,
+        44
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.tsx:upcomingAt",
+      "type": "function",
+      "name": "upcomingAt",
+      "summary": "Formata o horário de uma notificação futura conforme o dia ser hoje ou não.",
+      "tags": [
+        "utility",
+        "date-time",
+        "notifications"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        53,
+        62
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.tsx:useNotificationFeed",
+      "type": "function",
+      "name": "useNotificationFeed",
+      "summary": "Carrega as fontes periodicamente e deriva o feed de notificações com marcação de leitura.",
+      "tags": [
+        "hook",
+        "notifications",
+        "polling"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        71,
+        118
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationFeed",
+      "type": "function",
+      "name": "NotificationFeed",
+      "summary": "Painel dropdown com notificações recentes e próximas, com ações de abrir e marcar como lida.",
+      "tags": [
+        "component",
+        "notifications",
+        "dropdown"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        123,
+        172
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationBell",
+      "type": "function",
+      "name": "NotificationBell",
+      "summary": "Botão do sino com badge, pedido de permissão do navegador e abertura do feed.",
+      "tags": [
+        "component",
+        "notifications",
+        "shell"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        180,
+        279
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationRow",
+      "type": "function",
+      "name": "NotificationRow",
+      "summary": "Item de notificação com rótulo de tempo, legenda e estado de leitura.",
+      "tags": [
+        "component",
+        "notifications",
+        "list-row"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        281,
+        311
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "function:apps/web/src/components/notes/NoteSheet.tsx:noteTypeIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "function:apps/web/src/components/notes/NoteSheet.tsx:noteTypeIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "function:apps/web/src/components/notes/NoteSheet.tsx:TypeGlyph",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "function:apps/web/src/components/notes/NoteSheet.tsx:TypeGlyph",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "function:apps/web/src/components/notes/NoteSheet.tsx:NoteSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "function:apps/web/src/components/notes/NoteSheet.tsx:NoteSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "function:apps/web/src/components/notes/NotesScreen.tsx:ArtifactRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "function:apps/web/src/components/notes/NotesScreen.tsx:NotesScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "function:apps/web/src/components/notes/NotesScreen.tsx:NotesScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:Card",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:Row",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:PeakTrack",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:Rows",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:TextGroup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:SummaryCards",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "function:apps/web/src/components/notes/SummaryCards.tsx:SummaryCards",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "function:apps/web/src/components/projects/ProjectPickerDialog.tsx:ProjectPickerDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "function:apps/web/src/components/projects/ProjectPickerDialog.tsx:ProjectPickerDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "function:apps/web/src/components/projects/ProjectPickerDialog.tsx:ProjectCreateAction",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "function:apps/web/src/components/projects/project-line.tsx:ProjectMark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "function:apps/web/src/components/projects/project-line.tsx:ProjectMark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "function:apps/web/src/components/projects/project-line.tsx:ProjectLine",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "function:apps/web/src/components/projects/project-line.tsx:ProjectLine",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "function:apps/web/src/components/shell/execution-drawer.tsx:RunRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "function:apps/web/src/components/shell/execution-drawer.tsx:ExecutionDrawer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "function:apps/web/src/components/shell/execution-drawer.tsx:ExecutionDrawer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "target": "function:apps/web/src/components/shell/navigation-motion.tsx:NavigationMotion",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "target": "function:apps/web/src/components/shell/navigation-motion.tsx:NavigationMotion",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "target": "function:apps/web/src/components/shell/navigation-motion.tsx:useMotionRouter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "target": "function:apps/web/src/components/shell/navigation-motion.tsx:useMotionRouter",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.test.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.test.tsx:memoryStorage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:showBrowserNotification",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:upcomingAt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:useNotificationFeed",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:useNotificationFeed",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationFeed",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationFeed",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationBell",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationBell",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "function:apps/web/src/components/shell/notification-bell.tsx:NotificationRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "file:apps/web/src/components/notes/note-sheet.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "target": "file:apps/web/src/components/ui/type-icons.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/notes/notes.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-names.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/ui/list-skeleton.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/navigation/section-menu.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.test.tsx",
+      "target": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.test.tsx",
+      "target": "file:apps/web/src/lib/notes/summary-cards.samples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.test.tsx",
+      "target": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/components/notes/summary-cards.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/lib/notes/anchors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "file:apps/web/src/components/edit/task-create-actions.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "file:apps/web/src/lib/api/projects.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "target": "file:apps/web/src/lib/tasks/agenda-search.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.test.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "file:apps/web/src/lib/projects/project-mark.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/components/shell/execution-drawer.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-names.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/lib/tasks/execution-clearance.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/lib/tasks/execution-drawer-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/execution-drawer.tsx",
+      "target": "file:apps/web/src/lib/tasks/execution-runs.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "target": "file:apps/web/src/lib/motion/view-transition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.test.tsx",
+      "target": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.test.tsx",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/lib/notifications/load-notification-sources.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/lib/notifications/use-due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "target": "file:apps/web/src/components/notes/SummaryCards.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/projects/project-line.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/notification-bell.tsx",
+      "target": "file:apps/web/src/components/shell/notification-bell.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

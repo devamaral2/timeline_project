@@ -1,0 +1,853 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "file",
+      "name": "AddVideoTest.kt",
+      "summary": "Testes do botão de adicionar vídeo na Leitura diária: abre o campo, valida o link do YouTube, cria a request de transcrição e trata duplicidade, recusa e falha de rede.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "transcription",
+        "youtube"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt:AddVideoTest",
+      "type": "class",
+      "name": "AddVideoTest",
+      "summary": "Suíte do ViewModel do detalhe da tarefa focada no fluxo de vídeo, verificando avisos, limpeza do erro ao digitar e a nova leitura da tarefa após o pedido.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "lineRange": [
+        37,
+        199
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "file",
+      "name": "AgentTaskViewModelTest.kt",
+      "summary": "Suíte extensa do ViewModel de tarefa de agente: acompanhamento da execução, situação derivada do request, passos do processo e ações permitidas no detalhe da tarefa.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "agent",
+        "view-model"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "file",
+      "name": "ChatTaskViewModelTest.kt",
+      "summary": "Testes do detalhe de uma tarefa de chat, que abre como conversa com seus turnos e deriva a situação a partir do request finalizado.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "chat",
+        "view-model"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt:ChatTaskViewModelTest",
+      "type": "class",
+      "name": "ChatTaskViewModelTest",
+      "summary": "Suíte enxuta que garante que a tarefa de chat não dispara request prévio e que a situação acompanha o estado do request.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "chat"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "lineRange": [
+        38,
+        116
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "file",
+      "name": "TaskArtifactsViewModelTest.kt",
+      "summary": "Testes dos documentos vinculados à tarefa: linhas por tipo, seletor com os três tipos novos, vínculo com a revisão lida e cópia de alimentos e exercícios.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "artifacts",
+        "documents"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt:TaskArtifactsViewModelTest",
+      "type": "class",
+      "name": "TaskArtifactsViewModelTest",
+      "summary": "Suíte do TaskArtifactsViewModel cobrindo busca com pausa, tipos desconhecidos, conflito de revisão e a ordem em que os documentos existentes são mantidos.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "artifacts"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "lineRange": [
+        54,
+        463
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "file",
+      "name": "TaskDetailViewModelTest.kt",
+      "summary": "Testes do detalhe da tarefa: leitura, mudança de status e prioridade com revisão, datas de conclusão, hierarquia, exclusão e pull-to-refresh.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "view-model",
+        "pull-to-refresh"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt:TaskDetailViewModelTest",
+      "type": "class",
+      "name": "TaskDetailViewModelTest",
+      "summary": "Suíte do TaskDetailViewModel que valida patches mínimos, re-leitura em conflito, avisos de recusa e as guardas do pull antes da primeira leitura.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-detail",
+        "detail"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "lineRange": [
+        46,
+        628
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt:AddVideoTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt:AddVideoTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AddVideoTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt:ChatTaskViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt:ChatTaskViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/ChatTaskViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt:TaskArtifactsViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt:TaskArtifactsViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt:TaskDetailViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt:TaskDetailViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

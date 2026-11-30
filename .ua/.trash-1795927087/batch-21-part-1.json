@@ -1,0 +1,346 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/agent/agent-input.schemas.ts",
+      "type": "file",
+      "name": "agent-input.schemas.ts",
+      "summary": "Define os schemas Zod dos campos de entrada do agente: texto livre, contexto de tela, requestId, clientMessageId e projectId. É a fonte compartilhada de validação dos endpoints e do streaming do agente.",
+      "tags": ["validation", "schemas", "agent", "zod"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/agent/agent-input.schemas.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "type": "file",
+      "name": "agent-config-access.ts",
+      "summary": "Centraliza as regras de acesso à configuração do agente: confere se o ator é o dono permitido, converte o payload pelo schema Zod e mascara falhas de leitura como 404 para não revelar a existência do recurso.",
+      "tags": ["authorization", "validation", "agent", "configuration"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/agent/config/agent-config-access.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/config/agent-files.service.test.ts",
+      "type": "file",
+      "name": "agent-files.service.test.ts",
+      "summary": "Testes do serviço de arquivos do agente, criando skills temporárias em disco para verificar varredura, leitura, escrita com backup e restauração de versões anteriores.",
+      "tags": ["testing", "vitest", "filesystem", "agent"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/agent/config/agent-files.service.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "file",
+      "name": "agent-files.service.ts",
+      "summary": "Serviço que mantém em memória os arquivos markdown de configuração do agente (skills e prompts), reconciliando o disco em intervalos, com hash de conteúdo, backups versionados, escrita atômica e fila serial de operações.",
+      "tags": ["service", "filesystem", "agent", "configuration", "backup"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/agent/config/agent-files.service.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "file",
+      "name": "agent.errors.ts",
+      "summary": "Coleção de erros de domínio do agente — alvo proibido, limite atingido, execução cancelada, LLM indisponível ou com erro HTTP, entrada inválida e falha do estágio rápido — cada um carregando status e código para o mapeamento HTTP.",
+      "tags": ["errors", "agent", "error-handling", "http-status"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/agent/errors/agent.errors.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts",
+      "type": "file",
+      "name": "structured-completion.gateway.test.ts",
+      "summary": "Testes do gateway de completude estruturada, cobrindo respostas de erro HTTP da OpenRouter, extração do JSON da resposta e comportamento do fallback entre modelos.",
+      "tags": ["testing", "vitest", "llm", "gateway"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "file",
+      "name": "structured-completion.gateway.ts",
+      "summary": "Gateway de completude estruturada sobre a OpenRouter: monta o request com JSON Schema, mede latência e tokens, tenta modelos de fallback e extrai o raciocínio da resposta; inclui o adaptador que respeita o modelo escolhido pela tarefa.",
+      "tags": ["gateway", "llm", "openrouter", "structured-output", "retry"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/services/agent-change-session.test.ts",
+      "type": "file",
+      "name": "agent-change-session.test.ts",
+      "summary": "Testes da sessão de mudanças do agente, verificando o staging de tarefas, subtarefas, recorrências e artefatos antes da aplicação em lote.",
+      "tags": ["testing", "vitest", "agent", "staging"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/agent/services/agent-change-session.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "type": "file",
+      "name": "agent-change-session.ts",
+      "summary": "Sessão de mudanças do agente: acumula em memória as criações, revisões e vínculos de tarefas, subtarefas, recorrências e artefatos propostos pelo LLM e converte tudo num lote aplicável de forma transacional, com resultado consolidado do que foi criado e atualizado.",
+      "tags": ["service", "agent", "staging", "transaction", "domain"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/agent/services/agent-change-session.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/artifact-targets.test.ts",
+      "type": "file",
+      "name": "artifact-targets.test.ts",
+      "summary": "Testes do planejamento de vínculos entre artefatos e tarefas, cobrindo adição, remoção e preservação dos links já existentes.",
+      "tags": ["testing", "vitest", "artifacts", "tasks"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/artifacts/artifact-targets.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/artifact-targets.ts",
+      "type": "file",
+      "name": "artifact-targets.ts",
+      "summary": "Calcula o diff de vínculos artefato↔tarefa, devolvendo quais tarefas precisam receber o link e quais precisam perdê-lo, já com as revisões de vínculo aplicadas nas entidades.",
+      "tags": ["utility", "artifacts", "tasks", "domain"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/artifacts/artifact-targets.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/generate-food.usecase.test.ts",
+      "type": "file",
+      "name": "generate-food.usecase.test.ts",
+      "summary": "Teste do caso de uso de geração de artefato alimentar, verificando o recálculo dos totais nutricionais e a criação do artefato com os dados informados.",
+      "tags": ["testing", "vitest", "artifacts", "food"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/artifacts/generate-food.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts",
+      "type": "file",
+      "name": "artifact-builder.service.test.ts",
+      "summary": "Testes do construtor de artefatos, cobrindo criação de treinos e refeições, uso do catálogo de exercícios e soma de calorias.",
+      "tags": ["testing", "vitest", "artifacts", "workout"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "file",
+      "name": "artifact-builder.service.ts",
+      "summary": "Constrói artefatos de domínio a partir dos payloads HTTP: cria treinos e refeições, resolve nomes no catálogo de exercícios, soma calorias e aplica atualizações parciais sobre artefatos existentes.",
+      "tags": ["service", "artifacts", "domain", "builder"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "file",
+      "name": "in-memory-artifact-task-link.query.ts",
+      "summary": "Implementação in-memory da query de vínculos artefato↔tarefa, usada nos testes para montar as ligações ordenadas pelo início de execução das tarefas.",
+      "tags": ["testing", "in-memory", "artifacts", "query"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "type": "file",
+      "name": "in-memory-artifact.repository.ts",
+      "summary": "Repositório in-memory de artefatos para os testes: guarda, atualiza, remove e lista artefatos por usuário e globais, respeitando filtros de tipo.",
+      "tags": ["testing", "in-memory", "repository", "artifacts"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/config/agent-config-access.ts:parseConfigInput",
+      "type": "function",
+      "name": "parseConfigInput",
+      "summary": "Valida o payload de configuração com o schema Zod recebido e lança erro de entrada (400) com a mensagem formatada quando o parse falha.",
+      "tags": ["validation", "zod", "http", "agent"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 14, "endLine": 18 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/config/agent-config-access.ts:configAsNotFound",
+      "type": "function",
+      "name": "configAsNotFound",
+      "summary": "Executa uma operação de configuração e converte falhas de leitura/escrita em resposta 404, evitando revelar a existência do recurso a quem não tem acesso.",
+      "tags": ["error-handling", "authorization", "http", "agent"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 21, "endLine": 28 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/agent/config/agent-files.service.ts:AgentFilesService",
+      "type": "class",
+      "name": "AgentFilesService",
+      "summary": "Gerencia o catálogo de arquivos markdown do agente: varre o disco periodicamente, mantém hash e conteúdo em memória, notifica listeners a cada reconciliação e expõe leitura, escrita com backup e restauração com retenção configurável.",
+      "tags": ["service", "filesystem", "agent", "lifecycle"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 124, "endLine": 316 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/config/agent-files.service.ts:parseFrontmatterTags",
+      "type": "function",
+      "name": "parseFrontmatterTags",
+      "summary": "Extrai as tags do bloco de frontmatter YAML de um markdown do agente, aceitando tanto o formato inline entre colchetes quanto listas com hífen.",
+      "tags": ["parser", "frontmatter", "markdown", "agent"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 84, "endLine": 105 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/config/agent-files.service.ts:parseFrontmatterDescription",
+      "type": "function",
+      "name": "parseFrontmatterDescription",
+      "summary": "Extrai a descrição do frontmatter de um markdown do agente, suportando valor inline e blocos multilinha com indicador de bloco YAML.",
+      "tags": ["parser", "frontmatter", "markdown", "agent"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 108, "endLine": 122 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:jsonReply",
+      "type": "function",
+      "name": "jsonReply",
+      "summary": "Isola o objeto JSON da resposta do modelo, recortando o trecho entre o primeiro `{` e o último `}` antes de fazer o parse — tolera texto e cercas de código em volta.",
+      "tags": ["parser", "json", "llm", "resilience"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 67, "endLine": 72 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:withSchemaInstruction",
+      "type": "function",
+      "name": "withSchemaInstruction",
+      "summary": "Anexa ao system prompt a instrução de formato e o JSON Schema serializado que o modelo deve seguir na resposta.",
+      "tags": ["prompt", "json-schema", "llm", "gateway"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 78, "endLine": 86 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:OpenRouterStructuredCompletionGateway",
+      "type": "class",
+      "name": "OpenRouterStructuredCompletionGateway",
+      "summary": "Implementa a chamada de completude estruturada na OpenRouter com timeout, abort combinado, tentativa de fallback entre modelos, medição de latência/tokens e captura do raciocínio retornado.",
+      "tags": ["gateway", "llm", "openrouter", "retry", "resilience"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 146, "endLine": 240 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/agent/services/agent-change-session.ts:AgentChangeSession",
+      "type": "class",
+      "name": "AgentChangeSession",
+      "summary": "Acumula as operações propostas pelo agente (tarefas, subtarefas, recorrências, artefatos e vínculos) em mapas de staging e as converte num lote de mudanças com resultado consolidado do que será criado e atualizado.",
+      "tags": ["service", "staging", "agent", "transaction", "domain"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 80, "endLine": 423 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/artifacts/artifact-targets.ts:planArtifactLinks",
+      "type": "function",
+      "name": "planArtifactLinks",
+      "summary": "Compara os vínculos atuais e desejados de um artefato com suas tarefas e devolve as tarefas a vincular e a desvincular, já revisadas com o novo link do artefato.",
+      "tags": ["utility", "artifacts", "diff", "domain"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 13, "endLine": 37 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts:ArtifactBuilder",
+      "type": "class",
+      "name": "ArtifactBuilder",
+      "summary": "Cria e atualiza artefatos de refeição e treino a partir dos inputs, resolvendo nomes no catálogo de exercícios, montando séries e recalculando os totais de calorias.",
+      "tags": ["service", "artifacts", "builder", "domain"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 32, "endLine": 175 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts:InMemoryArtifactTaskLinkQuery",
+      "type": "class",
+      "name": "InMemoryArtifactTaskLinkQuery",
+      "summary": "Implementação em memória da query de vínculos artefato↔tarefa: filtra tarefas que não são etapas, ordena por início e agrupa as ligações por artefato.",
+      "tags": ["testing", "in-memory", "query", "artifacts"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 5, "endLine": 41 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts:InMemoryArtifactRepository",
+      "type": "class",
+      "name": "InMemoryArtifactRepository",
+      "summary": "Repositório em memória de artefatos com save/update/delete, busca por id e ids, listagem por usuário com filtro de tipo e listagem de artefatos globais.",
+      "tags": ["testing", "in-memory", "repository", "artifacts"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 10, "endLine": 58 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "function:apps/api/src/api-core/agent/config/agent-config-access.ts:parseConfigInput", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "function:apps/api/src/api-core/agent/config/agent-config-access.ts:configAsNotFound", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "class:apps/api/src/api-core/agent/config/agent-files.service.ts:AgentFilesService", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "function:apps/api/src/api-core/agent/config/agent-files.service.ts:parseFrontmatterTags", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "function:apps/api/src/api-core/agent/config/agent-files.service.ts:parseFrontmatterDescription", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "function:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:jsonReply", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "function:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:withSchemaInstruction", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "class:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:OpenRouterStructuredCompletionGateway", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "class:apps/api/src/api-core/agent/services/agent-change-session.ts:AgentChangeSession", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.ts", "target": "function:apps/api/src/api-core/artifacts/artifact-targets.ts:planArtifactLinks", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "target": "class:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts:ArtifactBuilder", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts", "target": "class:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts:InMemoryArtifactTaskLinkQuery", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts", "target": "class:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts:InMemoryArtifactRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "function:apps/api/src/api-core/agent/config/agent-config-access.ts:parseConfigInput", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "function:apps/api/src/api-core/agent/config/agent-config-access.ts:configAsNotFound", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "class:apps/api/src/api-core/agent/config/agent-files.service.ts:AgentFilesService", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "function:apps/api/src/api-core/agent/config/agent-files.service.ts:parseFrontmatterTags", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "function:apps/api/src/api-core/agent/config/agent-files.service.ts:parseFrontmatterDescription", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "function:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:jsonReply", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "function:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:withSchemaInstruction", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "class:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts:OpenRouterStructuredCompletionGateway", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "class:apps/api/src/api-core/agent/services/agent-change-session.ts:AgentChangeSession", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.ts", "target": "function:apps/api/src/api-core/artifacts/artifact-targets.ts:planArtifactLinks", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "target": "class:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts:ArtifactBuilder", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts", "target": "class:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts:InMemoryArtifactTaskLinkQuery", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts", "target": "class:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts:InMemoryArtifactRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "file:apps/api/src/common/http-errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "file:apps/api/src/config/env.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-config-access.ts", "target": "file:apps/api/src/http/request-identity/authenticated-user.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.test.ts", "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts", "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts", "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts", "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "target": "file:apps/api/src/config/env.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.test.ts", "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "file:apps/api/src/api-core/recurrences/prepare-recurrence.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "file:apps/api/src/api-core/recurrences/recurrence-templates.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.test.ts", "target": "file:apps/api/src/api-core/artifacts/artifact-targets.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.test.ts", "target": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.test.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts", "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "target": "file:apps/api/src/api-core/tasks/services/meal-task-name.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "class:apps/api/src/api-core/agent/services/agent-change-session.ts:AgentChangeSession", "target": "function:apps/api/src/api-core/recurrences/prepare-recurrence.ts:prepareRecurrence", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "class:apps/api/src/api-core/agent/services/agent-change-session.ts:AgentChangeSession", "target": "function:apps/api/src/api-core/recurrences/recurrence-templates.ts:buildOccurrence", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "class:apps/api/src/api-core/agent/services/agent-change-session.ts:AgentChangeSession", "target": "function:apps/api/src/api-core/recurrences/recurrence-templates.ts:storedTemplateOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/agent/config/agent-files.service.test.ts", "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts", "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/agent/services/agent-change-session.test.ts", "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/artifact-targets.test.ts", "target": "file:apps/api/src/api-core/artifacts/artifact-targets.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.test.ts", "target": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts", "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

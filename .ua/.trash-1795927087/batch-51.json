@@ -1,0 +1,301 @@
+{
+  "nodes": [
+    {
+      "id": "file:packages/sqlite/src/columns.ts",
+      "type": "file",
+      "name": "columns.ts",
+      "summary": "Define o mapeamento entre colunas do SQLite e objetos TypeScript: codecs por coluna, decodificação de linha e a fábrica `defineTable`, que gera fragmentos de SELECT, INSERT e UPDATE a partir de um schema declarativo.",
+      "tags": ["data-model", "schema-mapping", "codec", "sqlite", "utility"],
+      "complexity": "complex",
+      "filePath": "packages/sqlite/src/columns.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/database.ts",
+      "type": "file",
+      "name": "database.ts",
+      "summary": "Implementa a conexão SQLite do projeto no desenho de um escritor único com fila, leitores somente leitura em WAL e `BEGIN IMMEDIATE`, expondo `SqliteDatabase` com transações, backup e desligamento no shutdown da aplicação.",
+      "tags": ["database", "sqlite", "transaction", "concurrency", "infrastructure"],
+      "complexity": "complex",
+      "filePath": "packages/sqlite/src/database.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/migrate.ts",
+      "type": "file",
+      "name": "migrate.ts",
+      "summary": "Runner de migrations em SQL puro: carrega arquivos ordenados de um diretório, registra checksums em `schema_migrations`, valida migrations desconhecidas ou alteradas e aplica cada pendente dentro de uma transação.",
+      "tags": ["database", "migration", "sqlite", "checksum", "infrastructure"],
+      "complexity": "moderate",
+      "filePath": "packages/sqlite/src/migrate.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/node-sqlite.ts",
+      "type": "file",
+      "name": "node-sqlite.ts",
+      "summary": "Camada mínima que reexporta `DatabaseSync` e os tipos de statement do módulo nativo `node:sqlite`, isolando o resto do pacote do binding do runtime.",
+      "tags": ["sqlite", "adapter", "runtime-binding", "barrel"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/src/node-sqlite.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/open.ts",
+      "type": "file",
+      "name": "open.ts",
+      "summary": "Ponto de entrada de alto nível do pacote: abre o banco, aplica migrations pendentes, cria um backup `VACUUM INTO` antes de migrar um arquivo existente e loga o resultado.",
+      "tags": ["entry-point", "database", "migration", "bootstrap", "sqlite"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/src/open.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/sql.ts",
+      "type": "file",
+      "name": "sql.ts",
+      "summary": "Construtor de SQL por template tag que separa texto de parâmetros, converte valores JavaScript na forma que o SQLite guarda e oferece helpers como `sql.join`, `sql.in`, `NOW` e `jsonMerge`.",
+      "tags": ["sql-builder", "sqlite", "query-builder", "parameter-binding", "utility"],
+      "complexity": "moderate",
+      "filePath": "packages/sqlite/src/sql.ts"
+    },
+    {
+      "id": "file:packages/sqlite/src/sqlite.test.ts",
+      "type": "file",
+      "name": "sqlite.test.ts",
+      "summary": "Suite de testes do pacote `sqlite`, cobrindo codecs de coluna, transações, migrations, o construtor de SQL e o carregamento das conexões sobre um arquivo temporário.",
+      "tags": ["test", "sqlite", "migration", "transaction", "quality"],
+      "complexity": "moderate",
+      "filePath": "packages/sqlite/src/sqlite.test.ts"
+    },
+
+    {
+      "id": "class:packages/sqlite/src/columns.ts:RowDecodeError",
+      "type": "class",
+      "name": "RowDecodeError",
+      "summary": "Erro lançado quando um valor lido do banco não passa no codec da coluna, indicando qual campo e valor quebraram a decodificação.",
+      "tags": ["error-handling", "codec", "validation"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 9, "endLine": 14 }
+    },
+    {
+      "id": "function:packages/sqlite/src/columns.ts:column",
+      "type": "function",
+      "name": "column",
+      "summary": "Cria a definição de uma coluna a partir de um codec e do nome no banco, derivando o `encode` e o `decode` usados por `defineTable`.",
+      "tags": ["codec", "schema-mapping", "factory"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 29, "endLine": 43 }
+    },
+    {
+      "id": "function:packages/sqlite/src/columns.ts:json",
+      "type": "function",
+      "name": "json",
+      "summary": "Codec de coluna que serializa objetos em JSON no `encode` e faz `JSON.parse` no `decode`, para colunas de texto que guardam JSON.",
+      "tags": ["codec", "json", "serialization"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 90, "endLine": 98 }
+    },
+    {
+      "id": "function:packages/sqlite/src/columns.ts:oneOf",
+      "type": "function",
+      "name": "oneOf",
+      "summary": "Codec que aceita apenas um conjunto fechado de valores permitidos, funcionando como enum validado na decodificação de colunas.",
+      "tags": ["codec", "validation", "enum"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 101, "endLine": 110 }
+    },
+    {
+      "id": "function:packages/sqlite/src/columns.ts:rowDecoder",
+      "type": "function",
+      "name": "rowDecoder",
+      "summary": "Monta o decodificador de linha que aplica o `decode` de cada coluna sobre a linha crua devolvida pelo driver SQLite.",
+      "tags": ["codec", "row-mapping", "decoder"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 139, "endLine": 148 }
+    },
+    {
+      "id": "function:packages/sqlite/src/columns.ts:defineTable",
+      "type": "function",
+      "name": "defineTable",
+      "summary": "Fábrica central de tabela: a partir do nome e do mapa de colunas gera `select`, `insert` e `set`, traduzindo chaves camelCase para colunas snake_case e codificando os valores.",
+      "tags": ["schema-mapping", "query-builder", "crud", "factory"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 170, "endLine": 205 }
+    },
+
+    {
+      "id": "class:packages/sqlite/src/database.ts:NestedTransactionError",
+      "type": "class",
+      "name": "NestedTransactionError",
+      "summary": "Erro que impede abrir uma operação no banco enquanto já existe transação na mesma chamada, evitando que o escritor único espere por si mesmo.",
+      "tags": ["error-handling", "transaction", "guard"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 47, "endLine": 55 }
+    },
+    {
+      "id": "class:packages/sqlite/src/database.ts:Connection",
+      "type": "class",
+      "name": "Connection",
+      "summary": "Envolve um handle `DatabaseSync` com cache limitado de statements preparados e executa queries devolvendo linhas decodificadas e contagem de linhas.",
+      "tags": ["database", "connection", "statement-cache", "sqlite"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 77, "endLine": 114 }
+    },
+    {
+      "id": "class:packages/sqlite/src/database.ts:Transaction",
+      "type": "class",
+      "name": "Transaction",
+      "summary": "Representa a transação aberta entregue aos casos de uso, roteando `all`, `get` e `execute` pelo escritor e barrando uso depois do commit.",
+      "tags": ["transaction", "database", "unit-of-work"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 116, "endLine": 138 }
+    },
+    {
+      "id": "class:packages/sqlite/src/database.ts:SqliteDatabase",
+      "type": "class",
+      "name": "SqliteDatabase",
+      "summary": "Fachada do banco SQLite descrita em ADR 0024: mantém um escritor com fila de uma vaga, um leitor `readOnly` em WAL, transações `BEGIN IMMEDIATE`, backup via `VACUUM INTO` e fechamento ordenado no shutdown.",
+      "tags": ["database", "sqlite", "concurrency", "infrastructure", "lifecycle"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 158, "endLine": 263 }
+    },
+    {
+      "id": "function:packages/sqlite/src/database.ts:configure",
+      "type": "function",
+      "name": "configure",
+      "summary": "Aplica os PRAGMAs de abertura em cada conexão (WAL, busy timeout, foreign keys, limite de WAL, sincronização), garantindo o mesmo perfil ao escritor e ao leitor.",
+      "tags": ["configuration", "sqlite", "pragma", "setup"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 145, "endLine": 156 }
+    },
+
+    {
+      "id": "class:packages/sqlite/src/migrate.ts:MigrationError",
+      "type": "class",
+      "name": "MigrationError",
+      "summary": "Erro de migration com contexto do arquivo: cobre falha ao aplicar um SQL, migration aplicada mas ausente do diretório ou checksum divergente.",
+      "tags": ["error-handling", "migration", "validation"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 29, "endLine": 34 }
+    },
+    {
+      "id": "function:packages/sqlite/src/migrate.ts:loadMigrations",
+      "type": "function",
+      "name": "loadMigrations",
+      "summary": "Lê o diretório de migrations, filtra pelos arquivos que seguem o padrão numerado, ordena e devolve nome e conteúdo SQL de cada um.",
+      "tags": ["migration", "filesystem", "loader"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 36, "endLine": 41 }
+    },
+    {
+      "id": "function:packages/sqlite/src/migrate.ts:pendingMigrations",
+      "type": "function",
+      "name": "pendingMigrations",
+      "summary": "Compara as migrations do disco com o registro `schema_migrations`, detectando checksums alterados e migrations aplicadas que sumiram, e retorna só as pendentes.",
+      "tags": ["migration", "checksum", "validation", "diff"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 66, "endLine": 84 }
+    },
+    {
+      "id": "function:packages/sqlite/src/migrate.ts:migrateDatabase",
+      "type": "function",
+      "name": "migrateDatabase",
+      "summary": "Aplica cada migration pendente numa transação com `foreign_keys` desligadas temporariamente, roda `PRAGMA foreign_key_check`, registra o checksum e restaura os PRAGMAs ao final.",
+      "tags": ["migration", "transaction", "database", "orchestration"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 93, "endLine": 123 }
+    },
+
+    {
+      "id": "function:packages/sqlite/src/open.ts:openMigratedDatabase",
+      "type": "function",
+      "name": "openMigratedDatabase",
+      "summary": "Abre o banco, aplica migrations pendentes e, quando o arquivo já existia, gera um backup datado antes de migrar; encerra com log das migrations aplicadas.",
+      "tags": ["bootstrap", "migration", "database", "entry-point"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 17, "endLine": 41 }
+    },
+
+    {
+      "id": "function:packages/sqlite/src/sql.ts:encodeParam",
+      "type": "function",
+      "name": "encodeParam",
+      "summary": "Converte um valor JavaScript no parâmetro aceito pelo SQLite — datas em ISO UTC, booleanos em 0/1 — e rejeita `undefined`, arrays e objetos para evitar JSON acidental.",
+      "tags": ["parameter-binding", "serialization", "validation"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 36, "endLine": 47 }
+    },
+    {
+      "id": "function:packages/sqlite/src/sql.ts:build",
+      "type": "function",
+      "name": "build",
+      "summary": "Percorre as partes do template `sql`, trocando cada valor interpolado por `?` e mantendo fragmentos aninhados com seus próprios parâmetros.",
+      "tags": ["sql-builder", "template-tag", "parameter-binding"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 49, "endLine": 63 }
+    },
+    {
+      "id": "function:packages/sqlite/src/sql.ts:jsonMerge",
+      "type": "function",
+      "name": "jsonMerge",
+      "summary": "Gera a expressão `json_patch` que aplica um patch parcial sobre uma coluna JSON, escapando as chaves e bindando cada valor como parâmetro.",
+      "tags": ["sql-builder", "json", "patch", "utility"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 127, "endLine": 132 }
+    }
+  ],
+  "edges": [
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "class:packages/sqlite/src/columns.ts:RowDecodeError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:column", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:json", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:oneOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:rowDecoder", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:defineTable", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "class:packages/sqlite/src/columns.ts:RowDecodeError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:rowDecoder", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "function:packages/sqlite/src/columns.ts:defineTable", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/sqlite/src/database.ts", "target": "class:packages/sqlite/src/database.ts:NestedTransactionError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "class:packages/sqlite/src/database.ts:Connection", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "class:packages/sqlite/src/database.ts:Transaction", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "class:packages/sqlite/src/database.ts:SqliteDatabase", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "function:packages/sqlite/src/database.ts:configure", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "class:packages/sqlite/src/database.ts:NestedTransactionError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "class:packages/sqlite/src/database.ts:SqliteDatabase", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "class:packages/sqlite/src/migrate.ts:MigrationError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "function:packages/sqlite/src/migrate.ts:loadMigrations", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "function:packages/sqlite/src/migrate.ts:pendingMigrations", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "function:packages/sqlite/src/migrate.ts:migrateDatabase", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "class:packages/sqlite/src/migrate.ts:MigrationError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "function:packages/sqlite/src/migrate.ts:loadMigrations", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "function:packages/sqlite/src/migrate.ts:pendingMigrations", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "function:packages/sqlite/src/migrate.ts:migrateDatabase", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/sqlite/src/open.ts", "target": "function:packages/sqlite/src/open.ts:openMigratedDatabase", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/open.ts", "target": "function:packages/sqlite/src/open.ts:openMigratedDatabase", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/sqlite/src/sql.ts", "target": "function:packages/sqlite/src/sql.ts:encodeParam", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sql.ts", "target": "function:packages/sqlite/src/sql.ts:build", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sql.ts", "target": "function:packages/sqlite/src/sql.ts:jsonMerge", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sql.ts", "target": "function:packages/sqlite/src/sql.ts:encodeParam", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sql.ts", "target": "function:packages/sqlite/src/sql.ts:jsonMerge", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "file:packages/sqlite/src/sql.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "file:packages/sqlite/src/columns.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "file:packages/sqlite/src/node-sqlite.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "file:packages/sqlite/src/sql.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "file:packages/sqlite/src/node-sqlite.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/open.ts", "target": "file:packages/sqlite/src/database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/open.ts", "target": "file:packages/sqlite/src/migrate.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sqlite.test.ts", "target": "file:packages/sqlite/src/columns.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sqlite.test.ts", "target": "file:packages/sqlite/src/database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sqlite.test.ts", "target": "file:packages/sqlite/src/migrate.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sqlite.test.ts", "target": "file:packages/sqlite/src/node-sqlite.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sqlite.test.ts", "target": "file:packages/sqlite/src/sql.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "function:packages/sqlite/src/open.ts:openMigratedDatabase", "target": "function:packages/sqlite/src/migrate.ts:migrateDatabase", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/sqlite/src/columns.ts", "target": "file:packages/sqlite/src/sqlite.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/database.ts", "target": "file:packages/sqlite/src/sqlite.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/migrate.ts", "target": "file:packages/sqlite/src/sqlite.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/node-sqlite.ts", "target": "file:packages/sqlite/src/sqlite.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/sqlite/src/sql.ts", "target": "file:packages/sqlite/src/sqlite.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

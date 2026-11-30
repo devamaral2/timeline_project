@@ -1,0 +1,387 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt",
+      "language": "kotlin",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt",
+      "language": "kotlin",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt",
+      "language": "kotlin",
+      "sizeLines": 115,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt",
+      "language": "kotlin",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt",
+      "language": "kotlin",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 116,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 53,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 147,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt",
+      "language": "kotlin",
+      "sizeLines": 134,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 128,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt",
+      "language": "kotlin",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 95,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "language": "kotlin",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "language": "kotlin",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "language": "kotlin",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "language": "kotlin",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "language": "kotlin",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "language": "kotlin",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "language": "kotlin",
+      "sizeLines": 90,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "language": "kotlin",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "language": "kotlin",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 400,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 368,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 511,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 657,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 668,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 110,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "language": "kotlin",
+      "sizeLines": 189,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt",
+      "language": "kotlin",
+      "sizeLines": 160,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "language": "kotlin",
+      "sizeLines": 394,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt": [
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt": [
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt": [
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt": [
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt": [
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt": [
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt"
+    ],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt"
+    ]
+  }
+}

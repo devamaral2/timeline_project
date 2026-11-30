@@ -1,0 +1,898 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "type": "file",
+      "name": "sqlite-task-card.query.ts",
+      "summary": "Consulta paginada de cards de tarefa para a agenda e para as tarefas acompanhadas, com filtros por período, projeto, tag e cursor.",
+      "tags": [
+        "persistence",
+        "query",
+        "task-card",
+        "agenda",
+        "pagination"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts:SqliteTaskCardQuery",
+      "type": "class",
+      "name": "SqliteTaskCardQuery",
+      "summary": "Monta as consultas de agenda e de tarefas acompanhadas, aplicando filtros, paginação por cursor e hidratação dos cards com projeto, recorrência e tipos.",
+      "tags": [
+        "query",
+        "agenda",
+        "cursor-pagination",
+        "hydration"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "lineRange": {
+        "start": 40,
+        "end": 172
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "type": "file",
+      "name": "sqlite-task-request-link.query.ts",
+      "summary": "Consulta os vínculos entre tarefa e request que originou o card, devolvendo o id do request por tarefa.",
+      "tags": [
+        "persistence",
+        "query",
+        "task-request-link",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts:SqliteTaskRequestLinkQuery",
+      "type": "class",
+      "name": "SqliteTaskRequestLinkQuery",
+      "summary": "Lê os vínculos tarefa→request para enriquecer cards com o pedido que os originou.",
+      "tags": [
+        "query",
+        "links",
+        "request"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "lineRange": {
+        "start": 12,
+        "end": 34
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "type": "file",
+      "name": "sqlite-task-relations.integration.test.ts",
+      "summary": "Teste de integração das relações de tarefa: vínculo de subtarefas, artefatos e registro pelo SqliteTaskRelations.",
+      "tags": [
+        "test",
+        "integration-test",
+        "sqlite",
+        "task-relations"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "type": "file",
+      "name": "sqlite-task-relations.ts",
+      "summary": "Implementa a porta de relações de tarefa gravando os vínculos de subtarefa dentro da transação corrente.",
+      "tags": [
+        "persistence",
+        "adapter",
+        "task-relations",
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts:SqliteTaskRelations",
+      "type": "class",
+      "name": "SqliteTaskRelations",
+      "summary": "Adaptador que grava as relações de subtarefa de uma tarefa usando o executor transacional recebido.",
+      "tags": [
+        "adapter",
+        "subtask",
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "lineRange": {
+        "start": 6,
+        "end": 13
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "type": "file",
+      "name": "sqlite-tag.repository.ts",
+      "summary": "Repositório de tags que sugere nomes já usados pelo usuário a partir de um prefixo, com escape de LIKE.",
+      "tags": [
+        "persistence",
+        "repository",
+        "tags",
+        "suggestion"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts:SqliteTagRepository",
+      "type": "class",
+      "name": "SqliteTagRepository",
+      "summary": "Sugere tags do usuário por prefixo, escapando curingas de LIKE e limitando o resultado.",
+      "tags": [
+        "repository",
+        "tags",
+        "suggestion"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "lineRange": {
+        "start": 9,
+        "end": 24
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "file",
+      "name": "sqlite-task.repository.ts",
+      "summary": "Repositório SQLite de tarefas: grava e atualiza o agregado (tags, artefatos, subtarefas), aplica soft delete e hidrata tarefas para leitura.",
+      "tags": [
+        "persistence",
+        "repository",
+        "task",
+        "aggregate",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:insertTaskAggregate",
+      "type": "function",
+      "name": "insertTaskAggregate",
+      "summary": "Insere a tarefa com projeto resolvido, colunas de ocorrência, artefatos e filhos (tags e relações).",
+      "tags": [
+        "insert",
+        "aggregate",
+        "task"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "lineRange": {
+        "start": 48,
+        "end": 91
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:updateTaskAggregate",
+      "type": "function",
+      "name": "updateTaskAggregate",
+      "summary": "Atualiza o agregado da tarefa com controle de revisão, regravando artefatos, relações e filhos.",
+      "tags": [
+        "update",
+        "optimistic-lock",
+        "aggregate"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "lineRange": {
+        "start": 98,
+        "end": 150
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:softDeleteTask",
+      "type": "function",
+      "name": "softDeleteTask",
+      "summary": "Marca a tarefa como excluída, registrando exceção de recorrência quando aplicável.",
+      "tags": [
+        "soft-delete",
+        "task",
+        "recurrence"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "lineRange": {
+        "start": 153,
+        "end": 174
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:loadTaskParts",
+      "type": "function",
+      "name": "loadTaskParts",
+      "summary": "Carrega em paralelo tags, artefatos, subtarefas e dados auxiliares das tarefas pedidas.",
+      "tags": [
+        "batch-loading",
+        "tags",
+        "artifacts"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "lineRange": {
+        "start": 191,
+        "end": 240
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:hydrateTasks",
+      "type": "function",
+      "name": "hydrateTasks",
+      "summary": "Hidrata as linhas de tarefa combinando as partes carregadas com o mapper de linha.",
+      "tags": [
+        "hydration",
+        "mapper",
+        "task"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "lineRange": {
+        "start": 242,
+        "end": 245
+      }
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:SqliteTaskRepository",
+      "type": "class",
+      "name": "SqliteTaskRepository",
+      "summary": "Implementa a porta de repositório de tarefas salvando, atualizando, excluindo e buscando agregados no SQLite.",
+      "tags": [
+        "repository",
+        "task",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "lineRange": {
+        "start": 247,
+        "end": 294
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "type": "file",
+      "name": "task-relations.ts",
+      "summary": "Helpers transacionais das relações de tarefa: valida referências, insere e apaga vínculos, aplica mudanças de subtarefa e impede ciclos.",
+      "tags": [
+        "persistence",
+        "task-relations",
+        "subtask",
+        "integrity"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:assertTaskReferences",
+      "type": "function",
+      "name": "assertTaskReferences",
+      "summary": "Valida que os artefatos referenciados pela tarefa existem antes de gravar os vínculos.",
+      "tags": [
+        "validation",
+        "artifacts",
+        "integrity"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "lineRange": {
+        "start": 11,
+        "end": 23
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:insertTaskRelations",
+      "type": "function",
+      "name": "insertTaskRelations",
+      "summary": "Insere os vínculos tarefa↔artefato da tarefa dentro da transação.",
+      "tags": [
+        "insert",
+        "relations",
+        "artifacts"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "lineRange": {
+        "start": 26,
+        "end": 39
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:applySubtaskChanges",
+      "type": "function",
+      "name": "applySubtaskChanges",
+      "summary": "Aplica adições e remoções de subtarefas validando a existência das tarefas e ciclos no grafo.",
+      "tags": [
+        "subtask",
+        "validation",
+        "transaction"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "lineRange": {
+        "start": 53,
+        "end": 81
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:assertAcyclic",
+      "type": "function",
+      "name": "assertAcyclic",
+      "summary": "Verifica via consulta recursiva que a nova relação de subtarefa não cria ciclo.",
+      "tags": [
+        "cycle-detection",
+        "recursive-query",
+        "integrity"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "lineRange": {
+        "start": 84,
+        "end": 96
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts:SqliteTaskCardQuery",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts:SqliteTaskCardQuery",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/mappers/recurrence-row.mapper.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts:SqliteTaskRequestLinkQuery",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts:SqliteTaskRequestLinkQuery",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts:SqliteTaskRelations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts:SqliteTaskRelations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "target": "file:apps/api/src/api-core/tasks/task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts:SqliteTagRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts:SqliteTagRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:insertTaskAggregate",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:insertTaskAggregate",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:updateTaskAggregate",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:updateTaskAggregate",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:softDeleteTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:softDeleteTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:loadTaskParts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:loadTaskParts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:hydrateTasks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:hydrateTasks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:SqliteTaskRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:SqliteTaskRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/mappers/occurrence-columns.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:assertTaskReferences",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:assertTaskReferences",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:insertTaskRelations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:insertTaskRelations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:applySubtaskChanges",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:applySubtaskChanges",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:assertAcyclic",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts:SqliteTaskCardQuery",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:hydrateTasks",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:hydrateTasks",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts:mapTaskRow",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:updateTaskAggregate",
+      "target": "function:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts:classifyUpdateFailure",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:insertTaskAggregate",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts:insertTaskRelations",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:SqliteTaskRepository",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:insertTaskAggregate",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:SqliteTaskRepository",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts:softDeleteTask",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

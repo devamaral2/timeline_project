@@ -1,0 +1,726 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "type": "file",
+      "name": "jev.client.ts",
+      "summary": "Cliente HTTP do JEV (juiz de escolhas): envia estado e perguntas de múltipla escolha e devolve escolha, confiança e probabilidades por pergunta.",
+      "tags": [
+        "client",
+        "http",
+        "jev",
+        "ai",
+        "integration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/jev.client.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-catalog.test.ts",
+      "type": "file",
+      "name": "model-catalog.test.ts",
+      "summary": "Testes do catálogo de modelos do modo modelo, cobrindo provedores habilitados por ambiente e a lista remota do OpenRouter.",
+      "tags": [
+        "test",
+        "model-catalog",
+        "configuration",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/model-catalog.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "file",
+      "name": "model-catalog.ts",
+      "summary": "Catálogo de modelos do modo modelo (ADR 0019): resolve provedores habilitados pelas chaves de ambiente, busca a lista do OpenRouter com cache e valida a seleção feita pelo usuário.",
+      "tags": [
+        "model-catalog",
+        "configuration",
+        "provider",
+        "caching"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/model-catalog.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-config.ts",
+      "type": "file",
+      "name": "model-config.ts",
+      "summary": "Helpers que ligam a seleção de modelo à configuração do servidor: dono do modelo da agenda e modelo configurado para cada recurso.",
+      "tags": [
+        "configuration",
+        "model",
+        "helper"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/model-config.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-prompt.test.ts",
+      "type": "file",
+      "name": "model-prompt.test.ts",
+      "summary": "Teste do prompt de sistema do modo modelo, garantindo que o texto e as instruções esperadas continuam iguais.",
+      "tags": [
+        "test",
+        "prompt",
+        "model",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/model-prompt.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-prompt.ts",
+      "type": "file",
+      "name": "model-prompt.ts",
+      "summary": "Fornece o prompt de sistema usado nas chamadas do modo modelo, descrevendo o papel do assistente e como ele deve responder.",
+      "tags": [
+        "prompt",
+        "model",
+        "agent"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/model-prompt.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "type": "file",
+      "name": "model-turn-worker.test.ts",
+      "summary": "Testes do turno executado no modelo escolhido pelo usuário, com modelo e store dublados e verificação dos passos gravados.",
+      "tags": [
+        "test",
+        "worker",
+        "model",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/model-turn-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "type": "file",
+      "name": "model-turn-worker.ts",
+      "summary": "Worker que executa um turno de pedido no modelo escolhido pelo usuário, chamando as ferramentas da agenda e registrando passos e uso; `MODEL_OFF_MESSAGE` cobre ambiente sem modo modelo.",
+      "tags": [
+        "worker",
+        "background-job",
+        "model-tools",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/model-turn-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "type": "file",
+      "name": "request-agent-runner.test.ts",
+      "summary": "Testes do runner de chamadas estruturadas por agente: valida prompt, schema, orçamento e gravação de raciocínio e tokens.",
+      "tags": [
+        "test",
+        "agent",
+        "structured-output",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-agent-runner.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "file",
+      "name": "request-agent-runner.ts",
+      "summary": "Runner das chamadas estruturadas por agente: carrega o `.md` do agente, renderiza o prompt, chama o gateway com schema Zod, ajusta orçamento e tentativas pelo esforço/modelo e guarda raciocínio e tokens no passo.",
+      "tags": [
+        "agent",
+        "structured-output",
+        "orchestrator",
+        "prompts"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-agent-runner.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "file",
+      "name": "request-agent-schemas.ts",
+      "summary": "Schemas Zod das saídas dos agentes de pedido (tarefa, artefato, comida, sono, treino, arquivo de agente, consulta, entidade, falha e título da conversa) que validam cada resposta estruturada.",
+      "tags": [
+        "schema",
+        "zod",
+        "agent",
+        "contracts"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-agent-schemas.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "file",
+      "name": "request-candidates.ts",
+      "summary": "Contratos da lista curta de candidatos entregue ao agente de escrita: `EditCandidate` com só o necessário para reconhecer a entidade e `CandidateQuery.shortlist`.",
+      "tags": [
+        "contract",
+        "types",
+        "agent",
+        "candidates"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-candidates.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/jev.client.ts:JevClient",
+      "type": "class",
+      "name": "JevClient",
+      "summary": "Cliente do JEV: valida a chave, mede latência, envia estado e perguntas de escolha e converte a resposta no formato `JevResult`.",
+      "tags": [
+        "client",
+        "http",
+        "jev",
+        "integration"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        45,
+        86
+      ],
+      "filePath": "apps/api/src/api-core/requests/jev.client.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/model-catalog.ts:CatalogModelLists",
+      "type": "class",
+      "name": "CatalogModelLists",
+      "summary": "Fornece a lista de modelos por provedor: usa a lista curada para Anthropic/OpenAI e consulta a API do OpenRouter com cache e fallback.",
+      "tags": [
+        "model-catalog",
+        "caching",
+        "provider"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        91,
+        131
+      ],
+      "filePath": "apps/api/src/api-core/requests/model-catalog.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/model-catalog.ts:modelOptions",
+      "type": "function",
+      "name": "modelOptions",
+      "summary": "Monta o DTO de opções de modelo do seletor, agrupando provedores habilitados, modelos e esforços disponíveis.",
+      "tags": [
+        "model-catalog",
+        "dto",
+        "configuration"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        136,
+        149
+      ],
+      "filePath": "apps/api/src/api-core/requests/model-catalog.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/model-catalog.ts:selectionProblem",
+      "type": "function",
+      "name": "selectionProblem",
+      "summary": "Valida a seleção de modelo feita pelo usuário e devolve o problema encontrado (provedor sem chave, modelo fora do catálogo) ou nada.",
+      "tags": [
+        "validation",
+        "model",
+        "configuration"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        152,
+        163
+      ],
+      "filePath": "apps/api/src/api-core/requests/model-catalog.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/model-turn-worker.ts:ModelTurnWorker",
+      "type": "class",
+      "name": "ModelTurnWorker",
+      "summary": "Executa um turno de pedido no modelo escolhido: controla o job, registra passos, chama as ferramentas e grava o resultado no pedido.",
+      "tags": [
+        "worker",
+        "model-tools",
+        "background-job"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        24,
+        107
+      ],
+      "filePath": "apps/api/src/api-core/requests/model-turn-worker.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-agent-runner.ts:RequestAgentRunner",
+      "type": "class",
+      "name": "RequestAgentRunner",
+      "summary": "Executa uma chamada estruturada por agente: resolve definição e prompt, calcula orçamento/tentativas, chama o gateway, guarda uso e raciocínio no passo e valida a saída no schema.",
+      "tags": [
+        "runner",
+        "structured-output",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        63,
+        119
+      ],
+      "filePath": "apps/api/src/api-core/requests/request-agent-runner.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeRequest",
+      "type": "function",
+      "name": "describeRequest",
+      "summary": "Compõe a parte variável da entrada do agente a partir do pedido, da dica de quantidade e do contexto de tela.",
+      "tags": [
+        "prompt",
+        "formatting",
+        "agent"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        122,
+        133
+      ],
+      "filePath": "apps/api/src/api-core/requests/request-agent-runner.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeEntityRequest",
+      "type": "function",
+      "name": "describeEntityRequest",
+      "summary": "Descreve um pedido sobre uma entidade existente, incluindo a lista curta de candidatos que o agente deve reconhecer.",
+      "tags": [
+        "prompt",
+        "entity",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        142,
+        173
+      ],
+      "filePath": "apps/api/src/api-core/requests/request-agent-runner.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeTargetedEdit",
+      "type": "function",
+      "name": "describeTargetedEdit",
+      "summary": "Descreve uma edição pontual em um alvo específico, no formato esperado pelos agentes de edição.",
+      "tags": [
+        "prompt",
+        "edit",
+        "agent"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        176,
+        184
+      ],
+      "filePath": "apps/api/src/api-core/requests/request-agent-runner.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "target": "class:apps/api/src/api-core/requests/jev.client.ts:JevClient",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "target": "class:apps/api/src/api-core/requests/jev.client.ts:JevClient",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "class:apps/api/src/api-core/requests/model-catalog.ts:CatalogModelLists",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "class:apps/api/src/api-core/requests/model-catalog.ts:CatalogModelLists",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "function:apps/api/src/api-core/requests/model-catalog.ts:modelOptions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "function:apps/api/src/api-core/requests/model-catalog.ts:modelOptions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "function:apps/api/src/api-core/requests/model-catalog.ts:selectionProblem",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "function:apps/api/src/api-core/requests/model-catalog.ts:selectionProblem",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/model-turn-worker.ts:ModelTurnWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/model-turn-worker.ts:ModelTurnWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "class:apps/api/src/api-core/requests/request-agent-runner.ts:RequestAgentRunner",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "class:apps/api/src/api-core/requests/request-agent-runner.ts:RequestAgentRunner",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeEntityRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeEntityRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeTargetedEdit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "function:apps/api/src/api-core/requests/request-agent-runner.ts:describeTargetedEdit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.test.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.test.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-config.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-config.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-prompt.test.ts",
+      "target": "file:apps/api/src/api-core/requests/model-prompt.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-note.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/agent/time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-prompt.ts",
+      "target": "file:apps/api/src/api-core/requests/model-prompt.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/model-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

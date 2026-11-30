@@ -1,0 +1,486 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "file",
+      "name": "DefaultTranscriptionRepository.kt",
+      "summary": "Implementação de TranscriptionRepository que pede à API a transcrição de um vídeo e avisa as telas quando o pedido nasce. É a ponte entre a tela de transcrição do app e o endpoint do servidor.",
+      "tags": ["data-layer", "repository-impl", "transcription", "api-client"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "file",
+      "name": "TranscriptionApi.kt",
+      "summary": "Declaração Retrofit do endpoint de transcrição, com o corpo do pedido (a URL do vídeo) e o DTO de resposta que traz o pedido, a tarefa e o artefato criados.",
+      "tags": ["api-contract", "retrofit", "transcription", "dto"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionModule.kt",
+      "type": "file",
+      "name": "TranscriptionModule.kt",
+      "summary": "Módulo Hilt que liga DefaultTranscriptionRepository à interface e provê o TranscriptionApi a partir do ApiClientFactory.",
+      "tags": ["dependency-injection", "hilt", "module", "transcription"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionModule.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt",
+      "type": "file",
+      "name": "AgendaRows.kt",
+      "summary": "Monta as linhas de um dia da Agenda — tarefas e janelas de tempo livre — na ordem do relógio, replicando o agendaRowsOf do web; o tempo livre só é calculado entre tarefas de pessoa.",
+      "tags": ["domain-model", "agenda", "timeline", "free-time"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTimeRepository.kt",
+      "type": "file",
+      "name": "FreeTimeRepository.kt",
+      "summary": "Porta de leitura e gravação da escolha \"Tempo livre\" da engrenagem da Agenda, guardada no aparelho e desligada quando não há escolha salva.",
+      "tags": ["repository", "settings", "agenda", "flow"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTimeRepository.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt",
+      "type": "file",
+      "name": "AgentFile.kt",
+      "summary": "Contrato dos arquivos do agente (skills e agentes do Hermes): leitura do texto, lista de backups, restauração de uma versão e pedido de edição por IA, com exceção própria para quem não é dono.",
+      "tags": ["repository", "agent-files", "backups", "hermes"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "file",
+      "name": "Artifact.kt",
+      "summary": "Modelo do artefato do contrato e das formas de dado que ele pode carregar (texto, arquivo de agente, sono, treino, alimento), além do vínculo do artefato com as tarefas em que aparece.",
+      "tags": ["domain-model", "artifacts", "sealed-interface", "data-model"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "file",
+      "name": "ArtifactRepository.kt",
+      "summary": "Contrato de acesso aos artefatos na API: listar com filtros, buscar um com as tarefas, criar texto, atualizar o texto de um artefato e excluir.",
+      "tags": ["repository", "artifacts", "api-contract", "crud"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt",
+      "type": "file",
+      "name": "AssistantRecord.kt",
+      "summary": "Calcula o rótulo de quando um registro do assistente aconteceu (hora de hoje, \"ontem\" ou dia da semana), com o mesmo texto que o web mostra.",
+      "tags": ["utility", "formatting", "assistant", "dates"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "file",
+      "name": "ChatPolling.kt",
+      "summary": "Agrupa os tempos do acompanhamento do pedido de chat — intervalo de 1 s, prazo total e limite de falhas seguidas — espelhando o polling do web.",
+      "tags": ["configuration", "chat", "polling", "domain-model"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "file",
+      "name": "ChatRepository.kt",
+      "summary": "Contrato do chat com a API: abrir conversa, enviar mensagem ao Hermes ou a um modelo escolhido, listar as opções de modelo, ler um pedido, listar recentes, cancelar e gravar a escolha de revisão.",
+      "tags": ["repository", "chat", "api-contract", "failure-codes"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt",
+      "type": "file",
+      "name": "ModelChoice.kt",
+      "summary": "Regras de apresentação e navegação do seletor de modelo do chat: nomes de provedor e modelo, reconciliação da escolha guardada, busca por palavras, favoritos e as linhas de cada aba da folha.",
+      "tags": ["utility", "chat", "model-selection", "search", "persistence"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "file",
+      "name": "ModelSelector.kt",
+      "summary": "Estado do seletor de modelo do chat: lê opções e favoritos uma vez, reconcilia a escolha guardada com o que o servidor oferece e persiste cada troca de provedor, modelo ou esforço.",
+      "tags": ["state-holder", "chat", "model-selection", "coroutines", "persistence"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ReviewChoice.kt",
+      "type": "file",
+      "name": "ReviewChoice.kt",
+      "summary": "Função pura que alterna a escolha de revisão da conversa entre Revisada, Guardada e \"para revisar\", par do toggledReviewChoice do web.",
+      "tags": ["utility", "chat", "review", "toggle"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ReviewChoice.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt",
+      "type": "file",
+      "name": "ExecutionRuns.kt",
+      "summary": "Deriva da lista de tarefas as execuções de agente em andamento e quantas linhas cada altura da gaveta de execução deixa à mostra, guardando a altura escolhida no aparelho.",
+      "tags": ["domain-model", "execution", "drawer", "tasks"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "file",
+      "name": "ViewMode.kt",
+      "summary": "Modo de visualização compartilhado por Agenda, Tarefas e Artefatos (minhas tarefas, as dos agentes ou ambas), com a escolha guardada no aparelho.",
+      "tags": ["domain-model", "filter", "settings", "enum"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt",
+      "type": "file",
+      "name": "InlineRun.kt",
+      "summary": "Separa imagens do texto ao redor dentro de um parágrafo markdown, para que a imagem ocupe a própria linha como no web.",
+      "tags": ["markdown", "rendering", "utility", "parsing"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "file",
+      "name": "PollingLoop.kt",
+      "summary": "Laço de polling reutilizável em corrotina: dispara um tick no intervalo configurado enquanto estiver ativo e cancela o job ao parar.",
+      "tags": ["polling", "coroutines", "utility", "concurrency"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt"
+    },
+
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt:agendaRowsOf",
+      "type": "function",
+      "name": "agendaRowsOf",
+      "summary": "Converte os cartões do dia em linhas de agenda: as tarefas ocupam do início ao fim planejado e os vãos entre elas viram janelas de tempo livre, ordenadas pelo relógio.",
+      "tags": ["domain-logic", "agenda", "free-time", "sorting"],
+      "complexity": "moderate",
+      "lineRange": { "start": 39, "end": 60 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt:AgendaRow",
+      "type": "class",
+      "name": "AgendaRow",
+      "summary": "Interface selada de uma linha do dia: ou uma tarefa com o cartão, ou uma janela de tempo livre que sabe virar FreeWindow para o pedido do chat.",
+      "tags": ["domain-model", "sealed-interface", "agenda", "free-time"],
+      "complexity": "simple",
+      "lineRange": { "start": 16, "end": 31 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt:AgentFileRepository",
+      "type": "class",
+      "name": "AgentFileRepository",
+      "summary": "Interface de acesso aos arquivos do agente: texto atual, backups ordenados do mais novo ao mais antigo, restauração de uma versão e pedido de edição por IA vinculado à conversa.",
+      "tags": ["repository", "agent-files", "api-contract", "hermes"],
+      "complexity": "simple",
+      "lineRange": { "start": 26, "end": 51 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt:Artifact",
+      "type": "class",
+      "name": "Artifact",
+      "summary": "O artefato como a API o devolve: identidade, tipo, dado tipado, marca de global, tags, revisão e as tarefas em que aparece.",
+      "tags": ["domain-model", "artifacts", "data-model", "contract"],
+      "complexity": "simple",
+      "lineRange": { "start": 11, "end": 26 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt:FoodData",
+      "type": "class",
+      "name": "FoodData",
+      "summary": "Dado de um artefato de alimento: descrição, itens com porção e calorias, totais, receita sugerida e a estimativa do modelo, usados na edição da refeição.",
+      "tags": ["domain-model", "food", "artifacts", "nutrition"],
+      "complexity": "simple",
+      "lineRange": { "start": 162, "end": 172 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt:ArtifactRepository",
+      "type": "class",
+      "name": "ArtifactRepository",
+      "summary": "Interface do repositório de artefatos: listar por filtros, buscar um com as tarefas, criar a partir de um rascunho, atualizar o texto com revisão e excluir.",
+      "tags": ["repository", "artifacts", "api-contract", "crud"],
+      "complexity": "moderate",
+      "lineRange": { "start": 15, "end": 48 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt:recordWhenLabel",
+      "type": "function",
+      "name": "recordWhenLabel",
+      "summary": "Escolhe o rótulo temporal de um registro do assistente: hora se for hoje, \"ontem\" se for o dia anterior e o início do dia caso contrário.",
+      "tags": ["formatting", "assistant", "dates", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 14, "end": 22 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt:ChatRepository",
+      "type": "class",
+      "name": "ChatRepository",
+      "summary": "Interface do chat: inicia a conversa com ou sem seleção de modelo, envia ao Hermes ou a um modelo, expõe as opções, lê o pedido, lista recentes, cancela e grava a escolha de revisão.",
+      "tags": ["repository", "chat", "api-contract", "model-selection"],
+      "complexity": "moderate",
+      "lineRange": { "start": 44, "end": 96 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt:ChatFailureCode",
+      "type": "class",
+      "name": "ChatFailureCode",
+      "summary": "Enum dos códigos de falha do chat que a tela traduz em texto, do provedor desligado ao limite de uso, com leitura tolerante a código desconhecido.",
+      "tags": ["enum", "chat", "error-handling", "contract"],
+      "complexity": "simple",
+      "lineRange": { "start": 11, "end": 36 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:modelName",
+      "type": "function",
+      "name": "modelName",
+      "summary": "Resolve o nome legível do modelo escolhido, caindo para o próprio identificador quando o servidor não o lista.",
+      "tags": ["utility", "chat", "model-selection", "formatting"],
+      "complexity": "simple",
+      "lineRange": { "start": 54, "end": 62 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:resolveSelection",
+      "type": "function",
+      "name": "resolveSelection",
+      "summary": "Reconcilia a escolha guardada no aparelho com as opções que o servidor oferece, mantendo o último modelo de cada provedor ou voltando ao padrão quando nada serve.",
+      "tags": ["utility", "chat", "model-selection", "persistence"],
+      "complexity": "simple",
+      "lineRange": { "start": 100, "end": 113 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:filterModels",
+      "type": "function",
+      "name": "filterModels",
+      "summary": "Filtra os modelos pela busca da folha comparando palavras normalizadas contra nome e identificador.",
+      "tags": ["utility", "chat", "search", "filtering"],
+      "complexity": "simple",
+      "lineRange": { "start": 135, "end": 141 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:toggleFavorite",
+      "type": "function",
+      "name": "toggleFavorite",
+      "summary": "Liga ou desliga um modelo favorito na lista guardada, devolvendo a lista nova na mesma ordem.",
+      "tags": ["utility", "chat", "favorites", "state"],
+      "complexity": "simple",
+      "lineRange": { "start": 208, "end": 217 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:modelRows",
+      "type": "function",
+      "name": "modelRows",
+      "summary": "Monta as linhas da folha do seletor para uma aba (todos ou favoritos), separando provedores, aplicando busca e marcando o modelo escolhido e os favoritos.",
+      "tags": ["utility", "chat", "model-selection", "rendering"],
+      "complexity": "moderate",
+      "lineRange": { "start": 223, "end": 256 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:ModelSelectionStore",
+      "type": "class",
+      "name": "ModelSelectionStore",
+      "summary": "Onde o aparelho guarda a escolha de modelo e os favoritos da folha, com leitura tolerante a valor ausente ou ilegível.",
+      "tags": ["persistence", "chat", "model-selection", "contract"],
+      "complexity": "simple",
+      "lineRange": { "start": 21, "end": 31 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:ModelSelector",
+      "type": "class",
+      "name": "ModelSelector",
+      "summary": "Singleton que mantém o estado do seletor de modelo: carrega opções e favoritos sob mutex, trata provedor desligado e publica a escolha já reconciliada para o chat.",
+      "tags": ["state-holder", "chat", "model-selection", "singleton"],
+      "complexity": "complex",
+      "lineRange": { "start": 51, "end": 205 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:fetch",
+      "type": "function",
+      "name": "fetch",
+      "summary": "Busca as opções no repositório, combina com a escolha e os favoritos guardados e publica o estado do seletor; falha de rede ou provedor desligado vira estado vazio.",
+      "tags": ["chat", "networking", "state", "error-handling"],
+      "complexity": "moderate",
+      "lineRange": { "start": 124, "end": 149 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:change",
+      "type": "function",
+      "name": "change",
+      "summary": "Aplica uma transformação na escolha atual, atualiza o estado e persiste o resultado no aparelho de forma não cancelável.",
+      "tags": ["chat", "state", "persistence", "coroutines"],
+      "complexity": "simple",
+      "lineRange": { "start": 190, "end": 201 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt:executionRunsOf",
+      "type": "function",
+      "name": "executionRunsOf",
+      "summary": "Seleciona das tarefas acompanhadas as execuções de agente em andamento, ordenadas da mais recente para a mais antiga.",
+      "tags": ["domain-logic", "execution", "tasks", "sorting"],
+      "complexity": "simple",
+      "lineRange": { "start": 49, "end": 60 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt:ExecutionDrawerMode",
+      "type": "class",
+      "name": "ExecutionDrawerMode",
+      "summary": "As três alturas da gaveta de execução (uma linha, três linhas ou todas) com o código guardado no aparelho e o posto usado para animar o crescimento.",
+      "tags": ["enum", "execution", "drawer", "settings"],
+      "complexity": "simple",
+      "lineRange": { "start": 18, "end": 37 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt:ViewMode",
+      "type": "class",
+      "name": "ViewMode",
+      "summary": "Enum do executor mostrado nas seções, com o filtro de ator que cada modo envia às consultas e leitura tolerante a código desconhecido.",
+      "tags": ["enum", "filter", "tasks", "domain-model"],
+      "complexity": "simple",
+      "lineRange": { "start": 11, "end": 26 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt:InlineRun",
+      "type": "class",
+      "name": "InlineRun",
+      "summary": "Trecho de parágrafo para a tela: texto em linha ou imagem que ocupa a própria linha, opcionalmente dentro de um link.",
+      "tags": ["markdown", "sealed-interface", "rendering", "model"],
+      "complexity": "simple",
+      "lineRange": { "start": 4, "end": 14 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt:splitPictures",
+      "type": "function",
+      "name": "splitPictures",
+      "summary": "Quebra o conteúdo inline em trechos, tirando do texto apenas a imagem solta ou a que é todo o conteúdo de um link e descartando os espaços que sobram ao redor.",
+      "tags": ["markdown", "parsing", "utility", "rendering"],
+      "complexity": "moderate",
+      "lineRange": { "start": 21, "end": 50 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt:PollingLoop",
+      "type": "class",
+      "name": "PollingLoop",
+      "summary": "Encapsula um job de corrotina que chama o tick no intervalo pedido enquanto ativo, com leitura opcional imediata e parada que cancela o job.",
+      "tags": ["polling", "coroutines", "concurrency", "utility"],
+      "complexity": "moderate",
+      "lineRange": { "start": 28, "end": 62 },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt"
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt:agendaRowsOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt:AgendaRow", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt:AgentFileRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt:Artifact", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt:FoodData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt:ArtifactRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt:recordWhenLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt:ChatRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt:ChatFailureCode", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:modelName", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:resolveSelection", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:filterModels", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:toggleFavorite", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:modelRows", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:ModelSelectionStore", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:ModelSelector", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:fetch", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:change", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt:executionRunsOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt:ExecutionDrawerMode", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt:ViewMode", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt:InlineRun", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt:splitPictures", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt:PollingLoop", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt:agendaRowsOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt:AgendaRow", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt:AgentFileRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt:Artifact", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt:FoodData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt:ArtifactRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt:recordWhenLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt:ChatRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt:ChatFailureCode", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:modelName", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:resolveSelection", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:filterModels", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:toggleFavorite", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:modelRows", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:ModelSelectionStore", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:ModelSelector", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt:executionRunsOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt:ExecutionDrawerMode", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt:ViewMode", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt:InlineRun", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt:splitPictures", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt:PollingLoop", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionModule.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionModule.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ReviewChoice.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt:fetch", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt:resolveSelection", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/AgendaRows.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/agenda/FreeTimeFixturesTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFile.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/agentfile/AgentFileTextTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/artifacts/ArtifactRepositoryTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/assistant/AssistantRecord.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/assistant/AssistantRecordTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelChoice.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelFavoritesFixturesTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/execution/ExecutionRuns.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/execution/ExecutionRunsTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/executor/ExecutorFixturesTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

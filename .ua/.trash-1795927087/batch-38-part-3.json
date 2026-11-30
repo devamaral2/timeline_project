@@ -1,0 +1,1318 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "type": "file",
+      "name": "agent-status-sql.integration.test.ts",
+      "summary": "Teste de integração das expressões SQL de status de agente, validando as transições gravadas nas colunas de situação do request.",
+      "tags": [
+        "test",
+        "integration-test",
+        "agent-status",
+        "sql",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "type": "file",
+      "name": "agent-status-sql.ts",
+      "summary": "Concentra fragmentos SQL que traduzem transições de status de agente (aberto, em andamento, parado), reutilizados pelo store de requests.",
+      "tags": [
+        "agent-status",
+        "sql",
+        "sqlite",
+        "state-machine"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:before",
+      "type": "function",
+      "name": "before",
+      "summary": "Fragmento SQL que grava o status anterior antes de aplicar uma nova transição.",
+      "tags": [
+        "agent-status",
+        "sql",
+        "transition"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        28,
+        28
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:stoppedStatus",
+      "type": "function",
+      "name": "stoppedStatus",
+      "summary": "Monta a expressão SQL que calcula o status final de parada a partir da coluna de status e dos status parados possíveis.",
+      "tags": [
+        "agent-status",
+        "sql",
+        "transition"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        30,
+        31
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:onCloseSituation",
+      "type": "function",
+      "name": "onCloseSituation",
+      "summary": "Define a situação de fechamento do request (concluído, falho ou cancelado) aplicada ao encerrar.",
+      "tags": [
+        "agent-status",
+        "sql",
+        "close",
+        "situation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        44,
+        48
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "file",
+      "name": "request-rows.ts",
+      "summary": "Funções de escrita de baixo nível para requests: inserem a tarefa do agente e anexam entradas ordenadas na timeline.",
+      "tags": [
+        "requests",
+        "write-path",
+        "sqlite",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-rows.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:insertAgentTask",
+      "type": "function",
+      "name": "insertAgentTask",
+      "summary": "Insere a tarefa que representa o request do agente, resolvendo o projeto alvo e gravando as colunas da tarefa.",
+      "tags": [
+        "requests",
+        "tasks",
+        "insert",
+        "transaction"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        30,
+        45
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-rows.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:appendEntry",
+      "type": "function",
+      "name": "appendEntry",
+      "summary": "Anexa uma entrada à timeline da tarefa do request com id ordenado e payload JSON serializado.",
+      "tags": [
+        "requests",
+        "timeline",
+        "entries",
+        "insert"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        59,
+        73
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-rows.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "type": "file",
+      "name": "request-close.ts",
+      "summary": "Fecha, completa e cancela requests: grava a situação final, anexa entradas de encerramento, encerra turnos e enfileira o job de título.",
+      "tags": [
+        "requests",
+        "close",
+        "state-machine",
+        "jobs",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:closeRequest",
+      "type": "function",
+      "name": "closeRequest",
+      "summary": "Encerra o request atualizando status, situação e outcome, anexando as entradas de resultado e disparando o próximo turno quando houver.",
+      "tags": [
+        "requests",
+        "close",
+        "transaction",
+        "state-machine"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        23,
+        61
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:completeVoice",
+      "type": "function",
+      "name": "completeVoice",
+      "summary": "Conclui um request de voz, vinculando a transcrição à tarefa e fechando o request na sequência.",
+      "tags": [
+        "requests",
+        "voice",
+        "complete",
+        "transaction"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        63,
+        70
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:enqueueTitle",
+      "type": "function",
+      "name": "enqueueTitle",
+      "summary": "Enfileira o job que gera o título do chat quando o request encerrado ainda não tem título.",
+      "tags": [
+        "requests",
+        "jobs",
+        "title",
+        "enqueue"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        80,
+        92
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:endTurn",
+      "type": "function",
+      "name": "endTurn",
+      "summary": "Grava a entrada de encerramento do turno na timeline da tarefa do request.",
+      "tags": [
+        "requests",
+        "turns",
+        "entries",
+        "timeline"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        98,
+        108
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:cancelRequest",
+      "type": "function",
+      "name": "cancelRequest",
+      "summary": "Cancela o request: marca status e situações, encerra passos em execução e registra a entrada de cancelamento.",
+      "tags": [
+        "requests",
+        "cancel",
+        "steps",
+        "transaction"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        110,
+        133
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "type": "file",
+      "name": "request-dispatch.ts",
+      "summary": "Gerencia o despacho de requests: marca estados de início e execução, registra o despacho, insere passos e entrega o turno ao agente ou ao modelo.",
+      "tags": [
+        "requests",
+        "dispatch",
+        "jobs",
+        "state-machine",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markStarting",
+      "type": "function",
+      "name": "markStarting",
+      "summary": "Coloca o request no estado de início e registra a transição de status correspondente.",
+      "tags": [
+        "requests",
+        "status",
+        "transition"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        18,
+        25
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markRunning",
+      "type": "function",
+      "name": "markRunning",
+      "summary": "Coloca o request em execução, atualizando a situação do agente na mesma transação.",
+      "tags": [
+        "requests",
+        "status",
+        "agent-status"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        27,
+        34
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:beginSteps",
+      "type": "function",
+      "name": "beginSteps",
+      "summary": "Inicia o despacho com passos: trava o request, valida o turno, insere as tarefas de passo e registra o despacho.",
+      "tags": [
+        "requests",
+        "steps",
+        "dispatch",
+        "transaction"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        36,
+        45
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:handToHermes",
+      "type": "function",
+      "name": "handToHermes",
+      "summary": "Entrega o turno ao Hermes, registrando o despacho e enfileirando o job de hand-off.",
+      "tags": [
+        "requests",
+        "dispatch",
+        "hermes",
+        "jobs"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        47,
+        56
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:handToModel",
+      "type": "function",
+      "name": "handToModel",
+      "summary": "Entrega o turno ao modelo indicado, registrando o despacho e enfileirando o job correspondente.",
+      "tags": [
+        "requests",
+        "dispatch",
+        "model",
+        "jobs"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        58,
+        67
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:recordDispatch",
+      "type": "function",
+      "name": "recordDispatch",
+      "summary": "Grava no request o despacho escolhido (rota, modelo e passos) e anexa a entrada de timeline correspondente.",
+      "tags": [
+        "requests",
+        "dispatch",
+        "persistence",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        80,
+        103
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:insertSteps",
+      "type": "function",
+      "name": "insertSteps",
+      "summary": "Cria uma tarefa de agente por passo do despacho, vinculando à tarefa do request e enfileirando o job de execução.",
+      "tags": [
+        "requests",
+        "steps",
+        "jobs",
+        "transaction"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        116,
+        132
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "type": "file",
+      "name": "request-entities.ts",
+      "summary": "Lê as entidades criadas ou alteradas em um turno de request, agregando registros e vínculos para exibição na resposta.",
+      "tags": [
+        "requests",
+        "entities",
+        "read-model",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts:readEntities",
+      "type": "function",
+      "name": "readEntities",
+      "summary": "Coleta as entidades e relações do turno corrente, montando o mapa de resultados com seus vínculos.",
+      "tags": [
+        "requests",
+        "entities",
+        "read-model",
+        "query"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        39,
+        104
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "type": "file",
+      "name": "request-entries.ts",
+      "summary": "Anexa entradas na timeline do request e carrega as entradas agrupadas por tarefa.",
+      "tags": [
+        "requests",
+        "timeline",
+        "entries",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:appendEntry",
+      "type": "function",
+      "name": "appendEntry",
+      "summary": "Insere uma entrada na timeline da tarefa com id ordenado e payload serializado em JSON.",
+      "tags": [
+        "requests",
+        "timeline",
+        "insert"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        21
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:entriesOf",
+      "type": "function",
+      "name": "entriesOf",
+      "summary": "Carrega as entradas de várias tarefas de uma vez e as agrupa por tarefa.",
+      "tags": [
+        "requests",
+        "timeline",
+        "query",
+        "batch"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        30
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "type": "file",
+      "name": "request-reads.ts",
+      "summary": "Reúne as leituras do store de requests: hidratação de registros, listagens, turnos, passos e turnos anteriores usados como contexto.",
+      "tags": [
+        "requests",
+        "query",
+        "read-model",
+        "turns",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:findRequest",
+      "type": "function",
+      "name": "findRequest",
+      "summary": "Busca um request por id e o devolve já hidratado com suas entradas.",
+      "tags": [
+        "requests",
+        "query",
+        "find"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        27
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:listRequests",
+      "type": "function",
+      "name": "listRequests",
+      "summary": "Lista os requests do usuário, limitados e hidratados para exibição.",
+      "tags": [
+        "requests",
+        "query",
+        "list"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        29,
+        33
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:sessionTurnsOf",
+      "type": "function",
+      "name": "sessionTurnsOf",
+      "summary": "Recupera os turnos de uma sessão de chat em ordem cronológica.",
+      "tags": [
+        "requests",
+        "query",
+        "session",
+        "turns"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        40
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:readSteps",
+      "type": "function",
+      "name": "readSteps",
+      "summary": "Lê os passos do turno corrente do request, montando os registros de passo com suas entradas.",
+      "tags": [
+        "requests",
+        "query",
+        "steps",
+        "turn"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        42,
+        53
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:turnsOfRequest",
+      "type": "function",
+      "name": "turnsOfRequest",
+      "summary": "Lista os turnos de um request com seus registros, passos e entidades agregadas.",
+      "tags": [
+        "requests",
+        "query",
+        "turns",
+        "aggregate"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        55,
+        64
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:priorTurnsOf",
+      "type": "function",
+      "name": "priorTurnsOf",
+      "summary": "Monta os turnos anteriores ao atual (apenas em chats) como contexto histórico para o agente.",
+      "tags": [
+        "requests",
+        "query",
+        "context",
+        "history"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        66,
+        87
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:before",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:before",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:stoppedStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:stoppedStatus",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:onCloseSituation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:onCloseSituation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:insertAgentTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:insertAgentTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:appendEntry",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:appendEntry",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:closeRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:closeRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:completeVoice",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:completeVoice",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:enqueueTitle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:endTurn",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:cancelRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:cancelRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-titles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:closeRequest",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:appendEntry",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:closeRequest",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:onCloseSituation",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts:cancelRequest",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:onCloseSituation",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markStarting",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markStarting",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markRunning",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markRunning",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:beginSteps",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:beginSteps",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:handToHermes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:handToHermes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:handToModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:handToModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:recordDispatch",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:insertSteps",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:insertSteps",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-rows.ts:insertAgentTask",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:recordDispatch",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:appendEntry",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts:markStarting",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts:before",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts:readEntities",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts:readEntities",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:appendEntry",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:appendEntry",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:entriesOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:entriesOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:findRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:findRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:listRequests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:listRequests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:sessionTurnsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:sessionTurnsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:readSteps",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:readSteps",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:turnsOfRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:turnsOfRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:priorTurnsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:priorTurnsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-records.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:readSteps",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts:entriesOf",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts:turnsOfRequest",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts:readEntities",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

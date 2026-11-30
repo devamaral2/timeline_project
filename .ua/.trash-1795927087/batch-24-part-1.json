@@ -1,0 +1,773 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "type": "file",
+      "name": "delete-task.usecase.ts",
+      "summary": "Caso de uso que apaga uma tarefa a partir do identificador informado e do usuário autenticado, delegando a remoção ao repositório de tarefas.",
+      "tags": [
+        "usecase",
+        "delete",
+        "task",
+        "api"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/delete-task/delete-task.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/delete-task/delete-task.usecase.ts:DeleteTaskUseCase",
+      "type": "class",
+      "name": "DeleteTaskUseCase",
+      "summary": "Use case exportado cuja única operação valida a identidade do usuário e chama delete no repositório de tarefas.",
+      "tags": [
+        "usecase",
+        "task",
+        "deletion"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "lineRange": [
+        4,
+        14
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "type": "file",
+      "name": "deliver-transcription.route.test.ts",
+      "summary": "Testes de rota que exercitam o endpoint de entrega de transcrição com fastify.inject e um store de idempotência em memória.",
+      "tags": [
+        "test",
+        "route",
+        "transcription",
+        "idempotency"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "type": "file",
+      "name": "deliver-transcription.route.ts",
+      "summary": "Rota HTTP que recebe o resultado da transcrição enviado pelo serviço transcritor, valida o payload e o entrega ao worker de transcrição.",
+      "tags": [
+        "route",
+        "transcription",
+        "api-handler",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/deliver-transcription/deliver-transcription.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts:deliverTranscriptionRoute",
+      "type": "function",
+      "name": "deliverTranscriptionRoute",
+      "summary": "Registra a operação de entrega, valida a entrada com o schema de transcrição e aciona worker.deliver com o payload parseado.",
+      "tags": [
+        "route",
+        "handler",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "lineRange": [
+        19,
+        30
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "type": "file",
+      "name": "format-transcription.usecase.test.ts",
+      "summary": "Testes do caso de uso de formatação de transcrição, cobrindo chamadas ao modelo falso, resumo de comentários, publicação do artefato e cenários de falha.",
+      "tags": [
+        "test",
+        "usecase",
+        "transcription",
+        "llm"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/features/format-transcription/format-transcription.usecase.test.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts:FakeHaiku",
+      "type": "class",
+      "name": "FakeHaiku",
+      "summary": "Dublê de teste do gateway de completions que registra chamadas e devolve respostas pré-programadas para o modelo Haiku.",
+      "tags": [
+        "test-double",
+        "llm",
+        "gateway"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "lineRange": [
+        52,
+        65
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Monta o kit de tarefas em memória, o gate de leitura diária e o fake do modelo para os testes do caso de uso.",
+      "tags": [
+        "test-setup",
+        "fixtures",
+        "in-memory"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "lineRange": [
+        67,
+        94
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "type": "file",
+      "name": "format-transcription.usecase.ts",
+      "summary": "Caso de uso que transforma a transcrição bruta em documento formatado por IA, resume os comentários e coloca o artefato na tarefa de leitura diária.",
+      "tags": [
+        "usecase",
+        "transcription",
+        "llm",
+        "artifact"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/format-transcription.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "type": "class",
+      "name": "FormatTranscriptionUseCase",
+      "summary": "Orquestra pedidos aguardando formatação: chama o modelo com os prompts, compõe o documento, resume comentários e finaliza cada pedido como sucesso ou falha.",
+      "tags": [
+        "usecase",
+        "transcription",
+        "llm",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "lineRange": [
+        33,
+        118
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/format-transcription/transcription-document.test.ts",
+      "type": "file",
+      "name": "transcription-document.test.ts",
+      "summary": "Testes da composição do documento markdown de transcrição, verificando resumo, momentos mais assistidos, descrição e falas com timestamps.",
+      "tags": [
+        "test",
+        "markdown",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-document.test.ts:resultWith",
+      "type": "function",
+      "name": "resultWith",
+      "summary": "Fábrica de resultado de transcrição usada nos testes, permitindo sobrescrever vídeo, segmentos e momentos.",
+      "tags": [
+        "fixture",
+        "test-helper",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.test.ts",
+      "lineRange": [
+        7,
+        20
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "type": "file",
+      "name": "transcription-document.ts",
+      "summary": "Monta o markdown final da transcrição de um vídeo, juntando resumo, momentos mais assistidos, descrição e falas com rótulos de tempo e âncoras.",
+      "tags": [
+        "markdown",
+        "transcription",
+        "formatting",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-document.ts:timeLabel",
+      "type": "function",
+      "name": "timeLabel",
+      "summary": "Converte segundos em rótulo mm:ss (ou hh:mm:ss) usado em âncoras e listas do documento.",
+      "tags": [
+        "time",
+        "formatting",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.ts",
+      "lineRange": [
+        23,
+        29
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-document.ts:plain",
+      "type": "function",
+      "name": "plain",
+      "summary": "Normaliza um texto removendo marcação markdown, colapsando espaços e cortando no tamanho máximo informado.",
+      "tags": [
+        "text",
+        "sanitization",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.ts",
+      "lineRange": [
+        35,
+        43
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-document.ts:paragraphs",
+      "type": "function",
+      "name": "paragraphs",
+      "summary": "Divide um texto em parágrafos normalizados por linha, descartando linhas vazias.",
+      "tags": [
+        "text",
+        "parsing",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.ts",
+      "lineRange": [
+        46,
+        48
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-document.ts:bylineOf",
+      "type": "function",
+      "name": "bylineOf",
+      "summary": "Gera a linha de crédito do canal do vídeo a partir do nome do canal.",
+      "tags": [
+        "text",
+        "formatting",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.ts",
+      "lineRange": [
+        51,
+        51
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-document.ts:composeTranscriptionDocument",
+      "type": "function",
+      "name": "composeTranscriptionDocument",
+      "summary": "Função central que monta o documento completo: cabeçalho, resumo por tópicos, momentos mais assistidos, descrição escapada e transcrição com âncoras.",
+      "tags": [
+        "markdown",
+        "composition",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/transcription-document.ts",
+      "lineRange": [
+        54,
+        116
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "type": "file",
+      "name": "transcription-prompts.ts",
+      "summary": "Define prompts de sistema, schemas de resposta e montagem de prompts de usuário enviados ao modelo para formatar a transcrição e resumir comentários.",
+      "tags": [
+        "prompt",
+        "llm",
+        "schema",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/transcription-prompts.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:formatPrompt",
+      "type": "function",
+      "name": "formatPrompt",
+      "summary": "Monta o prompt de formatação com vídeo, capítulos, momentos mais assistidos e segmentos da transcrição indexados.",
+      "tags": [
+        "prompt",
+        "llm",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "lineRange": [
+        42,
+        62
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:commentsPrompt",
+      "type": "function",
+      "name": "commentsPrompt",
+      "summary": "Monta o prompt que envia título do vídeo e comentários numerados para o modelo resumir a discussão.",
+      "tags": [
+        "prompt",
+        "llm",
+        "comments"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "lineRange": [
+        64,
+        72
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "target": "class:apps/api/src/features/delete-task/delete-task.usecase.ts:DeleteTaskUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "target": "class:apps/api/src/features/delete-task/delete-task.usecase.ts:DeleteTaskUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "target": "function:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts:deliverTranscriptionRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "target": "function:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts:deliverTranscriptionRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "target": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "class:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts:FakeHaiku",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "function:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:composeTranscriptionDocument",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "target": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:formatPrompt",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "target": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:commentsPrompt",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/features/format-transcription/format-transcription.usecase.ts:FormatTranscriptionUseCase",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:paragraphs",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.test.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.test.ts:resultWith",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:timeLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:plain",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:paragraphs",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:bylineOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:composeTranscriptionDocument",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:timeLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:plain",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:paragraphs",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:bylineOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:composeTranscriptionDocument",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "target": "file:apps/api/src/features/format-transcription/transcription-document.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:formatPrompt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:commentsPrompt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:formatPrompt",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "target": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:commentsPrompt",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/format-transcription/transcription-prompts.ts:formatPrompt",
+      "target": "function:apps/api/src/features/format-transcription/transcription-document.ts:timeLabel",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "target": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/transcription/video-article.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-document.test.ts",
+      "target": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "target": "file:apps/api/src/features/format-transcription/transcription-document.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

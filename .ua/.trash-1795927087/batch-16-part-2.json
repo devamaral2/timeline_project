@@ -1,0 +1,883 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "type": "file",
+      "name": "use-execution-runs.ts",
+      "summary": "Hook que consulta periodicamente as tarefas rastreadas e deriva as execuções de agentes ativas, reagindo a foco, visibilidade e refresh de agentes abertos.",
+      "tags": [
+        "hook",
+        "polling",
+        "execution",
+        "agents"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/shell/use-execution-runs.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/shell/use-execution-runs.ts:useExecutionRuns",
+      "type": "function",
+      "name": "useExecutionRuns",
+      "summary": "Consulta tarefas rastreadas, deriva as execuções e mantém o polling conforme o estado.",
+      "tags": [
+        "hook",
+        "polling",
+        "execution"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        19,
+        63
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "type": "file",
+      "name": "AgentEntriesSection.tsx",
+      "summary": "Seção do detalhe de tarefa de agente que lista as entradas do trace do agente com horário e texto formatado.",
+      "tags": [
+        "component",
+        "task-detail",
+        "agent-trace",
+        "section"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/AgentEntriesSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentEntriesSection.tsx:AgentEntriesSection",
+      "type": "function",
+      "name": "AgentEntriesSection",
+      "summary": "Lista as entradas do trace do agente com horário e texto.",
+      "tags": [
+        "component",
+        "agent-trace",
+        "section"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        14,
+        33
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "type": "file",
+      "name": "AgentFailureSection.tsx",
+      "summary": "Seção que exibe a mensagem de falha de uma requisição de agente, quando existir.",
+      "tags": [
+        "component",
+        "task-detail",
+        "agent",
+        "error-state"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/AgentFailureSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentFailureSection.tsx:AgentFailureSection",
+      "type": "function",
+      "name": "AgentFailureSection",
+      "summary": "Mostra a mensagem de falha da requisição, se houver.",
+      "tags": [
+        "component",
+        "agent",
+        "error-state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        19
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "type": "file",
+      "name": "AgentInfoSection.tsx",
+      "summary": "Seção de informações da tarefa de agente: projeto, momento, tempo decorrido e datas formatadas.",
+      "tags": [
+        "component",
+        "task-detail",
+        "agent",
+        "metadata"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/AgentInfoSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentInfoSection.tsx:AgentInfoSection",
+      "type": "function",
+      "name": "AgentInfoSection",
+      "summary": "Exibe projeto, momento e duração da tarefa de agente.",
+      "tags": [
+        "component",
+        "agent",
+        "metadata"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        35
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "type": "file",
+      "name": "AgentProducedSection.tsx",
+      "summary": "Seção que lista as entidades produzidas por um agente, com ícone por tipo e link para o artefato correspondente.",
+      "tags": [
+        "component",
+        "task-detail",
+        "artifacts",
+        "entities"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/AgentProducedSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentProducedSection.tsx:AgentProducedSection",
+      "type": "function",
+      "name": "AgentProducedSection",
+      "summary": "Lista as entidades produzidas com rótulo de operação, ícone e link.",
+      "tags": [
+        "component",
+        "artifacts",
+        "entities"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        19,
+        38
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "type": "file",
+      "name": "AgentRecordSection.tsx",
+      "summary": "Seção mínima que mostra os horários de criação e atualização do registro de uma requisição de agente.",
+      "tags": [
+        "component",
+        "task-detail",
+        "agent",
+        "metadata"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/AgentRecordSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentRecordSection.tsx:AgentRecordSection",
+      "type": "function",
+      "name": "AgentRecordSection",
+      "summary": "Mostra criação e atualização do registro da requisição.",
+      "tags": [
+        "component",
+        "agent",
+        "metadata"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        8,
+        17
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "type": "file",
+      "name": "AgentSessionSection.tsx",
+      "summary": "Seção que carrega sob demanda a primeira requisição de uma sessão de agente e mostra o vínculo com a sessão.",
+      "tags": [
+        "component",
+        "task-detail",
+        "session",
+        "fetch"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/AgentSessionSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentSessionSection.tsx:AgentSessionSection",
+      "type": "function",
+      "name": "AgentSessionSection",
+      "summary": "Busca a primeira requisição da sessão e exibe o vínculo e os horários.",
+      "tags": [
+        "component",
+        "session",
+        "fetch"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        15,
+        55
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "type": "file",
+      "name": "AgentStepsSection.tsx",
+      "summary": "Seção que mostra o progresso dos passos de execução de um agente, com o nome de status de cada passo.",
+      "tags": [
+        "component",
+        "task-detail",
+        "steps",
+        "progress"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/AgentStepsSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentStepsSection.tsx:AgentStepsSection",
+      "type": "function",
+      "name": "AgentStepsSection",
+      "summary": "Mostra o progresso dos passos da execução do agente.",
+      "tags": [
+        "component",
+        "steps",
+        "progress"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        34
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "type": "file",
+      "name": "AgentTaskDetailView.tsx",
+      "summary": "Composição da tela de detalhe de uma tarefa do tipo agente, reunindo cabeçalho, seções de trace, passos, sessão e artefatos produzidos.",
+      "tags": [
+        "component",
+        "task-detail",
+        "agent",
+        "composition"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/AgentTaskDetailView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentTaskDetailView.tsx:AgentTaskDetailView",
+      "type": "function",
+      "name": "AgentTaskDetailView",
+      "summary": "Compõe o detalhe completo de uma tarefa de agente com pull-to-refresh.",
+      "tags": [
+        "component",
+        "agent",
+        "composition"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        36,
+        77
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "type": "file",
+      "name": "AgentTaskHeader.tsx",
+      "summary": "Cabeçalho do detalhe de tarefa de agente com marca de tipo, situação e troca rápida de situação via TaskChoice.",
+      "tags": [
+        "component",
+        "task-detail",
+        "agent",
+        "header",
+        "status"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/AgentTaskHeader.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/AgentTaskHeader.tsx:AgentTaskHeader",
+      "type": "function",
+      "name": "AgentTaskHeader",
+      "summary": "Cabeçalho com situação editável, marca de tipo e retorno de erros de alteração.",
+      "tags": [
+        "component",
+        "agent",
+        "header"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        29,
+        73
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "type": "file",
+      "name": "ChatConversationSection.tsx",
+      "summary": "Seção que renderiza a conversa de uma requisição de chat, com momentos do dia e atalho para abrir a conversa no hub.",
+      "tags": [
+        "component",
+        "task-detail",
+        "chat",
+        "conversation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/ChatConversationSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/ChatConversationSection.tsx:ChatConversationSection",
+      "type": "function",
+      "name": "ChatConversationSection",
+      "summary": "Renderiza a conversa do chat com atalho para o hub.",
+      "tags": [
+        "component",
+        "chat",
+        "conversation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        17,
+        43
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "target": "function:apps/web/src/components/shell/use-execution-runs.ts:useExecutionRuns",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "target": "function:apps/web/src/components/shell/use-execution-runs.ts:useExecutionRuns",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentEntriesSection.tsx:AgentEntriesSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentEntriesSection.tsx:AgentEntriesSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentFailureSection.tsx:AgentFailureSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentFailureSection.tsx:AgentFailureSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentInfoSection.tsx:AgentInfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentInfoSection.tsx:AgentInfoSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentProducedSection.tsx:AgentProducedSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentProducedSection.tsx:AgentProducedSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentRecordSection.tsx:AgentRecordSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentRecordSection.tsx:AgentRecordSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentSessionSection.tsx:AgentSessionSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentSessionSection.tsx:AgentSessionSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentStepsSection.tsx:AgentStepsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentStepsSection.tsx:AgentStepsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentTaskDetailView.tsx:AgentTaskDetailView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentTaskDetailView.tsx:AgentTaskDetailView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentTaskHeader.tsx:AgentTaskHeader",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "function:apps/web/src/components/task-detail/AgentTaskHeader.tsx:AgentTaskHeader",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/ChatConversationSection.tsx:ChatConversationSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/ChatConversationSection.tsx:ChatConversationSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "target": "file:apps/web/src/lib/api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "target": "file:apps/web/src/lib/tasks/execution-runs.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/use-execution-runs.ts",
+      "target": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "target": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "target": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "target": "file:apps/web/src/lib/api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentRequestBar.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-names.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/task-situation.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "file:apps/web/src/components/hub/hub-open.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

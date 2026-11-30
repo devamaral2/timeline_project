@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-accepted.json",
+      "type": "config",
+      "name": "chat-accepted.json",
+      "summary": "Fixture mínima de teste do app Android que representa a resposta de aceite do servidor a um pedido de chat, trazendo apenas o `requestId` devolvido. Serve de entrada dourada para validar o fluxo de envio de pedido no chat mobile.",
+      "tags": ["fixture", "test-data", "chat", "android", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-conversation-text.json",
+      "type": "config",
+      "name": "chat-conversation-text.json",
+      "summary": "Fixture extensa com um relógio fixo (`now`), uma lista de casos de conversa (`cases`) e momentos (`moments`) usados para validar a montagem do texto de uma conversa de chat. Cobre turnos com rotas `hermes` e `steps`, estados e mensagens, sendo a referência de regressão da renderização textual da conversa.",
+      "tags": ["fixture", "test-data", "chat", "conversation", "golden-file"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-conversation-text.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-functions.json",
+      "type": "config",
+      "name": "chat-functions.json",
+      "summary": "Grande fixture dourada do chat mobile, organizada por função pura (`answerChoices`, `parseChatCommand`, `hermesStepsOf`, `timelineBars`, `polishParagraph`, `entityRows`, `resolveSelection`, `withProvider`, `withModel`, `withEffort`, `modelFooter`, `failureText`, `pendingStepLabel` etc.) com pares de entrada e saída esperada. É a principal rede de segurança dos helpers de parsing e formatação do chat no Android.",
+      "tags": ["fixture", "test-data", "golden-file", "chat", "pure-functions"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-functions.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-hermes-accepted.json",
+      "type": "config",
+      "name": "chat-hermes-accepted.json",
+      "summary": "Fixture de um pedido de chat na rota `hermes` recém-aceito, com passos, entidades e trace preenchidos. Exercita a exibição do início de uma execução Hermes antes de qualquer progresso.",
+      "tags": ["fixture", "test-data", "chat", "hermes", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-hermes-done.json",
+      "type": "config",
+      "name": "chat-hermes-done.json",
+      "summary": "Fixture de um pedido `hermes` concluído, incluindo `message`, `steps`, `entities` e `trace`. Valida o estado final bem-sucedido da rota Hermes no chat do app Android.",
+      "tags": ["fixture", "test-data", "chat", "hermes", "golden-file"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-hermes-failed.json",
+      "type": "config",
+      "name": "chat-hermes-failed.json",
+      "summary": "Fixture de um pedido `hermes` que falhou, com `message` e `errorCode`. Usada para verificar a apresentação de erro e o texto de falha no chat mobile.",
+      "tags": ["fixture", "test-data", "chat", "error-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-hermes-off.json",
+      "type": "config",
+      "name": "chat-hermes-off.json",
+      "summary": "Fixture de um pedido `hermes` com o provedor desligado, sem `text` e com `errorCode`. Alimenta o caso em que o chat precisa explicar que o serviço está indisponível.",
+      "tags": ["fixture", "test-data", "chat", "provider-off", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-off.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-model-accepted.json",
+      "type": "config",
+      "name": "chat-model-accepted.json",
+      "summary": "Fixture de um pedido de chat aceito que carrega o bloco `model` (provedor, modelo e esforço) além de passos e trace. Valida a renderização do rodapé de modelo logo após o aceite.",
+      "tags": ["fixture", "test-data", "chat", "model-selection", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-model-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-model-done.json",
+      "type": "config",
+      "name": "chat-model-done.json",
+      "summary": "Fixture de um pedido de chat concluído com `model` e `message`, usada para conferir o nome do modelo e o resumo final exibidos na conversa. Complementa o caso de aceite do mesmo fluxo.",
+      "tags": ["fixture", "test-data", "chat", "model-selection", "golden-file"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-model-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-model-options.json",
+      "type": "config",
+      "name": "chat-model-options.json",
+      "summary": "Fixture com a lista de provedores e modelos disponíveis (`providers`), os níveis de esforço (`efforts`) e a escolha padrão (`default`). Alimenta os testes de seleção de modelo e esforço no chat mobile.",
+      "tags": ["fixture", "test-data", "chat", "model-selection", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-model-options.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-accepted.json",
+      "type": "config",
+      "name": "chat-open-accepted.json",
+      "summary": "Fixture mínima com o `requestId` retornado ao abrir um chat existente. Serve ao caso mais simples de carregamento de conversa antes de qualquer turno.",
+      "tags": ["fixture", "test-data", "chat", "minimal", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-bookmarked.json",
+      "type": "config",
+      "name": "chat-open-bookmarked.json",
+      "summary": "Fixture de um chat aberto já marcado como favorito (`bookmarked`), com `turns`, `turnId` e `skipReview`. Valida a indicação visual de conversa salva e a navegação entre turnos.",
+      "tags": ["fixture", "test-data", "chat", "bookmark", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-bookmarked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-failed.json",
+      "type": "config",
+      "name": "chat-open-failed.json",
+      "summary": "Fixture de um chat aberto em estado de falha, com `errorCode` e lista de turnos. Cobre a abertura de uma conversa cujo último turno terminou em erro.",
+      "tags": ["fixture", "test-data", "chat", "error-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-hermes.json",
+      "type": "config",
+      "name": "chat-open-hermes.json",
+      "summary": "Fixture de um chat aberto cujo turno corrente usa a rota `hermes`, com `message`, `turnId` e `turns`. Exercita a leitura de uma conversa que mistura turnos Hermes.",
+      "tags": ["fixture", "test-data", "chat", "hermes", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-hermes.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-model.json",
+      "type": "config",
+      "name": "chat-open-model.json",
+      "summary": "Fixture de um chat aberto com bloco `model` e turnos anteriores. Usada para conferir que a escolha de modelo é reconstruída ao retomar a conversa.",
+      "tags": ["fixture", "test-data", "chat", "model-selection", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-model.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-running.json",
+      "type": "config",
+      "name": "chat-open-running.json",
+      "summary": "Fixture de um chat aberto com pedido em andamento (`progress`), `turnId` e `turns`. Valida o estado de execução com indicador de progresso no app Android.",
+      "tags": ["fixture", "test-data", "chat", "running-state", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-steps.json",
+      "type": "config",
+      "name": "chat-open-steps.json",
+      "summary": "Fixture de um chat aberto na rota `steps`, com `steps` detalhados e lista de turnos. Serve para testar a listagem de passos de execução dentro da conversa.",
+      "tags": ["fixture", "test-data", "chat", "steps", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-steps.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-open-to-review.json",
+      "type": "config",
+      "name": "chat-open-to-review.json",
+      "summary": "Fixture de um chat aberto aguardando revisão do usuário (`situation`, `skipReview`, `bookmarked`, `turns`). Cobre o estado em que o app oferece confirmar ou descartar o resultado gerado.",
+      "tags": ["fixture", "test-data", "chat", "review-state", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-open-to-review.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-cancelled.json",
+      "type": "config",
+      "name": "chat-request-cancelled.json",
+      "summary": "Fixture de um pedido de chat cancelado, com `errorCode` e sem mensagem final. Alimenta o teste do estado de cancelamento na conversa.",
+      "tags": ["fixture", "test-data", "chat", "cancelled-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-cancelled.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-done.json",
+      "type": "config",
+      "name": "chat-request-done.json",
+      "summary": "Fixture de um pedido de chat concluído com passos, entidades e `message` final. Funciona como caso base de sucesso para as telas de conversa do app Android.",
+      "tags": ["fixture", "test-data", "chat", "success-state", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-done.json"
+    }
+  ],
+  "edges": []
+}

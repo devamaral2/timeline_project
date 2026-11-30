@@ -1,0 +1,210 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 6,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 6,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 6
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-functions.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 150,
+      "nonEmptyLines": 150,
+      "sections": [
+        {
+          "heading": "soleYouTubeVideoLink",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "isDailyReading",
+          "level": 1,
+          "line": 106
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-request-again.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "sections": [
+        {
+          "heading": "requestId",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "taskId",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "artifactId",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "created",
+          "level": 1,
+          "line": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-request-body.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "url",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "sections": [
+        {
+          "heading": "requestId",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "taskId",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "artifactId",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "created",
+          "level": 1,
+          "line": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-texts.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 9,
+      "nonEmptyLines": 9,
+      "sections": [
+        {
+          "heading": "chatPending",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "chatQueued",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "alreadyQueued",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "invalidLink",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "formQueued",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "formFailed",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "dailyReading",
+          "level": 1,
+          "line": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/youtube-functions.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 385,
+      "nonEmptyLines": 385,
+      "sections": [
+        {
+          "heading": "youtubeVideoOf",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    }
+  ]
+}

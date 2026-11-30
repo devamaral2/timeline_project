@@ -1,0 +1,107 @@
+{
+  "nodes": [
+    {
+      "id": "file:test/quiet-reporter.ts",
+      "type": "file",
+      "name": "quiet-reporter.ts",
+      "summary": "Reporter customizado do Vitest pensado para agentes de IA: numa suite verde imprime apenas `Tests pass` e, numa suite vermelha, mostra somente o primeiro teste quebrado com arquivo, titulo, erro, diff e a linha de origem, mais o total de falhas. Tambem silencia os `console.log` dos testes via `onUserConsoleLog`.",
+      "tags": ["test-infrastructure", "vitest-reporter", "logging", "ai-tooling", "output-formatting"],
+      "complexity": "complex",
+      "filePath": "test/quiet-reporter.ts"
+    },
+    {
+      "id": "file:vitest.config.ts",
+      "type": "file",
+      "name": "vitest.config.ts",
+      "summary": "Config raiz do Vitest do monorepo; declara apenas as opcoes globais da execucao, ja que os projetos (web, api, entities, persistence) ficam em `vitest.workspace.ts`.",
+      "tags": ["configuration", "test-infrastructure", "vitest", "root-config"],
+      "complexity": "simple",
+      "filePath": "vitest.config.ts"
+    },
+    {
+      "id": "file:vitest.quiet.config.ts",
+      "type": "file",
+      "name": "vitest.quiet.config.ts",
+      "summary": "Config do Vitest usada por `pnpm test:ai`: herda a config raiz e troca os reporters pelo `QuietReporter` com `silent: true`, cortando cabecalhos, listas de arquivos e logs de teste da saida.",
+      "tags": ["configuration", "test-infrastructure", "vitest", "ci-cd", "ai-tooling"],
+      "complexity": "simple",
+      "filePath": "vitest.quiet.config.ts"
+    },
+    {
+      "id": "class:test/quiet-reporter.ts:QuietReporter",
+      "type": "class",
+      "name": "QuietReporter",
+      "summary": "Implementacao de `Reporter` do Vitest que reduz a saida ao essencial: no-op em `onUserConsoleLog` e, em `onFinished`, resume a execucao num unico bloco com a primeira falha e a contagem de testes.",
+      "tags": ["vitest-reporter", "test-infrastructure", "class", "output-formatting"],
+      "complexity": "moderate",
+      "lineRange": { "start": 35, "end": 60 }
+    },
+    {
+      "id": "function:test/quiet-reporter.ts:onFinished",
+      "type": "function",
+      "name": "onFinished",
+      "summary": "Callback final do reporter: coleta todos os testes, separa os que falharam (ou cai para falhas fora de testes), e escreve no stdout `Tests pass` ou o resumo com a primeira falha renderizada e a contagem de quebrados.",
+      "tags": ["vitest-reporter", "callback", "test-results", "output-formatting"],
+      "complexity": "moderate",
+      "lineRange": { "start": 40, "end": 59 }
+    },
+    {
+      "id": "function:test/quiet-reporter.ts:collectTests",
+      "type": "function",
+      "name": "collectTests",
+      "summary": "Percorre a arvore de tasks do Vitest de cima para baixo acumulando apenas os testes folha, montando o titulo como `describe > describe > teste` durante a descida porque o ponteiro `suite` de volta ao pai ainda nao esta populado.",
+      "tags": ["test-results", "tree-walk", "vitest", "utility"],
+      "complexity": "moderate",
+      "lineRange": { "start": 67, "end": 85 }
+    },
+    {
+      "id": "function:test/quiet-reporter.ts:collectNonTestFailures",
+      "type": "function",
+      "name": "collectNonTestFailures",
+      "summary": "Captura falhas que nao pertencem a nenhum teste, como erros de carregamento de arquivo ou de suite, transformando-as em detalhes de falha para que a saida nunca fique vazia num suite vermelho.",
+      "tags": ["test-results", "error-handling", "tree-walk", "utility"],
+      "complexity": "moderate",
+      "lineRange": { "start": 95, "end": 125 }
+    },
+    {
+      "id": "function:test/quiet-reporter.ts:renderError",
+      "type": "function",
+      "name": "renderError",
+      "summary": "Formata o erro de uma falha em linhas de texto truncadas: mensagem, expected/received quando comparaveis e a stack relevante do projeto.",
+      "tags": ["output-formatting", "error-handling", "utility", "vitest"],
+      "complexity": "moderate",
+      "lineRange": { "start": 132, "end": 160 }
+    },
+    {
+      "id": "function:test/quiet-reporter.ts:renderStack",
+      "type": "function",
+      "name": "renderStack",
+      "summary": "Filtra as frames de stack que pertencem ao projeto, limita a quantidade exibida (`MAX_STACK_FRAMES`) e as renderiza em formato curto para a saida do reporter.",
+      "tags": ["stack-trace", "output-formatting", "utility"],
+      "complexity": "moderate",
+      "lineRange": { "start": 177, "end": 187 }
+    },
+    {
+      "id": "function:test/quiet-reporter.ts:parseStack",
+      "type": "function",
+      "name": "parseStack",
+      "summary": "Converte o texto de uma stack trace em frames estruturados (metodo, arquivo, linha, coluna) por meio de uma regex, descartando o prefixo do cwd dos caminhos.",
+      "tags": ["stack-trace", "parsing", "utility"],
+      "complexity": "moderate",
+      "lineRange": { "start": 189, "end": 207 }
+    }
+  ],
+  "edges": [
+    { "source": "file:test/quiet-reporter.ts", "target": "class:test/quiet-reporter.ts:QuietReporter", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "function:test/quiet-reporter.ts:onFinished", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "function:test/quiet-reporter.ts:collectTests", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "function:test/quiet-reporter.ts:collectNonTestFailures", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "function:test/quiet-reporter.ts:renderError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "function:test/quiet-reporter.ts:renderStack", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "function:test/quiet-reporter.ts:parseStack", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/quiet-reporter.ts", "target": "class:test/quiet-reporter.ts:QuietReporter", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:vitest.quiet.config.ts", "target": "file:test/quiet-reporter.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:vitest.quiet.config.ts", "target": "file:vitest.config.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:vitest.quiet.config.ts", "target": "class:test/quiet-reporter.ts:QuietReporter", "type": "depends_on", "weight": 0.6, "direction": "forward" }
+  ]
+}

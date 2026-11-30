@@ -1,0 +1,1339 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-after-stale-request.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 12,
+      "nonEmptyLines": 12,
+      "sections": [
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "expectedRevision",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 9
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-news-after-stale-request.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 11,
+      "nonEmptyLines": 11,
+      "sections": [
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "expectedRevision",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 12,
+      "nonEmptyLines": 12,
+      "sections": [
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "expectedRevision",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 9
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-unnamed-request.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 11,
+      "nonEmptyLines": 11,
+      "sections": [
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "expectedRevision",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-agent.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-email-summary.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 15,
+      "nonEmptyLines": 15,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 77,
+      "nonEmptyLines": 77,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-failed.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 28,
+      "nonEmptyLines": 28,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-pending.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 28,
+      "nonEmptyLines": 28,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 87,
+      "nonEmptyLines": 87,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tasks",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-news-global.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-news.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-router.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 15,
+      "nonEmptyLines": 15,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-skill.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 18,
+      "nonEmptyLines": 18,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-sleep.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 29,
+      "nonEmptyLines": 29,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tasks",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-global.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 36,
+      "nonEmptyLines": 36,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "tasks",
+          "level": 1,
+          "line": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-single-task.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 28,
+      "nonEmptyLines": 28,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "tasks",
+          "level": 1,
+          "line": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 36,
+      "nonEmptyLines": 36,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "tasks",
+          "level": 1,
+          "line": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-training.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 60,
+      "nonEmptyLines": 60,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown-no-body.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 15,
+      "nonEmptyLines": 15,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    }
+  ]
+}

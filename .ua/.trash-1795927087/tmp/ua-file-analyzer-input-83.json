@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agenda-free-time.json",
+      "language": "json",
+      "sizeLines": 810,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agenda-sequence.json",
+      "language": "json",
+      "sizeLines": 1325,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-after-restore.json",
+      "language": "json",
+      "sizeLines": 28,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-empty.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups.json",
+      "language": "json",
+      "sizeLines": 22,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-accepted.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-cancelled.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done-bare.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-failed.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running-step.json",
+      "language": "json",
+      "sizeLines": 23,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-list.json",
+      "language": "json",
+      "sizeLines": 22,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-model.json",
+      "language": "json",
+      "sizeLines": 199,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-restore-missing.json",
+      "language": "json",
+      "sizeLines": 22,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-restore.json",
+      "language": "json",
+      "sizeLines": 22,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-text-edited.json",
+      "language": "json",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-text-restored.json",
+      "language": "json",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-text.json",
+      "language": "json",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-request-text.json",
+      "language": "json",
+      "sizeLines": 391,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/agenda-free-time.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agenda-sequence.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-after-restore.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-backups.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-cancelled.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running-step.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-list.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-model.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-restore-missing.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-restore.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-text-edited.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-text-restored.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-file-text.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/agent-request-text.json": []
+  }
+}

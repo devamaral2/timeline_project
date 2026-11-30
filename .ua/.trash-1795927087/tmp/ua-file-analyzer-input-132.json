@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "design system/Marca e ícone do app-html/Marca-Icone.dc.html",
+      "language": "html",
+      "sizeLines": 65,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Marca e ícone do app-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Marca e ícone do app-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Marca-html/Main.dc.html",
+      "language": "html",
+      "sizeLines": 51,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Marca-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Marca-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Nota · detalhe · celular · Noite-html/Nota-Detalhe-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Nota · detalhe · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Nota · detalhe · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Nota · detalhe · desktop · Névoa-html/Nota-Detalhe-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Nota · detalhe · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Nota · detalhe · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Notas · celular · Noite-html/Notas-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 44,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Notas · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Notas · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Notas · desktop · Névoa-html/Notas-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 40,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Notas · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Notas · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Névoa e Noite-html/Cores-Temas.dc.html",
+      "language": "html",
+      "sizeLines": 47,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Névoa e Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Névoa e Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Serifa · opções-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Serifa · opções-html/Serifa-Opcoes.dc.html",
+      "language": "html",
+      "sizeLines": 68,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Serifa · opções-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Tarefa · detalhe · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "design system/Marca e ícone do app-html/Marca-Icone.dc.html": [],
+    "design system/Marca e ícone do app-html/README.md": [],
+    "design system/Marca e ícone do app-html/support.js": [],
+    "design system/Marca-html/Main.dc.html": [],
+    "design system/Marca-html/README.md": [],
+    "design system/Marca-html/support.js": [],
+    "design system/Nota · detalhe · celular · Noite-html/Nota-Detalhe-Celular-Noite.dc.html": [],
+    "design system/Nota · detalhe · celular · Noite-html/README.md": [],
+    "design system/Nota · detalhe · celular · Noite-html/support.js": [],
+    "design system/Nota · detalhe · desktop · Névoa-html/Nota-Detalhe-Desktop-Nevoa.dc.html": [],
+    "design system/Nota · detalhe · desktop · Névoa-html/README.md": [],
+    "design system/Nota · detalhe · desktop · Névoa-html/support.js": [],
+    "design system/Notas · celular · Noite-html/Notas-Celular-Noite.dc.html": [],
+    "design system/Notas · celular · Noite-html/README.md": [],
+    "design system/Notas · celular · Noite-html/support.js": [],
+    "design system/Notas · desktop · Névoa-html/Notas-Desktop-Nevoa.dc.html": [],
+    "design system/Notas · desktop · Névoa-html/README.md": [],
+    "design system/Notas · desktop · Névoa-html/support.js": [],
+    "design system/Névoa e Noite-html/Cores-Temas.dc.html": [],
+    "design system/Névoa e Noite-html/README.md": [],
+    "design system/Névoa e Noite-html/support.js": [],
+    "design system/Serifa · opções-html/README.md": [],
+    "design system/Serifa · opções-html/Serifa-Opcoes.dc.html": [],
+    "design system/Serifa · opções-html/support.js": [],
+    "design system/Tarefa · detalhe · celular · Noite-html/README.md": []
+  }
+}

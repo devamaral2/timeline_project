@@ -1,0 +1,95 @@
+{
+  "nodes": [
+    {
+      "id": "document:.agents/plugins/README.md",
+      "type": "document",
+      "name": "README.md (plugins)",
+      "summary": "Documento curto que explica o diretório `.agents/plugins`: os manifestos registram finalidade, permissões mínimas, dependências e forma de revogação de cada integração, enquanto a autenticação acontece fora do repositório. Deixa explícito que tokens, cookies, perfis e configurações pessoais pertencem ao ambiente do agente, não ao Git.",
+      "tags": ["documentation", "plugins", "seguranca", "agentes", "contratos"],
+      "complexity": "simple",
+      "filePath": ".agents/plugins/README.md"
+    },
+    {
+      "id": "config:.agents/plugins/manifest.yaml",
+      "type": "config",
+      "name": "manifest.yaml",
+      "summary": "Manifesto central dos plugins do agente: na versão de schema 1 mapeia as integrações linear, gmail, github e ai-memory para seu arquivo de exemplo, o modo de autenticação (external-connector ou local-service-or-external-connector) e as permissões concedidas a cada uma. Funciona como índice de contratos sanitizados, sem guardar credenciais.",
+      "tags": ["configuration", "plugins", "permissoes", "agentes", "manifesto"],
+      "complexity": "simple",
+      "filePath": ".agents/plugins/manifest.yaml"
+    },
+    {
+      "id": "config:.agents/plugins/ai-memory.example.yaml",
+      "type": "config",
+      "name": "ai-memory.example.yaml",
+      "summary": "Contrato de exemplo do plugin ai-memory, que dá memória persistente e roteamento de observações por projeto ao agente. Declara autenticação via serviço local ou conector externo, token nunca versionado, permissões de leitura/escrita de memória e escrita de eventos de ciclo de vida, e exige sanitização de segredos com hooks fail-open.",
+      "tags": ["configuration", "plugins", "memoria", "privacidade", "agentes"],
+      "complexity": "simple",
+      "filePath": ".agents/plugins/ai-memory.example.yaml"
+    },
+    {
+      "id": "config:.agents/plugins/github.example.yaml",
+      "type": "config",
+      "name": "github.example.yaml",
+      "summary": "Contrato de exemplo da integração GitHub, voltada ao repositório e ao trabalho de issues. Define autenticação por conector externo com token nunca versionado e permissões de leitura de repositório e leitura/escrita de issues e pull requests.",
+      "tags": ["configuration", "plugins", "github", "permissoes", "agentes"],
+      "complexity": "simple",
+      "filePath": ".agents/plugins/github.example.yaml"
+    },
+    {
+      "id": "config:.agents/plugins/gmail.example.yaml",
+      "type": "config",
+      "name": "gmail.example.yaml",
+      "summary": "Contrato de exemplo da integração Gmail, usada para leitura de perfil e de e-mail. Restringe o envio de mensagens a confirmação explícita (`mail:send-explicit-only`) e mantém a autenticação em conector externo, com token fora do repositório.",
+      "tags": ["configuration", "plugins", "gmail", "permissoes", "privacidade"],
+      "complexity": "simple",
+      "filePath": ".agents/plugins/gmail.example.yaml"
+    },
+    {
+      "id": "config:.agents/plugins/linear.example.yaml",
+      "type": "config",
+      "name": "linear.example.yaml",
+      "summary": "Contrato de exemplo da integração Linear, que sustenta o gerenciamento do plano e das issues do projeto pelo agente. Declara autenticação via conector externo com token nunca versionado e permissões de leitura/escrita em issues, projetos e comentários.",
+      "tags": ["configuration", "plugins", "linear", "permissoes", "agentes"],
+      "complexity": "simple",
+      "filePath": ".agents/plugins/linear.example.yaml"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.agents/plugins/README.md",
+      "target": "config:.agents/plugins/manifest.yaml",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/plugins/manifest.yaml",
+      "target": "config:.agents/plugins/ai-memory.example.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/plugins/manifest.yaml",
+      "target": "config:.agents/plugins/github.example.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/plugins/manifest.yaml",
+      "target": "config:.agents/plugins/gmail.example.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/plugins/manifest.yaml",
+      "target": "config:.agents/plugins/linear.example.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

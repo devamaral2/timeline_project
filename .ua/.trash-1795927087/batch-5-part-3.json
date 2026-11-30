@@ -1,0 +1,778 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "type": "file",
+      "name": "DocumentIcons.kt",
+      "summary": "Guarda os desenhos SVG dos tipos de artefato (letra, jornal, carta, vídeo, bússola e movimento) usados nas listas e nos cartões de documento.",
+      "tags": [
+        "design-system",
+        "documents",
+        "icons",
+        "svg"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt:DocumentIcons",
+      "type": "class",
+      "name": "DocumentIcons",
+      "summary": "Objeto com os traços SVG de cada tipo e a escolha do glifo pelo tipo visual do artefato.",
+      "tags": [
+        "design-system",
+        "icons",
+        "documents"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        10,
+        83
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt:glyph",
+      "type": "function",
+      "name": "glyph",
+      "summary": "Escolhe o glifo do tipo visual do artefato.",
+      "tags": [
+        "icons",
+        "documents",
+        "mapping"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        61,
+        72
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "type": "file",
+      "name": "DocumentsScreen.kt",
+      "summary": "Aba Artefatos: lista os artefatos em gavetas por tipo, com a busca do menu da seção e os estados de carregamento, erro e vazio.",
+      "tags": [
+        "compose",
+        "documents",
+        "screen",
+        "list",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentsScreen",
+      "type": "function",
+      "name": "DocumentsScreen",
+      "summary": "Entrada da aba, com ViewModel Hilt e recarga da lista ao voltar à tela.",
+      "tags": [
+        "documents",
+        "screen",
+        "lifecycle"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        82,
+        113
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentsContent",
+      "type": "function",
+      "name": "DocumentsContent",
+      "summary": "Conteúdo da aba com legenda, gavetas e os estados de lista.",
+      "tags": [
+        "documents",
+        "screen",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        115,
+        188
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DrawerHead",
+      "type": "function",
+      "name": "DrawerHead",
+      "summary": "Cabeçalho de uma gaveta de tipo, com contagem e alternância de aberta/fechada.",
+      "tags": [
+        "documents",
+        "drawer",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        200,
+        247
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentRow",
+      "type": "function",
+      "name": "DocumentRow",
+      "summary": "Linha de um artefato na gaveta, com ícone, nome e fatos de apoio.",
+      "tags": [
+        "documents",
+        "list",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        250,
+        283
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:EmptyList",
+      "type": "function",
+      "name": "EmptyList",
+      "summary": "Estado vazio da aba, distinguindo \"ainda não há\" de \"nada encontrado\".",
+      "tags": [
+        "documents",
+        "empty-state",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        378,
+        413
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "type": "file",
+      "name": "DocumentsViewModel.kt",
+      "summary": "ViewModel Hilt da lista de artefatos: carrega a lista, busca com espera depois da última tecla, mantém filtros e gavetas e trata o puxar para recarregar.",
+      "tags": [
+        "viewmodel",
+        "documents",
+        "list",
+        "hilt",
+        "search"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:DocumentsViewModel",
+      "type": "class",
+      "name": "DocumentsViewModel",
+      "summary": "ViewModel da lista de artefatos, com busca adiada, gavetas e modo de visualização.",
+      "tags": [
+        "viewmodel",
+        "documents",
+        "list"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        98,
+        198
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:DocumentsUiState",
+      "type": "class",
+      "name": "DocumentsUiState",
+      "summary": "Estado da lista: artefatos, busca, filtros, gavetas abertas e avisos de recarga.",
+      "tags": [
+        "state",
+        "documents",
+        "list"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        39,
+        96
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:load",
+      "type": "function",
+      "name": "load",
+      "summary": "Lê a lista na API, opcionalmente em silêncio, e atualiza o estado.",
+      "tags": [
+        "documents",
+        "load",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        158,
+        197
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:search",
+      "type": "function",
+      "name": "search",
+      "summary": "Aplica o texto digitado com espera de 250 ms antes de consultar a API.",
+      "tags": [
+        "documents",
+        "search",
+        "debounce"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        117,
+        129
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "type": "file",
+      "name": "MarkdownView.kt",
+      "summary": "Leitor markdown dos artefatos de texto em Compose: títulos, listas, código, citações, tabelas, imagens e vídeo, com âncoras `#t-125` e links externos.",
+      "tags": [
+        "compose",
+        "markdown",
+        "documents",
+        "ui",
+        "renderer"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:MarkdownView",
+      "type": "function",
+      "name": "MarkdownView",
+      "summary": "Entrada do leitor markdown, com âncoras, imagens e pedido de rolagem até um trecho.",
+      "tags": [
+        "markdown",
+        "renderer",
+        "documents"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        93,
+        116
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:MarkdownBlocks",
+      "type": "function",
+      "name": "MarkdownBlocks",
+      "summary": "Sequência de blocos do markdown com espaçamento uniforme.",
+      "tags": [
+        "markdown",
+        "renderer",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        143,
+        162
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:Anchors",
+      "type": "class",
+      "name": "Anchors",
+      "summary": "Guarda os requesteres de âncora e rola até o trecho pedido por um link.",
+      "tags": [
+        "markdown",
+        "scroll",
+        "anchor"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        119,
+        131
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:VideoBlock",
+      "type": "function",
+      "name": "VideoBlock",
+      "summary": "Cartão do vídeo do artefato, com abertura externa.",
+      "tags": [
+        "markdown",
+        "video",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        390,
+        417
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:TableRow",
+      "type": "function",
+      "name": "TableRow",
+      "summary": "Linha de tabela markdown, com cabeçalho e células.",
+      "tags": [
+        "markdown",
+        "table",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        357,
+        380
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "type": "file",
+      "name": "SummaryCardsView.kt",
+      "summary": "Mostra o texto de notícias, resumo de e-mail e transcrição em fichas de cartão, com números no topo, grupos do markdown e a transcrição recolhida atrás de um botão.",
+      "tags": [
+        "compose",
+        "documents",
+        "summary",
+        "cards",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:SummaryCardsView",
+      "type": "function",
+      "name": "SummaryCardsView",
+      "summary": "Entrada das fichas de resumo, com a ação preenchida da tela e a transcrição recolhida.",
+      "tags": [
+        "summary",
+        "cards",
+        "documents"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        97,
+        179
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:PeakTrack",
+      "type": "function",
+      "name": "PeakTrack",
+      "summary": "Linha do tempo do vídeo com os picos de fala e o trecho que abre a transcrição.",
+      "tags": [
+        "summary",
+        "transcript",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        600,
+        631
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:RowsGroup",
+      "type": "function",
+      "name": "RowsGroup",
+      "summary": "Grupo de linhas de uma ficha de resumo.",
+      "tags": [
+        "summary",
+        "list",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        522,
+        543
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:Fold",
+      "type": "function",
+      "name": "Fold",
+      "summary": "Dobra que abre e fecha um grupo longo de linhas da ficha.",
+      "tags": [
+        "summary",
+        "collapse",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        486,
+        519
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt:DocumentIcons",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt:DocumentIcons",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt:glyph",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt:glyph",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentsScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentsScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentsContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentsContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DrawerHead",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DrawerHead",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:DocumentRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:EmptyList",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt:EmptyList",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:DocumentsViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:DocumentsViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:DocumentsUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:DocumentsUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:load",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:load",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:search",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt:search",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:MarkdownView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:MarkdownView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:MarkdownBlocks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:MarkdownBlocks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:Anchors",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:Anchors",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:VideoBlock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:VideoBlock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:TableRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt:TableRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:SummaryCardsView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:SummaryCardsView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:PeakTrack",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:PeakTrack",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:RowsGroup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:RowsGroup",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:Fold",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt:Fold",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/InlineRun.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/SummaryCardsView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

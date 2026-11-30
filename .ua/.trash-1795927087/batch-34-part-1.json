@@ -1,0 +1,1012 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts",
+      "type": "file",
+      "name": "agent-file-artifacts.reconciler.test.ts",
+      "summary": "Testes do reconciler de artefatos de arquivo dos agentes: monta um store em memória e confere que cada agente `.md` recebe os artefatos e as tags esperadas.",
+      "tags": [
+        "test",
+        "agent",
+        "artifact",
+        "reconciler",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "type": "file",
+      "name": "agent-file-artifacts.reconciler.ts",
+      "summary": "Reconcilia os artefatos de arquivo declarados pelos agentes com o store: cria ou atualiza o artefato de cada `.md` com nome derivado, tags e conteúdo do prompt.",
+      "tags": [
+        "agent",
+        "artifact",
+        "reconciliation",
+        "service"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "type": "file",
+      "name": "stub-scoped-sql-query.ts",
+      "summary": "Dublê de teste de `ScopedSqlQuery` que devolve resultados fixos, permitindo exercitar o agente sem banco de dados.",
+      "tags": [
+        "testing",
+        "stub",
+        "sql",
+        "test-double"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/agent/time.ts",
+      "type": "file",
+      "name": "time.ts",
+      "summary": "Constantes e helpers de data/hora usados nos prompts dos agentes: fuso de São Paulo, `formatNow` legível e `isoNow` em ISO.",
+      "tags": [
+        "utility",
+        "date-time",
+        "timezone",
+        "agent"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/agent/time.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "type": "file",
+      "name": "generate-food.usecase.ts",
+      "summary": "Caso de uso que gera um artefato de refeição a partir de texto livre: interpreta a descrição com o gateway de parsing de comida, calcula os totais nutricionais e persiste o artefato.",
+      "tags": [
+        "use-case",
+        "artifact",
+        "food",
+        "ai"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/artifacts/generate-food.usecase.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.test.ts",
+      "type": "file",
+      "name": "describe-recurrence-rule.test.ts",
+      "summary": "Testes da descrição textual de regras de recorrência, cobrindo cadências, dias da semana e horários.",
+      "tags": [
+        "test",
+        "recurrence",
+        "formatting",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/recurrences/describe-recurrence-rule.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "type": "file",
+      "name": "describe-recurrence-rule.ts",
+      "summary": "Traduz uma regra de recorrência (RRULE) para uma frase em português, com cadência, dias da semana e horário.",
+      "tags": [
+        "recurrence",
+        "formatting",
+        "domain",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/recurrences/describe-recurrence-rule.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "type": "file",
+      "name": "chat-title-worker.test.ts",
+      "summary": "Testes do worker que gera o título da conversa, usando store e kit de teste de pedidos em memória.",
+      "tags": [
+        "test",
+        "worker",
+        "chat",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/chat-title-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "type": "file",
+      "name": "chat-title-worker.ts",
+      "summary": "Worker em background que pede ao agente um título curto para a conversa e o grava no pedido; `cleanChatTitle` normaliza a resposta do modelo.",
+      "tags": [
+        "worker",
+        "background-job",
+        "chat",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/chat-title-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/conversation-actions.test.ts",
+      "type": "file",
+      "name": "conversation-actions.test.ts",
+      "summary": "Testes das ações que a rota por passos executa na própria conversa, incluindo a heurística que reconhece o nome do projeto na mensagem.",
+      "tags": [
+        "test",
+        "chat",
+        "conversation",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/conversation-actions.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "type": "file",
+      "name": "conversation-actions.ts",
+      "summary": "Ações que a rota por passos executa sozinha na conversa (colocá-la num projeto, enviá-la para revisão) chamando os casos de uso da API; inclui a heurística `projectSpokenIn`.",
+      "tags": [
+        "chat",
+        "conversation",
+        "use-case-adapter",
+        "text-matching"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/conversation-actions.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/conversation-note.ts",
+      "type": "file",
+      "name": "conversation-note.ts",
+      "summary": "Monta a nota curta de conversa usada no prompt do turno, indicando ao agente a qual conversa o pedido pertence.",
+      "tags": [
+        "utility",
+        "chat",
+        "prompt",
+        "formatting"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/conversation-note.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "type": "file",
+      "name": "hermes-turn-worker.test.ts",
+      "summary": "Testes do turno conduzido pelo Hermes, com cliente Hermes e serviço de jobs dublados e captura de trace.",
+      "tags": [
+        "test",
+        "worker",
+        "hermes",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/hermes-turn-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "type": "file",
+      "name": "hermes-turn-worker.ts",
+      "summary": "Worker que conduz um turno do pedido pelo Hermes: envia a mensagem, acompanha o status do agente e trata indisponibilidade, usando `HERMES_OFF_MESSAGE` como resposta de fallback.",
+      "tags": [
+        "worker",
+        "background-job",
+        "hermes",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/hermes-turn-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/jev-router-artifacts.test.ts",
+      "type": "file",
+      "name": "jev-router-artifacts.test.ts",
+      "summary": "Testes do reconciler de artefatos do roteador por passos, verificando o que é gravado a partir das escolhas do JEV.",
+      "tags": [
+        "test",
+        "artifact",
+        "router",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/jev-router-artifacts.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "type": "file",
+      "name": "jev-router-artifacts.ts",
+      "summary": "Reconcilia os artefatos das rotas e passos de um pedido a partir das escolhas do JEV, gravando o registro exibido na aba Processo; `jevRouterArtifacts` monta a lista.",
+      "tags": [
+        "artifact",
+        "router",
+        "jev",
+        "reconciliation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/jev-router-artifacts.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts:agentFileArtifactName",
+      "type": "function",
+      "name": "agentFileArtifactName",
+      "summary": "Deriva o nome do artefato de arquivo a partir do nome do agente, num padrão estável usado na reconciliação.",
+      "tags": [
+        "naming",
+        "artifact",
+        "helper"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        7,
+        11
+      ],
+      "filePath": "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts:AgentFileArtifactsReconciler",
+      "type": "class",
+      "name": "AgentFileArtifactsReconciler",
+      "summary": "Reconcilia os artefatos de arquivo dos agentes com o store: compara o estado desejado (nome, tags, texto) com o atual e cria ou atualiza cada artefato.",
+      "tags": [
+        "reconciler",
+        "artifact",
+        "agent",
+        "service"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        25,
+        77
+      ],
+      "filePath": "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts:StubScopedSqlQuery",
+      "type": "class",
+      "name": "StubScopedSqlQuery",
+      "summary": "Dublê de `ScopedSqlQuery` para testes: implementa a interface com respostas controladas, sem tocar no banco.",
+      "tags": [
+        "testing",
+        "stub",
+        "sql",
+        "test-double"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        3,
+        18
+      ],
+      "filePath": "apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/time.ts:formatNow",
+      "type": "function",
+      "name": "formatNow",
+      "summary": "Formata a data/hora atual em texto legível no fuso do time, para uso nos prompts dos agentes.",
+      "tags": [
+        "date-time",
+        "formatting",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        7,
+        9
+      ],
+      "filePath": "apps/api/src/api-core/agent/time.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/agent/time.ts:isoNow",
+      "type": "function",
+      "name": "isoNow",
+      "summary": "Devolve a data/hora em ISO 8601 no fuso do time, formato consumido pelos prompts dos agentes.",
+      "tags": [
+        "date-time",
+        "iso",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        17
+      ],
+      "filePath": "apps/api/src/api-core/agent/time.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/artifacts/generate-food.usecase.ts:GenerateFoodUseCase",
+      "type": "class",
+      "name": "GenerateFoodUseCase",
+      "summary": "Orquestra a geração de um artefato de refeição: chama o gateway de parsing, soma os totais via serviço de totais e grava o artefato no repositório.",
+      "tags": [
+        "use-case",
+        "food",
+        "artifact",
+        "orchestrator"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        11,
+        55
+      ],
+      "filePath": "apps/api/src/api-core/artifacts/generate-food.usecase.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts:describeRecurrenceRule",
+      "type": "function",
+      "name": "describeRecurrenceRule",
+      "summary": "Ponto de entrada que converte uma regra de recorrência em frase legível, delegando a montagem da cadência e dos rótulos de dias e horário.",
+      "tags": [
+        "recurrence",
+        "formatting",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        62,
+        69
+      ],
+      "filePath": "apps/api/src/api-core/recurrences/describe-recurrence-rule.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/chat-title-worker.ts:cleanChatTitle",
+      "type": "function",
+      "name": "cleanChatTitle",
+      "summary": "Limpa a resposta do modelo para virar título: remove quebras, aspas e espaços extras e corta no tamanho máximo.",
+      "tags": [
+        "chat",
+        "normalization",
+        "helper"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        19,
+        22
+      ],
+      "filePath": "apps/api/src/api-core/requests/chat-title-worker.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/chat-title-worker.ts:ChatTitleWorker",
+      "type": "class",
+      "name": "ChatTitleWorker",
+      "summary": "Worker em background que roda o agente de título sobre a conversa e grava o título limpo de volta no pedido.",
+      "tags": [
+        "worker",
+        "background-job",
+        "chat",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        34,
+        59
+      ],
+      "filePath": "apps/api/src/api-core/requests/chat-title-worker.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/conversation-actions.ts:projectSpokenIn",
+      "type": "function",
+      "name": "projectSpokenIn",
+      "summary": "Descobre qual projeto do catálogo a pessoa citou na mensagem, comparando nomes sem acento/caixa como palavra inteira e preferindo o mais longo.",
+      "tags": [
+        "text-matching",
+        "project",
+        "heuristic"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        36,
+        46
+      ],
+      "filePath": "apps/api/src/api-core/requests/conversation-actions.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/conversation-actions.ts:ConversationActionsFromUseCases",
+      "type": "class",
+      "name": "ConversationActionsFromUseCases",
+      "summary": "Implementa as ações da conversa sobre os casos de uso de projeto e de revisão, devolvendo a frase que vira a resposta do turno.",
+      "tags": [
+        "adapter",
+        "conversation",
+        "use-case"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        53,
+        69
+      ],
+      "filePath": "apps/api/src/api-core/requests/conversation-actions.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/hermes-turn-worker.ts:HermesTurnWorker",
+      "type": "class",
+      "name": "HermesTurnWorker",
+      "summary": "Executa um turno pelo Hermes: registra o job, envia a mensagem, acompanha o status do agente e finaliza o passo com sucesso ou falha tratada.",
+      "tags": [
+        "worker",
+        "hermes",
+        "background-job"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        22,
+        74
+      ],
+      "filePath": "apps/api/src/api-core/requests/hermes-turn-worker.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/jev-router-artifacts.ts:jevRouterArtifacts",
+      "type": "function",
+      "name": "jevRouterArtifacts",
+      "summary": "Monta a lista de artefatos das rotas e passos a partir das escolhas do JEV, com parâmetros comuns e a decisão de cada pergunta.",
+      "tags": [
+        "artifact",
+        "router",
+        "jev"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        27,
+        44
+      ],
+      "filePath": "apps/api/src/api-core/requests/jev-router-artifacts.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/jev-router-artifacts.ts:RouterArtifactsReconciler",
+      "type": "class",
+      "name": "RouterArtifactsReconciler",
+      "summary": "Reconcilia no store os artefatos do roteador do pedido, criando ou atualizando o registro de rotas e passos.",
+      "tags": [
+        "reconciler",
+        "artifact",
+        "router"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        50,
+        79
+      ],
+      "filePath": "apps/api/src/api-core/requests/jev-router-artifacts.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "function:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts:agentFileArtifactName",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "function:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts:agentFileArtifactName",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "class:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts:AgentFileArtifactsReconciler",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "class:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts:AgentFileArtifactsReconciler",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "target": "class:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts:StubScopedSqlQuery",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "target": "class:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts:StubScopedSqlQuery",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/time.ts",
+      "target": "function:apps/api/src/api-core/agent/time.ts:formatNow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/time.ts",
+      "target": "function:apps/api/src/api-core/agent/time.ts:formatNow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/time.ts",
+      "target": "function:apps/api/src/api-core/agent/time.ts:isoNow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/time.ts",
+      "target": "function:apps/api/src/api-core/agent/time.ts:isoNow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "target": "class:apps/api/src/api-core/artifacts/generate-food.usecase.ts:GenerateFoodUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "target": "class:apps/api/src/api-core/artifacts/generate-food.usecase.ts:GenerateFoodUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "target": "function:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts:describeRecurrenceRule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "target": "function:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts:describeRecurrenceRule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "function:apps/api/src/api-core/requests/chat-title-worker.ts:cleanChatTitle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "function:apps/api/src/api-core/requests/chat-title-worker.ts:cleanChatTitle",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/chat-title-worker.ts:ChatTitleWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/chat-title-worker.ts:ChatTitleWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "function:apps/api/src/api-core/requests/conversation-actions.ts:projectSpokenIn",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "function:apps/api/src/api-core/requests/conversation-actions.ts:projectSpokenIn",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "class:apps/api/src/api-core/requests/conversation-actions.ts:ConversationActionsFromUseCases",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "class:apps/api/src/api-core/requests/conversation-actions.ts:ConversationActionsFromUseCases",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/hermes-turn-worker.ts:HermesTurnWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/hermes-turn-worker.ts:HermesTurnWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "function:apps/api/src/api-core/requests/jev-router-artifacts.ts:jevRouterArtifacts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "function:apps/api/src/api-core/requests/jev-router-artifacts.ts:jevRouterArtifacts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "class:apps/api/src/api-core/requests/jev-router-artifacts.ts:RouterArtifactsReconciler",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "class:apps/api/src/api-core/requests/jev-router-artifacts.ts:RouterArtifactsReconciler",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.test.ts",
+      "target": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.test.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "target": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-note.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.test.ts",
+      "target": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "target": "file:apps/api/src/api-core/recurrences/describe-recurrence-rule.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/chat-title-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-actions.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "target": "file:apps/api/src/api-core/requests/jev-router-artifacts.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

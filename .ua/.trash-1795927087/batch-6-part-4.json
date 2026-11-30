@@ -1,0 +1,1444 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt",
+      "type": "file",
+      "name": "RecurrenceRow.kt",
+      "summary": "Editor de recorrência do formulário de tarefa: chips de frequência, intervalo, dias da semana, data final e prévia do agendamento da série.",
+      "tags": [
+        "component",
+        "compose",
+        "recurrence",
+        "form",
+        "editing"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "type": "file",
+      "name": "TaskEditFields.kt",
+      "summary": "Campos do formulário de edição de tarefa: cabeçalho com tipo e status, título, datas, lembretes, local, tags e descrição.",
+      "tags": [
+        "component",
+        "compose",
+        "form",
+        "editing",
+        "fields"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:HeaderFields",
+      "type": "function",
+      "name": "HeaderFields",
+      "summary": "Cabeçalho do formulário com tipo da tarefa, status e chips de escolha.",
+      "tags": [
+        "component",
+        "header",
+        "form"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 94,
+        "end": 180
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:FormField",
+      "type": "function",
+      "name": "FormField",
+      "summary": "Campo de formulário genérico com rótulo, valor, placeholder e ação de limpar.",
+      "tags": [
+        "component",
+        "field",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 236,
+        "end": 290
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:InfoSection",
+      "type": "function",
+      "name": "InfoSection",
+      "summary": "Seção com os campos de data, projeto e recorrência no formulário.",
+      "tags": [
+        "component",
+        "section",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 297,
+        "end": 346
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:LocationSection",
+      "type": "function",
+      "name": "LocationSection",
+      "summary": "Seção de localização com busca de lugar, sugestões e limpeza do endereço.",
+      "tags": [
+        "component",
+        "location",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 634,
+        "end": 688
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:TagsSection",
+      "type": "function",
+      "name": "TagsSection",
+      "summary": "Seção de tags com chips removíveis, entrada de nova tag e sugestões.",
+      "tags": [
+        "component",
+        "tags",
+        "form"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 692,
+        "end": 755
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:OptionSheet",
+      "type": "function",
+      "name": "OptionSheet",
+      "summary": "Folha de opções usada para escolher um valor de campo do formulário.",
+      "tags": [
+        "component",
+        "sheet",
+        "form"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 781,
+        "end": 832
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditIcons.kt",
+      "type": "file",
+      "name": "TaskEditIcons.kt",
+      "summary": "Ícones SVG (lucide) usados pelo formulário de edição de tarefa, como lápis e relógio.",
+      "tags": [
+        "icons",
+        "design-system",
+        "compose",
+        "editing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditIcons.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "type": "file",
+      "name": "TaskEditProjectField.kt",
+      "summary": "Campo de projeto do formulário: linha com o projeto selecionado, host do seletor de projetos e rodapé para criar um projeto novo.",
+      "tags": [
+        "component",
+        "compose",
+        "project",
+        "picker",
+        "form"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectRow",
+      "type": "function",
+      "name": "ProjectRow",
+      "summary": "Linha clicável que mostra a marca e o nome do projeto selecionado, com ação de troca.",
+      "tags": [
+        "component",
+        "project",
+        "row"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 40,
+        "end": 78
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectPickerHost",
+      "type": "function",
+      "name": "ProjectPickerHost",
+      "summary": "Hospeda a folha de seleção de projetos e liga o resultado ao formulário.",
+      "tags": [
+        "component",
+        "picker",
+        "project"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 81,
+        "end": 97
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectCreateFooter",
+      "type": "function",
+      "name": "ProjectCreateFooter",
+      "summary": "Rodapé do seletor que permite criar um projeto com o nome digitado.",
+      "tags": [
+        "component",
+        "footer",
+        "project"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 100,
+        "end": 125
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "type": "file",
+      "name": "TaskEditScreen.kt",
+      "summary": "Tela de criação e edição de tarefa: barra de edição com IA, avisos de estado, corpo do formulário e rodapé com ação de salvar.",
+      "tags": [
+        "screen",
+        "compose",
+        "editing",
+        "form",
+        "task"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditPage",
+      "type": "function",
+      "name": "TaskEditPage",
+      "summary": "Ponto de entrada do formulário: coleta o estado, monta as ações e trata a saída da tela.",
+      "tags": [
+        "screen",
+        "entry-point",
+        "compose"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 59,
+        "end": 101
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditScreen",
+      "type": "function",
+      "name": "TaskEditScreen",
+      "summary": "Layout do formulário com barra de edição, avisos, corpo rolável e rodapé.",
+      "tags": [
+        "screen",
+        "layout",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 129,
+        "end": 160
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:EditBar",
+      "type": "function",
+      "name": "EditBar",
+      "summary": "Barra de edição assistida por IA com entrada de texto e ações de edição de entidade.",
+      "tags": [
+        "component",
+        "edit-bar",
+        "ai"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 171,
+        "end": 207
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:FormBody",
+      "type": "function",
+      "name": "FormBody",
+      "summary": "Corpo do formulário que compõe os campos de cabeçalho, informações, local, tags e artefatos.",
+      "tags": [
+        "component",
+        "form",
+        "composition"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 209,
+        "end": 245
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:Footer",
+      "type": "function",
+      "name": "Footer",
+      "summary": "Rodapé do formulário com aviso de estado e botão de salvar.",
+      "tags": [
+        "component",
+        "footer",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 248,
+        "end": 277
+      }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditActions",
+      "type": "class",
+      "name": "TaskEditActions",
+      "summary": "Agrupa os callbacks expostos pela tela de edição ao host.",
+      "tags": [
+        "callbacks",
+        "editing",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 104,
+        "end": 127
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "type": "file",
+      "name": "TaskEditViewModel.kt",
+      "summary": "ViewModel do formulário de tarefa: carrega o rascunho, edita campos, sugere tags e locais, gerencia séries de recorrência e salva com chave de idempotência.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "form",
+        "recurrence",
+        "idempotency"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:TaskEditViewModel",
+      "type": "class",
+      "name": "TaskEditViewModel",
+      "summary": "Mantém o rascunho da tarefa, a hierarquia e as séries, e executa criação, edição e exclusão.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "form"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 150,
+        "end": 586
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:load",
+      "type": "function",
+      "name": "load",
+      "summary": "Carrega a tarefa para edição e monta o rascunho, a recorrência e a hierarquia inicial.",
+      "tags": [
+        "data-loading",
+        "draft",
+        "state-update"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 242,
+        "end": 278
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:suggestTags",
+      "type": "function",
+      "name": "suggestTags",
+      "summary": "Consulta sugestões de tags a partir do texto digitado e atualiza as opções.",
+      "tags": [
+        "suggestions",
+        "tags",
+        "debounce"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 299,
+        "end": 320
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:typeLocation",
+      "type": "function",
+      "name": "typeLocation",
+      "summary": "Busca locais para o texto digitado e atualiza a lista de sugestões.",
+      "tags": [
+        "suggestions",
+        "location",
+        "debounce"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 323,
+        "end": 344
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:loadSeries",
+      "type": "function",
+      "name": "loadSeries",
+      "summary": "Carrega os dados da série de recorrência para edição ou exclusão.",
+      "tags": [
+        "data-loading",
+        "recurrence",
+        "series"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 376,
+        "end": 405
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:deleteSeries",
+      "type": "function",
+      "name": "deleteSeries",
+      "summary": "Exclui a série de recorrência e atualiza o estado do formulário.",
+      "tags": [
+        "delete",
+        "recurrence",
+        "action"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 408,
+        "end": 433
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:save",
+      "type": "function",
+      "name": "save",
+      "summary": "Decide entre criação e edição a partir do rascunho e dispara a gravação.",
+      "tags": [
+        "save",
+        "form",
+        "action"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 436,
+        "end": 470
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:edit",
+      "type": "function",
+      "name": "edit",
+      "summary": "Envia a edição da tarefa e trata conflito recarregando o estado.",
+      "tags": [
+        "save",
+        "conflict",
+        "action"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 523,
+        "end": 551
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:reloadAfterConflict",
+      "type": "function",
+      "name": "reloadAfterConflict",
+      "summary": "Recarrega a tarefa após conflito de edição e reaplica o rascunho do usuário.",
+      "tags": [
+        "conflict",
+        "reload",
+        "state-update"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 563,
+        "end": 580
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "type": "file",
+      "name": "TaskHierarchyEditor.kt",
+      "summary": "Editor de hierarquia da tarefa: escolhe pai e subtarefas, cria tarefas na hora e delega sugestões ao Hermes.",
+      "tags": [
+        "controller",
+        "hierarchy",
+        "picker",
+        "agent",
+        "coroutine"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:TaskHierarchyEditor",
+      "type": "class",
+      "name": "TaskHierarchyEditor",
+      "summary": "Coordena a escolha de pai e subtarefas, a criação rápida e a sugestão de hierarquia pelo Hermes.",
+      "tags": [
+        "controller",
+        "hierarchy",
+        "picker"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 95,
+        "end": 280
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:sync",
+      "type": "function",
+      "name": "sync",
+      "summary": "Sincroniza as tarefas vinculadas do rascunho com os dados carregados do repositório.",
+      "tags": [
+        "hierarchy",
+        "sync",
+        "state-update"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 128,
+        "end": 145
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:create",
+      "type": "function",
+      "name": "create",
+      "summary": "Cria uma tarefa a partir do texto digitado e a adiciona à hierarquia.",
+      "tags": [
+        "create",
+        "hierarchy",
+        "action"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 178,
+        "end": 194
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:askHermes",
+      "type": "function",
+      "name": "askHermes",
+      "summary": "Pede ao agente Hermes uma sugestão de hierarquia e aplica o resultado ao rascunho.",
+      "tags": [
+        "agent",
+        "hierarchy",
+        "suggestion"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 197,
+        "end": 249
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "type": "file",
+      "name": "TaskHierarchySection.kt",
+      "summary": "Seção de hierarquia do formulário: tarefa pai, subtarefas vinculadas, escolha de tarefa e rodapé de criação.",
+      "tags": [
+        "component",
+        "compose",
+        "hierarchy",
+        "form",
+        "linked-tasks"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:HierarchySections",
+      "type": "function",
+      "name": "HierarchySections",
+      "summary": "Seção que reúne o pai e as subtarefas do rascunho e abre o seletor de tarefas.",
+      "tags": [
+        "component",
+        "section",
+        "hierarchy"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 91,
+        "end": 144
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:LinkedTasks",
+      "type": "function",
+      "name": "LinkedTasks",
+      "summary": "Lista de tarefas vinculadas com rótulos acessíveis e ação de remoção por linha.",
+      "tags": [
+        "component",
+        "list",
+        "linked-tasks"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 146,
+        "end": 194
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:LinkedRow",
+      "type": "function",
+      "name": "LinkedRow",
+      "summary": "Linha de uma tarefa vinculada com status, título e botão de remover.",
+      "tags": [
+        "component",
+        "row",
+        "hierarchy"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 197,
+        "end": 243
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:CreateFooter",
+      "type": "function",
+      "name": "CreateFooter",
+      "summary": "Rodapé do seletor que cria uma tarefa nova com o texto digitado.",
+      "tags": [
+        "component",
+        "footer",
+        "create"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 263,
+        "end": 310
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:FooterAction",
+      "type": "function",
+      "name": "FooterAction",
+      "summary": "Botão de ação do rodapé de criação com estado de ocupado.",
+      "tags": [
+        "component",
+        "button",
+        "footer"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 312,
+        "end": 341
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "type": "file",
+      "name": "TaskProjectPicker.kt",
+      "summary": "Controller de seleção de projeto no formulário: busca projetos no repositório, escolhe um e cria projeto novo pelo rodapé.",
+      "tags": [
+        "controller",
+        "picker",
+        "project",
+        "coroutine",
+        "form"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:TaskProjectPicker",
+      "type": "class",
+      "name": "TaskProjectPicker",
+      "summary": "Controla a abertura, a busca e a escolha de projeto, incluindo a criação de um projeto novo.",
+      "tags": [
+        "controller",
+        "picker",
+        "project"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 47,
+        "end": 128
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:open",
+      "type": "function",
+      "name": "open",
+      "summary": "Abre o seletor de projetos e inicia a coleta das buscas.",
+      "tags": [
+        "picker",
+        "coroutine",
+        "state-update"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 59,
+        "end": 66
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:create",
+      "type": "function",
+      "name": "create",
+      "summary": "Cria um projeto com o nome digitado e o seleciona no formulário.",
+      "tags": [
+        "create",
+        "project",
+        "action"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 99,
+        "end": 125
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:HeaderFields",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:FormField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:InfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:LocationSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:TagsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:OptionSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectPickerHost",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectCreateFooter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditPage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:EditBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:FormBody",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:Footer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:TaskEditViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:load",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:suggestTags",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:typeLocation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:loadSeries",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:deleteSeries",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:save",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:edit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:reloadAfterConflict",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:TaskHierarchyEditor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:sync",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:create",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:askHermes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:HierarchySections",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:LinkedTasks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:LinkedRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:CreateFooter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:FooterAction",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:TaskProjectPicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:open",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:create",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:HeaderFields",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:FormField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:InfoSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:LocationSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:TagsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt:OptionSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt:ProjectPickerHost",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditPage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt:TaskEditActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt:TaskEditViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt:TaskHierarchyEditor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:HierarchySections",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:LinkedTasks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:CreateFooter",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt:FooterAction",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt:TaskProjectPicker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/RecurrenceRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestFollow.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

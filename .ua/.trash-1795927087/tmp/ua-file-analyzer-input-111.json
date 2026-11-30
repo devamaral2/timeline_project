@@ -1,0 +1,49 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "docs/prd/android-reconstruido-do-web.md",
+      "language": "markdown",
+      "sizeLines": 427,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/prd/configuracao-agente.md",
+      "language": "markdown",
+      "sizeLines": 51,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/prd/marca-candeia.md",
+      "language": "markdown",
+      "sizeLines": 68,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/prd/tarefa-de-chat.md",
+      "language": "markdown",
+      "sizeLines": 124,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/prd/tarefa-no-lugar-de-evento.md",
+      "language": "markdown",
+      "sizeLines": 335,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/prd/web-no-banco-novo.md",
+      "language": "markdown",
+      "sizeLines": 501,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "docs/prd/android-reconstruido-do-web.md": [],
+    "docs/prd/configuracao-agente.md": [],
+    "docs/prd/marca-candeia.md": [],
+    "docs/prd/tarefa-de-chat.md": [],
+    "docs/prd/tarefa-no-lugar-de-evento.md": [],
+    "docs/prd/web-no-banco-novo.md": []
+  }
+}

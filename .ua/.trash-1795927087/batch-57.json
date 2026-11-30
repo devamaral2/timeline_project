@@ -1,0 +1,40 @@
+{
+  "nodes": [
+    {
+      "id": "service:.agents/browser/Dockerfile",
+      "type": "service",
+      "name": "Dockerfile (browser runner)",
+      "summary": "Imagem Docker baseada na imagem oficial do Playwright (v1.51.1-noble) usada pelos agentes para executar automação de navegador em um ambiente isolado e reproduzível. Copia o script `runner.mjs` para `/runner` e o define como entrypoint, servindo de contêiner de apoio ao fluxo de browser dos agentes.",
+      "tags": ["containerization", "playwright", "browser-automation", "infra"],
+      "complexity": "simple",
+      "filePath": ".agents/browser/Dockerfile",
+      "lineRange": { "startLine": 1, "endLine": 5 }
+    },
+    {
+      "id": "service:.agents/browser/Dockerfile:playwright",
+      "type": "service",
+      "name": "playwright",
+      "summary": "Serviço/estágio de execução declarado no Dockerfile: container Playwright com navegadores pré-instalados que roda `node /runner/runner.mjs` como processo principal. É o ambiente onde os scripts de automação de página dos agentes são executados.",
+      "tags": ["playwright", "runtime", "container", "browser-automation"],
+      "complexity": "simple",
+      "filePath": ".agents/browser/Dockerfile",
+      "lineRange": { "startLine": 1, "endLine": 5 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "service:.agents/browser/Dockerfile",
+      "target": "service:.agents/browser/Dockerfile:playwright",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:.agents/browser/Dockerfile",
+      "target": "file:.agents/browser/runner.mjs",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

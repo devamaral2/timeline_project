@@ -1,0 +1,837 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "type": "file",
+      "name": "AgentStatusIcon.kt",
+      "summary": "Desenha o ícone animado de status do agente: formas por estado, traço por segmentos, rotação e pulso, com cor por tom.",
+      "tags": [
+        "icons",
+        "animation",
+        "agent",
+        "compose",
+        "canvas"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:AgentIconShape",
+      "type": "class",
+      "name": "AgentIconShape",
+      "summary": "Descreve a geometria de um estado do ícone: traços, pontos e movimento associado.",
+      "tags": [
+        "icons",
+        "geometry",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 65,
+        "end": 100
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:agentStatusIcon",
+      "type": "function",
+      "name": "agentStatusIcon",
+      "summary": "Escolhe a especificação do ícone de acordo com o status do agente.",
+      "tags": [
+        "icons",
+        "status",
+        "derivation"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 176,
+        "end": 212
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:AgentStatusIcon",
+      "type": "function",
+      "name": "AgentStatusIcon",
+      "summary": "Composable que desenha o ícone do agente aplicando cor, rotação e pulso.",
+      "tags": [
+        "component",
+        "icons",
+        "agent"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 256,
+        "end": 282
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:drawInside",
+      "type": "function",
+      "name": "drawInside",
+      "summary": "Desenha os traços internos do ícone dentro dos limites calculados.",
+      "tags": [
+        "canvas",
+        "drawing",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 312,
+        "end": 363
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "type": "file",
+      "name": "SubtaskDrawer.kt",
+      "summary": "Drawer de subtarefas na linha da tarefa: alterna a expansão, desenha o conector e lista as subtarefas com seus status.",
+      "tags": [
+        "component",
+        "compose",
+        "subtasks",
+        "tasks",
+        "drawer"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskToggle",
+      "type": "function",
+      "name": "SubtaskToggle",
+      "summary": "Cabeçalho clicável do drawer de subtarefas com progresso e desenho do conector.",
+      "tags": [
+        "component",
+        "subtasks",
+        "toggle"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 88,
+        "end": 160
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskDrawer",
+      "type": "function",
+      "name": "SubtaskDrawer",
+      "summary": "Drawer animado que revela a lista de subtarefas da tarefa.",
+      "tags": [
+        "component",
+        "drawer",
+        "subtasks"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 189,
+        "end": 243
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskLine",
+      "type": "function",
+      "name": "SubtaskLine",
+      "summary": "Linha de uma subtarefa com glifo de status, título e horário.",
+      "tags": [
+        "component",
+        "row",
+        "subtasks"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 245,
+        "end": 320
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "type": "file",
+      "name": "TaskGlyphs.kt",
+      "summary": "Glifos e rótulos de status da tarefa, incluindo o nome acessível do status e o marcador de tipo (nota, tarefa, refeição).",
+      "tags": [
+        "icons",
+        "status",
+        "tasks",
+        "design-system",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:agentStatusLabel",
+      "type": "function",
+      "name": "agentStatusLabel",
+      "summary": "Traduz o status do agente para o rótulo em português exibido e lido por leitores de tela.",
+      "tags": [
+        "status",
+        "labels",
+        "accessibility"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 31,
+        "end": 45
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:taskStatusName",
+      "type": "function",
+      "name": "taskStatusName",
+      "summary": "Resolve o nome do status da tarefa, delegando ao rótulo do agente quando aplicável.",
+      "tags": [
+        "status",
+        "labels",
+        "tasks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 48,
+        "end": 68
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:TaskStatusGlyph",
+      "type": "function",
+      "name": "TaskStatusGlyph",
+      "summary": "Composable que desenha o glifo do status conforme a situação e a cor do tema.",
+      "tags": [
+        "component",
+        "icons",
+        "status"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 90,
+        "end": 146
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:TaskKindMark",
+      "type": "function",
+      "name": "TaskKindMark",
+      "summary": "Marcador visual do tipo da tarefa, como nota, tarefa ou refeição.",
+      "tags": [
+        "component",
+        "icons",
+        "kind"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 149,
+        "end": 160
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "type": "file",
+      "name": "TaskPriority.kt",
+      "summary": "Marca visual de prioridade em barras e a folha de escolha de prioridade usada nas listas e no detalhe da tarefa.",
+      "tags": [
+        "component",
+        "compose",
+        "priority",
+        "tasks",
+        "sheet"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:TaskPriorityMark",
+      "type": "function",
+      "name": "TaskPriorityMark",
+      "summary": "Desenha as barras de prioridade, preenchendo apenas as correspondentes ao nível.",
+      "tags": [
+        "component",
+        "priority",
+        "icons"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 65,
+        "end": 89
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:TaskPrioritySheet",
+      "type": "function",
+      "name": "TaskPrioritySheet",
+      "summary": "Folha modal para escolher a prioridade da tarefa.",
+      "tags": [
+        "component",
+        "sheet",
+        "priority"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 92,
+        "end": 117
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:PriorityOption",
+      "type": "function",
+      "name": "PriorityOption",
+      "summary": "Opção da folha de prioridade com marca, nome e estado selecionado.",
+      "tags": [
+        "component",
+        "option",
+        "priority"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 119,
+        "end": 154
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "type": "file",
+      "name": "TaskRow.kt",
+      "summary": "Linha da lista de tarefas: marcador de status, título, projeto, duração e metadados do agente, montada a partir do layout calculado.",
+      "tags": [
+        "component",
+        "compose",
+        "tasks",
+        "list",
+        "row"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:TaskRow",
+      "type": "function",
+      "name": "TaskRow",
+      "summary": "Composable principal da linha de tarefa, com clique no status, no título e na ação do agente.",
+      "tags": [
+        "component",
+        "row",
+        "tasks"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 49,
+        "end": 151
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:AgentLead",
+      "type": "function",
+      "name": "AgentLead",
+      "summary": "Bloco inicial da linha que representa o agente responsável pela execução.",
+      "tags": [
+        "component",
+        "agent",
+        "row"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 154,
+        "end": 173
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:RowMarks",
+      "type": "function",
+      "name": "RowMarks",
+      "summary": "Marcas do final da linha: glifo de status, prioridade e projeto.",
+      "tags": [
+        "component",
+        "row",
+        "marks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 210,
+        "end": 238
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "type": "file",
+      "name": "TaskRowLayout.kt",
+      "summary": "Calcula o layout de uma linha de tarefa (meta lateral, marcas e duração) a partir do card e do projeto.",
+      "tags": [
+        "ui-model",
+        "layout",
+        "tasks",
+        "row"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:TaskRowLayout",
+      "type": "class",
+      "name": "TaskRowLayout",
+      "summary": "Estrutura imutável com as partes visuais calculadas de uma linha de tarefa.",
+      "tags": [
+        "ui-model",
+        "layout",
+        "row"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 29
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:taskRowLayout",
+      "type": "function",
+      "name": "taskRowLayout",
+      "summary": "Deriva meta, lateral, marcas e duração da linha a partir do card, do projeto e do status.",
+      "tags": [
+        "ui-model",
+        "derivation",
+        "layout"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 65,
+        "end": 98
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "type": "file",
+      "name": "TaskSituation.kt",
+      "summary": "Glifo e nome da situação de uma tarefa (pendente, em execução, concluída), usado nas telas de acompanhamento de agente.",
+      "tags": [
+        "icons",
+        "situation",
+        "tasks",
+        "design-system"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt:situationName",
+      "type": "function",
+      "name": "situationName",
+      "summary": "Devolve o rótulo em português da situação da tarefa.",
+      "tags": [
+        "labels",
+        "situation",
+        "accessibility"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 19,
+        "end": 25
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt:TaskSituationGlyph",
+      "type": "function",
+      "name": "TaskSituationGlyph",
+      "summary": "Composable que desenha o glifo da situação com a cor correspondente.",
+      "tags": [
+        "component",
+        "icons",
+        "situation"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 42,
+        "end": 71
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:AgentIconShape",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:agentStatusIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:AgentStatusIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:drawInside",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskToggle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskDrawer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskLine",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:agentStatusLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:taskStatusName",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:TaskStatusGlyph",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:TaskKindMark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:TaskPriorityMark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:TaskPrioritySheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:PriorityOption",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:TaskRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:AgentLead",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:RowMarks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:TaskRowLayout",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:taskRowLayout",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt:situationName",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt:TaskSituationGlyph",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:AgentIconShape",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:agentStatusIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt:AgentStatusIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt:SubtaskDrawer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:agentStatusLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:taskStatusName",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:TaskStatusGlyph",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt:TaskKindMark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:TaskPriorityMark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt:TaskPrioritySheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:TaskRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:TaskRowLayout",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:taskRowLayout",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt:situationName",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt:TaskSituationGlyph",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt:TaskRow",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt:taskRowLayout",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

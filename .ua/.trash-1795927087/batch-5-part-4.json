@@ -1,0 +1,825 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "type": "file",
+      "name": "AppNavHost.kt",
+      "summary": "NavHost do app Android: liga as rotas da agenda, tarefas, artefatos, chat, busca, configurações e notificações, com transições na escala do Motion e integração da barra e da gaveta.",
+      "tags": [
+        "navigation",
+        "compose",
+        "routes",
+        "app-shell",
+        "transitions"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt:AppNavHost",
+      "type": "function",
+      "name": "AppNavHost",
+      "summary": "Grafo de navegação completo do app, ligando telas, chat, menu da seção e gaveta de execução.",
+      "tags": [
+        "navigation",
+        "routes",
+        "app-shell"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        80,
+        446
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt:openTab",
+      "type": "function",
+      "name": "openTab",
+      "summary": "Troca de seção desfazendo o que está acima da Agenda, com entrada única por aba.",
+      "tags": [
+        "navigation",
+        "tabs",
+        "routes"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        458,
+        469
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "type": "file",
+      "name": "NotificationsScreen.kt",
+      "summary": "Tela de notificações do chat com os lembretes vencidos nas últimas 24 horas e os próximos, recalculando os textos de tempo em segundo plano.",
+      "tags": [
+        "compose",
+        "notifications",
+        "screen",
+        "reminders",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationsScreen",
+      "type": "function",
+      "name": "NotificationsScreen",
+      "summary": "Entrada da tela, com ViewModel Hilt, voltar ao chat e abertura da tarefa do aviso.",
+      "tags": [
+        "notifications",
+        "screen",
+        "lifecycle"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        60,
+        89
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationsContent",
+      "type": "function",
+      "name": "NotificationsContent",
+      "summary": "Conteúdo da tela com as seções de recentes e próximos e o estado vazio.",
+      "tags": [
+        "notifications",
+        "screen",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        91,
+        126
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:Header",
+      "type": "function",
+      "name": "Header",
+      "summary": "Cabeçalho com voltar, contagem de não lidos e \"marcar todas como lidas\".",
+      "tags": [
+        "notifications",
+        "header",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        147,
+        210
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationRowItem",
+      "type": "function",
+      "name": "NotificationRowItem",
+      "summary": "Linha de um aviso com nome, detalhe, legenda de tempo e estado de lido.",
+      "tags": [
+        "notifications",
+        "list",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        212,
+        251
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "type": "file",
+      "name": "NotificationsViewModel.kt",
+      "summary": "ViewModel Hilt do feed de notificações: lê os lembretes das tarefas, separa recentes e próximos, marca lidos e recalcula os textos de tempo.",
+      "tags": [
+        "viewmodel",
+        "notifications",
+        "reminders",
+        "hilt",
+        "feed"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:NotificationsViewModel",
+      "type": "class",
+      "name": "NotificationsViewModel",
+      "summary": "ViewModel do feed, com leitura dos lembretes, marcação de lidos e relógio de tempos.",
+      "tags": [
+        "viewmodel",
+        "notifications",
+        "feed"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        54,
+        118
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:NotificationsUiState",
+      "type": "class",
+      "name": "NotificationsUiState",
+      "summary": "Estado do feed: carregado, recentes, próximos e contagem de não lidos.",
+      "tags": [
+        "state",
+        "notifications",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        38,
+        47
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:refresh",
+      "type": "function",
+      "name": "refresh",
+      "summary": "Relê os lembretes das tarefas e remonta o feed.",
+      "tags": [
+        "notifications",
+        "refresh",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        75,
+        83
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:render",
+      "type": "function",
+      "name": "render",
+      "summary": "Monta as linhas do feed a partir dos lembretes e das chaves já lidas.",
+      "tags": [
+        "notifications",
+        "render",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        108,
+        117
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "type": "file",
+      "name": "EntityPickerController.kt",
+      "summary": "Motor genérico da folha de seleção de entidade: busca inicial, nova busca 250 ms depois da última tecla e descarte de respostas de consultas já trocadas.",
+      "tags": [
+        "picker",
+        "search",
+        "state",
+        "controller",
+        "debounce"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:EntityPickerController",
+      "type": "class",
+      "name": "EntityPickerController",
+      "summary": "Controlador genérico da folha, recebendo a fonte de busca e o filtro de itens excluídos.",
+      "tags": [
+        "picker",
+        "controller",
+        "search"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        34,
+        90
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:EntityPickerState",
+      "type": "class",
+      "name": "EntityPickerState",
+      "summary": "Estado da folha: texto digitado, consulta usada, resultados e status da busca.",
+      "tags": [
+        "state",
+        "picker",
+        "search"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        22,
+        27
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:type",
+      "type": "function",
+      "name": "type",
+      "summary": "Registra o texto digitado e agenda a busca depois do debounce.",
+      "tags": [
+        "picker",
+        "debounce",
+        "search"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        51,
+        61
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:run",
+      "type": "function",
+      "name": "run",
+      "summary": "Executa a busca e ignora a resposta de uma consulta que já foi trocada.",
+      "tags": [
+        "picker",
+        "search",
+        "async"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        75,
+        89
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "type": "file",
+      "name": "EntityPickerSheet.kt",
+      "summary": "Folha de seleção de entidade que sobe do pé da tela, com busca já focada, resultados e rodapé de criação, sem conhecer o tipo de item.",
+      "tags": [
+        "compose",
+        "picker",
+        "sheet",
+        "ui",
+        "generic"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt:EntityPickerSheet",
+      "type": "function",
+      "name": "EntityPickerSheet",
+      "summary": "Folha genérica de seleção, com título, busca, lista de resultados e rodapé injetados.",
+      "tags": [
+        "picker",
+        "sheet",
+        "compose"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        57,
+        149
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "type": "file",
+      "name": "ReminderAlertScreen.kt",
+      "summary": "Tela do alarme de lembrete: campo colorido pelo tipo da tarefa, relógio, tempo restante e ações, com entrada animada na escala do Motion.",
+      "tags": [
+        "compose",
+        "reminders",
+        "alert",
+        "animation",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:ReminderAlertScreen",
+      "type": "function",
+      "name": "ReminderAlertScreen",
+      "summary": "Alarme do lembrete com o campo, a folha e as ações de dispensar e abrir a tarefa.",
+      "tags": [
+        "reminders",
+        "alert",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        116,
+        163
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:AlertField",
+      "type": "function",
+      "name": "AlertField",
+      "summary": "Campo do alarme com relógio, tempo restante, cor do tipo e animação de entrada.",
+      "tags": [
+        "reminders",
+        "alert",
+        "animation"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        165,
+        243
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:AlertSheet",
+      "type": "function",
+      "name": "AlertSheet",
+      "summary": "Folha inferior do alarme com o nome da tarefa e as ações.",
+      "tags": [
+        "reminders",
+        "sheet",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        245,
+        302
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt:AppNavHost",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt:AppNavHost",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt:openTab",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt:openTab",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationsScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationsScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationsContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationsContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:Header",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:Header",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationRowItem",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt:NotificationRowItem",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:NotificationsViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:NotificationsViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:NotificationsUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:NotificationsUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:refresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:refresh",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:render",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt:render",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:EntityPickerController",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:EntityPickerController",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:EntityPickerState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:EntityPickerState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:type",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:type",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:run",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt:run",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt:EntityPickerSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt:EntityPickerSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:ReminderAlertScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:ReminderAlertScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:AlertField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:AlertField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:AlertSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt:AlertSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentsScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/NotificationFeed.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/notifications/NotificationsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

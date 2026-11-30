@@ -1,0 +1,686 @@
+{
+  "nodes": [
+    {
+      "id": "file:packages/contracts/src/schemas.ts",
+      "type": "file",
+      "name": "schemas.ts",
+      "summary": "Fonte única dos schemas Zod do monorepo: define os contratos de tasks, artifacts, projects, recorrências, transcrições e requisições de agente, com variantes de artifact por tipo e helpers de status.",
+      "tags": [
+        "data-model",
+        "validation",
+        "contracts",
+        "zod",
+        "source-of-truth"
+      ],
+      "complexity": "complex",
+      "filePath": "packages/contracts/src/schemas.ts"
+    },
+    {
+      "id": "file:packages/theme/src/index.ts",
+      "type": "file",
+      "name": "index.ts",
+      "summary": "Barrel do pacote de tema compartilhado que reexporta tokens visuais, cores e tempos de animação consumidos pelo web e pelo Android.",
+      "tags": [
+        "barrel",
+        "theme",
+        "design-tokens",
+        "shared-package"
+      ],
+      "complexity": "simple",
+      "filePath": "packages/theme/src/index.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/index.ts",
+      "type": "file",
+      "name": "index.ts",
+      "summary": "Barrel do pacote de timeline que reexporta janelas de datas, agrupamentos e cálculos de agenda usados por web e mobile.",
+      "tags": [
+        "barrel",
+        "timeline",
+        "date-window",
+        "shared-package"
+      ],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/index.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/agenda.ts",
+      "type": "file",
+      "name": "agenda.ts",
+      "summary": "Gera as fixtures JSON de agenda para os testes Kotlin: cards do dia, janelas do servidor, slots de tempo livre e notas de grade, sempre validados pelos schemas.",
+      "tags": [
+        "test-fixture",
+        "agenda",
+        "free-time",
+        "codegen",
+        "mobile-parity"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/agenda.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/agent-files.ts",
+      "type": "file",
+      "name": "agent-files.ts",
+      "summary": "Produz fixtures de arquivos do agente (frontmatter, listagens, backups e rótulos de tamanho/data) que alimentam os testes de paridade do app Android.",
+      "tags": [
+        "test-fixture",
+        "agent-files",
+        "frontmatter",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/agent-files.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/agent-request.ts",
+      "type": "file",
+      "name": "agent-request.ts",
+      "summary": "Gera fixtures de requisições do agente e de conversas de chat — passos, entidades, rótulos e códigos de falha — para validar a UI Android contra os modelos do web.",
+      "tags": [
+        "test-fixture",
+        "agent-chat",
+        "codegen",
+        "mobile-parity"
+      ],
+      "complexity": "complex",
+      "filePath": "scripts/mobile/fixtures/agent-request.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/document-edit.ts",
+      "type": "file",
+      "name": "document-edit.ts",
+      "summary": "Fixtures da edição de documentos e artifacts: requisições de criação e atualização, respostas e páginas de agenda validadas por Zod.",
+      "tags": [
+        "test-fixture",
+        "artifacts",
+        "editing",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/document-edit.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/documents.ts",
+      "type": "file",
+      "name": "documents.ts",
+      "summary": "Gera fixtures de documentos e artifacts (comida, sono, treino, texto), gavetas e fatos de linha que os testes Kotlin usam na tela de detalhe.",
+      "tags": [
+        "test-fixture",
+        "artifacts",
+        "documents",
+        "codegen"
+      ],
+      "complexity": "complex",
+      "filePath": "scripts/mobile/fixtures/documents.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "type": "file",
+      "name": "entity-edit.ts",
+      "summary": "Fixtures curtas da edição de entidades originadas de refeições geradas, validando o alvo de edição e os schemas de artifact.",
+      "tags": [
+        "test-fixture",
+        "entity-edit",
+        "meal-generation",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/entity-edit.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/execution.ts",
+      "type": "file",
+      "name": "execution.ts",
+      "summary": "Fixtures de execuções de tarefas (runs, intervalos e status) consumidas pelos testes do app Android que espelham a tela de execução do web.",
+      "tags": [
+        "test-fixture",
+        "execution",
+        "task-runs",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/execution.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/executor.ts",
+      "type": "file",
+      "name": "executor.ts",
+      "summary": "Fixtures do seletor de executor e dos modos de visualização, derivadas dos modelos de artifact e de view-mode do web.",
+      "tags": [
+        "test-fixture",
+        "executor",
+        "view-mode",
+        "codegen"
+      ],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/fixtures/executor.ts"
+    },
+    {
+      "id": "function:packages/contracts/src/schemas.ts:createArtifactVariants",
+      "type": "function",
+      "name": "createArtifactVariants",
+      "summary": "Monta as variantes de criação de artifact por tipo (texto, comida, sono, treino), compartilhando a base de campos.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        166,
+        175
+      ]
+    },
+    {
+      "id": "function:packages/contracts/src/schemas.ts:artifactDataVariants",
+      "type": "function",
+      "name": "artifactDataVariants",
+      "summary": "Gera as variantes de artifact persistido, incluindo schemaVersion e os dados específicos de cada tipo.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        180,
+        186
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/agenda.ts:agendaFixtures",
+      "type": "function",
+      "name": "agendaFixtures",
+      "summary": "Monta o objeto de fixtures da agenda: casos de slot, grade de tempo livre e janelas do servidor validadas por Zod.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        144,
+        168
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/agent-files.ts:agentFileFixtures",
+      "type": "function",
+      "name": "agentFileFixtures",
+      "summary": "Monta as fixtures de arquivos do agente, incluindo textos, backups, listagens e rótulos formatados.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        92,
+        157
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/agent-request.ts:agentRequestFixtures",
+      "type": "function",
+      "name": "agentRequestFixtures",
+      "summary": "Monta as fixtures de requisições do agente e das conversas de chat, cobrindo passos, entidades e falhas.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        195,
+        286
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/document-edit.ts:documentEditFixtures",
+      "type": "function",
+      "name": "documentEditFixtures",
+      "summary": "Monta as fixtures de criação e atualização de documentos e artifacts com as respostas validadas.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        42,
+        121
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/documents.ts:documentsFixtures",
+      "type": "function",
+      "name": "documentsFixtures",
+      "summary": "Monta as fixtures de documentos, artifacts de comida e gavetas usadas nos testes mobile.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        202,
+        273
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/entity-edit.ts:entityEditFixtures",
+      "type": "function",
+      "name": "entityEditFixtures",
+      "summary": "Monta as fixtures de edição de entidade a partir de uma refeição gerada.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        29,
+        57
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/execution.ts:executionFixtures",
+      "type": "function",
+      "name": "executionFixtures",
+      "summary": "Monta as fixtures de execuções de tarefa para a tela equivalente no Android.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        78,
+        101
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/executor.ts:executorFixtures",
+      "type": "function",
+      "name": "executorFixtures",
+      "summary": "Monta as fixtures de executor e dos modos de visualização de artifacts.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        45
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:packages/contracts/src/schemas.ts",
+      "target": "function:packages/contracts/src/schemas.ts:createArtifactVariants",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/contracts/src/schemas.ts",
+      "target": "function:packages/contracts/src/schemas.ts:artifactDataVariants",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "function:scripts/mobile/fixtures/agenda.ts:agendaFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-files.ts",
+      "target": "function:scripts/mobile/fixtures/agent-files.ts:agentFileFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "function:scripts/mobile/fixtures/agent-request.ts:agentRequestFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/document-edit.ts",
+      "target": "function:scripts/mobile/fixtures/document-edit.ts:documentEditFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "function:scripts/mobile/fixtures/documents.ts:documentsFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "target": "function:scripts/mobile/fixtures/entity-edit.ts:entityEditFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/execution.ts",
+      "target": "function:scripts/mobile/fixtures/execution.ts:executionFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/executor.ts",
+      "target": "function:scripts/mobile/fixtures/executor.ts:executorFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "function:scripts/mobile/fixtures/agenda.ts:agendaFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-files.ts",
+      "target": "function:scripts/mobile/fixtures/agent-files.ts:agentFileFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "function:scripts/mobile/fixtures/agent-request.ts:agentRequestFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/document-edit.ts",
+      "target": "function:scripts/mobile/fixtures/document-edit.ts:documentEditFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "function:scripts/mobile/fixtures/documents.ts:documentsFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "target": "function:scripts/mobile/fixtures/entity-edit.ts:entityEditFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/execution.ts",
+      "target": "function:scripts/mobile/fixtures/execution.ts:executionFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/executor.ts",
+      "target": "function:scripts/mobile/fixtures/executor.ts:executorFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/contracts/src/schemas.ts",
+      "target": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "file:apps/web/src/components/agenda/free-time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "file:packages/timeline/src/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agenda.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-files.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-files.ts",
+      "target": "file:packages/timeline/src/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-files.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-files.ts",
+      "target": "file:scripts/mobile/generate-fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/agent-request.ts",
+      "target": "file:scripts/mobile/fixtures/task-detail.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/document-edit.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/document-edit.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "file:apps/web/src/lib/notes/meal-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "file:apps/web/src/lib/tasks/task-detail-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/documents.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "target": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "target": "file:apps/web/src/lib/notes/meal-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/execution.ts",
+      "target": "file:apps/web/src/lib/tasks/execution-runs.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/execution.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/execution.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/executor.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/executor.ts",
+      "target": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-chat.json",
+      "language": "json",
+      "sizeLines": 91,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-empty.json",
+      "language": "json",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-finished.json",
+      "language": "json",
+      "sizeLines": 221,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-mixed.json",
+      "language": "json",
+      "sizeLines": 221,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-saved.json",
+      "language": "json",
+      "sizeLines": 90,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-single.json",
+      "language": "json",
+      "sizeLines": 24,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "language": "json",
+      "sizeLines": 203,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/executor-agenda-search.json",
+      "language": "json",
+      "sizeLines": 125,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/executor-artifact-actor.json",
+      "language": "json",
+      "sizeLines": 48,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/executor-view-modes.json",
+      "language": "json",
+      "sizeLines": 48,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/model-favorites.json",
+      "language": "json",
+      "sizeLines": 10450,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-empty.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-page.json",
+      "language": "json",
+      "sizeLines": 55,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-rescheduled.json",
+      "language": "json",
+      "sizeLines": 32,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-cases.json",
+      "language": "json",
+      "sizeLines": 5341,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-tracked-empty.json",
+      "language": "json",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-tracked.json",
+      "language": "json",
+      "sizeLines": 56,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/project-marks.json",
+      "language": "json",
+      "sizeLines": 402,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/projects-create-input.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/projects-created.json",
+      "language": "json",
+      "sizeLines": 5,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/execution-list-chat.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/execution-list-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/execution-list-finished.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/execution-list-mixed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/execution-list-saved.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/execution-list-single.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/execution-rules.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/executor-agenda-search.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/executor-artifact-actor.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/executor-view-modes.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/model-favorites.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-page.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-rescheduled.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/notifications-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/notifications-tracked-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/notifications-tracked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/project-marks.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/projects-create-input.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/projects-created.json": []
+  }
+}

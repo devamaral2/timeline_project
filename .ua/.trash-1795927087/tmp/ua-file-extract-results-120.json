@@ -1,0 +1,697 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 24,
+  "filesSkipped": [
+    ".agents/skills/frontend-design/LICENSE.txt"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 24,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 1,
+      "failed": 0,
+      "skipped": 23
+    }
+  },
+  "results": [
+    {
+      "path": ".agents/adapters/README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 7,
+      "nonEmptyLines": 5,
+      "sections": [
+        {
+          "heading": "Adaptadores",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/browser/README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 17,
+      "nonEmptyLines": 14,
+      "sections": [
+        {
+          "heading": "Navegador headless Playwright",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/browser/runner.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 27,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": ".agents/hooks/events.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 11,
+      "nonEmptyLines": 11,
+      "sections": [
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "runner",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "failureMode",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "events",
+          "level": 1,
+          "line": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": ".agents/mcp/examples/server.example.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 13,
+      "nonEmptyLines": 13,
+      "sections": [
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "servers",
+          "level": 1,
+          "line": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": ".agents/scripts/ai-memory-hook.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 26,
+      "nonEmptyLines": 22,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": ".agents/scripts/validate.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 82,
+      "nonEmptyLines": 68,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": ".agents/skills/abrir-app/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 29,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "Abrir a app logada",
+          "level": 1,
+          "line": 7
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/abrir-app/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/bug-investigator/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 73,
+      "nonEmptyLines": 61,
+      "sections": [
+        {
+          "heading": "Bug Investigator (agente delegado)",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Procedimento quando ativado",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "Brief do agente (modelo do prompt de delegação)",
+          "level": 2,
+          "line": 25
+        },
+        {
+          "heading": "Regras",
+          "level": 2,
+          "line": 64
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": ".agents/skills/db-migrations/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 71,
+      "nonEmptyLines": 55,
+      "sections": [
+        {
+          "heading": "Database migrations",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "API database (SQLite)",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "Auth database (SQLite)",
+          "level": 2,
+          "line": 56
+        },
+        {
+          "heading": "Non-negotiable rule",
+          "level": 2,
+          "line": 67
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": ".agents/skills/db-migrations/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/e2e-tests/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "sections": [
+        {
+          "heading": "Adding E2E scenarios",
+          "level": 1,
+          "line": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/e2e-tests/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/entidades/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 227,
+      "nonEmptyLines": 191,
+      "sections": [
+        {
+          "heading": "Agente de entidades da timeline",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "Como executar",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Contrato do plano",
+          "level": 2,
+          "line": 45
+        },
+        {
+          "heading": "Comandos",
+          "level": 2,
+          "line": 108
+        },
+        {
+          "heading": "`log-training`",
+          "level": 3,
+          "line": 121
+        },
+        {
+          "heading": "`log-meal`",
+          "level": 3,
+          "line": 137
+        },
+        {
+          "heading": "`log-routine`",
+          "level": 3,
+          "line": 149
+        },
+        {
+          "heading": "`log-sleep`",
+          "level": 3,
+          "line": 155
+        },
+        {
+          "heading": "`log-task`",
+          "level": 3,
+          "line": 162
+        },
+        {
+          "heading": "Deduções e fusão",
+          "level": 2,
+          "line": 176
+        },
+        {
+          "heading": "O que não existe neste agente",
+          "level": 2,
+          "line": 203
+        },
+        {
+          "heading": "Resposta",
+          "level": 2,
+          "line": 214
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": ".agents/skills/entidades/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/frontend-design/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 96,
+      "nonEmptyLines": 54,
+      "sections": [
+        {
+          "heading": "Frontend Design",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "Ground It In The Subject",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Design Principles",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Hero As Thesis",
+          "level": 3,
+          "line": 17
+        },
+        {
+          "heading": "Typography Carries Personality",
+          "level": 3,
+          "line": 21
+        },
+        {
+          "heading": "Structure Is Information",
+          "level": 3,
+          "line": 25
+        },
+        {
+          "heading": "Motion With Intent",
+          "level": 3,
+          "line": 29
+        },
+        {
+          "heading": "Match Complexity To Vision",
+          "level": 3,
+          "line": 33
+        },
+        {
+          "heading": "Copy Is Design Material",
+          "level": 3,
+          "line": 37
+        },
+        {
+          "heading": "Process",
+          "level": 2,
+          "line": 41
+        },
+        {
+          "heading": "Pass 1: Build A Compact Design Plan",
+          "level": 3,
+          "line": 45
+        },
+        {
+          "heading": "Pass 2: Critique The Plan Before Coding",
+          "level": 3,
+          "line": 54
+        },
+        {
+          "heading": "Implementation Guidance",
+          "level": 2,
+          "line": 66
+        },
+        {
+          "heading": "Restraint And Self-Critique",
+          "level": 2,
+          "line": 72
+        },
+        {
+          "heading": "Writing For Design",
+          "level": 2,
+          "line": 86
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 15
+      }
+    },
+    {
+      "path": ".agents/skills/frontend-design/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "policy",
+          "level": 1,
+          "line": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": ".agents/skills/grill-me/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": ".agents/skills/grill-me/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "policy",
+          "level": 1,
+          "line": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": ".agents/skills/grill-with-docs/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": ".agents/skills/grill-with-docs/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "policy",
+          "level": 1,
+          "line": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": ".agents/skills/install-dependencies/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 65,
+      "nonEmptyLines": 47,
+      "sections": [
+        {
+          "heading": "Install dependencies",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Install or repair",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Add a dependency",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Common failures",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Verify",
+          "level": 2,
+          "line": 48
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": ".agents/skills/install-dependencies/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    }
+  ]
+}

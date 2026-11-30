@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "document:apps/web/src/fonts/Figtree-OFL.txt",
+      "type": "document",
+      "name": "Figtree-OFL.txt",
+      "summary": "Texto integral da SIL Open Font License 1.1 que rege o uso, a modificação e a redistribuição da fonte Figtree embarcada no app web. Acompanha o binário da fonte em public/assets para cumprir a exigência legal de distribuição da licença.",
+      "tags": ["documentation", "license", "font", "ofl", "typography"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/fonts/Figtree-OFL.txt"
+    },
+    {
+      "id": "document:apps/web/src/fonts/JetBrainsMono-OFL.txt",
+      "type": "document",
+      "name": "JetBrainsMono-OFL.txt",
+      "summary": "Texto integral da SIL Open Font License 1.1 aplicada à fonte JetBrains Mono, usada para blocos de código e conteúdo monoespaçado no app web. Documenta as permissões e restrições legais de uso e redistribuição da fonte.",
+      "tags": ["documentation", "license", "font", "ofl", "monospace"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/fonts/JetBrainsMono-OFL.txt"
+    },
+    {
+      "id": "document:apps/web/src/fonts/Newsreader-OFL.txt",
+      "type": "document",
+      "name": "Newsreader-OFL.txt",
+      "summary": "Texto integral da SIL Open Font License 1.1 que cobre a fonte serifada Newsreader, empregada em títulos e trechos editoriais do app web. Existe para assegurar conformidade legal na distribuição da fonte junto ao bundle.",
+      "tags": ["documentation", "license", "font", "ofl", "serif"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/fonts/Newsreader-OFL.txt"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:apps/web/src/fonts/Figtree-OFL.txt",
+      "target": "document:apps/web/src/fonts/JetBrainsMono-OFL.txt",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/web/src/fonts/Figtree-OFL.txt",
+      "target": "document:apps/web/src/fonts/Newsreader-OFL.txt",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/web/src/fonts/JetBrainsMono-OFL.txt",
+      "target": "document:apps/web/src/fonts/Newsreader-OFL.txt",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

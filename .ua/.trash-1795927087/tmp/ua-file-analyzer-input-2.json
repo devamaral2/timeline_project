@@ -1,0 +1,332 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt",
+      "language": "kotlin",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt",
+      "language": "kotlin",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt",
+      "language": "kotlin",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt",
+      "language": "kotlin",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt",
+      "language": "kotlin",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt",
+      "language": "kotlin",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt",
+      "language": "kotlin",
+      "sizeLines": 373,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "language": "kotlin",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt",
+      "language": "kotlin",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionModule.kt",
+      "language": "kotlin",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt",
+      "language": "kotlin",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt",
+      "language": "kotlin",
+      "sizeLines": 209,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt",
+      "language": "kotlin",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt",
+      "language": "kotlin",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "language": "kotlin",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "language": "kotlin",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt",
+      "language": "kotlin",
+      "sizeLines": 114,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt",
+      "language": "kotlin",
+      "sizeLines": 143,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "language": "kotlin",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "language": "kotlin",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt",
+      "language": "kotlin",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/HumanTaskSearch.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/RecurrenceRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/RecurrenceRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/HumanTaskSearch.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt"
+    ]
+  }
+}

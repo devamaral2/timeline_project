@@ -1,0 +1,954 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "summary": "Testes da rota que inicia um pedido de edição de trecho, verificando validação de seleção e resposta HTTP.",
+      "tags": [
+        "test",
+        "route",
+        "requests",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/start-edit-request/start-edit-request.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "summary": "Rota HTTP que valida o corpo do pedido de edição e inicia a request de agente pelas operações de request.",
+      "tags": [
+        "route",
+        "http-handler",
+        "request-operations",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-edit-request/start-edit-request.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "summary": "Testes da rota do pedido Hermes, cobrindo corpo válido, erros de validação e idempotência.",
+      "tags": [
+        "test",
+        "route",
+        "hermes",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "summary": "Rota que confere a configuração de ambiente e inicia um pedido Hermes delegando às operações de request.",
+      "tags": [
+        "route",
+        "http-handler",
+        "hermes",
+        "configuration"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-hermes-request/start-hermes-request.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "summary": "Testes da rota que inicia pedido de modelo, validando a seleção de modelo e as respostas de erro.",
+      "tags": [
+        "test",
+        "route",
+        "model",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/start-model-request/start-model-request.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "summary": "Rota que valida o corpo, checa o modo de modelo e inicia o pedido com o dono da agenda de modelo.",
+      "tags": [
+        "route",
+        "http-handler",
+        "model",
+        "request-operations"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-model-request/start-model-request.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-request/start-request.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-request/start-request.route.test.ts",
+      "summary": "Testes da rota genérica de início de pedido de agente.",
+      "tags": [
+        "test",
+        "route",
+        "requests",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/start-request/start-request.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-request/start-request.route.ts",
+      "summary": "Rota que valida o corpo do pedido e inicia a request de agente, devolvendo a resposta da operação.",
+      "tags": [
+        "route",
+        "http-handler",
+        "request-operations",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-request/start-request.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "summary": "Rota que valida o corpo de um pedido por voz e inicia a request de voz do agente.",
+      "tags": [
+        "route",
+        "http-handler",
+        "voice",
+        "requests"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-voice-request/start-voice-request.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "summary": "Testes da rota de sugestão de tags com repositório stub, cobrindo limite e formato da resposta.",
+      "tags": [
+        "test",
+        "route",
+        "tags",
+        "stub"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/suggest-tags/suggest-tags.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "summary": "Rota HTTP que lê o limite da query e devolve as tags sugeridas pelo SuggestTagsUseCase.",
+      "tags": [
+        "route",
+        "http-handler",
+        "tags",
+        "query-params"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/suggest-tags/suggest-tags.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "type": "file",
+      "name": "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "summary": "Caso de uso que delega ao repositório de tags a sugestão para o usuário autenticado.",
+      "tags": [
+        "usecase",
+        "tags",
+        "repository",
+        "thin-wrapper"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "summary": "Testes da rota de atualização de artefato, cobrindo revisão esperada, vínculo com tarefas e erros de validação.",
+      "tags": [
+        "test",
+        "route",
+        "artifacts",
+        "concurrency"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/update-artifact/update-artifact.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "summary": "Rota que valida o pedido de artefato e a revisão esperada (controle de concorrência otimista) antes de executar a atualização.",
+      "tags": [
+        "route",
+        "http-handler",
+        "artifacts",
+        "optimistic-locking"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/update-artifact/update-artifact.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/start-edit-request/start-edit-request.route.ts:startEditRequestRoute",
+      "type": "function",
+      "name": "startEditRequestRoute",
+      "summary": "Valida o corpo do pedido de edição, confere a seleção e inicia a request de agente.",
+      "tags": [
+        "http-handler",
+        "route",
+        "requests"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "lineRange": {
+        "start": 20,
+        "end": 31
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts:startHermesRequestRoute",
+      "type": "function",
+      "name": "startHermesRequestRoute",
+      "summary": "Confere o ambiente e inicia um pedido Hermes a partir do corpo validado.",
+      "tags": [
+        "http-handler",
+        "route",
+        "hermes"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "lineRange": {
+        "start": 21,
+        "end": 31
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/start-model-request/start-model-request.route.ts:startModelRequestRoute",
+      "type": "function",
+      "name": "startModelRequestRoute",
+      "summary": "Valida corpo e seleção de modelo, checa o modo de modelo e inicia o pedido atribuído à agenda de modelo.",
+      "tags": [
+        "http-handler",
+        "route",
+        "model"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "lineRange": {
+        "start": 22,
+        "end": 34
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/start-request/start-request.route.ts:startRequestRoute",
+      "type": "function",
+      "name": "startRequestRoute",
+      "summary": "Valida o corpo e inicia a request de agente genérica.",
+      "tags": [
+        "http-handler",
+        "route",
+        "requests"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-request/start-request.route.ts",
+      "lineRange": {
+        "start": 19,
+        "end": 30
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/start-voice-request/start-voice-request.route.ts:startVoiceRequestRoute",
+      "type": "function",
+      "name": "startVoiceRequestRoute",
+      "summary": "Valida o corpo de um pedido por voz e delega o início da request de voz.",
+      "tags": [
+        "http-handler",
+        "route",
+        "voice"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "lineRange": {
+        "start": 18,
+        "end": 27
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/suggest-tags/suggest-tags.route.ts:suggestTagsRoute",
+      "type": "function",
+      "name": "suggestTagsRoute",
+      "summary": "Lê o limite da query e devolve as tags sugeridas para o usuário autenticado.",
+      "tags": [
+        "http-handler",
+        "route",
+        "tags"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "lineRange": {
+        "start": 24,
+        "end": 30
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts:SuggestTagsUseCase",
+      "type": "class",
+      "name": "SuggestTagsUseCase",
+      "summary": "Repassa a sugestão de tags ao repositório injetado, mantendo a rota fina.",
+      "tags": [
+        "usecase",
+        "tags",
+        "thin-wrapper"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "lineRange": {
+        "start": 5,
+        "end": 11
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/update-artifact/update-artifact.route.ts:updateArtifactRoute",
+      "type": "function",
+      "name": "updateArtifactRoute",
+      "summary": "Valida o pedido de artefato e a revisão esperada antes de executar a atualização com controle de concorrência.",
+      "tags": [
+        "http-handler",
+        "route",
+        "artifacts"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "lineRange": {
+        "start": 14,
+        "end": 26
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "target": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "function:apps/api/src/features/start-edit-request/start-edit-request.route.ts:startEditRequestRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "function:apps/api/src/features/start-edit-request/start-edit-request.route.ts:startEditRequestRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "file:apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "target": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "function:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts:startHermesRequestRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "function:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts:startHermesRequestRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "target": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "function:apps/api/src/features/start-model-request/start-model-request.route.ts:startModelRequestRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "function:apps/api/src/features/start-model-request/start-model-request.route.ts:startModelRequestRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/model-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.test.ts",
+      "target": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "function:apps/api/src/features/start-request/start-request.route.ts:startRequestRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "function:apps/api/src/features/start-request/start-request.route.ts:startRequestRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "file:apps/api/src/features/start-request/start-request.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "target": "function:apps/api/src/features/start-voice-request/start-voice-request.route.ts:startVoiceRequestRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "target": "function:apps/api/src/features/start-voice-request/start-voice-request.route.ts:startVoiceRequestRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "target": "function:apps/api/src/features/suggest-tags/suggest-tags.route.ts:suggestTagsRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "target": "function:apps/api/src/features/suggest-tags/suggest-tags.route.ts:suggestTagsRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/suggest-tags/suggest-tags.route.ts:suggestTagsRoute",
+      "target": "class:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts:SuggestTagsUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "target": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "target": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "target": "class:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts:SuggestTagsUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "target": "class:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts:SuggestTagsUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "target": "file:apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "target": "function:apps/api/src/features/update-artifact/update-artifact.route.ts:updateArtifactRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "target": "function:apps/api/src/features/update-artifact/update-artifact.route.ts:updateArtifactRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

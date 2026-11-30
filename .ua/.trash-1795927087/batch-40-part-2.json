@@ -1,0 +1,419 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "type": "file",
+      "name": "sqlite-request.store.integration.test.ts",
+      "summary": "Teste de integração do SqliteRequestStore cobrindo criação idempotente, turnos, steps, entidades e jobs gravados no SQLite.",
+      "tags": [
+        "test",
+        "integration-test",
+        "sqlite",
+        "request-store"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "type": "file",
+      "name": "sqlite-request.store.ts",
+      "summary": "Adaptador SQLite que implementa a porta RequestStore compondo os módulos de start, settings, reads, steps, entities e close.",
+      "tags": [
+        "persistence",
+        "repository",
+        "adapter",
+        "sqlite",
+        "request-store"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts:SqliteRequestStore",
+      "type": "class",
+      "name": "SqliteRequestStore",
+      "summary": "Implementa a porta RequestStore delegando criação, leituras, configuração, steps, entidades e encerramento aos módulos do request-store sobre o banco SQLite.",
+      "tags": [
+        "repository",
+        "adapter",
+        "request-store",
+        "façade"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "lineRange": {
+        "start": 41,
+        "end": 165
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "type": "file",
+      "name": "classify-update-failure.ts",
+      "summary": "Traduz falhas de update otimista em erros de domínio: registro inexistente, ownership indevido ou conflito de revisão.",
+      "tags": [
+        "error-handling",
+        "optimistic-lock",
+        "domain-error",
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts:classifyUpdateFailure",
+      "type": "function",
+      "name": "classifyUpdateFailure",
+      "summary": "Escolhe o erro de domínio adequado quando um update otimista não afeta nenhuma linha.",
+      "tags": [
+        "error-classification",
+        "optimistic-lock",
+        "domain-error"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "lineRange": {
+        "start": 14,
+        "end": 27
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "file",
+      "name": "tx.ts",
+      "summary": "Aliases de tipo para o executor SQLite e suas transações (Db, Tx e SqlExecutor) reexportados de drizzle.",
+      "tags": [
+        "types",
+        "database",
+        "sqlite",
+        "barrel"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/shared/tx.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "type": "file",
+      "name": "upsert-tag-ids.ts",
+      "summary": "Garante a existência das tags do usuário e devolve os ids correspondentes para vincular à tarefa dentro da transação.",
+      "tags": [
+        "persistence",
+        "tags",
+        "upsert",
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts:upsertTagIds",
+      "type": "function",
+      "name": "upsertTagIds",
+      "summary": "Insere as tags ausentes do usuário e devolve a lista completa de ids na ordem recebida.",
+      "tags": [
+        "tags",
+        "upsert",
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "lineRange": {
+        "start": 7,
+        "end": 17
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "type": "file",
+      "name": "task-row.mapper.ts",
+      "summary": "Reidrata a entidade Task a partir da linha do banco, juntando tags, vínculos de artefatos, subtarefas e o vínculo de ocorrência.",
+      "tags": [
+        "persistence",
+        "mapper",
+        "task",
+        "rehydration"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts:mapTaskRow",
+      "type": "function",
+      "name": "mapTaskRow",
+      "summary": "Reidrata uma Task a partir da linha do banco com suas partes carregadas e o vínculo de ocorrência.",
+      "tags": [
+        "mapper",
+        "task",
+        "occurrence"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "lineRange": {
+        "start": 15,
+        "end": 43
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts:SqliteRequestStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts:SqliteRequestStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-settings.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-store/request-step-results.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts:classifyUpdateFailure",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts:classifyUpdateFailure",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts:upsertTagIds",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts:upsertTagIds",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts:mapTaskRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts:mapTaskRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/mappers/occurrence-columns.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts:SqliteRequestStore",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts:startRequest",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts:SqliteRequestStore",
+      "target": "function:apps/api/src/infrastructure/persistence/requests/request-store/request-step-results.ts:recordStepSuccess",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

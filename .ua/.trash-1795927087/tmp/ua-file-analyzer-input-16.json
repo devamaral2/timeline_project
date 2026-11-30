@@ -1,0 +1,436 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/notes/NoteSheet.tsx",
+      "language": "typescript",
+      "sizeLines": 83,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/NotesScreen.tsx",
+      "language": "typescript",
+      "sizeLines": 217,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/SummaryCards.test.tsx",
+      "language": "typescript",
+      "sizeLines": 98,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/SummaryCards.tsx",
+      "language": "typescript",
+      "sizeLines": 286,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/projects/project-line.test.tsx",
+      "language": "typescript",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/projects/project-line.tsx",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/execution-drawer.tsx",
+      "language": "typescript",
+      "sizeLines": 128,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/navigation-motion.tsx",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/notification-bell.test.tsx",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/notification-bell.tsx",
+      "language": "typescript",
+      "sizeLines": 311,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/use-execution-runs.ts",
+      "language": "typescript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "language": "typescript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "language": "typescript",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "language": "typescript",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "language": "typescript",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "language": "typescript",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/EditField.tsx",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "language": "typescript",
+      "sizeLines": 108,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "language": "typescript",
+      "sizeLines": 167,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskChoice.tsx",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "language": "typescript",
+      "sizeLines": 143,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/notes/NoteSheet.tsx": [
+      "apps/web/src/components/notes/note-sheet.module.css",
+      "apps/web/src/components/tasks/task-visuals.ts",
+      "apps/web/src/components/ui/type-icons.tsx"
+    ],
+    "apps/web/src/components/notes/NotesScreen.tsx": [
+      "apps/web/src/components/agenda/agenda-refresh.ts",
+      "apps/web/src/components/notes/NoteSheet.tsx",
+      "apps/web/src/components/notes/notes.module.css",
+      "apps/web/src/components/tasks/agent-status-icon.tsx",
+      "apps/web/src/components/tasks/agent-status-names.ts",
+      "apps/web/src/components/ui/list-skeleton.tsx",
+      "apps/web/src/components/ui/page.module.css",
+      "apps/web/src/lib/api/artifacts.ts",
+      "apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "apps/web/src/lib/artifacts/artifact-model.ts",
+      "apps/web/src/lib/navigation/pull-refresh.ts",
+      "apps/web/src/lib/navigation/section-menu.ts",
+      "apps/web/src/lib/tags/tag-color.ts",
+      "apps/web/src/lib/tasks/view-mode.ts"
+    ],
+    "apps/web/src/components/notes/SummaryCards.test.tsx": [
+      "apps/web/src/components/notes/SummaryCards.tsx",
+      "apps/web/src/lib/notes/summary-cards.samples.ts",
+      "apps/web/src/lib/notes/summary-cards.ts"
+    ],
+    "apps/web/src/components/notes/SummaryCards.tsx": [
+      "apps/web/src/components/notes/MarkdownView.tsx",
+      "apps/web/src/components/notes/summary-cards.module.css",
+      "apps/web/src/components/tasks/task-visuals.ts",
+      "apps/web/src/lib/notes/anchors.ts",
+      "apps/web/src/lib/notes/summary-cards.ts",
+      "apps/web/src/lib/notes/youtube.ts"
+    ],
+    "apps/web/src/components/projects/ProjectPickerDialog.tsx": [
+      "apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "apps/web/src/components/edit/task-create-actions.module.css",
+      "apps/web/src/components/projects/project-line.tsx",
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/projects.ts",
+      "apps/web/src/lib/tasks/agenda-search.ts"
+    ],
+    "apps/web/src/components/projects/project-line.test.tsx": [
+      "apps/web/src/components/projects/project-line.tsx"
+    ],
+    "apps/web/src/components/projects/project-line.tsx": [
+      "apps/web/src/components/projects/project-line.module.css",
+      "apps/web/src/lib/projects/project-mark.ts"
+    ],
+    "apps/web/src/components/shell/execution-drawer.tsx": [
+      "apps/web/src/components/projects/project-line.tsx",
+      "apps/web/src/components/shell/execution-drawer.module.css",
+      "apps/web/src/components/shell/use-execution-runs.ts",
+      "apps/web/src/components/tasks/agent-status-icon.tsx",
+      "apps/web/src/components/tasks/agent-status-names.ts",
+      "apps/web/src/lib/tasks/execution-clearance.ts",
+      "apps/web/src/lib/tasks/execution-drawer-mode.ts",
+      "apps/web/src/lib/tasks/execution-runs.ts"
+    ],
+    "apps/web/src/components/shell/navigation-motion.tsx": [
+      "apps/web/src/lib/motion/view-transition.ts"
+    ],
+    "apps/web/src/components/shell/notification-bell.test.tsx": [
+      "apps/web/src/components/shell/notification-bell.tsx",
+      "apps/web/src/lib/notifications/due-notifications.ts"
+    ],
+    "apps/web/src/components/shell/notification-bell.tsx": [
+      "apps/web/src/components/agenda/agenda-refresh.ts",
+      "apps/web/src/components/shell/shell.module.css",
+      "apps/web/src/components/tasks/task-visuals.ts",
+      "apps/web/src/lib/notifications/due-notifications.ts",
+      "apps/web/src/lib/notifications/load-notification-sources.ts",
+      "apps/web/src/lib/notifications/use-due-notifications.ts",
+      "apps/web/src/lib/tasks/use-now.ts"
+    ],
+    "apps/web/src/components/shell/use-execution-runs.ts": [
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/api/tasks.ts",
+      "apps/web/src/lib/tasks/execution-runs.ts",
+      "apps/web/src/lib/tasks/use-open-agent-refresh.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentEntriesSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/hub/agent-trace.tsx",
+      "apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentFailureSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentInfoSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/projects/project-line.tsx",
+      "apps/web/src/components/task-detail/task-detail.module.css",
+      "apps/web/src/lib/tasks/card-text.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts",
+      "apps/web/src/lib/tasks/use-now.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentProducedSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/notes/NoteSheet.tsx",
+      "apps/web/src/lib/artifacts/artifact-model.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentRecordSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentSessionSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentStepsSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "apps/web/src/components/tasks/task-status-glyph.tsx",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentTaskDetailView.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/task-detail/AgentEntriesSection.tsx",
+      "apps/web/src/components/task-detail/AgentFailureSection.tsx",
+      "apps/web/src/components/task-detail/AgentInfoSection.tsx",
+      "apps/web/src/components/task-detail/AgentProducedSection.tsx",
+      "apps/web/src/components/task-detail/AgentRecordSection.tsx",
+      "apps/web/src/components/task-detail/AgentRequestBar.tsx",
+      "apps/web/src/components/task-detail/AgentSessionSection.tsx",
+      "apps/web/src/components/task-detail/AgentStepsSection.tsx",
+      "apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "apps/web/src/components/task-detail/task-detail.module.css",
+      "apps/web/src/components/task-detail/use-agent-request.ts",
+      "apps/web/src/lib/navigation/pull-refresh.ts"
+    ],
+    "apps/web/src/components/task-detail/AgentTaskHeader.tsx": [
+      "apps/web/src/components/task-detail/TaskChoice.tsx",
+      "apps/web/src/components/task-detail/task-detail.module.css",
+      "apps/web/src/components/tasks/agent-status-names.ts",
+      "apps/web/src/components/tasks/task-kind-mark.tsx",
+      "apps/web/src/components/tasks/task-situation.tsx",
+      "apps/web/src/components/tasks/task-status-glyph.tsx",
+      "apps/web/src/lib/api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/ChatConversationSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/hub/hub-open.ts",
+      "apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "apps/web/src/lib/tasks/chat-conversation.ts",
+      "apps/web/src/lib/tasks/use-now.ts"
+    ],
+    "apps/web/src/components/task-detail/ChatInfoSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "apps/web/src/components/hub/provider-marks.tsx",
+      "apps/web/src/components/projects/project-line.tsx",
+      "apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "apps/web/src/lib/notes/notes-model.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts",
+      "apps/web/src/lib/tasks/use-now.ts"
+    ],
+    "apps/web/src/components/task-detail/ChatTaskDetailView.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "apps/web/src/components/task-detail/task-detail.module.css",
+      "apps/web/src/components/task-detail/use-agent-request.ts",
+      "apps/web/src/lib/navigation/pull-refresh.ts"
+    ],
+    "apps/web/src/components/task-detail/EditField.tsx": [
+      "apps/web/src/components/edit/edit-parts.tsx",
+      "apps/web/src/components/task-detail/task-edit-recurrence.module.css"
+    ],
+    "apps/web/src/components/task-detail/TaskAddVideo.tsx": [
+      "apps/web/src/components/task-detail/task-add-video.module.css",
+      "apps/web/src/components/task-detail/task-relations.module.css",
+      "apps/web/src/components/ui/controls.module.css",
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/transcription.ts",
+      "apps/web/src/lib/notes/youtube.ts",
+      "apps/web/src/lib/transcription/texts.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx": [
+      "apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "apps/web/src/lib/notes/summary-cards.samples.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskArtifactsSection.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/notes/ArtifactContent.tsx",
+      "apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "apps/web/src/components/task-detail/task-artifacts.module.css",
+      "apps/web/src/components/task-detail/task-relations.module.css",
+      "apps/web/src/components/tasks/task-visuals.ts",
+      "apps/web/src/components/ui/type-icons.tsx",
+      "apps/web/src/lib/tasks/daily-reading.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskChoice.tsx": [
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/task-detail/task-detail.module.css"
+    ],
+    "apps/web/src/components/task-detail/TaskCreateRoute.tsx": [
+      "apps/web/src/components/shell/navigation-motion.tsx",
+      "apps/web/src/components/task-detail/TaskEditView.tsx"
+    ],
+    "apps/web/src/components/task-detail/TaskDetailHeader.tsx": [
+      "apps/web/src/components/task-detail/TaskChoice.tsx",
+      "apps/web/src/components/task-detail/task-detail.module.css",
+      "apps/web/src/components/tasks/task-kind-mark.tsx",
+      "apps/web/src/components/tasks/task-priority-mark.tsx",
+      "apps/web/src/components/tasks/task-status-glyph.tsx",
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskDetailView.tsx": [
+      "apps/web/src/components/agenda/agenda-refresh.ts",
+      "apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "apps/web/src/components/detail/detail-parts.tsx",
+      "apps/web/src/components/shell/navigation-motion.tsx",
+      "apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "apps/web/src/components/task-detail/task-detail.module.css",
+      "apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/tasks.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ]
+  }
+}

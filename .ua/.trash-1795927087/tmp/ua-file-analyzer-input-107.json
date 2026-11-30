@@ -1,0 +1,28 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/fonts/Figtree-OFL.txt",
+      "language": "txt",
+      "sizeLines": 93,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/web/src/fonts/JetBrainsMono-OFL.txt",
+      "language": "txt",
+      "sizeLines": 93,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/web/src/fonts/Newsreader-OFL.txt",
+      "language": "txt",
+      "sizeLines": 92,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/fonts/Figtree-OFL.txt": [],
+    "apps/web/src/fonts/JetBrainsMono-OFL.txt": [],
+    "apps/web/src/fonts/Newsreader-OFL.txt": []
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".agents/adapters/README.md",
+      "language": "markdown",
+      "sizeLines": 7,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/browser/README.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/browser/runner.mjs",
+      "language": "javascript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": ".agents/hooks/events.yaml",
+      "language": "yaml",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/mcp/examples/server.example.yaml",
+      "language": "yaml",
+      "sizeLines": 13,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/scripts/ai-memory-hook.sh",
+      "language": "shell",
+      "sizeLines": 26,
+      "fileCategory": "script"
+    },
+    {
+      "path": ".agents/scripts/validate.sh",
+      "language": "shell",
+      "sizeLines": 82,
+      "fileCategory": "script"
+    },
+    {
+      "path": ".agents/skills/abrir-app/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/abrir-app/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/bug-investigator/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 73,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/db-migrations/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 71,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/db-migrations/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/e2e-tests/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 13,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/e2e-tests/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/entidades/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 227,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/entidades/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/frontend-design/LICENSE.txt",
+      "language": "txt",
+      "sizeLines": 3,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/frontend-design/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 96,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/frontend-design/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/grill-me/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 7,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/grill-me/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/grill-with-docs/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 7,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/grill-with-docs/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/install-dependencies/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 65,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/install-dependencies/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    ".agents/adapters/README.md": [],
+    ".agents/browser/README.md": [],
+    ".agents/browser/runner.mjs": [],
+    ".agents/hooks/events.yaml": [],
+    ".agents/mcp/examples/server.example.yaml": [],
+    ".agents/scripts/ai-memory-hook.sh": [],
+    ".agents/scripts/validate.sh": [],
+    ".agents/skills/abrir-app/SKILL.md": [],
+    ".agents/skills/abrir-app/agents/openai.yaml": [],
+    ".agents/skills/bug-investigator/SKILL.md": [],
+    ".agents/skills/db-migrations/SKILL.md": [],
+    ".agents/skills/db-migrations/agents/openai.yaml": [],
+    ".agents/skills/e2e-tests/SKILL.md": [],
+    ".agents/skills/e2e-tests/agents/openai.yaml": [],
+    ".agents/skills/entidades/SKILL.md": [],
+    ".agents/skills/entidades/agents/openai.yaml": [],
+    ".agents/skills/frontend-design/LICENSE.txt": [],
+    ".agents/skills/frontend-design/SKILL.md": [],
+    ".agents/skills/frontend-design/agents/openai.yaml": [],
+    ".agents/skills/grill-me/SKILL.md": [],
+    ".agents/skills/grill-me/agents/openai.yaml": [],
+    ".agents/skills/grill-with-docs/SKILL.md": [],
+    ".agents/skills/grill-with-docs/agents/openai.yaml": [],
+    ".agents/skills/install-dependencies/SKILL.md": [],
+    ".agents/skills/install-dependencies/agents/openai.yaml": []
+  }
+}

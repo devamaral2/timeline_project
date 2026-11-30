@@ -1,0 +1,541 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/transcriber/src/main.ts",
+      "type": "file",
+      "name": "main.ts",
+      "summary": "Ponto de entrada do worker de transcrição: carrega a configuração, prepara o diretório de trabalho, monta as dependências reais (API HTTP, cache de áudio, runner de comandos, ferramentas locais e yt-dlp) e inicia o TranscriberService com aborto em SIGINT/SIGTERM.",
+      "tags": ["entry-point", "bootstrap", "worker", "signal-handling"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/main.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/comments.test.ts",
+      "type": "file",
+      "name": "comments.test.ts",
+      "summary": "Testes de latestComments: garante que respostas são descartadas, comentários vazios ignorados e que a ordem sai do mais recente para o mais antigo, respeitando o limite máximo.",
+      "tags": ["test", "pipeline", "comments"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/comments.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/comments.ts",
+      "type": "file",
+      "name": "comments.ts",
+      "summary": "Seleciona os comentários de primeiro nível mais recentes de um vídeo, filtra os vazios e normaliza cada um em um registro com autor, curtidas, texto e data ISO para entregar à API.",
+      "tags": ["pipeline", "comments", "data-transformation"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/comments.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/failure.test.ts",
+      "type": "file",
+      "name": "failure.test.ts",
+      "summary": "Testes de classifyFailure, cobrindo as mensagens de erro conhecidas (vídeo privado, limite, indisponível) e o caso genérico sem correspondência.",
+      "tags": ["test", "pipeline", "error-handling"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/failure.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/failure.ts",
+      "type": "file",
+      "name": "failure.ts",
+      "summary": "Traduz a mensagem crua de uma exceção (normalmente do yt-dlp) em um código de falha que a API entende, usando uma tabela ordenada de regras de expressão regular.",
+      "tags": ["pipeline", "error-handling", "classification"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/failure.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/hot-moments.test.ts",
+      "type": "file",
+      "name": "hot-moments.test.ts",
+      "summary": "Testes de pickHotMoments com heatmaps sintéticos, verificando o corte do trecho inicial, a agregação de bins vizinhos e o teto de momentos retornados.",
+      "tags": ["test", "pipeline", "heatmap"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/hot-moments.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/hot-moments.ts",
+      "type": "file",
+      "name": "hot-moments.ts",
+      "summary": "Escolhe os momentos mais assistidos do vídeo a partir do heatmap do YouTube, ignorando a fração inicial, agrupando bins acima do limite e devolvendo no máximo MAX_HOT_MOMENTS em ordem cronológica.",
+      "tags": ["pipeline", "heatmap", "algorithm"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/hot-moments.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/limits.test.ts",
+      "type": "file",
+      "name": "limits.test.ts",
+      "summary": "Testes de checkDuration e checkAudioSize, garantindo recusa quando a duração ou o tamanho do áudio ultrapassa o teto configurado e aprovação nos casos dentro do limite.",
+      "tags": ["test", "pipeline", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/limits.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/limits.ts",
+      "type": "file",
+      "name": "limits.ts",
+      "summary": "Valida os limites de aceitação do pedido — duração máxima do vídeo e tamanho máximo do arquivo de áudio — devolvendo uma falha tipada em vez de lançar exceção.",
+      "tags": ["pipeline", "validation", "limits"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/limits.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/speakers.test.ts",
+      "type": "file",
+      "name": "speakers.test.ts",
+      "summary": "Testes de matchSpeakers para atribuir falantes aos trechos de texto, cobrindo sobreposição temporal, trechos sem turno correspondente e numeração dos rótulos.",
+      "tags": ["test", "pipeline", "diarization"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/speakers.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/speakers.ts",
+      "type": "file",
+      "name": "speakers.ts",
+      "summary": "Casa o resultado da diarização (turnos de fala) com os trechos transcritos, escolhendo o falante de maior sobreposição temporal e renumerando os rótulos brutos em ordem de aparição.",
+      "tags": ["pipeline", "diarization", "algorithm"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/speakers.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/text-source.test.ts",
+      "type": "file",
+      "name": "text-source.test.ts",
+      "summary": "Testes de chooseTextSource, verificando a preferência por idioma exato, a queda para o mesmo idioma base e o comportamento quando não há legenda humana.",
+      "tags": ["test", "pipeline", "subtitles"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/text-source.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/text-source.ts",
+      "type": "file",
+      "name": "text-source.ts",
+      "summary": "Decide de onde vem o texto do vídeo: prioriza uma legenda humana no idioma pedido, aceita o mesmo idioma base e só recorre à transcrição por Whisper quando não existe legenda utilizável.",
+      "tags": ["pipeline", "subtitles", "fallback"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/text-source.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/vtt.test.ts",
+      "type": "file",
+      "name": "vtt.test.ts",
+      "summary": "Testes de parseVtt: blocos de cue, marcas de tempo em segundos e milissegundos, remoção de tags HTML e entidades, e descarte de cabeçalhos e blocos inválidos.",
+      "tags": ["test", "pipeline", "parser"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/vtt.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/pipeline/vtt.ts",
+      "type": "file",
+      "name": "vtt.ts",
+      "summary": "Parser de legendas WebVTT que converte os blocos do arquivo em cues com início e fim em segundos e texto limpo de tags e entidades HTML.",
+      "tags": ["pipeline", "parser", "webvtt"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/pipeline/vtt.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/ports.ts",
+      "type": "file",
+      "name": "ports.ts",
+      "summary": "Define as portas que isolam o serviço das ferramentas externas (yt-dlp, Whisper, pyannote), do cache de áudio e da API do worker, além dos erros de domínio que a camada de serviço precisa distinguir.",
+      "tags": ["ports", "contracts", "error-handling", "interfaces"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/ports.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/process-request.test.ts",
+      "type": "file",
+      "name": "process-request.test.ts",
+      "summary": "Testes de integração do processRequest com dublês das portas, cobrindo caminho com legenda humana, transcrição por Whisper, recusas por limite, falhas classificadas e progresso reportado.",
+      "tags": ["test", "orchestration", "pipeline"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/process-request.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/process-request.ts",
+      "type": "file",
+      "name": "process-request.ts",
+      "summary": "Orquestra o pipeline completo de um pedido: metadados, checagem de limites, obtenção do áudio, escolha entre legenda e Whisper, diarização, comentários e momentos quentes, devolvendo o resultado de entrega ou uma falha classificada.",
+      "tags": ["orchestration", "pipeline", "use-case"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/process-request.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/service.test.ts",
+      "type": "file",
+      "name": "service.test.ts",
+      "summary": "Testes do loop do TranscriberService: startup, busca de reserva, renovação de lease, entrega, backoff após falhas, perda de lease e desligamento durante o trabalho.",
+      "tags": ["test", "worker", "lease"],
+      "complexity": "complex",
+      "filePath": "apps/transcriber/src/service.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/service.ts",
+      "type": "file",
+      "name": "service.ts",
+      "summary": "Loop principal do worker: faz o startup (atualização do yt-dlp e limpeza do cache), busca reservas na API, mantém o lease ativo, executa o pedido, entrega o resultado e aplica backoff em caso de falha.",
+      "tags": ["worker", "orchestration", "lease", "retry"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/service.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/testing/fakes.ts",
+      "type": "file",
+      "name": "fakes.ts",
+      "summary": "Dublês de teste para todas as portas do worker (yt-dlp, Whisper, diarizador, cache de áudio e API), com registro de chamadas e filas configuráveis de respostas e erros.",
+      "tags": ["testing", "test-doubles", "fixtures"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/testing/fakes.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/types.ts",
+      "type": "file",
+      "name": "types.ts",
+      "summary": "Modelos de domínio compartilhados pelo worker: metadados do vídeo, faixas de heatmap, legendas humanas, texto com tempo, turnos de falante, comentários crus e o erro RequestFailure com código de falha.",
+      "tags": ["types", "data-model", "contracts"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/types.ts"
+    },
+    {
+      "id": "function:apps/transcriber/src/main.ts:main",
+      "type": "function",
+      "name": "main",
+      "summary": "Monta a configuração, o diretório de trabalho e todas as dependências reais do serviço, instala o handler de desligamento e dispara o loop do TranscriberService até o processo ser interrompido.",
+      "tags": ["entry-point", "bootstrap", "dependency-wiring"],
+      "complexity": "moderate",
+      "lineRange": [27, 68]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/comments.ts:latestComments",
+      "type": "function",
+      "name": "latestComments",
+      "summary": "Ordena os comentários de primeiro nível por data decrescente (mantendo a ordem original em empates e datas ausentes), corta em MAX_COMMENTS e converte cada um para o formato de entrega com data ISO.",
+      "tags": ["comments", "sorting", "data-transformation"],
+      "complexity": "simple",
+      "lineRange": [10, 27]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/failure.ts:classifyFailure",
+      "type": "function",
+      "name": "classifyFailure",
+      "summary": "Compara a mensagem da exceção com a tabela de regras e devolve o código de falha correspondente, caindo em um código genérico quando nada casa.",
+      "tags": ["error-handling", "classification", "regex"],
+      "complexity": "simple",
+      "lineRange": [17, 22]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/hot-moments.ts:pickHotMoments",
+      "type": "function",
+      "name": "pickHotMoments",
+      "summary": "Percorre o heatmap descartando o trecho inicial, agrupa bins consecutivos acima do limiar em momentos com nota e intervalo, e devolve os melhores em ordem cronológica.",
+      "tags": ["heatmap", "algorithm", "selection"],
+      "complexity": "simple",
+      "lineRange": [15, 34]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/limits.ts:checkDuration",
+      "type": "function",
+      "name": "checkDuration",
+      "summary": "Recusa o pedido quando a duração do vídeo passa do máximo permitido, devolvendo um RequestFailure com o código de limite e a duração arredondada no detalhe.",
+      "tags": ["validation", "limits"],
+      "complexity": "simple",
+      "lineRange": [4, 10]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/limits.ts:checkAudioSize",
+      "type": "function",
+      "name": "checkAudioSize",
+      "summary": "Recusa o pedido quando o áudio baixado ultrapassa o tamanho máximo aceito, devolvendo uma falha tipada em vez de lançar exceção.",
+      "tags": ["validation", "limits", "audio"],
+      "complexity": "simple",
+      "lineRange": [13, 18]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/speakers.ts:matchSpeakers",
+      "type": "function",
+      "name": "matchSpeakers",
+      "summary": "Percorre os trechos transcritos, ignora os vazios, resolve o falante de cada um pelos turnos de diarização e emite segmentos com rótulo renumerado em ordem de aparição.",
+      "tags": ["diarization", "matching", "segments"],
+      "complexity": "simple",
+      "lineRange": [15, 34]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/text-source.ts:chooseTextSource",
+      "type": "function",
+      "name": "chooseTextSource",
+      "summary": "Escolhe a legenda humana a baixar: primeiro o idioma exato informado, depois qualquer variante do mesmo idioma base e, por fim, a primeira disponível; sem candidatos, sinaliza que é preciso transcrever.",
+      "tags": ["subtitles", "language-matching", "fallback"],
+      "complexity": "simple",
+      "lineRange": [16, 25]
+    },
+    {
+      "id": "function:apps/transcriber/src/pipeline/vtt.ts:parseVtt",
+      "type": "function",
+      "name": "parseVtt",
+      "summary": "Divide o arquivo WebVTT em blocos, localiza a linha de tempo de cada cue, limpa o texto e converte início e fim para segundos, ignorando cabeçalhos e blocos sem tempo válido.",
+      "tags": ["parser", "webvtt", "subtitles"],
+      "complexity": "simple",
+      "lineRange": [21, 39]
+    },
+    {
+      "id": "class:apps/transcriber/src/ports.ts:LeaseLostError",
+      "type": "class",
+      "name": "LeaseLostError",
+      "summary": "Erro que representa a perda do lease de um pedido (HTTP 409): o trabalho deve parar, pois a API já devolveu o pedido à fila.",
+      "tags": ["error-handling", "lease", "domain"],
+      "complexity": "simple",
+      "lineRange": [55, 60]
+    },
+    {
+      "id": "class:apps/transcriber/src/ports.ts:DeliveryTooLargeError",
+      "type": "class",
+      "name": "DeliveryTooLargeError",
+      "summary": "Erro que indica que o corpo da entrega passou do tamanho aceito pelo gateway (HTTP 413), pedindo redução do payload antes de tentar novamente.",
+      "tags": ["error-handling", "delivery", "domain"],
+      "complexity": "simple",
+      "lineRange": [63, 68]
+    },
+    {
+      "id": "class:apps/transcriber/src/ports.ts:WorkerAuthError",
+      "type": "class",
+      "name": "WorkerAuthError",
+      "summary": "Erro de autenticação do worker (HTTP 401/403) que carrega o status recebido e sinaliza que repetir a chamada não resolve.",
+      "tags": ["error-handling", "auth", "domain"],
+      "complexity": "simple",
+      "lineRange": [71, 76]
+    },
+    {
+      "id": "class:apps/transcriber/src/ports.ts:AbortedError",
+      "type": "class",
+      "name": "AbortedError",
+      "summary": "Erro lançado quando o trabalho é interrompido de fora (desligamento ou perda de lease), indicando que o pedido volta sozinho para a fila.",
+      "tags": ["error-handling", "abort", "domain"],
+      "complexity": "simple",
+      "lineRange": [79, 84]
+    },
+    {
+      "id": "function:apps/transcriber/src/process-request.ts:processRequest",
+      "type": "function",
+      "name": "processRequest",
+      "summary": "Executa o pipeline de um pedido reportando progresso a cada etapa, aplicando limites, obtendo áudio e texto, casando falantes e montando o payload de entrega com capítulos, comentários e momentos quentes.",
+      "tags": ["orchestration", "pipeline", "use-case"],
+      "complexity": "moderate",
+      "lineRange": [61, 114]
+    },
+    {
+      "id": "function:apps/transcriber/src/process-request.ts:obtainText",
+      "type": "function",
+      "name": "obtainText",
+      "summary": "Obtém o texto do vídeo: baixa a legenda humana escolhida e a converte com parseVtt quando disponível; caso contrário, registra o motivo e cai para a transcrição com Whisper.",
+      "tags": ["subtitles", "fallback", "transcription"],
+      "complexity": "simple",
+      "lineRange": [130, 150]
+    },
+    {
+      "id": "class:apps/transcriber/src/service.ts:TranscriberService",
+      "type": "class",
+      "name": "TranscriberService",
+      "summary": "Serviço do worker que concentra o ciclo de vida: startup, loop com backoff, limpeza periódica do cache, execução de um pedido com lease keeper e entrega do resultado com tratamento de erros específicos.",
+      "tags": ["worker", "orchestration", "lease", "retry"],
+      "complexity": "moderate",
+      "lineRange": [48, 196]
+    },
+    {
+      "id": "class:apps/transcriber/src/testing/fakes.ts:FakeYtDlp",
+      "type": "class",
+      "name": "FakeYtDlp",
+      "summary": "Dublê da porta YtDlp que registra as chamadas e devolve metadados, legendas, áudio e comentários pré-configurados, permitindo simular erro na atualização.",
+      "tags": ["test-doubles", "ytdlp", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [32, 64]
+    },
+    {
+      "id": "class:apps/transcriber/src/testing/fakes.ts:FakeWhisper",
+      "type": "class",
+      "name": "FakeWhisper",
+      "summary": "Dublê da porta Whisper que registra as chamadas de transcrição e devolve a lista de textos configurada no teste.",
+      "tags": ["test-doubles", "whisper", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [66, 77]
+    },
+    {
+      "id": "class:apps/transcriber/src/testing/fakes.ts:FakeDiarizer",
+      "type": "class",
+      "name": "FakeDiarizer",
+      "summary": "Dublê da porta Diarizer que registra as chamadas e devolve turnos de falante fixos para os testes de pareamento.",
+      "tags": ["test-doubles", "diarization", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [79, 87]
+    },
+    {
+      "id": "class:apps/transcriber/src/testing/fakes.ts:FakeAudioStore",
+      "type": "class",
+      "name": "FakeAudioStore",
+      "summary": "Dublê do cache de áudio que responde pelo mapa em memória de vídeos já baixados, simulando acerto e erro de cache nos testes.",
+      "tags": ["test-doubles", "cache", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [89, 95]
+    },
+    {
+      "id": "class:apps/transcriber/src/testing/fakes.ts:FakeWorkerApi",
+      "type": "class",
+      "name": "FakeWorkerApi",
+      "summary": "Dublê da API do worker com fila de reservas, registro de renovações e entregas e filas de erros injetáveis, usada para exercitar o loop do serviço.",
+      "tags": ["test-doubles", "worker-api", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [98, 124]
+    },
+    {
+      "id": "function:apps/transcriber/src/testing/fakes.ts:video",
+      "type": "function",
+      "name": "video",
+      "summary": "Constrói metadados de vídeo completos para os testes, mesclando valores padrão com os campos sobrescritos por cada cenário.",
+      "tags": ["fixtures", "testing", "factory"],
+      "complexity": "simple",
+      "lineRange": [6, 20]
+    },
+    {
+      "id": "class:apps/transcriber/src/types.ts:RequestFailure",
+      "type": "class",
+      "name": "RequestFailure",
+      "summary": "Erro de domínio que carrega um código de falha compreendido pela API e um detalhe apenas para log, usado para encerrar pedidos recusados de forma controlada.",
+      "tags": ["error-handling", "domain", "contracts"],
+      "complexity": "simple",
+      "lineRange": [60, 69]
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/api/http-worker-api.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/cache/audio-cache.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/config.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/executors/command-runner.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/executors/local-tools.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/executors/ytdlp.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/logger.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/main.ts", "target": "file:apps/transcriber/src/service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/comments.test.ts", "target": "file:apps/transcriber/src/pipeline/comments.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/comments.test.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/comments.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/failure.test.ts", "target": "file:apps/transcriber/src/pipeline/failure.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/failure.test.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/failure.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/hot-moments.test.ts", "target": "file:apps/transcriber/src/pipeline/hot-moments.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/hot-moments.test.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/hot-moments.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/limits.test.ts", "target": "file:apps/transcriber/src/pipeline/limits.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/limits.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/speakers.test.ts", "target": "file:apps/transcriber/src/pipeline/speakers.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/speakers.test.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/speakers.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/text-source.test.ts", "target": "file:apps/transcriber/src/pipeline/text-source.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/text-source.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/vtt.test.ts", "target": "file:apps/transcriber/src/pipeline/vtt.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/vtt.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/process-request.test.ts", "target": "file:apps/transcriber/src/logger.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.test.ts", "target": "file:apps/transcriber/src/process-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.test.ts", "target": "file:apps/transcriber/src/testing/fakes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/error-message.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/logger.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/comments.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/failure.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/hot-moments.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/limits.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/speakers.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/text-source.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/pipeline/vtt.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/service.test.ts", "target": "file:apps/transcriber/src/cache/audio-cache.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.test.ts", "target": "file:apps/transcriber/src/logger.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.test.ts", "target": "file:apps/transcriber/src/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.test.ts", "target": "file:apps/transcriber/src/service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.test.ts", "target": "file:apps/transcriber/src/testing/fakes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/service.ts", "target": "file:apps/transcriber/src/error-message.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "file:apps/transcriber/src/lease-keeper.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "file:apps/transcriber/src/logger.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "file:apps/transcriber/src/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "file:apps/transcriber/src/process-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "file:apps/transcriber/src/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "file:apps/transcriber/src/types.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/main.ts", "target": "function:apps/transcriber/src/main.ts:main", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/comments.ts", "target": "function:apps/transcriber/src/pipeline/comments.ts:latestComments", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/failure.ts", "target": "function:apps/transcriber/src/pipeline/failure.ts:classifyFailure", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/hot-moments.ts", "target": "function:apps/transcriber/src/pipeline/hot-moments.ts:pickHotMoments", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/limits.ts", "target": "function:apps/transcriber/src/pipeline/limits.ts:checkDuration", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/limits.ts", "target": "function:apps/transcriber/src/pipeline/limits.ts:checkAudioSize", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/speakers.ts", "target": "function:apps/transcriber/src/pipeline/speakers.ts:matchSpeakers", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/text-source.ts", "target": "function:apps/transcriber/src/pipeline/text-source.ts:chooseTextSource", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/vtt.ts", "target": "function:apps/transcriber/src/pipeline/vtt.ts:parseVtt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:LeaseLostError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:DeliveryTooLargeError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:WorkerAuthError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:AbortedError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "function:apps/transcriber/src/process-request.ts:processRequest", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "function:apps/transcriber/src/process-request.ts:obtainText", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "class:apps/transcriber/src/service.ts:TranscriberService", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeYtDlp", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeWhisper", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeDiarizer", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeAudioStore", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeWorkerApi", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "function:apps/transcriber/src/testing/fakes.ts:video", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/types.ts", "target": "class:apps/transcriber/src/types.ts:RequestFailure", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/comments.ts", "target": "function:apps/transcriber/src/pipeline/comments.ts:latestComments", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/failure.ts", "target": "function:apps/transcriber/src/pipeline/failure.ts:classifyFailure", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/hot-moments.ts", "target": "function:apps/transcriber/src/pipeline/hot-moments.ts:pickHotMoments", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/limits.ts", "target": "function:apps/transcriber/src/pipeline/limits.ts:checkDuration", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/limits.ts", "target": "function:apps/transcriber/src/pipeline/limits.ts:checkAudioSize", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/speakers.ts", "target": "function:apps/transcriber/src/pipeline/speakers.ts:matchSpeakers", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/text-source.ts", "target": "function:apps/transcriber/src/pipeline/text-source.ts:chooseTextSource", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/vtt.ts", "target": "function:apps/transcriber/src/pipeline/vtt.ts:parseVtt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:LeaseLostError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:DeliveryTooLargeError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:WorkerAuthError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/ports.ts", "target": "class:apps/transcriber/src/ports.ts:AbortedError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "function:apps/transcriber/src/process-request.ts:processRequest", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "class:apps/transcriber/src/service.ts:TranscriberService", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeYtDlp", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeWhisper", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeDiarizer", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeAudioStore", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "class:apps/transcriber/src/testing/fakes.ts:FakeWorkerApi", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/testing/fakes.ts", "target": "function:apps/transcriber/src/testing/fakes.ts:video", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/types.ts", "target": "class:apps/transcriber/src/types.ts:RequestFailure", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "function:apps/transcriber/src/process-request.ts:processRequest", "target": "function:apps/transcriber/src/pipeline/comments.ts:latestComments", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/transcriber/src/process-request.ts:processRequest", "target": "function:apps/transcriber/src/pipeline/hot-moments.ts:pickHotMoments", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/transcriber/src/process-request.ts:processRequest", "target": "function:apps/transcriber/src/pipeline/speakers.ts:matchSpeakers", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/transcriber/src/process-request.ts:processRequest", "target": "function:apps/transcriber/src/pipeline/failure.ts:classifyFailure", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/transcriber/src/process-request.ts:processRequest", "target": "function:apps/transcriber/src/pipeline/limits.ts:checkDuration", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/transcriber/src/process-request.ts:obtainText", "target": "function:apps/transcriber/src/pipeline/text-source.ts:chooseTextSource", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "class:apps/transcriber/src/service.ts:TranscriberService", "target": "function:apps/transcriber/src/process-request.ts:processRequest", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/transcriber/src/pipeline/comments.ts", "target": "file:apps/transcriber/src/pipeline/comments.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/failure.ts", "target": "file:apps/transcriber/src/pipeline/failure.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/hot-moments.ts", "target": "file:apps/transcriber/src/pipeline/hot-moments.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/limits.ts", "target": "file:apps/transcriber/src/pipeline/limits.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/speakers.ts", "target": "file:apps/transcriber/src/pipeline/speakers.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/text-source.ts", "target": "file:apps/transcriber/src/pipeline/text-source.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/pipeline/vtt.ts", "target": "file:apps/transcriber/src/pipeline/vtt.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/process-request.ts", "target": "file:apps/transcriber/src/process-request.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/transcriber/src/service.ts", "target": "file:apps/transcriber/src/service.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

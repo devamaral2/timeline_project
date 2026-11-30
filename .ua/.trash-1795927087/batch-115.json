@@ -1,0 +1,70 @@
+{
+  "nodes": [
+    {
+      "id": "config:packages/sqlite/biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração do Biome (linter e formatter) do pacote `@repo/sqlite`, estendendo a configuração raiz do monorepo. Define o escopo de lint aplicado ao código-fonte deste pacote.",
+      "tags": ["configuration", "linting", "formatting", "monorepo"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/biome.json"
+    },
+    {
+      "id": "config:packages/sqlite/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do pacote `@repo/sqlite`: declara a saída compilada em `dist` (`main`, `types` e `exports`) e os scripts de build, lint e typecheck que expõem o pacote como dependência interna do monorepo.",
+      "tags": ["configuration", "package-manifest", "build", "monorepo"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/package.json"
+    },
+    {
+      "id": "config:packages/sqlite/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Variante de compilação do TypeScript usada pelo script `build` do pacote `@repo/sqlite`: herda `tsconfig.json` e exclui artefatos para gerar apenas o `dist` publicável.",
+      "tags": ["configuration", "typescript", "build", "compilation"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/tsconfig.build.json"
+    },
+    {
+      "id": "config:packages/sqlite/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript do pacote `@repo/sqlite`, herdando `tsconfig.base.json` e fixando módulo/resolução Node16, emissão de declarações e source maps a partir de `src` para `dist`.",
+      "tags": ["configuration", "typescript", "compilation", "type-checking"],
+      "complexity": "simple",
+      "filePath": "packages/sqlite/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:packages/sqlite/tsconfig.build.json",
+      "target": "config:packages/sqlite/tsconfig.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:packages/sqlite/package.json",
+      "target": "config:packages/sqlite/tsconfig.build.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:packages/sqlite/package.json",
+      "target": "config:packages/sqlite/tsconfig.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:packages/sqlite/package.json",
+      "target": "config:packages/sqlite/biome.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

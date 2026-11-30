@@ -1,0 +1,318 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/app/api/session/login/route.ts",
+      "type": "file",
+      "name": "route.ts",
+      "filePath": "apps/web/src/app/api/session/login/route.ts",
+      "summary": "Route handler do Next que expõe POST /api/session/login delegando para `postLogin`. Existe apenas como camada de roteamento, para que os testes chamem a lógica sem subir o servidor.",
+      "tags": ["api-handler", "session", "authentication", "next-js", "entry-point"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/web/src/app/api/session/logout/route.ts",
+      "type": "file",
+      "name": "route.ts",
+      "filePath": "apps/web/src/app/api/session/logout/route.ts",
+      "summary": "Route handler do Next que expõe POST /api/session/logout delegando para `postLogout`. Encerra a sessão do navegador limpando os cookies httpOnly.",
+      "tags": ["api-handler", "session", "logout", "next-js", "entry-point"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/web/src/app/api/session/refresh/route.ts",
+      "type": "file",
+      "name": "route.ts",
+      "filePath": "apps/web/src/app/api/session/refresh/route.ts",
+      "summary": "Route handler do Next que expõe POST /api/session/refresh delegando para `postRefresh`. Renova o par de tokens a partir do cookie de refresh.",
+      "tags": ["api-handler", "session", "token-refresh", "next-js", "entry-point"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/web/src/app/api/session/route.ts",
+      "type": "file",
+      "name": "route.ts",
+      "filePath": "apps/web/src/app/api/session/route.ts",
+      "summary": "Route handler do Next que expõe GET /api/session delegando para `getSession`. Devolve o usuário da sessão atual sem jamais expor tokens no corpo.",
+      "tags": ["api-handler", "session", "authentication", "next-js", "entry-point"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/web/src/lib/session/auth-service.test.ts",
+      "type": "file",
+      "name": "auth-service.test.ts",
+      "filePath": "apps/web/src/lib/session/auth-service.test.ts",
+      "summary": "Testes unitários do cliente HTTP do apps/auth, cobrindo mapeamento de falhas, timeout e ausência de credenciais no log. Protege o contrato de `AuthResult` usado pelas rotas de sessão.",
+      "tags": ["test", "authentication", "unit-test", "session", "network-client"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/web/src/lib/session/auth-service.ts",
+      "type": "file",
+      "name": "auth-service.ts",
+      "filePath": "apps/web/src/lib/session/auth-service.ts",
+      "summary": "Cliente HTTP tipado do apps/auth: encapsula fetch com timeout de 5s, normaliza falhas em `AuthResult` e expõe login, refresh, logout e me. Também concentra o logging seguro das falhas de autenticação, sem credenciais.",
+      "tags": ["network-client", "authentication", "session", "error-handling", "utility"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/web/src/lib/session/session-cookies.ts",
+      "type": "file",
+      "name": "session-cookies.ts",
+      "filePath": "apps/web/src/lib/session/session-cookies.ts",
+      "summary": "Centraliza os cookies httpOnly de sessão (`braid_access` e `braid_refresh`): define atributos, calcula a validade do access token pelo `exp` do JWT e limpa os cookies no logout. É a única fonte de verdade sobre path, sameSite e secure.",
+      "tags": ["cookies", "session", "security", "authentication", "utility"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/web/src/lib/session/session-routes.test.ts",
+      "type": "file",
+      "name": "session-routes.test.ts",
+      "filePath": "apps/web/src/lib/session/session-routes.test.ts",
+      "summary": "Testes de integração leve das rotas de sessão, montando requisições sintéticas com cookies e verificando status, corpo e limpeza de cookies. Cobre login, refresh, logout e leitura da sessão.",
+      "tags": ["test", "session", "integration-test", "cookies", "api-handler"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/web/src/lib/session/session-routes.ts",
+      "type": "file",
+      "name": "session-routes.ts",
+      "filePath": "apps/web/src/lib/session/session-routes.ts",
+      "summary": "Implementa toda a lógica das rotas `/api/session/*` fora do Next: valida entrada, chama o apps/auth, normaliza status de erro e escreve os cookies de sessão. Manter aqui permite testar o fluxo sem subir o servidor.",
+      "tags": ["api-handler", "session", "authentication", "error-handling", "cookies"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/web/src/proxy.test.ts",
+      "type": "file",
+      "name": "proxy.test.ts",
+      "filePath": "apps/web/src/proxy.test.ts",
+      "summary": "Testes do proxy do Next, verificando que o cookie de access token é convertido no header `Authorization` e que a rota de sessão fica de fora. Garante o contrato de injeção de credencial para a API.",
+      "tags": ["test", "middleware", "authorization", "session", "unit-test"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/web/src/proxy.ts",
+      "type": "file",
+      "name": "proxy.ts",
+      "filePath": "apps/web/src/proxy.ts",
+      "summary": "Middleware do Next aplicado a `/api/:path*`: descarta qualquer `authorization` enviado pelo cliente e injeta o Bearer a partir do cookie httpOnly de access token, exceto para `/api/session`. É a ponte entre cookies do navegador e a API Nest.",
+      "tags": ["middleware", "authorization", "session", "proxy", "security"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:logAuthFailure",
+      "type": "function",
+      "name": "logAuthFailure",
+      "summary": "Registra falhas do cliente de autenticação via `console.error` com path, URL, status e correlation id. Deliberadamente omite body e headers para não vazar credenciais nos logs.",
+      "tags": ["logging", "error-handling", "security", "authentication"],
+      "complexity": "simple",
+      "lineRange": { "start": 13, "end": 23 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:safeFailureCode",
+      "type": "function",
+      "name": "safeFailureCode",
+      "summary": "Extrai o campo `code` de uma resposta JSON de erro apenas quando o content-type é JSON, ignorando qualquer corpo inesperado ou malformado. Alimenta o log sem quebrar o fluxo de erro.",
+      "tags": ["error-handling", "json-parsing", "defensive-coding", "authentication"],
+      "complexity": "simple",
+      "lineRange": { "start": 25, "end": 36 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:callAuth",
+      "type": "function",
+      "name": "callAuth",
+      "summary": "Núcleo do cliente HTTP: monta a URL do apps/auth, executa o fetch com timeout, converte falha de transporte em 503, erro de parse em 502 e devolve `AuthResult` com status e retry-after originais. Também faz o logging seguro de cada caminho de erro.",
+      "tags": ["network-client", "error-handling", "timeout", "authentication", "generic"],
+      "complexity": "moderate",
+      "lineRange": { "start": 42, "end": 82 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:login",
+      "type": "function",
+      "name": "login",
+      "summary": "Autentica e-mail e senha em POST /auth/login, devolvendo o par de tokens (`SessionTokens`) encapsulado em `AuthResult`. É a porta de entrada usada pela rota de login do web.",
+      "tags": ["authentication", "login", "network-client", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 88, "end": 90 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:refresh",
+      "type": "function",
+      "name": "refresh",
+      "summary": "Renova a sessão em POST /auth/token/refresh a partir do refresh token, devolvendo novos tokens. Falha 401 aqui significa sessão encerrada para o navegador.",
+      "tags": ["authentication", "token-refresh", "network-client", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 92, "end": 94 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:logout",
+      "type": "function",
+      "name": "logout",
+      "summary": "Revoga o refresh token em POST /auth/logout. O endpoint do apps/auth é idempotente, então o web pode limpar os cookies mesmo quando ele falha.",
+      "tags": ["authentication", "logout", "network-client", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 96, "end": 98 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/auth-service.ts:me",
+      "type": "function",
+      "name": "me",
+      "summary": "Consulta GET /auth/me com Bearer token e reduz a resposta a `SessionUser` (userId, name, email). Serve tanto para validar o access token quanto para obter os dados do usuário exibidos na interface.",
+      "tags": ["authentication", "session", "network-client", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 100, "end": 109 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-cookies.ts:setSessionCookies",
+      "type": "function",
+      "name": "setSessionCookies",
+      "summary": "Grava os cookies de access e refresh token na resposta com httpOnly, sameSite lax e secure em produção. O access token fica disponível em todo o site; o refresh token só circula no path `/api/session`.",
+      "tags": ["cookies", "session", "security", "authentication"],
+      "complexity": "moderate",
+      "lineRange": { "start": 33, "end": 48 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-cookies.ts:clearSessionCookies",
+      "type": "function",
+      "name": "clearSessionCookies",
+      "summary": "Zera os dois cookies de sessão (`maxAge: 0`) respeitando os mesmos paths e atributos da escrita. Usado no logout e no refresh recusado.",
+      "tags": ["cookies", "session", "logout", "security"],
+      "complexity": "simple",
+      "lineRange": { "start": 50, "end": 53 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-cookies.ts:secondsUntilExpiry",
+      "type": "function",
+      "name": "secondsUntilExpiry",
+      "summary": "Decodifica o payload do JWT (sem verificar assinatura) para derivar a validade do access token a partir do `exp`, com fallback de 15 minutos para tokens opacos. Quem valida a assinatura é o apps/auth.",
+      "tags": ["jwt", "cookies", "session", "decoding", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 60, "end": 68 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-routes.test.ts:request",
+      "type": "function",
+      "name": "request",
+      "summary": "Helper de teste que monta um `NextRequest` sintético com cookies e body serializados. Permite exercitar as rotas de sessão sem servidor HTTP real.",
+      "tags": ["test-helper", "test", "http-request", "cookies"],
+      "complexity": "simple",
+      "lineRange": { "start": 19, "end": 29 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-routes.ts:getSession",
+      "type": "function",
+      "name": "getSession",
+      "summary": "Handler de GET /api/session: lê o cookie de access token, valida via `authService.me` e devolve o usuário ou uma falha normalizada. Nunca inclui tokens no corpo da resposta.",
+      "tags": ["api-handler", "session", "authentication", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 38, "end": 45 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-routes.ts:postLogin",
+      "type": "function",
+      "name": "postLogin",
+      "summary": "Handler de POST /api/session/login: valida e-mail e senha, autentica no apps/auth, busca o usuário e responde com ele mais os cookies de sessão. Falha do `me` após login bem-sucedido vira 503.",
+      "tags": ["api-handler", "login", "session", "authentication", "public-api"],
+      "complexity": "moderate",
+      "lineRange": { "start": 47, "end": 62 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-routes.ts:postRefresh",
+      "type": "function",
+      "name": "postRefresh",
+      "summary": "Handler de POST /api/session/refresh: troca o refresh token por novos tokens e responde 204 com cookies atualizados. Um 401 limpa os cookies; indisponibilidade do apps/auth os preserva para a próxima tentativa.",
+      "tags": ["api-handler", "token-refresh", "session", "cookies", "public-api"],
+      "complexity": "moderate",
+      "lineRange": { "start": 64, "end": 81 }
+    },
+    {
+      "id": "function:apps/web/src/lib/session/session-routes.ts:postLogout",
+      "type": "function",
+      "name": "postLogout",
+      "summary": "Handler de POST /api/session/logout: revoga o refresh token quando existe e sempre limpa os cookies, respondendo 204. O logout funciona mesmo com o apps/auth fora do ar.",
+      "tags": ["api-handler", "logout", "session", "cookies", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 83, "end": 92 }
+    },
+    {
+      "id": "function:apps/web/src/proxy.ts:proxy",
+      "type": "function",
+      "name": "proxy",
+      "summary": "Função de middleware do Next para `/api/*`: deixa `/api/session` passar intacto e, nas demais rotas, remove o `authorization` do cliente e o substitui por um Bearer derivado do cookie de access token.",
+      "tags": ["middleware", "authorization", "cookies", "security", "public-api"],
+      "complexity": "simple",
+      "lineRange": { "start": 4, "end": 11 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/web/src/app/api/session/login/route.ts", "target": "file:apps/web/src/lib/session/session-routes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/app/api/session/logout/route.ts", "target": "file:apps/web/src/lib/session/session-routes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/app/api/session/refresh/route.ts", "target": "file:apps/web/src/lib/session/session-routes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/app/api/session/route.ts", "target": "file:apps/web/src/lib/session/session-routes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.test.ts", "target": "file:apps/web/src/lib/session/auth-service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "file:apps/web/src/lib/session/session-cookies.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.test.ts", "target": "file:apps/web/src/lib/session/session-routes.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "file:apps/web/src/lib/session/auth-service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "file:apps/web/src/lib/session/session-cookies.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/proxy.test.ts", "target": "file:apps/web/src/proxy.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/proxy.ts", "target": "file:apps/web/src/lib/session/session-cookies.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:logAuthFailure", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:safeFailureCode", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:login", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:refresh", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:logout", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:me", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/session-cookies.ts", "target": "function:apps/web/src/lib/session/session-cookies.ts:setSessionCookies", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-cookies.ts", "target": "function:apps/web/src/lib/session/session-cookies.ts:clearSessionCookies", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-cookies.ts", "target": "function:apps/web/src/lib/session/session-cookies.ts:secondsUntilExpiry", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/session-routes.test.ts", "target": "function:apps/web/src/lib/session/session-routes.test.ts:request", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:getSession", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:postLogin", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:postRefresh", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:postLogout", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/web/src/proxy.ts", "target": "function:apps/web/src/proxy.ts:proxy", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:login", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:refresh", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:logout", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "function:apps/web/src/lib/session/auth-service.ts:me", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/session-cookies.ts", "target": "function:apps/web/src/lib/session/session-cookies.ts:setSessionCookies", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-cookies.ts", "target": "function:apps/web/src/lib/session/session-cookies.ts:clearSessionCookies", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-cookies.ts", "target": "function:apps/web/src/lib/session/session-cookies.ts:secondsUntilExpiry", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:getSession", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:postLogin", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:postRefresh", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "function:apps/web/src/lib/session/session-routes.ts:postLogout", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/proxy.ts", "target": "function:apps/web/src/proxy.ts:proxy", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:getSession", "target": "function:apps/web/src/lib/session/auth-service.ts:me", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postLogin", "target": "function:apps/web/src/lib/session/auth-service.ts:login", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postLogin", "target": "function:apps/web/src/lib/session/auth-service.ts:me", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postLogin", "target": "function:apps/web/src/lib/session/session-cookies.ts:setSessionCookies", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postRefresh", "target": "function:apps/web/src/lib/session/auth-service.ts:refresh", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postRefresh", "target": "function:apps/web/src/lib/session/session-cookies.ts:setSessionCookies", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postRefresh", "target": "function:apps/web/src/lib/session/session-cookies.ts:clearSessionCookies", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postLogout", "target": "function:apps/web/src/lib/session/auth-service.ts:logout", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-routes.ts:postLogout", "target": "function:apps/web/src/lib/session/session-cookies.ts:clearSessionCookies", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/auth-service.ts:login", "target": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/auth-service.ts:refresh", "target": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/auth-service.ts:logout", "target": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/auth-service.ts:me", "target": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "target": "function:apps/web/src/lib/session/auth-service.ts:logAuthFailure", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/auth-service.ts:callAuth", "target": "function:apps/web/src/lib/session/auth-service.ts:safeFailureCode", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/session/session-cookies.ts:setSessionCookies", "target": "function:apps/web/src/lib/session/session-cookies.ts:secondsUntilExpiry", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/session/auth-service.ts", "target": "file:apps/web/src/lib/session/auth-service.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/session/session-routes.ts", "target": "file:apps/web/src/lib/session/session-routes.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/proxy.ts", "target": "file:apps/web/src/proxy.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

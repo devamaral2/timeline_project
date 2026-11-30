@@ -1,0 +1,153 @@
+{
+  "nodes": [
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql",
+      "type": "table",
+      "name": "0000_inicial.sql",
+      "filePath": "apps/auth/migrations/0000_inicial.sql",
+      "summary": "Migration inicial do banco SQLite do serviço de autenticação, que consolida o estado final das migrations 0000–0011 do Postgres na versão 9 do schema. Define todas as tabelas de identidade, sessão, permissões, auditoria e limites de taxa, além de seeds dos papéis de sistema.",
+      "tags": ["database", "migration", "sqlite", "auth", "schema"],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:auth_schema_meta",
+      "type": "table",
+      "name": "auth_schema_meta",
+      "summary": "Tabela singleton que guarda a versão do schema do banco de auth; a linha única é inserida já com a versão 9 e é incrementada por cada migration nova.",
+      "tags": ["database", "metadata", "versionamento", "singleton"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 19, "endLine": 23 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:users",
+      "type": "table",
+      "name": "users",
+      "summary": "Cadastro central de usuários com e-mail normalizado e único, hash de senha opcional e status controlado (pending_invite, active, suspended, disabled); usuário ativo exige senha definida.",
+      "tags": ["database", "identity", "usuarios", "auth"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 27, "endLine": 39 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:roles",
+      "type": "table",
+      "name": "roles",
+      "summary": "Define os papéis de autorização do sistema (admin, member, viewer) com nome, descrição e marcação de papel embutido do sistema.",
+      "tags": ["database", "rbac", "autorizacao", "papeis"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 41, "endLine": 47 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:role_permissions",
+      "type": "table",
+      "name": "role_permissions",
+      "summary": "Associação entre papéis e permissões, com a lista fechada de permissões válidas validada por CHECK (substituindo a regex do Postgres).",
+      "tags": ["database", "rbac", "permissoes", "autorizacao"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 49, "endLine": 60 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:user_roles",
+      "type": "table",
+      "name": "user_roles",
+      "summary": "Tabela de vínculo N:N entre usuários e papéis, usada para resolver as permissões herdadas de cada usuário.",
+      "tags": ["database", "rbac", "vinculo", "autorizacao"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 62, "endLine": 66 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:user_permissions",
+      "type": "table",
+      "name": "user_permissions",
+      "summary": "Concessões e negações explícitas de permissão por usuário, com efeito allow/deny aplicado por cima das permissões herdadas dos papéis.",
+      "tags": ["database", "rbac", "permissoes", "grants"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 68, "endLine": 81 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:invites",
+      "type": "table",
+      "name": "invites",
+      "summary": "Convites de acesso com token hasheado, emissor, expiração, aceite e revogação; um índice parcial garante no máximo um convite aberto por usuário.",
+      "tags": ["database", "convites", "onboarding", "auth"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 83, "endLine": 93 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:sessions",
+      "type": "table",
+      "name": "sessions",
+      "summary": "Sessões autenticadas por usuário, com lista JSON de métodos de autenticação (pwd, otp, recovery) validada por triggers e restrição de que sessão revogada também precisa estar encerrada.",
+      "tags": ["database", "sessao", "auth", "triggers"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 95, "endLine": 120 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:refresh_tokens",
+      "type": "table",
+      "name": "refresh_tokens",
+      "summary": "Tokens de refresh rotativos ligados a uma sessão, com hash único, cadeia de sucessores e validade fixa de 30 dias garantida por CHECK sobre created_at.",
+      "tags": ["database", "tokens", "sessao", "auth"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 122, "endLine": 133 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:signing_keys",
+      "type": "table",
+      "name": "signing_keys",
+      "summary": "Chaves de assinatura JWT com JWK público, chave privada criptografada, ciclo de vida (active, retiring, retired) e índice único que permite apenas uma chave ativa.",
+      "tags": ["database", "jwt", "criptografia", "chaves"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 135, "endLine": 147 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:device_keys",
+      "type": "table",
+      "name": "device_keys",
+      "summary": "Chaves de dispositivo por usuário para o serviço de transcrição, com hash único, escopo fixo transcription:work e revogação opcional.",
+      "tags": ["database", "api-keys", "dispositivo", "transcricao"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 149, "endLine": 159 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:rate_limit_buckets",
+      "type": "table",
+      "name": "rate_limit_buckets",
+      "summary": "Contadores de rate limit por escopo (password_email, password_ip) e hash do sujeito, usado para bloquear tentativas repetidas de login.",
+      "tags": ["database", "rate-limit", "seguranca", "login"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 161, "endLine": 170 }
+    },
+    {
+      "id": "table:apps/auth/migrations/0000_inicial.sql:audit_log",
+      "type": "table",
+      "name": "audit_log",
+      "summary": "Registro de auditoria append-only: triggers recusam UPDATE e DELETE em qualquer conexão, substituindo o papel auth_runtime do Postgres que só tinha INSERT.",
+      "tags": ["database", "auditoria", "append-only", "seguranca"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 173, "endLine": 194 }
+    }
+  ],
+  "edges": [
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:auth_schema_meta", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:users", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:roles", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:role_permissions", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:user_roles", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:user_permissions", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:invites", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:sessions", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:refresh_tokens", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:signing_keys", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:device_keys", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:rate_limit_buckets", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql", "target": "table:apps/auth/migrations/0000_inicial.sql:audit_log", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:role_permissions", "target": "table:apps/auth/migrations/0000_inicial.sql:roles", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:user_roles", "target": "table:apps/auth/migrations/0000_inicial.sql:users", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:user_roles", "target": "table:apps/auth/migrations/0000_inicial.sql:roles", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:user_permissions", "target": "table:apps/auth/migrations/0000_inicial.sql:users", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:invites", "target": "table:apps/auth/migrations/0000_inicial.sql:users", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:sessions", "target": "table:apps/auth/migrations/0000_inicial.sql:users", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:refresh_tokens", "target": "table:apps/auth/migrations/0000_inicial.sql:sessions", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/auth/migrations/0000_inicial.sql:device_keys", "target": "table:apps/auth/migrations/0000_inicial.sql:users", "type": "depends_on", "weight": 0.6, "direction": "forward" }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "infra/docker-compose.local.yml",
+      "language": "yaml",
+      "sizeLines": 29,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "ops/hermes/skills/productivity/personal-tasks-and-timeline/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 146,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "ops/production/hermes-update.service",
+      "language": "service",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ops/production/hermes-update.timer",
+      "language": "timer",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/device-key.ts",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/index.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/daily-reading.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/place-suggestion.dto.ts",
+      "language": "typescript",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/tag-suggestion.dto.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/transcription-request.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/transcription-worker.ts",
+      "language": "typescript",
+      "sizeLines": 101,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/youtube.test.ts",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/youtube.ts",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/index.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/mobile-theme-generation.test.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/project-mark.test.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/project-mark.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/clock.ts",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "robo/Robô do Hermes · estados e transições-html/Icone-chat.dc.html",
+      "language": "html",
+      "sizeLines": 140,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "robo/Robô do Hermes · estados e transições-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "robo/Robô do Hermes · estados e transições-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/e2e/auth-login-flow.mjs",
+      "language": "javascript",
+      "sizeLines": 160,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/extension/dev-browser.sh",
+      "language": "shell",
+      "sizeLines": 100,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/typesafe/classify-task.ts",
+      "language": "typescript",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/worktree/braid-hosts",
+      "language": "unknown",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "infra/docker-compose.local.yml": [],
+    "ops/hermes/skills/productivity/personal-tasks-and-timeline/SKILL.md": [],
+    "ops/production/hermes-update.service": [],
+    "ops/production/hermes-update.timer": [],
+    "packages/contracts/src/device-key.ts": [],
+    "packages/contracts/src/index.ts": [],
+    "packages/contracts/src/tasks/daily-reading.ts": [],
+    "packages/contracts/src/tasks/place-suggestion.dto.ts": [],
+    "packages/contracts/src/tasks/tag-suggestion.dto.ts": [],
+    "packages/contracts/src/tasks/transcription-request.ts": [],
+    "packages/contracts/src/tasks/transcription-worker.ts": [],
+    "packages/contracts/src/youtube.test.ts": [
+      "packages/contracts/src/youtube.ts"
+    ],
+    "packages/contracts/src/youtube.ts": [],
+    "packages/sqlite/src/index.ts": [],
+    "packages/theme/src/mobile-theme-generation.test.ts": [],
+    "packages/theme/src/project-mark.test.ts": [
+      "packages/theme/src/project-mark.ts"
+    ],
+    "packages/theme/src/project-mark.ts": [],
+    "packages/timeline/src/clock.ts": [],
+    "robo/Robô do Hermes · estados e transições-html/Icone-chat.dc.html": [],
+    "robo/Robô do Hermes · estados e transições-html/README.md": [],
+    "robo/Robô do Hermes · estados e transições-html/support.js": [],
+    "scripts/e2e/auth-login-flow.mjs": [],
+    "scripts/extension/dev-browser.sh": [],
+    "scripts/typesafe/classify-task.ts": [],
+    "scripts/worktree/braid-hosts": []
+  }
+}

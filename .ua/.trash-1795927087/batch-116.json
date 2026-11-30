@@ -1,0 +1,61 @@
+{
+  "nodes": [
+    {
+      "id": "config:packages/theme/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do pacote interno @repo/theme, que concentra os tokens visuais, cores e tempos de animação compartilhados entre o web e o app Android. Declara entry points distintos para React Native (fonte TS direta) e para o resto (dist compilado), além dos scripts de build, lint e typecheck.",
+      "tags": ["configuration", "pacote-interno", "design-system", "exports", "build"],
+      "complexity": "simple",
+      "filePath": "packages/theme/package.json"
+    },
+    {
+      "id": "config:packages/theme/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Configuração de compilação usada pelo script de build do pacote de tema; herda o tsconfig da pasta e apenas exclui a saída dist e os arquivos de teste do artefato publicado.",
+      "tags": ["configuration", "typescript", "build", "compilacao"],
+      "complexity": "simple",
+      "filePath": "packages/theme/tsconfig.build.json"
+    },
+    {
+      "id": "config:packages/theme/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript do pacote de tema, estendendo o tsconfig.base.json da raiz e emitindo declarações, source maps e saída em dist a partir de src. Também serve de base para o tsconfig de build e para o typecheck sem emissão.",
+      "tags": ["configuration", "typescript", "typecheck", "compilacao"],
+      "complexity": "simple",
+      "filePath": "packages/theme/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:packages/theme/tsconfig.build.json",
+      "target": "config:packages/theme/tsconfig.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:packages/theme/tsconfig.json",
+      "target": "config:tsconfig.base.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:packages/theme/package.json",
+      "target": "config:packages/theme/tsconfig.build.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:packages/theme/package.json",
+      "target": "config:packages/theme/tsconfig.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

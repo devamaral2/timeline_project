@@ -1,0 +1,825 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "file",
+      "name": "fixtures.ts",
+      "summary": "Fixtures compartilhadas dos testes de persistência: usuários, artefatos, tarefas, recorrências e helpers de consulta em tabelas.",
+      "tags": [
+        "testing",
+        "fixtures",
+        "sqlite",
+        "test-helper"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:textArtifact",
+      "type": "function",
+      "name": "textArtifact",
+      "summary": "Cria um artefato de texto para uso nos testes.",
+      "tags": [
+        "fixture",
+        "artifact",
+        "testing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 36,
+        "end": 38
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:referenceTask",
+      "type": "function",
+      "name": "referenceTask",
+      "summary": "Cria uma tarefa de referência já iniciada em um instante fixo.",
+      "tags": [
+        "fixture",
+        "task",
+        "testing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 45,
+        "end": 47
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:trackedTask",
+      "type": "function",
+      "name": "trackedTask",
+      "summary": "Cria uma tarefa do tipo acompanhada para os fixtures.",
+      "tags": [
+        "fixture",
+        "task",
+        "testing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 50,
+        "end": 52
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:agentTask",
+      "type": "function",
+      "name": "agentTask",
+      "summary": "Cria uma tarefa gerada por agente com o payload padrão dos testes.",
+      "tags": [
+        "fixture",
+        "agent-task",
+        "testing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 55,
+        "end": 65
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:dailyRecurrence",
+      "type": "function",
+      "name": "dailyRecurrence",
+      "summary": "Cria uma recorrência diária a partir de uma regra e de um template de tarefa.",
+      "tags": [
+        "fixture",
+        "recurrence",
+        "testing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 71,
+        "end": 73
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:occurrenceOf",
+      "type": "function",
+      "name": "occurrenceOf",
+      "summary": "Materializa a ocorrência de uma recorrência em um dia, herdando os campos do template.",
+      "tags": [
+        "fixture",
+        "occurrence",
+        "recurrence"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 76,
+        "end": 84
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:selectRows",
+      "type": "function",
+      "name": "selectRows",
+      "summary": "Executa SQL bruto e devolve as linhas como objetos para asserções de teste.",
+      "tags": [
+        "test-helper",
+        "raw-sql",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 87,
+        "end": 93
+      }
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:countRows",
+      "type": "function",
+      "name": "countRows",
+      "summary": "Conta linhas de uma tabela com filtro opcional, apoiando asserções de teste.",
+      "tags": [
+        "test-helper",
+        "count",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "lineRange": {
+        "start": 95,
+        "end": 98
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "file",
+      "name": "sqlite-test-context.ts",
+      "summary": "Cria um banco SQLite temporário por arquivo de teste, com reset entre casos e encerramento que apaga o diretório.",
+      "tags": [
+        "testing",
+        "sqlite",
+        "test-context",
+        "isolation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts:createSqliteTestContext",
+      "type": "function",
+      "name": "createSqliteTestContext",
+      "summary": "Abre um banco SQLite em diretório temporário e devolve db, reset entre testes, query bruta e stop que apaga os arquivos.",
+      "tags": [
+        "test-context",
+        "sqlite",
+        "tempdir"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "lineRange": {
+        "start": 41,
+        "end": 68
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "type": "file",
+      "name": "sqlite-transcription-requests.integration.test.ts",
+      "summary": "Teste de integração do repositório de requests de transcrição: enfileiramento, reserva e vínculo com a tarefa de leitura diária.",
+      "tags": [
+        "test",
+        "integration-test",
+        "sqlite",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "type": "file",
+      "name": "sqlite-transcription-requests.ts",
+      "summary": "Repositório SQLite dos pedidos de transcrição de YouTube: fila, reserva com lease, renovação, aceite, recusa, cancelamento e finalização.",
+      "tags": [
+        "persistence",
+        "repository",
+        "transcription",
+        "job-queue",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts:SqliteTranscriptionRequests",
+      "type": "class",
+      "name": "SqliteTranscriptionRequests",
+      "summary": "Gerencia a fila de transcrição no SQLite: reserva com lease, renovação, detecção de abandono, aceite, recusa, cancelamento e conclusão com formatação.",
+      "tags": [
+        "repository",
+        "transcription",
+        "lease",
+        "job-queue"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "lineRange": {
+        "start": 40,
+        "end": 260
+      }
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "type": "file",
+      "name": "sqlite-transcription-worker.integration.test.ts",
+      "summary": "Teste de integração do worker de transcrição cobrindo reserva, entrega, erros, cancelamento e formatação do texto transcrito.",
+      "tags": [
+        "test",
+        "integration-test",
+        "transcription",
+        "worker"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "type": "file",
+      "name": "composition-root.integration.test.ts",
+      "summary": "Teste de integração do composition root verificando o runtime montado, os jobs declarados e o processamento de formatação.",
+      "tags": [
+        "test",
+        "integration-test",
+        "composition-root",
+        "jobs"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/server/composition-root.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/testing/create-api-test-app.ts",
+      "type": "file",
+      "name": "create-api-test-app.ts",
+      "summary": "Sobe a API real a partir do composition root em testes HTTP, aplicando variáveis de ambiente e derrubando o runtime no fim.",
+      "tags": [
+        "testing",
+        "test-helper",
+        "http",
+        "composition-root"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/testing/create-api-test-app.ts"
+    },
+    {
+      "id": "function:apps/api/src/testing/create-api-test-app.ts:createApiTestApp",
+      "type": "function",
+      "name": "createApiTestApp",
+      "summary": "Injeta variáveis de ambiente, sobe o runtime da API em uma porta livre e devolve app e função de encerramento.",
+      "tags": [
+        "test-helper",
+        "http",
+        "lifecycle"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/testing/create-api-test-app.ts",
+      "lineRange": {
+        "start": 16,
+        "end": 53
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:textArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:textArtifact",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:referenceTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:referenceTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:trackedTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:trackedTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:agentTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:agentTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:dailyRecurrence",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:dailyRecurrence",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:occurrenceOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:occurrenceOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:selectRows",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:selectRows",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:countRows",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:countRows",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts:createSqliteTestContext",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts:createSqliteTestContext",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts:SqliteTranscriptionRequests",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts:SqliteTranscriptionRequests",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/server/composition-root.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/composition-root.integration.test.ts",
+      "target": "file:apps/api/src/server/declared-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/testing/create-api-test-app.ts",
+      "target": "function:apps/api/src/testing/create-api-test-app.ts:createApiTestApp",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/testing/create-api-test-app.ts",
+      "target": "function:apps/api/src/testing/create-api-test-app.ts:createApiTestApp",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/testing/create-api-test-app.ts",
+      "target": "file:apps/api/src/server/composition-root.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:countRows",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/fixtures.ts:selectRows",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

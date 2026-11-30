@@ -1,0 +1,2763 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/auth/src/audit/audit-event.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/audit/audit-redaction.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 15,
+      "nonEmptyLines": 14,
+      "functions": [
+        {
+          "name": "assertValue",
+          "startLine": 5,
+          "endLine": 14,
+          "params": [
+            "value",
+            "depth"
+          ]
+        },
+        {
+          "name": "assertSafeAuditEvent",
+          "startLine": 15,
+          "endLine": 15,
+          "params": [
+            "event"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "assertSafeAuditEvent",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "assertValue",
+          "callee": "Array.isArray",
+          "lineNumber": 9
+        },
+        {
+          "caller": "assertValue",
+          "callee": "value.forEach",
+          "lineNumber": 9
+        },
+        {
+          "caller": "assertValue",
+          "callee": "assertValue",
+          "lineNumber": 9
+        },
+        {
+          "caller": "assertValue",
+          "callee": "Object.getPrototypeOf",
+          "lineNumber": 10
+        },
+        {
+          "caller": "assertValue",
+          "callee": "Object.entries",
+          "lineNumber": 11
+        },
+        {
+          "caller": "assertValue",
+          "callee": "sensitive.test",
+          "lineNumber": 13
+        },
+        {
+          "caller": "assertValue",
+          "callee": "assertValue",
+          "lineNumber": 13
+        },
+        {
+          "caller": "assertSafeAuditEvent",
+          "callee": "assertValue",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/audit/ports/audit-log.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "exports": [
+        {
+          "name": "AUDIT_LOG",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/audit/postgres-audit-log.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 18,
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/audit/postgres-audit-log.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "insertAuditEvents",
+          "startLine": 8,
+          "endLine": 15,
+          "params": [
+            "tx",
+            "events"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "PostgresAuditLog",
+          "startLine": 16,
+          "endLine": 23,
+          "methods": [
+            "constructor",
+            "record"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "insertAuditEvents",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "PostgresAuditLog",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "insertAuditEvents",
+          "callee": "assertSafeAuditEvent",
+          "lineNumber": 11
+        },
+        {
+          "caller": "insertAuditEvents",
+          "callee": "tx.query",
+          "lineNumber": 12
+        },
+        {
+          "caller": "insertAuditEvents",
+          "callee": "ulid",
+          "lineNumber": 13
+        },
+        {
+          "caller": "insertAuditEvents",
+          "callee": "JSON.stringify",
+          "lineNumber": 13
+        },
+        {
+          "caller": "record",
+          "callee": "assertSafeAuditEvent",
+          "lineNumber": 19
+        },
+        {
+          "caller": "record",
+          "callee": "this.db.query",
+          "lineNumber": 20
+        },
+        {
+          "caller": "record",
+          "callee": "ulid",
+          "lineNumber": 21
+        },
+        {
+          "caller": "record",
+          "callee": "JSON.stringify",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "classes": [
+        {
+          "name": "HttpPwnedPasswordsGateway",
+          "startLine": 4,
+          "endLine": 4,
+          "methods": [
+            "constructor",
+            "isCompromised"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "HttpPwnedPasswordsGateway",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isCompromised",
+          "callee": "createHash(\"sha1\").update(passwordNfc,\"utf8\").digest(\"hex\").toUpperCase",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "createHash(\"sha1\").update(passwordNfc,\"utf8\").digest",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "createHash(\"sha1\").update",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "createHash",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "hash.slice",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "hash.slice",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "this.fetcher",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "response.text",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "text.split",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "/^([0-9A-F]{35}):(\\d+)$/i.exec",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "m[1].toUpperCase",
+          "lineNumber": 4
+        },
+        {
+          "caller": "isCompromised",
+          "callee": "Number",
+          "lineNumber": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/password-hasher.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/password-policy.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 29,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/password-policy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 9,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "containsForbiddenPasswordCharacters",
+          "startLine": 2,
+          "endLine": 8,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "evaluatePassword",
+          "startLine": 9,
+          "endLine": 9,
+          "params": [
+            "input"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "evaluatePassword",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "containsForbiddenPasswordCharacters",
+          "callee": "value.charCodeAt",
+          "lineNumber": 4
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "input.password.normalize",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "containsForbiddenPasswordCharacters",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "passwordNfc.normalize(\"NFKC\").toLowerCase",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "passwordNfc.normalize",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "input.normalizedEmail.normalize(\"NFKC\").toLowerCase",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "input.normalizedEmail.normalize",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "email.split",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "input.name.normalize(\"NFKC\").toLowerCase",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "input.name.normalize",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "name.split(/[^\\p{L}\\p{N}]+/u).filter",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "name.split",
+          "lineNumber": 9
+        },
+        {
+          "caller": "evaluatePassword",
+          "callee": "values.includes",
+          "lineNumber": 9
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/prepare-password.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "classes": [
+        {
+          "name": "PreparePassword",
+          "startLine": 5,
+          "endLine": 5,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PreparePassword",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "evaluatePassword",
+          "lineNumber": 5
+        },
+        {
+          "caller": "execute",
+          "callee": "this.pwnedPasswords.isCompromised",
+          "lineNumber": 5
+        },
+        {
+          "caller": "execute",
+          "callee": "this.passwordHasher.hash",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "functions": [
+        {
+          "name": "derive",
+          "startLine": 4,
+          "endLine": 4,
+          "params": [
+            "password",
+            "salt"
+          ]
+        },
+        {
+          "name": "canonical",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "value",
+            "length"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ScryptPasswordHasher",
+          "startLine": 6,
+          "endLine": 6,
+          "methods": [
+            "hash",
+            "verify"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ScryptPasswordHasher",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "derive",
+          "callee": "scrypt",
+          "lineNumber": 4
+        },
+        {
+          "caller": "derive",
+          "callee": "reject",
+          "lineNumber": 4
+        },
+        {
+          "caller": "derive",
+          "callee": "resolve",
+          "lineNumber": 4
+        },
+        {
+          "caller": "canonical",
+          "callee": "/^[A-Za-z0-9_-]+$/.test",
+          "lineNumber": 5
+        },
+        {
+          "caller": "hash",
+          "callee": "randomBytes",
+          "lineNumber": 6
+        },
+        {
+          "caller": "hash",
+          "callee": "derive",
+          "lineNumber": 6
+        },
+        {
+          "caller": "hash",
+          "callee": "salt.toString",
+          "lineNumber": 6
+        },
+        {
+          "caller": "hash",
+          "callee": "digest.toString",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "encoded.split",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "canonical",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "canonical",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "Buffer.from",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "Buffer.from",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "derive",
+          "lineNumber": 6
+        },
+        {
+          "caller": "verify",
+          "callee": "timingSafeEqual",
+          "lineNumber": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-access.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "resolveAccessInTransaction",
+          "startLine": 15,
+          "endLine": 22,
+          "params": [
+            "tx",
+            "userId"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "resolveAccessInTransaction",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "resolveAccessInTransaction",
+          "callee": "(await tx.query<{ role_key: string }>(\"SELECT role_key FROM user_roles WHERE user_id = $1 ORDER BY role_key\", [userId])).rows.map",
+          "lineNumber": 16
+        },
+        {
+          "caller": "resolveAccessInTransaction",
+          "callee": "await tx.query",
+          "lineNumber": 16
+        },
+        {
+          "caller": "resolveAccessInTransaction",
+          "callee": "(await tx.query<{ permission: Permission }>(\"SELECT DISTINCT permission FROM role_permissions WHERE role_key IN (SELECT value FROM json_each($1))\", [roleKeys])).rows.map",
+          "lineNumber": 18
+        },
+        {
+          "caller": "resolveAccessInTransaction",
+          "callee": "await tx.query",
+          "lineNumber": 18
+        },
+        {
+          "caller": "resolveAccessInTransaction",
+          "callee": "await tx.query",
+          "lineNumber": 20
+        },
+        {
+          "caller": "resolveAccessInTransaction",
+          "callee": "resolveUserPermissions",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 55,
+      "nonEmptyLines": 45,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 16,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "issue",
+          "startLine": 22,
+          "endLine": 22,
+          "params": [
+            "id",
+            "keyHash"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createAuthTestDatabase",
+          "lineNumber": 17
+        },
+        {
+          "caller": "setup",
+          "callee": "fixture.open",
+          "lineNumber": 18
+        },
+        {
+          "caller": "setup",
+          "callee": "database.query",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 66,
+      "nonEmptyLines": 60,
+      "classes": [
+        {
+          "name": "PostgresDeviceKeyRepository",
+          "startLine": 19,
+          "endLine": 64,
+          "methods": [
+            "constructor",
+            "issue",
+            "revoke",
+            "authenticate"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresDeviceKeyRepository",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "issue",
+          "callee": "this.db.transaction",
+          "lineNumber": 23
+        },
+        {
+          "caller": "issue",
+          "callee": "tx.query",
+          "lineNumber": 24
+        },
+        {
+          "caller": "issue",
+          "callee": "insertAuditEvents",
+          "lineNumber": 28
+        },
+        {
+          "caller": "revoke",
+          "callee": "this.db.transaction",
+          "lineNumber": 37
+        },
+        {
+          "caller": "revoke",
+          "callee": "tx.query",
+          "lineNumber": 38
+        },
+        {
+          "caller": "revoke",
+          "callee": "insertAuditEvents",
+          "lineNumber": 40
+        },
+        {
+          "caller": "revoke",
+          "callee": "String",
+          "lineNumber": 43
+        },
+        {
+          "caller": "revoke",
+          "callee": "tx.query",
+          "lineNumber": 47
+        },
+        {
+          "caller": "authenticate",
+          "callee": "await this.db.query",
+          "lineNumber": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "audit",
+          "startLine": 15,
+          "endLine": 17,
+          "params": []
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 68,
+      "nonEmptyLines": 62,
+      "classes": [
+        {
+          "name": "PostgresInviteRepository",
+          "startLine": 23,
+          "endLine": 66,
+          "methods": [
+            "constructor",
+            "acceptInvite",
+            "inspectByTokenHash",
+            "bootstrapAdmin",
+            "commit",
+            "insertInvite",
+            "audit",
+            "createPendingUserWithAccessAndInvite"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresInviteRepository",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "acceptInvite",
+          "callee": "this.db.transaction",
+          "lineNumber": 26
+        },
+        {
+          "caller": "acceptInvite",
+          "callee": "tx.query",
+          "lineNumber": 27
+        },
+        {
+          "caller": "acceptInvite",
+          "callee": "tx.query",
+          "lineNumber": 29
+        },
+        {
+          "caller": "acceptInvite",
+          "callee": "tx.query",
+          "lineNumber": 31
+        },
+        {
+          "caller": "acceptInvite",
+          "callee": "tx.query",
+          "lineNumber": 32
+        },
+        {
+          "caller": "acceptInvite",
+          "callee": "tx.query",
+          "lineNumber": 33
+        },
+        {
+          "caller": "acceptInvite",
+          "callee": "insertAuditEvents",
+          "lineNumber": 34
+        },
+        {
+          "caller": "inspectByTokenHash",
+          "callee": "this.db.query",
+          "lineNumber": 39
+        },
+        {
+          "caller": "bootstrapAdmin",
+          "callee": "this.db.transaction",
+          "lineNumber": 40
+        },
+        {
+          "caller": "bootstrapAdmin",
+          "callee": "this.commit",
+          "lineNumber": 40
+        },
+        {
+          "caller": "commit",
+          "callee": "tx.query",
+          "lineNumber": 41
+        },
+        {
+          "caller": "commit",
+          "callee": "tx.query",
+          "lineNumber": 41
+        },
+        {
+          "caller": "commit",
+          "callee": "tx.query",
+          "lineNumber": 41
+        },
+        {
+          "caller": "commit",
+          "callee": "this.insertInvite",
+          "lineNumber": 41
+        },
+        {
+          "caller": "commit",
+          "callee": "this.audit",
+          "lineNumber": 41
+        },
+        {
+          "caller": "commit",
+          "callee": "tx.query",
+          "lineNumber": 42
+        },
+        {
+          "caller": "commit",
+          "callee": "this.insertInvite",
+          "lineNumber": 42
+        },
+        {
+          "caller": "commit",
+          "callee": "this.audit",
+          "lineNumber": 42
+        },
+        {
+          "caller": "insertInvite",
+          "callee": "tx.query",
+          "lineNumber": 44
+        },
+        {
+          "caller": "audit",
+          "callee": "tx.query",
+          "lineNumber": 45
+        },
+        {
+          "caller": "audit",
+          "callee": "randomUUID",
+          "lineNumber": 45
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "this.db.transaction",
+          "lineNumber": 54
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "tx.query",
+          "lineNumber": 55
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "tx.query",
+          "lineNumber": 57
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "tx.query",
+          "lineNumber": 58
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "tx.query",
+          "lineNumber": 59
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "tx.query",
+          "lineNumber": 60
+        },
+        {
+          "caller": "createPendingUserWithAccessAndInvite",
+          "callee": "insertAuditEvents",
+          "lineNumber": 61
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 8,
+      "nonEmptyLines": 8,
+      "classes": [
+        {
+          "name": "PostgresRbacRepository",
+          "startLine": 7,
+          "endLine": 7,
+          "methods": [
+            "constructor",
+            "listRoles",
+            "findRoles",
+            "accessOf",
+            "resolvedAccessOf"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresRbacRepository",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "listRoles",
+          "callee": "this.db.query",
+          "lineNumber": 7
+        },
+        {
+          "caller": "listRoles",
+          "callee": "r.rows.map",
+          "lineNumber": 7
+        },
+        {
+          "caller": "listRoles",
+          "callee": "JSON.parse",
+          "lineNumber": 7
+        },
+        {
+          "caller": "findRoles",
+          "callee": "this.listRoles",
+          "lineNumber": 7
+        },
+        {
+          "caller": "findRoles",
+          "callee": "all.filter",
+          "lineNumber": 7
+        },
+        {
+          "caller": "findRoles",
+          "callee": "keys.includes",
+          "lineNumber": 7
+        },
+        {
+          "caller": "accessOf",
+          "callee": "Promise.all",
+          "lineNumber": 7
+        },
+        {
+          "caller": "accessOf",
+          "callee": "this.db.query",
+          "lineNumber": 7
+        },
+        {
+          "caller": "accessOf",
+          "callee": "this.db.query",
+          "lineNumber": 7
+        },
+        {
+          "caller": "accessOf",
+          "callee": "roles.rows.map",
+          "lineNumber": 7
+        },
+        {
+          "caller": "resolvedAccessOf",
+          "callee": "this.accessOf",
+          "lineNumber": 7
+        },
+        {
+          "caller": "resolvedAccessOf",
+          "callee": "this.findRoles",
+          "lineNumber": 7
+        },
+        {
+          "caller": "resolvedAccessOf",
+          "callee": "resolveUserPermissions",
+          "lineNumber": 7
+        },
+        {
+          "caller": "resolvedAccessOf",
+          "callee": "roles.flatMap",
+          "lineNumber": 7
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-session.repository.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 301,
+      "nonEmptyLines": 266,
+      "functions": [
+        {
+          "name": "sign",
+          "startLine": 28,
+          "endLine": 28,
+          "params": [
+            "key",
+            "claims"
+          ]
+        },
+        {
+          "name": "activateSigningKey",
+          "startLine": 30,
+          "endLine": 49,
+          "params": [
+            "database",
+            "now"
+          ]
+        },
+        {
+          "name": "seedUser",
+          "startLine": 51,
+          "endLine": 59,
+          "params": [
+            "database",
+            "status"
+          ]
+        },
+        {
+          "name": "seedSession",
+          "startLine": 61,
+          "endLine": 83,
+          "params": [
+            "database",
+            "userId",
+            "now",
+            "overrides"
+          ]
+        },
+        {
+          "name": "auditActionsFor",
+          "startLine": 85,
+          "endLine": 97,
+          "params": [
+            "_database",
+            "targetId"
+          ]
+        },
+        {
+          "name": "successorFor",
+          "startLine": 99,
+          "endLine": 106,
+          "params": [
+            "now"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "activateSigningKey",
+          "callee": "generateSigningKey",
+          "lineNumber": 32
+        },
+        {
+          "caller": "activateSigningKey",
+          "callee": "repository.ensureActive",
+          "lineNumber": 33
+        },
+        {
+          "caller": "seedUser",
+          "callee": "ulid",
+          "lineNumber": 52
+        },
+        {
+          "caller": "seedUser",
+          "callee": "database.query",
+          "lineNumber": 53
+        },
+        {
+          "caller": "seedUser",
+          "callee": "id.toLowerCase",
+          "lineNumber": 56
+        },
+        {
+          "caller": "seedSession",
+          "callee": "ulid",
+          "lineNumber": 67
+        },
+        {
+          "caller": "seedSession",
+          "callee": "database.query",
+          "lineNumber": 68
+        },
+        {
+          "caller": "seedSession",
+          "callee": "hashSecretToken",
+          "lineNumber": 73
+        },
+        {
+          "caller": "seedSession",
+          "callee": "ulid",
+          "lineNumber": 73
+        },
+        {
+          "caller": "seedSession",
+          "callee": "issuedAt.getTime",
+          "lineNumber": 76
+        },
+        {
+          "caller": "seedSession",
+          "callee": "database.query",
+          "lineNumber": 77
+        },
+        {
+          "caller": "seedSession",
+          "callee": "ulid",
+          "lineNumber": 80
+        },
+        {
+          "caller": "auditActionsFor",
+          "callee": "fixture.open",
+          "lineNumber": 87
+        },
+        {
+          "caller": "auditActionsFor",
+          "callee": "await admin.query",
+          "lineNumber": 89
+        },
+        {
+          "caller": "auditActionsFor",
+          "callee": "result.rows.map",
+          "lineNumber": 93
+        },
+        {
+          "caller": "auditActionsFor",
+          "callee": "admin.close",
+          "lineNumber": 95
+        },
+        {
+          "caller": "successorFor",
+          "callee": "ulid",
+          "lineNumber": 101
+        },
+        {
+          "caller": "successorFor",
+          "callee": "hashSecretToken",
+          "lineNumber": 102
+        },
+        {
+          "caller": "successorFor",
+          "callee": "ulid",
+          "lineNumber": 102
+        },
+        {
+          "caller": "successorFor",
+          "callee": "now.getTime",
+          "lineNumber": 104
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 0,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 305,
+      "nonEmptyLines": 282,
+      "functions": [
+        {
+          "name": "sessionFromRow",
+          "startLine": 51,
+          "endLine": 64,
+          "params": [
+            "row",
+            "lastUsedAt"
+          ]
+        },
+        {
+          "name": "sessionAuditEvent",
+          "startLine": 80,
+          "endLine": 101,
+          "params": [
+            "context",
+            "now",
+            "userId",
+            "sessionId",
+            "action",
+            "reason",
+            "metadata"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "PostgresSessionRepository",
+          "startLine": 103,
+          "endLine": 303,
+          "methods": [
+            "constructor",
+            "rotateRefreshToken",
+            "revokeByRefreshToken",
+            "revokeAllOfUser",
+            "findActiveSession"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresSessionRepository",
+          "line": 103,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "this.db.transaction",
+          "lineNumber": 111
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 115
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 128
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 132
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 137
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "tx.query",
+          "lineNumber": 145
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "insertAuditEvents",
+          "lineNumber": 146
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "sessionAuditEvent",
+          "lineNumber": 147
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "tx.query",
+          "lineNumber": 157
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "insertAuditEvents",
+          "lineNumber": 158
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "sessionAuditEvent",
+          "lineNumber": 159
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "tx.query",
+          "lineNumber": 172
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "tx.query",
+          "lineNumber": 176
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "tx.query",
+          "lineNumber": 181
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "(\n        await tx.query<{ role_key: string }>(\"SELECT role_key FROM user_roles WHERE user_id = $1 ORDER BY role_key\", [\n          sessionRow.user_id,\n        ])\n      ).rows.map",
+          "lineNumber": 193
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 194
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "(\n            await tx.query<{ permission: Permission }>(\n              \"SELECT DISTINCT permission FROM role_permissions WHERE role_key IN (SELECT value FROM json_each($1))\",\n              [roleKeys],\n            )\n          ).rows.map",
+          "lineNumber": 199
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 200
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 207
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "resolveUserPermissions",
+          "lineNumber": 211
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "lockActiveSigningKey",
+          "lineNumber": 216
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "sign",
+          "lineNumber": 217
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "buildUnsignedAccessTokenClaims",
+          "lineNumber": 219
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "Math.floor",
+          "lineNumber": 228
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "new Date(sessionRow.auth_time).getTime",
+          "lineNumber": 228
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "insertAuditEvents",
+          "lineNumber": 233
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "sessionAuditEvent",
+          "lineNumber": 233
+        },
+        {
+          "caller": "rotateRefreshToken",
+          "callee": "sessionFromRow",
+          "lineNumber": 239
+        },
+        {
+          "caller": "revokeByRefreshToken",
+          "callee": "this.db.transaction",
+          "lineNumber": 246
+        },
+        {
+          "caller": "revokeByRefreshToken",
+          "callee": "await tx.query",
+          "lineNumber": 247
+        },
+        {
+          "caller": "revokeByRefreshToken",
+          "callee": "insertAuditEvents",
+          "lineNumber": 256
+        },
+        {
+          "caller": "revokeByRefreshToken",
+          "callee": "sessionAuditEvent",
+          "lineNumber": 257
+        },
+        {
+          "caller": "revokeAllOfUser",
+          "callee": "this.db.transaction",
+          "lineNumber": 264
+        },
+        {
+          "caller": "revokeAllOfUser",
+          "callee": "await tx.query",
+          "lineNumber": 269
+        },
+        {
+          "caller": "revokeAllOfUser",
+          "callee": "await tx.query",
+          "lineNumber": 274
+        },
+        {
+          "caller": "revokeAllOfUser",
+          "callee": "tx.query",
+          "lineNumber": 281
+        },
+        {
+          "caller": "revokeAllOfUser",
+          "callee": "insertAuditEvents",
+          "lineNumber": 287
+        },
+        {
+          "caller": "revokeAllOfUser",
+          "callee": "sessionAuditEvent",
+          "lineNumber": 288
+        },
+        {
+          "caller": "findActiveSession",
+          "callee": "await this.db.query",
+          "lineNumber": 296
+        },
+        {
+          "caller": "findActiveSession",
+          "callee": "sessionFromRow",
+          "lineNumber": 301
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 25,
+      "functions": [
+        {
+          "name": "user",
+          "startLine": 4,
+          "endLine": 14,
+          "params": [
+            "row"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "PostgresUserRepository",
+          "startLine": 16,
+          "endLine": 28,
+          "methods": [
+            "constructor",
+            "findById",
+            "findByEmail"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresUserRepository",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "user",
+          "callee": "String",
+          "lineNumber": 6
+        },
+        {
+          "caller": "user",
+          "callee": "String",
+          "lineNumber": 7
+        },
+        {
+          "caller": "user",
+          "callee": "String",
+          "lineNumber": 8
+        },
+        {
+          "caller": "findById",
+          "callee": "this.db.query",
+          "lineNumber": 20
+        },
+        {
+          "caller": "findById",
+          "callee": "user",
+          "lineNumber": 21
+        },
+        {
+          "caller": "findByEmail",
+          "callee": "this.db.query",
+          "lineNumber": 25
+        },
+        {
+          "caller": "findByEmail",
+          "callee": "user",
+          "lineNumber": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/access-token-authentication.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 124,
+      "nonEmptyLines": 108,
+      "functions": [
+        {
+          "name": "tokenIssuedAt",
+          "startLine": 19,
+          "endLine": 37,
+          "params": [
+            "issuedAt",
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tokenIssuedAt",
+          "callee": "Math.floor",
+          "lineNumber": 20
+        },
+        {
+          "caller": "tokenIssuedAt",
+          "callee": "issuedAt.getTime",
+          "lineNumber": 20
+        },
+        {
+          "caller": "tokenIssuedAt",
+          "callee": "signJwt",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 70,
+      "nonEmptyLines": 63,
+      "functions": [
+        {
+          "name": "authenticateBearer",
+          "startLine": 27,
+          "endLine": 35,
+          "params": [
+            "request",
+            "dependencies"
+          ]
+        },
+        {
+          "name": "authenticateAccessToken",
+          "startLine": 37,
+          "endLine": 62,
+          "params": [
+            "token",
+            "dependencies"
+          ]
+        },
+        {
+          "name": "keyIdOf",
+          "startLine": 64,
+          "endLine": 70,
+          "params": [
+            "token"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "authenticateBearer",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "authenticateAccessToken",
+          "line": 37,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "authenticateBearer",
+          "callee": "request.header",
+          "lineNumber": 31
+        },
+        {
+          "caller": "authenticateBearer",
+          "callee": "/^Bearer [^\\s]+$/.test",
+          "lineNumber": 32
+        },
+        {
+          "caller": "authenticateBearer",
+          "callee": "value.slice",
+          "lineNumber": 33
+        },
+        {
+          "caller": "authenticateBearer",
+          "callee": "authenticateAccessToken",
+          "lineNumber": 34
+        },
+        {
+          "caller": "authenticateAccessToken",
+          "callee": "keyIdOf",
+          "lineNumber": 41
+        },
+        {
+          "caller": "authenticateAccessToken",
+          "callee": "dependencies.keys.publicKeyFor",
+          "lineNumber": 42
+        },
+        {
+          "caller": "authenticateAccessToken",
+          "callee": "verifyJwt",
+          "lineNumber": 47
+        },
+        {
+          "caller": "authenticateAccessToken",
+          "callee": "dependencies.now",
+          "lineNumber": 47
+        },
+        {
+          "caller": "keyIdOf",
+          "callee": "JSON.parse",
+          "lineNumber": 66
+        },
+        {
+          "caller": "keyIdOf",
+          "callee": "Buffer.from(token.split(\".\")[0] ?? \"\", \"base64url\").toString",
+          "lineNumber": 66
+        },
+        {
+          "caller": "keyIdOf",
+          "callee": "Buffer.from",
+          "lineNumber": 66
+        },
+        {
+          "caller": "keyIdOf",
+          "callee": "token.split",
+          "lineNumber": 66
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 2,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/authorization.service.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 31,
+      "functions": [
+        {
+          "name": "subject",
+          "startLine": 8,
+          "endLine": 13,
+          "params": [
+            "roleKeys",
+            "permissions",
+            "denies",
+            "active"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/authorization.service.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 84,
+      "nonEmptyLines": 74,
+      "classes": [
+        {
+          "name": "AuthorizationService",
+          "startLine": 36,
+          "endLine": 84,
+          "methods": [
+            "constructor",
+            "currentUser",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ACCESS_RESOURCES",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "ACCESS_ACTIONS",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "AuthorizationService",
+          "line": 36,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "currentUser",
+          "callee": "Promise.all",
+          "lineNumber": 44
+        },
+        {
+          "caller": "currentUser",
+          "callee": "this.sessions.findActiveSession",
+          "lineNumber": 45
+        },
+        {
+          "caller": "currentUser",
+          "callee": "this.users.findById",
+          "lineNumber": 46
+        },
+        {
+          "caller": "currentUser",
+          "callee": "canSignIn",
+          "lineNumber": 48
+        },
+        {
+          "caller": "currentUser",
+          "callee": "this.rbac.resolvedAccessOf",
+          "lineNumber": 49
+        },
+        {
+          "caller": "execute",
+          "callee": "Promise.all",
+          "lineNumber": 54
+        },
+        {
+          "caller": "execute",
+          "callee": "this.sessions.findActiveSession",
+          "lineNumber": 55
+        },
+        {
+          "caller": "execute",
+          "callee": "this.users.findById",
+          "lineNumber": 56
+        },
+        {
+          "caller": "execute",
+          "callee": "canSignIn",
+          "lineNumber": 58
+        },
+        {
+          "caller": "execute",
+          "callee": "this.rbac.resolvedAccessOf",
+          "lineNumber": 60
+        },
+        {
+          "caller": "execute",
+          "callee": "coversSuperAdmin",
+          "lineNumber": 63
+        },
+        {
+          "caller": "execute",
+          "callee": "roleKeys.includes",
+          "lineNumber": 65
+        },
+        {
+          "caller": "execute",
+          "callee": "roleKeys.includes",
+          "lineNumber": 65
+        },
+        {
+          "caller": "execute",
+          "callee": "access.denies.includes",
+          "lineNumber": 65
+        },
+        {
+          "caller": "execute",
+          "callee": "roleKeys.includes",
+          "lineNumber": 66
+        },
+        {
+          "caller": "execute",
+          "callee": "access.denies.includes",
+          "lineNumber": 66
+        },
+        {
+          "caller": "execute",
+          "callee": "isAllowed",
+          "lineNumber": 68
+        },
+        {
+          "caller": "execute",
+          "callee": "isAllowed",
+          "lineNumber": 73
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 3,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/base64url.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 8,
+      "nonEmptyLines": 7,
+      "functions": [
+        {
+          "name": "encodeBase64Url",
+          "startLine": 2,
+          "endLine": 4,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "decodeBase64Url",
+          "startLine": 6,
+          "endLine": 8,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "encodeBase64Url",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "decodeBase64Url",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "encodeBase64Url",
+          "callee": "Buffer.from(value as never).toString",
+          "lineNumber": 3
+        },
+        {
+          "caller": "encodeBase64Url",
+          "callee": "Buffer.from",
+          "lineNumber": 3
+        },
+        {
+          "caller": "decodeBase64Url",
+          "callee": "Buffer.from",
+          "lineNumber": 7
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/device-key-authentication.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "requestWith",
+          "startLine": 11,
+          "endLine": 13,
+          "params": [
+            "authorization"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/device-key-authentication.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 20,
+      "functions": [
+        {
+          "name": "authenticateDeviceKey",
+          "startLine": 13,
+          "endLine": 22,
+          "params": [
+            "request",
+            "authenticator"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "authenticateDeviceKey",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "authenticateDeviceKey",
+          "callee": "request.header",
+          "lineNumber": 17
+        },
+        {
+          "caller": "authenticateDeviceKey",
+          "callee": "/^Bearer [^\\s]+$/.test",
+          "lineNumber": 18
+        },
+        {
+          "caller": "authenticateDeviceKey",
+          "callee": "authenticator.execute",
+          "lineNumber": 19
+        },
+        {
+          "caller": "authenticateDeviceKey",
+          "callee": "value.slice",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/jwt.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 240,
+      "nonEmptyLines": 209,
+      "functions": [
+        {
+          "name": "claimsAt",
+          "startLine": 23,
+          "endLine": 42,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "claimsAt",
+          "callee": "Math.floor",
+          "lineNumber": 26
+        },
+        {
+          "caller": "claimsAt",
+          "callee": "NOW.getTime",
+          "lineNumber": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/jwt.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 188,
+      "nonEmptyLines": 186,
+      "functions": [
+        {
+          "name": "buildUnsignedAccessTokenClaims",
+          "startLine": 50,
+          "endLine": 56,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "signJwt",
+          "startLine": 57,
+          "endLine": 64,
+          "params": [
+            "claims",
+            "key"
+          ]
+        },
+        {
+          "name": "verifyJwt",
+          "startLine": 65,
+          "endLine": 106,
+          "params": [
+            "token",
+            "keys",
+            "expectedIssuer",
+            "expectedAudience",
+            "now"
+          ]
+        },
+        {
+          "name": "assertClaims",
+          "startLine": 107,
+          "endLine": 139,
+          "params": [
+            "value",
+            "issuer",
+            "audience",
+            "now"
+          ]
+        },
+        {
+          "name": "parseObject",
+          "startLine": 140,
+          "endLine": 152,
+          "params": [
+            "encoded",
+            "part"
+          ]
+        },
+        {
+          "name": "exactKeys",
+          "startLine": 153,
+          "endLine": 163,
+          "params": [
+            "value",
+            "allowed",
+            "part"
+          ]
+        },
+        {
+          "name": "nonEmpty",
+          "startLine": 164,
+          "endLine": 166,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "permissionList",
+          "startLine": 167,
+          "endLine": 169,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "uniqueStrings",
+          "startLine": 170,
+          "endLine": 176,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "uniqueMethods",
+          "startLine": 177,
+          "endLine": 185,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "invalid",
+          "startLine": 186,
+          "endLine": 188,
+          "params": [
+            "message"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "InvalidTokenError",
+          "startLine": 48,
+          "endLine": 48,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "JWT_ALGORITHM",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "InvalidTokenError",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "buildUnsignedAccessTokenClaims",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "signJwt",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "verifyJwt",
+          "line": 65,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "buildUnsignedAccessTokenClaims",
+          "callee": "Math.floor",
+          "lineNumber": 54
+        },
+        {
+          "caller": "buildUnsignedAccessTokenClaims",
+          "callee": "now.getTime",
+          "lineNumber": 54
+        },
+        {
+          "caller": "signJwt",
+          "callee": "encodeBase64Url",
+          "lineNumber": 62
+        },
+        {
+          "caller": "signJwt",
+          "callee": "JSON.stringify",
+          "lineNumber": 62
+        },
+        {
+          "caller": "signJwt",
+          "callee": "encodeBase64Url",
+          "lineNumber": 62
+        },
+        {
+          "caller": "signJwt",
+          "callee": "JSON.stringify",
+          "lineNumber": 62
+        },
+        {
+          "caller": "signJwt",
+          "callee": "cryptoSign(null, Buffer.from(signingInput), key.privateKey).toString",
+          "lineNumber": 63
+        },
+        {
+          "caller": "signJwt",
+          "callee": "cryptoSign",
+          "lineNumber": 63
+        },
+        {
+          "caller": "signJwt",
+          "callee": "Buffer.from",
+          "lineNumber": 63
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "token.split",
+          "lineNumber": 72
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "parts.some",
+          "lineNumber": 73
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "invalid",
+          "lineNumber": 74
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "parseObject",
+          "lineNumber": 80
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "exactKeys",
+          "lineNumber": 81
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "nonEmpty",
+          "lineNumber": 85
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "invalid",
+          "lineNumber": 87
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "keys.find",
+          "lineNumber": 88
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "invalid",
+          "lineNumber": 89
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "cryptoVerify",
+          "lineNumber": 92
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "Buffer.from",
+          "lineNumber": 94
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "publicKeyFromJwk",
+          "lineNumber": 95
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "decodeBase64Url",
+          "lineNumber": 96
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "invalid",
+          "lineNumber": 99
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "invalid",
+          "lineNumber": 101
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "parseObject",
+          "lineNumber": 102
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "exactKeys",
+          "lineNumber": 103
+        },
+        {
+          "caller": "verifyJwt",
+          "callee": "assertClaims",
+          "lineNumber": 104
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "nonEmpty",
+          "lineNumber": 114
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "invalid",
+          "lineNumber": 114
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "invalid",
+          "lineNumber": 116
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "Number.isInteger",
+          "lineNumber": 118
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "invalid",
+          "lineNumber": 118
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "Math.floor",
+          "lineNumber": 122
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "now.getTime",
+          "lineNumber": 122
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "invalid",
+          "lineNumber": 131
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "permissionList",
+          "lineNumber": 133
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "permissionList",
+          "lineNumber": 134
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "uniqueStrings",
+          "lineNumber": 135
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "uniqueMethods",
+          "lineNumber": 136
+        },
+        {
+          "caller": "assertClaims",
+          "callee": "invalid",
+          "lineNumber": 138
+        },
+        {
+          "caller": "parseObject",
+          "callee": "JSON.parse",
+          "lineNumber": 142
+        },
+        {
+          "caller": "parseObject",
+          "callee": "decodeBase64Url(encoded).toString",
+          "lineNumber": 143
+        },
+        {
+          "caller": "parseObject",
+          "callee": "decodeBase64Url",
+          "lineNumber": 143
+        },
+        {
+          "caller": "parseObject",
+          "callee": "Array.isArray",
+          "lineNumber": 145
+        },
+        {
+          "caller": "parseObject",
+          "callee": "invalid",
+          "lineNumber": 146
+        },
+        {
+          "caller": "parseObject",
+          "callee": "invalid",
+          "lineNumber": 150
+        },
+        {
+          "caller": "exactKeys",
+          "callee": "Object.keys",
+          "lineNumber": 159
+        },
+        {
+          "caller": "exactKeys",
+          "callee": "Object.keys(value).some",
+          "lineNumber": 160
+        },
+        {
+          "caller": "exactKeys",
+          "callee": "Object.keys",
+          "lineNumber": 160
+        },
+        {
+          "caller": "exactKeys",
+          "callee": "allowed.includes",
+          "lineNumber": 160
+        },
+        {
+          "caller": "exactKeys",
+          "callee": "invalid",
+          "lineNumber": 162
+        },
+        {
+          "caller": "permissionList",
+          "callee": "Array.isArray",
+          "lineNumber": 168
+        },
+        {
+          "caller": "permissionList",
+          "callee": "value.every",
+          "lineNumber": 168
+        },
+        {
+          "caller": "uniqueStrings",
+          "callee": "Array.isArray",
+          "lineNumber": 172
+        },
+        {
+          "caller": "uniqueStrings",
+          "callee": "value.every",
+          "lineNumber": 173
+        },
+        {
+          "caller": "uniqueMethods",
+          "callee": "Array.isArray",
+          "lineNumber": 179
+        },
+        {
+          "caller": "uniqueMethods",
+          "callee": "value.every",
+          "lineNumber": 180
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 5,
+        "functionCount": 11,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/key-encryption.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 29,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/key-encryption.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 34,
+      "functions": [
+        {
+          "name": "readKeyEncryptionKey",
+          "startLine": 14,
+          "endLine": 20,
+          "params": [
+            "base64Key"
+          ]
+        },
+        {
+          "name": "encryptSecret",
+          "startLine": 22,
+          "endLine": 29,
+          "params": [
+            "plaintext",
+            "key"
+          ]
+        },
+        {
+          "name": "decryptSecret",
+          "startLine": 31,
+          "endLine": 39,
+          "params": [
+            "encoded",
+            "key"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "readKeyEncryptionKey",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "encryptSecret",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "decryptSecret",
+          "line": 31,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "readKeyEncryptionKey",
+          "callee": "Buffer.from",
+          "lineNumber": 15
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "randomBytes",
+          "lineNumber": 23
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "createCipheriv",
+          "lineNumber": 24
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "Buffer.concat",
+          "lineNumber": 25
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "cipher.update",
+          "lineNumber": 25
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "cipher.final",
+          "lineNumber": 25
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "[iv, cipher.getAuthTag(), ciphertext]\n    .map((part) => part.toString(\"base64url\"))\n    .join",
+          "lineNumber": 26
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "[iv, cipher.getAuthTag(), ciphertext]\n    .map",
+          "lineNumber": 26
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "cipher.getAuthTag",
+          "lineNumber": 26
+        },
+        {
+          "caller": "encryptSecret",
+          "callee": "part.toString",
+          "lineNumber": 27
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "encoded.split",
+          "lineNumber": 32
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "parts.map",
+          "lineNumber": 35
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "Buffer.from",
+          "lineNumber": 35
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "createDecipheriv",
+          "lineNumber": 36
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "decipher.setAuthTag",
+          "lineNumber": 37
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString",
+          "lineNumber": 38
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "Buffer.concat",
+          "lineNumber": 38
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "decipher.update",
+          "lineNumber": 38
+        },
+        {
+          "caller": "decryptSecret",
+          "callee": "decipher.final",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    }
+  ]
+}

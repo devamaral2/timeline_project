@@ -1,0 +1,660 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 6,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 6,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 6
+    }
+  },
+  "results": [
+    {
+      "path": "docs/prd/android-reconstruido-do-web.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 427,
+      "nonEmptyLines": 357,
+      "sections": [
+        {
+          "heading": "Spec: o app Android reconstruído a partir do web",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Problema",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "Solução",
+          "level": 2,
+          "line": 31
+        },
+        {
+          "heading": "Histórias de usuário",
+          "level": 2,
+          "line": 45
+        },
+        {
+          "heading": "Sessão",
+          "level": 3,
+          "line": 47
+        },
+        {
+          "heading": "Navegação",
+          "level": 3,
+          "line": 57
+        },
+        {
+          "heading": "Agenda",
+          "level": 3,
+          "line": 75
+        },
+        {
+          "heading": "Tarefas",
+          "level": 3,
+          "line": 90
+        },
+        {
+          "heading": "Detalhe da tarefa de pessoa",
+          "level": 3,
+          "line": 105
+        },
+        {
+          "heading": "Criação e edição de tarefa",
+          "level": 3,
+          "line": 118
+        },
+        {
+          "heading": "Tarefa de agente e pedidos",
+          "level": 3,
+          "line": 139
+        },
+        {
+          "heading": "Documentos",
+          "level": 3,
+          "line": 147
+        },
+        {
+          "heading": "Arquivos do agente (só o dono)",
+          "level": 3,
+          "line": 160
+        },
+        {
+          "heading": "Chat com o agente",
+          "level": 3,
+          "line": 168
+        },
+        {
+          "heading": "Voz",
+          "level": 3,
+          "line": 182
+        },
+        {
+          "heading": "Lembretes",
+          "level": 3,
+          "line": 190
+        },
+        {
+          "heading": "Aparência",
+          "level": 3,
+          "line": 198
+        },
+        {
+          "heading": "Para quem mantém",
+          "level": 3,
+          "line": 204
+        },
+        {
+          "heading": "Decisões de implementação",
+          "level": 2,
+          "line": 216
+        },
+        {
+          "heading": "Ordem e fronteiras",
+          "level": 3,
+          "line": 218
+        },
+        {
+          "heading": "Stack",
+          "level": 3,
+          "line": 241
+        },
+        {
+          "heading": "Sessão e rede",
+          "level": 3,
+          "line": 249
+        },
+        {
+          "heading": "Domínio e vocabulário",
+          "level": 3,
+          "line": 274
+        },
+        {
+          "heading": "Lógica portada à mão",
+          "level": 3,
+          "line": 287
+        },
+        {
+          "heading": "Telas e adaptações ao Android",
+          "level": 3,
+          "line": 303
+        },
+        {
+          "heading": "Documentação e instruções",
+          "level": 3,
+          "line": 326
+        },
+        {
+          "heading": "Decisões de teste",
+          "level": 2,
+          "line": 336
+        },
+        {
+          "heading": "O que é um bom teste aqui",
+          "level": 3,
+          "line": 338
+        },
+        {
+          "heading": "A fronteira",
+          "level": 3,
+          "line": 346
+        },
+        {
+          "heading": "O que é testado",
+          "level": 3,
+          "line": 356
+        },
+        {
+          "heading": "Testes de UI",
+          "level": 3,
+          "line": 382
+        },
+        {
+          "heading": "Precedentes",
+          "level": 3,
+          "line": 388
+        },
+        {
+          "heading": "Fora de escopo",
+          "level": 2,
+          "line": 397
+        },
+        {
+          "heading": "Notas",
+          "level": 2,
+          "line": 417
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 34
+      }
+    },
+    {
+      "path": "docs/prd/configuracao-agente.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 51,
+      "nonEmptyLines": 42,
+      "sections": [
+        {
+          "heading": "PRD: Configuração editável do agente",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Problema",
+          "level": 2,
+          "line": 10
+        },
+        {
+          "heading": "Usuários e cenários",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "Requisitos",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Fora de escopo",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "Métricas de sucesso",
+          "level": 2,
+          "line": 39
+        },
+        {
+          "heading": "Questões em aberto",
+          "level": 2,
+          "line": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/prd/marca-candeia.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 68,
+      "nonEmptyLines": 53,
+      "sections": [
+        {
+          "heading": "PRD: Marca Candeia",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Problema",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Usuários e cenários",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Requisitos",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "Fora de escopo",
+          "level": 2,
+          "line": 43
+        },
+        {
+          "heading": "Métricas de sucesso",
+          "level": 2,
+          "line": 52
+        },
+        {
+          "heading": "Questões em aberto",
+          "level": 2,
+          "line": 60
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/prd/tarefa-de-chat.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 124,
+      "nonEmptyLines": 106,
+      "sections": [
+        {
+          "heading": "Esboço: a tarefa de chat é uma conversa inteira",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "O que muda e por quê",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Decisões propostas",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "API",
+          "level": 2,
+          "line": 80
+        },
+        {
+          "heading": "Concorrência, hoje e depois",
+          "level": 2,
+          "line": 91
+        },
+        {
+          "heading": "Telas",
+          "level": 2,
+          "line": 107
+        },
+        {
+          "heading": "Migração",
+          "level": 2,
+          "line": 121
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/prd/tarefa-no-lugar-de-evento.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 335,
+      "nonEmptyLines": 288,
+      "sections": [
+        {
+          "heading": "Spec: tarefa no lugar de evento",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Problema",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Solução",
+          "level": 2,
+          "line": 29
+        },
+        {
+          "heading": "Histórias de usuário",
+          "level": 2,
+          "line": 43
+        },
+        {
+          "heading": "Na tela",
+          "level": 3,
+          "line": 45
+        },
+        {
+          "heading": "Com o agente",
+          "level": 3,
+          "line": 89
+        },
+        {
+          "heading": "Integrações",
+          "level": 3,
+          "line": 106
+        },
+        {
+          "heading": "Para quem mantém",
+          "level": 3,
+          "line": 124
+        },
+        {
+          "heading": "Decisões de implementação",
+          "level": 2,
+          "line": 149
+        },
+        {
+          "heading": "Vocabulário",
+          "level": 3,
+          "line": 151
+        },
+        {
+          "heading": "Sem estrutura antiga",
+          "level": 3,
+          "line": 177
+        },
+        {
+          "heading": "Banco da API",
+          "level": 3,
+          "line": 184
+        },
+        {
+          "heading": "Banco do Auth",
+          "level": 3,
+          "line": 204
+        },
+        {
+          "heading": "Contratos e timeline",
+          "level": 3,
+          "line": 212
+        },
+        {
+          "heading": "API",
+          "level": 3,
+          "line": 223
+        },
+        {
+          "heading": "MCP",
+          "level": 3,
+          "line": 238
+        },
+        {
+          "heading": "Web",
+          "level": 3,
+          "line": 244
+        },
+        {
+          "heading": "Documentação e instruções",
+          "level": 3,
+          "line": 261
+        },
+        {
+          "heading": "Ordem",
+          "level": 3,
+          "line": 267
+        },
+        {
+          "heading": "Decisões de teste",
+          "level": 2,
+          "line": 274
+        },
+        {
+          "heading": "Fora de escopo",
+          "level": 2,
+          "line": 313
+        },
+        {
+          "heading": "Notas",
+          "level": 2,
+          "line": 325
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 22
+      }
+    },
+    {
+      "path": "docs/prd/web-no-banco-novo.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 501,
+      "nonEmptyLines": 425,
+      "sections": [
+        {
+          "heading": "Spec: o web sobre a API do banco novo",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Problema",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Solução",
+          "level": 2,
+          "line": 31
+        },
+        {
+          "heading": "Histórias de usuário",
+          "level": 2,
+          "line": 47
+        },
+        {
+          "heading": "Lista de tarefas",
+          "level": 3,
+          "line": 49
+        },
+        {
+          "heading": "Agenda",
+          "level": 3,
+          "line": 79
+        },
+        {
+          "heading": "Detalhe do evento de pessoa: leitura",
+          "level": 3,
+          "line": 99
+        },
+        {
+          "heading": "Detalhe do evento de pessoa: edição e criação",
+          "level": 3,
+          "line": 121
+        },
+        {
+          "heading": "Detalhe do evento de agente",
+          "level": 3,
+          "line": 147
+        },
+        {
+          "heading": "Artefatos (aba Notas)",
+          "level": 3,
+          "line": 163
+        },
+        {
+          "heading": "Pedidos ao agente: chat, voz e arquivos",
+          "level": 3,
+          "line": 180
+        },
+        {
+          "heading": "Modos de visualização",
+          "level": 3,
+          "line": 200
+        },
+        {
+          "heading": "Acesso",
+          "level": 3,
+          "line": 213
+        },
+        {
+          "heading": "Decisões de implementação",
+          "level": 2,
+          "line": 220
+        },
+        {
+          "heading": "Ordem e fronteiras",
+          "level": 3,
+          "line": 222
+        },
+        {
+          "heading": "Gateway do Auth",
+          "level": 3,
+          "line": 229
+        },
+        {
+          "heading": "Contratos no web",
+          "level": 3,
+          "line": 239
+        },
+        {
+          "heading": "Cliente da API (módulo novo, um só)",
+          "level": 3,
+          "line": 246
+        },
+        {
+          "heading": "Rotas que o web passa a usar",
+          "level": 3,
+          "line": 257
+        },
+        {
+          "heading": "A linha das listas",
+          "level": 3,
+          "line": 285
+        },
+        {
+          "heading": "Lista de tarefas",
+          "level": 3,
+          "line": 298
+        },
+        {
+          "heading": "Agenda",
+          "level": 3,
+          "line": 318
+        },
+        {
+          "heading": "Detalhe e formulário do evento",
+          "level": 3,
+          "line": 328
+        },
+        {
+          "heading": "Detalhe do evento de agente",
+          "level": 3,
+          "line": 352
+        },
+        {
+          "heading": "Artefatos",
+          "level": 3,
+          "line": 364
+        },
+        {
+          "heading": "Pedidos: chat, barra de edição e voz",
+          "level": 3,
+          "line": 375
+        },
+        {
+          "heading": "Modos de visualização",
+          "level": 3,
+          "line": 387
+        },
+        {
+          "heading": "Paridade com o Android",
+          "level": 3,
+          "line": 398
+        },
+        {
+          "heading": "Fatias sugeridas",
+          "level": 3,
+          "line": 404
+        },
+        {
+          "heading": "Decisões de teste",
+          "level": 2,
+          "line": 419
+        },
+        {
+          "heading": "Fora de escopo",
+          "level": 2,
+          "line": 449
+        },
+        {
+          "heading": "Notas",
+          "level": 2,
+          "line": 464
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 32
+      }
+    }
+  ]
+}

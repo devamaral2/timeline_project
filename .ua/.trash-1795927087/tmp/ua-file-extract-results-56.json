@@ -1,0 +1,500 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "test/quiet-reporter.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 255,
+      "nonEmptyLines": 215,
+      "functions": [
+        {
+          "name": "collectTests",
+          "startLine": 67,
+          "endLine": 85,
+          "params": [
+            "files"
+          ]
+        },
+        {
+          "name": "toFailure",
+          "startLine": 87,
+          "endLine": 89,
+          "params": [
+            "{ file, title, task }"
+          ]
+        },
+        {
+          "name": "collectNonTestFailures",
+          "startLine": 95,
+          "endLine": 125,
+          "params": [
+            "files",
+            "errors"
+          ]
+        },
+        {
+          "name": "renderFailure",
+          "startLine": 127,
+          "endLine": 130,
+          "params": [
+            "failure"
+          ]
+        },
+        {
+          "name": "renderError",
+          "startLine": 132,
+          "endLine": 160,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "renderStack",
+          "startLine": 177,
+          "endLine": 187,
+          "params": [
+            "stack"
+          ]
+        },
+        {
+          "name": "parseStack",
+          "startLine": 189,
+          "endLine": 207,
+          "params": [
+            "stack"
+          ]
+        },
+        {
+          "name": "isProjectFrame",
+          "startLine": 209,
+          "endLine": 215,
+          "params": [
+            "{ file }"
+          ]
+        },
+        {
+          "name": "formatFrame",
+          "startLine": 217,
+          "endLine": 220,
+          "params": [
+            "{ method, file, line, column }"
+          ]
+        },
+        {
+          "name": "hasComparableValue",
+          "startLine": 223,
+          "endLine": 225,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "renderCount",
+          "startLine": 227,
+          "endLine": 233,
+          "params": [
+            "failedTests",
+            "totalTests",
+            "failureCount"
+          ]
+        },
+        {
+          "name": "relativeFile",
+          "startLine": 235,
+          "endLine": 238,
+          "params": [
+            "filepath"
+          ]
+        },
+        {
+          "name": "format",
+          "startLine": 241,
+          "endLine": 247,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "truncate",
+          "startLine": 249,
+          "endLine": 251,
+          "params": [
+            "text",
+            "max"
+          ]
+        },
+        {
+          "name": "write",
+          "startLine": 253,
+          "endLine": 255,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "QuietReporter",
+          "startLine": 35,
+          "endLine": 60,
+          "methods": [
+            "onUserConsoleLog",
+            "onFinished"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "QuietReporter",
+          "line": 35,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onFinished",
+          "callee": "collectTests",
+          "lineNumber": 41
+        },
+        {
+          "caller": "onFinished",
+          "callee": "tests.filter",
+          "lineNumber": 42
+        },
+        {
+          "caller": "onFinished",
+          "callee": "failedTests.map",
+          "lineNumber": 44
+        },
+        {
+          "caller": "onFinished",
+          "callee": "collectNonTestFailures",
+          "lineNumber": 45
+        },
+        {
+          "caller": "onFinished",
+          "callee": "write",
+          "lineNumber": 48
+        },
+        {
+          "caller": "onFinished",
+          "callee": "write",
+          "lineNumber": 52
+        },
+        {
+          "caller": "onFinished",
+          "callee": "[\n        renderFailure(failures[0]),\n        \"\",\n        renderCount(failedTests.length, tests.length, failures.length),\n      ].join",
+          "lineNumber": 53
+        },
+        {
+          "caller": "onFinished",
+          "callee": "renderFailure",
+          "lineNumber": 54
+        },
+        {
+          "caller": "onFinished",
+          "callee": "renderCount",
+          "lineNumber": 56
+        },
+        {
+          "caller": "walk",
+          "callee": "walk",
+          "lineNumber": 72
+        },
+        {
+          "caller": "walk",
+          "callee": "tests.push",
+          "lineNumber": 75
+        },
+        {
+          "caller": "walk",
+          "callee": "[...ancestors, task.name].join",
+          "lineNumber": 75
+        },
+        {
+          "caller": "collectTests",
+          "callee": "relativeFile",
+          "lineNumber": 80
+        },
+        {
+          "caller": "collectTests",
+          "callee": "walk",
+          "lineNumber": 81
+        },
+        {
+          "caller": "walk",
+          "callee": "[...ancestors, task.name].join",
+          "lineNumber": 100
+        },
+        {
+          "caller": "walk",
+          "callee": "failures.push",
+          "lineNumber": 101
+        },
+        {
+          "caller": "walk",
+          "callee": "walk",
+          "lineNumber": 108
+        },
+        {
+          "caller": "collectNonTestFailures",
+          "callee": "relativeFile",
+          "lineNumber": 113
+        },
+        {
+          "caller": "collectNonTestFailures",
+          "callee": "failures.push",
+          "lineNumber": 115
+        },
+        {
+          "caller": "collectNonTestFailures",
+          "callee": "walk",
+          "lineNumber": 117
+        },
+        {
+          "caller": "collectNonTestFailures",
+          "callee": "failures.push",
+          "lineNumber": 121
+        },
+        {
+          "caller": "renderFailure",
+          "callee": "[header, ...renderError(failure.error)].join",
+          "lineNumber": 129
+        },
+        {
+          "caller": "renderFailure",
+          "callee": "renderError",
+          "lineNumber": 129
+        },
+        {
+          "caller": "renderError",
+          "callee": "truncate",
+          "lineNumber": 134
+        },
+        {
+          "caller": "renderError",
+          "callee": "String",
+          "lineNumber": 134
+        },
+        {
+          "caller": "renderError",
+          "callee": "truncate",
+          "lineNumber": 147
+        },
+        {
+          "caller": "renderError",
+          "callee": "hasComparableValue",
+          "lineNumber": 152
+        },
+        {
+          "caller": "renderError",
+          "callee": "hasComparableValue",
+          "lineNumber": 152
+        },
+        {
+          "caller": "renderError",
+          "callee": "lines.push",
+          "lineNumber": 153
+        },
+        {
+          "caller": "renderError",
+          "callee": "format",
+          "lineNumber": 153
+        },
+        {
+          "caller": "renderError",
+          "callee": "lines.push",
+          "lineNumber": 154
+        },
+        {
+          "caller": "renderError",
+          "callee": "format",
+          "lineNumber": 154
+        },
+        {
+          "caller": "renderError",
+          "callee": "lines.push",
+          "lineNumber": 157
+        },
+        {
+          "caller": "renderError",
+          "callee": "renderStack",
+          "lineNumber": 157
+        },
+        {
+          "caller": "renderStack",
+          "callee": "parseStack",
+          "lineNumber": 178
+        },
+        {
+          "caller": "renderStack",
+          "callee": "frames.filter",
+          "lineNumber": 179
+        },
+        {
+          "caller": "renderStack",
+          "callee": "relevant.slice",
+          "lineNumber": 181
+        },
+        {
+          "caller": "renderStack",
+          "callee": "visible.map",
+          "lineNumber": 184
+        },
+        {
+          "caller": "renderStack",
+          "callee": "lines.push",
+          "lineNumber": 185
+        },
+        {
+          "caller": "parseStack",
+          "callee": "stack?.split",
+          "lineNumber": 192
+        },
+        {
+          "caller": "parseStack",
+          "callee": "/^at\\s+(?:(.*?)\\s+\\()?(.+?):(\\d+):(\\d+)\\)?$/.exec",
+          "lineNumber": 195
+        },
+        {
+          "caller": "parseStack",
+          "callee": "raw.trim",
+          "lineNumber": 195
+        },
+        {
+          "caller": "parseStack",
+          "callee": "frames.push",
+          "lineNumber": 198
+        },
+        {
+          "caller": "parseStack",
+          "callee": "match[2].replace",
+          "lineNumber": 200
+        },
+        {
+          "caller": "isProjectFrame",
+          "callee": "isAbsolute",
+          "lineNumber": 211
+        },
+        {
+          "caller": "isProjectFrame",
+          "callee": "file.includes",
+          "lineNumber": 211
+        },
+        {
+          "caller": "isProjectFrame",
+          "callee": "relative",
+          "lineNumber": 213
+        },
+        {
+          "caller": "isProjectFrame",
+          "callee": "process.cwd",
+          "lineNumber": 213
+        },
+        {
+          "caller": "isProjectFrame",
+          "callee": "Boolean",
+          "lineNumber": 214
+        },
+        {
+          "caller": "isProjectFrame",
+          "callee": "path.startsWith",
+          "lineNumber": 214
+        },
+        {
+          "caller": "formatFrame",
+          "callee": "relativeFile",
+          "lineNumber": 218
+        },
+        {
+          "caller": "relativeFile",
+          "callee": "relative",
+          "lineNumber": 236
+        },
+        {
+          "caller": "relativeFile",
+          "callee": "process.cwd",
+          "lineNumber": 236
+        },
+        {
+          "caller": "relativeFile",
+          "callee": "path.startsWith",
+          "lineNumber": 237
+        },
+        {
+          "caller": "format",
+          "callee": "inspect",
+          "lineNumber": 245
+        },
+        {
+          "caller": "format",
+          "callee": "truncate(text, MAX_VALUE_CHARS).replace",
+          "lineNumber": 246
+        },
+        {
+          "caller": "format",
+          "callee": "truncate",
+          "lineNumber": 246
+        },
+        {
+          "caller": "truncate",
+          "callee": "text.slice",
+          "lineNumber": 250
+        },
+        {
+          "caller": "write",
+          "callee": "process.stdout.write",
+          "lineNumber": 254
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 15,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "vitest.config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "vitest.quiet.config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 16,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,501 @@
+{
+  "nodes": [
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · Chat com IA · tela inteira · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · conversa · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Conversa-Celular-Noite.dc.html",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "summary": "Artboard estático (390×844, tema Noite) que representa uma conversa aberta no fluxo \"Buscar e criar\" do app. Serve como referência visual: cores, tipografia, espaçamentos e raios vivem nos atributos style inline e no bloco <helmet><style>, a serem replicados nos componentes reais do web e do Android.",
+      "tags": [
+        "design-mockup",
+        "artboard",
+        "markup",
+        "night-theme",
+        "mobile-screen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · conversa · README",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "summary": "README do pacote de mockup que explica como o artboard foi exportado e como abri-lo (servir a pasta e carregar o .dc.html). Reforça que o conteúdo é referência de design, não código de produção, e descreve o papel de cada arquivo da pasta.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "onboarding"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · conversas · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/Buscar-Conversas-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Conversas-Celular-Noite.dc.html",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/Buscar-Conversas-Celular-Noite.dc.html",
+      "summary": "Artboard estático (390×844, tema Noite) que representa a lista de conversas no fluxo \"Buscar e criar\" do app. Serve como referência visual: cores, tipografia, espaçamentos e raios vivem nos atributos style inline e no bloco <helmet><style>, a serem replicados nos componentes reais do web e do Android.",
+      "tags": [
+        "design-mockup",
+        "artboard",
+        "markup",
+        "night-theme",
+        "mobile-screen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · conversas · README",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/README.md",
+      "summary": "README do pacote de mockup que explica como o artboard foi exportado e como abri-lo (servir a pasta e carregar o .dc.html). Reforça que o conteúdo é referência de design, não código de produção, e descreve o papel de cada arquivo da pasta.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "onboarding"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · criar evento · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "summary": "Artboard estático (390×844, tema Noite) que representa a criação de um evento no fluxo \"Buscar e criar\" do app. Serve como referência visual: cores, tipografia, espaçamentos e raios vivem nos atributos style inline e no bloco <helmet><style>, a serem replicados nos componentes reais do web e do Android.",
+      "tags": [
+        "design-mockup",
+        "artboard",
+        "markup",
+        "night-theme",
+        "mobile-screen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · criar evento · README",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "summary": "README do pacote de mockup que explica como o artboard foi exportado e como abri-lo (servir a pasta e carregar o .dc.html). Reforça que o conteúdo é referência de design, não código de produção, e descreve o papel de cada arquivo da pasta.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "onboarding"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · criar nota · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "summary": "Artboard estático (390×844, tema Noite) que representa a criação de uma nota no fluxo \"Buscar e criar\" do app. Serve como referência visual: cores, tipografia, espaçamentos e raios vivem nos atributos style inline e no bloco <helmet><style>, a serem replicados nos componentes reais do web e do Android.",
+      "tags": [
+        "design-mockup",
+        "artboard",
+        "markup",
+        "night-theme",
+        "mobile-screen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · criar nota · README",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "summary": "README do pacote de mockup que explica como o artboard foi exportado e como abri-lo (servir a pasta e carregar o .dc.html). Reforça que o conteúdo é referência de design, não código de produção, e descreve o papel de cada arquivo da pasta.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "onboarding"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · criar tarefa · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "summary": "Artboard estático (390×844, tema Noite) que representa a criação de uma tarefa no fluxo \"Buscar e criar\" do app. Serve como referência visual: cores, tipografia, espaçamentos e raios vivem nos atributos style inline e no bloco <helmet><style>, a serem replicados nos componentes reais do web e do Android.",
+      "tags": [
+        "design-mockup",
+        "artboard",
+        "markup",
+        "night-theme",
+        "mobile-screen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · criar tarefa · README",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "summary": "README do pacote de mockup que explica como o artboard foi exportado e como abri-lo (servir a pasta e carregar o .dc.html). Reforça que o conteúdo é referência de design, não código de produção, e descreve o papel de cada arquivo da pasta.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "onboarding"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "summary": "Runtime do Design Component que renderiza o mockup \"Buscar e criar · pesquisar · celular · Noite\" no navegador: um bundle minificado que traz React/ReactDOM, o parser de templates <x-dc> e a classe base DCLogic. Existe apenas para abrir o artboard exportado pela ferramenta de design, não faz parte do código de produção.",
+      "tags": [
+        "design-mockup",
+        "runtime",
+        "bundled-asset",
+        "browser-only",
+        "react"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Pesquisar-Celular-Noite.dc.html",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "summary": "Artboard estático (390×844, tema Noite) que representa a busca unificada no fluxo \"Buscar e criar\" do app. Serve como referência visual: cores, tipografia, espaçamentos e raios vivem nos atributos style inline e no bloco <helmet><style>, a serem replicados nos componentes reais do web e do Android.",
+      "tags": [
+        "design-mockup",
+        "artboard",
+        "markup",
+        "night-theme",
+        "mobile-screen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "Buscar e criar · pesquisar · README",
+      "filePath": "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "summary": "README do pacote de mockup que explica como o artboard foi exportado e como abri-lo (servir a pasta e carregar o .dc.html). Reforça que o conteúdo é referência de design, não código de produção, e descreve o papel de cada arquivo da pasta.",
+      "tags": [
+        "documentation",
+        "design-reference",
+        "mockup",
+        "onboarding"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/research/sqlite-aprendizados.md",
+      "type": "document",
+      "name": "SQLite em aplicações como as nossas",
+      "filePath": "docs/research/sqlite-aprendizados.md",
+      "summary": "Pesquisa comparativa (26 seções) sobre como t3code, hermes-agent e ai-memory usam SQLite: estratégias de migração, transações, Drizzle, testes e operação. Fecha com o retrato do timeline_project e as decisões que o time pode reaproveitar ao evoluir os bancos do api e do auth.",
+      "tags": [
+        "documentation",
+        "research",
+        "sqlite",
+        "database-migration",
+        "architecture"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:docs/tdd/configuracao-agente.md",
+      "type": "document",
+      "name": "TDD: Configuração editável do agente",
+      "filePath": "docs/tdd/configuracao-agente.md",
+      "summary": "Technical Design Document enxuto que propõe tornar editável a configuração do agente de IA, cobrindo contexto, escopo, dados e interfaces, alternativas descartadas, riscos de migração e plano de testes. Serve de contrato de design antes da implementação.",
+      "tags": [
+        "documentation",
+        "tdd",
+        "design-doc",
+        "ai-agent",
+        "configuration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/tdd/novo-banco-de-dados.md",
+      "type": "document",
+      "name": "TDD: Novo banco de dados da agenda",
+      "filePath": "docs/tdd/novo-banco-de-dados.md",
+      "summary": "TDD extenso do novo banco da agenda: define as tabelas events, event_entries, artifacts, jobs e idempotency_keys, suas relações, tags, recorrência e as consultas que cada tela faz. É a especificação de schema que orienta as migrations e os casos de uso do api.",
+      "tags": [
+        "documentation",
+        "tdd",
+        "database-schema",
+        "agenda",
+        "migration"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:env.tmpl",
+      "type": "file",
+      "name": "env.tmpl",
+      "filePath": "env.tmpl",
+      "summary": "Template de ambiente preenchido por `op inject` a partir da nota env.local do 1Password, gerando o .env.local de cada sessão de trabalho. Agrupa as variáveis de frontend, backend e auth sem guardar segredo algum no repositório.",
+      "tags": [
+        "configuration",
+        "env-template",
+        "secrets",
+        "onepassword",
+        "setup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:infra/caddy/timeline-caddy.service",
+      "type": "file",
+      "name": "timeline-caddy.service",
+      "filePath": "infra/caddy/timeline-caddy.service",
+      "summary": "Unit systemd de usuário que mantém o Caddy local no ar servindo o Caddyfile da worktree principal, com instruções de instalação, reload e confiança na CA local. É o que faz os alias `<worktree>.braid.local` responderem em HTTPS no desenvolvimento.",
+      "tags": [
+        "infra",
+        "systemd",
+        "caddy",
+        "local-dev",
+        "reverse-proxy"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:infra/docker-compose.hermes.yml",
+      "type": "service",
+      "name": "docker-compose.hermes.yml",
+      "filePath": "infra/docker-compose.hermes.yml",
+      "summary": "Compose do gateway Hermes local (ADR 004), único por máquina e compartilhado por todas as worktrees porque o volume /opt/data não pode ser aberto por dois containers. Publica a API só em 127.0.0.1, injeta chaves vindas do escopo hermes-runtime do 1Password e monta a pasta de skills/agentes lida também pelo api.",
+      "tags": [
+        "infra",
+        "containerization",
+        "docker-compose",
+        "hermes",
+        "local-runtime"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/Buscar-Conversas-Celular-Noite.dc.html",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/support.js",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/Buscar-Conversas-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "document:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "to": "file:design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts",
+      "type": "file",
+      "name": "postgres-signing-key.repository.integration.test.ts",
+      "summary": "Teste de integração do repositório de chaves de assinatura sobre um banco de teste, cobrindo criação da chave ativa, rotação, listagem publicável e eventos de auditoria.",
+      "tags": ["integration-test", "repository", "signing-key", "testing"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "type": "file",
+      "name": "postgres-signing-key.repository.ts",
+      "summary": "Repositório que persiste as chaves de assinatura JWT, garantindo uma chave ativa, aplicando rotação com lock transacional e registrando auditoria.",
+      "tags": ["repository", "persistence", "signing-key", "audit"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/request-actor.test.ts",
+      "type": "file",
+      "name": "request-actor.test.ts",
+      "summary": "Cobre os helpers de ator do request, verificando leitura e escrita do usuário autenticado anexado à requisição.",
+      "tags": ["test", "request-context", "auth", "unit-test"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/auth-core/security/request-actor.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/request-actor.ts",
+      "type": "file",
+      "name": "request-actor.ts",
+      "summary": "Helpers mínimos que leem e gravam o ator autenticado no objeto de request, servindo de ponte entre a camada HTTP e os casos de uso.",
+      "tags": ["middleware", "request-context", "auth", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/auth-core/security/request-actor.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "file",
+      "name": "secret-token.ts",
+      "summary": "Primitivas de token secreto: geração aleatória, hash SHA-256, comparação em tempo constante e códigos OTP numéricos.",
+      "tags": ["security", "crypto", "token", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/auth-core/security/secret-token.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/signing-key.service.ts",
+      "type": "file",
+      "name": "signing-key.service.ts",
+      "summary": "Serviço que mantém o snapshot de chaves públicas (JWKS) em memória, garante chave ativa, rotaciona e entrega chaves privadas decifradas para assinar tokens.",
+      "tags": ["service", "signing-key", "jwt", "cache"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/auth-core/security/signing-key.service.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/super-admin-authorization.test.ts",
+      "type": "file",
+      "name": "super-admin-authorization.test.ts",
+      "summary": "Verifica a regra que exige permissão de super admin, cobrindo atores com e sem acesso.",
+      "tags": ["test", "authorization", "rbac", "unit-test"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/auth-core/security/super-admin-authorization.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts",
+      "type": "file",
+      "name": "super-admin-authorization.ts",
+      "summary": "Guarda de autorização que resolve as permissões do ator e bloqueia a operação quando ele não cobre super admin.",
+      "tags": ["authorization", "rbac", "guard", "security"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/auth-core/security/super-admin-authorization.ts"
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts:lockActiveSigningKey",
+      "type": "function",
+      "name": "lockActiveSigningKey",
+      "summary": "Seleciona e trava a chave ativa dentro da transação, lançando erro quando não existe chave ativa válida.",
+      "tags": ["locking", "transaction", "signing-key", "query"],
+      "complexity": "simple",
+      "lineRange": [39, 56]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts:PostgresSigningKeyRepository",
+      "type": "class",
+      "name": "PostgresSigningKeyRepository",
+      "summary": "Implementação do repositório de chaves de assinatura com ensureActive, rotate, listPublishable e write transacional auditado.",
+      "tags": ["repository", "persistence", "signing-key", "transaction"],
+      "complexity": "moderate",
+      "lineRange": [58, 116]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/request-actor.ts:actorOf",
+      "type": "function",
+      "name": "actorOf",
+      "summary": "Extrai o usuário autenticado previamente anexado ao request.",
+      "tags": ["request-context", "auth", "getter"],
+      "complexity": "simple",
+      "lineRange": [8, 10]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/request-actor.ts:setActor",
+      "type": "function",
+      "name": "setActor",
+      "summary": "Anexa o usuário autenticado ao request para uso posterior pelos casos de uso.",
+      "tags": ["request-context", "auth", "setter"],
+      "complexity": "simple",
+      "lineRange": [12, 14]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/secret-token.ts:generateSecretToken",
+      "type": "function",
+      "name": "generateSecretToken",
+      "summary": "Gera um token secreto em hexadecimal a partir de bytes aleatórios criptográficos.",
+      "tags": ["token", "crypto", "random"],
+      "complexity": "simple",
+      "lineRange": [13, 15]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/secret-token.ts:hashSecretToken",
+      "type": "function",
+      "name": "hashSecretToken",
+      "summary": "Calcula o hash SHA-256 de um token para armazenamento sem guardar o valor em claro.",
+      "tags": ["token", "crypto", "hashing"],
+      "complexity": "simple",
+      "lineRange": [17, 19]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/secret-token.ts:secretTokensMatch",
+      "type": "function",
+      "name": "secretTokensMatch",
+      "summary": "Compara dois hashes de token em tempo constante para evitar vazamento por timing.",
+      "tags": ["token", "crypto", "timing-safe"],
+      "complexity": "simple",
+      "lineRange": [22, 26]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/secret-token.ts:generateOtpCode",
+      "type": "function",
+      "name": "generateOtpCode",
+      "summary": "Gera um código OTP numérico com a quantidade de dígitos pedida, preservando zeros à esquerda.",
+      "tags": ["otp", "crypto", "random"],
+      "complexity": "simple",
+      "lineRange": [33, 36]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/security/signing-key.service.ts:SigningKeyService",
+      "type": "class",
+      "name": "SigningKeyService",
+      "summary": "Gerencia o ciclo de vida das chaves de assinatura: candidato, ensureActive, rotate, resolução de chaves públicas/privadas e reload do snapshot JWKS.",
+      "tags": ["service", "signing-key", "jwt", "cache"],
+      "complexity": "moderate",
+      "lineRange": [16, 100]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/security/super-admin-authorization.ts:requireSuperAdmin",
+      "type": "function",
+      "name": "requireSuperAdmin",
+      "summary": "Resolve as permissões do ator e lança acesso negado quando ele não possui cobertura de super admin.",
+      "tags": ["authorization", "rbac", "guard"],
+      "complexity": "simple",
+      "lineRange": [19, 28]
+    }
+  ],
+  "edges": [
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "target": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "target": "file:apps/auth/src/domain/crypto/signing-key.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "target": "file:apps/auth/src/testing/sqlite-test-database.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/audit/postgres-audit-log.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/config/security-policy.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/domain/crypto/jwk.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.test.ts", "target": "file:apps/auth/src/auth-core/security/request-actor.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.test.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/auth-core/security/jwt.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/auth-core/security/key-encryption.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/common/secret-generator.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/domain/crypto/jwk.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "file:apps/auth/src/domain/crypto/signing-key.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.test.ts", "target": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.test.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.test.ts", "target": "file:apps/auth/src/domain/rbac/permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.test.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "file:apps/auth/src/auth-core/security/authorization.service.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "function:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts:lockActiveSigningKey", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "class:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts:PostgresSigningKeyRepository", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.ts", "target": "function:apps/auth/src/auth-core/security/request-actor.ts:actorOf", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.ts", "target": "function:apps/auth/src/auth-core/security/request-actor.ts:setActor", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:generateSecretToken", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:hashSecretToken", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:secretTokensMatch", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:generateOtpCode", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "class:apps/auth/src/auth-core/security/signing-key.service.ts:SigningKeyService", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "function:apps/auth/src/auth-core/security/super-admin-authorization.ts:requireSuperAdmin", "type": "contains", "weight": 1.0, "direction": "forward"},
+
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "function:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts:lockActiveSigningKey", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "class:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts:PostgresSigningKeyRepository", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.ts", "target": "function:apps/auth/src/auth-core/security/request-actor.ts:actorOf", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.ts", "target": "function:apps/auth/src/auth-core/security/request-actor.ts:setActor", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:generateSecretToken", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:hashSecretToken", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:secretTokensMatch", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/secret-token.ts", "target": "function:apps/auth/src/auth-core/security/secret-token.ts:generateOtpCode", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "target": "class:apps/auth/src/auth-core/security/signing-key.service.ts:SigningKeyService", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "function:apps/auth/src/auth-core/security/super-admin-authorization.ts:requireSuperAdmin", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "target": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/request-actor.ts", "target": "file:apps/auth/src/auth-core/security/request-actor.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward"},
+    {"source": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts", "target": "file:apps/auth/src/auth-core/security/super-admin-authorization.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward"}
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/tasks/agent-status-icon.module.css",
+      "type": "file",
+      "name": "agent-status-icon.module.css",
+      "summary": "CSS Module do ícone quadrado que representa o status de um agente (queued, running, waiting, completed, failed, entre outros). Concentra em `.tone` a única tabela de cores por `data-status` e desenha o SVG na grade de 20 com animações de giro e pulso, respeitando `prefers-reduced-motion`.",
+      "tags": ["css-module", "styling", "status-icon", "animation", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/agent-status-icon.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-detail-screen.module.css",
+      "type": "file",
+      "name": "task-detail-screen.module.css",
+      "summary": "CSS Module da tela de detalhe da tarefa: barra de navegação com menu, cabeçalho com tipo e data, cartão de resumo (horário, metadados, tags e situação no tempo) e seções de texto, tarefas e nutrição. Usa apenas tokens do shell (--ink, --muted, --line, --cyan), de modo que o tema escuro não exige regras duplicadas.",
+      "tags": ["css-module", "styling", "task-detail", "layout", "responsive"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/tasks/task-detail-screen.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-glyphs.module.css",
+      "type": "file",
+      "name": "task-glyphs.module.css",
+      "summary": "CSS Module dos glifos de status, tipo, situação e prioridade usados nas listas de tarefas, sempre com cores vindas de tokens via `data-*`. Também posiciona o seletor de status aberto a partir do glifo de uma linha, com base fixa acima da barra inferior e da gaveta de execução.",
+      "tags": ["css-module", "styling", "status-glyph", "priority", "popover"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-glyphs.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-row.module.css",
+      "type": "file",
+      "name": "task-row.module.css",
+      "summary": "CSS Module da linha única compartilhada pelas listas de agenda e de tarefas, com a mesma grade para tarefas de pessoa e de agente: glifo à esquerda, título e metadados no centro e status, duração, prioridade e tags nas pontas. Reaproveita o tom de status de `agent-status-icon.module.css` via `composes`.",
+      "tags": ["css-module", "styling", "task-row", "list-item", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-row.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/tasks/task-row.module.css",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

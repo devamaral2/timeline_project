@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown.json",
+      "language": "json",
+      "sizeLines": 35,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-workout.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-youtube-transcript.json",
+      "language": "json",
+      "sizeLines": 15,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-drawers.json",
+      "language": "json",
+      "sizeLines": 1037,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-global-foods.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list-empty.json",
+      "language": "json",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list-filtered.json",
+      "language": "json",
+      "sizeLines": 20,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list-unknown.json",
+      "language": "json",
+      "sizeLines": 69,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list.json",
+      "language": "json",
+      "sizeLines": 310,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-model.json",
+      "language": "json",
+      "sizeLines": 619,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-accepted.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-cancelled.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-done-bare.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-done.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed-bare.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-model.json",
+      "language": "json",
+      "sizeLines": 187,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-queued.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-running-steps.json",
+      "language": "json",
+      "sizeLines": 35,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-running.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-workout.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-youtube-transcript.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-drawers.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-global-foods.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-list-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-list-filtered.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-list-unknown.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-list.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-model.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-cancelled.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-done-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-model.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-queued.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-running-steps.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/entity-edit-running.json": []
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "nodes": [
+    {
+      "id": "document:docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md",
+      "type": "document",
+      "name": "ADR 0021 — Conteúdo guardado como tipos de agente fora da agenda",
+      "summary": "Registra a decisão de transformar a página salva pela extensão e o vídeo do YouTube em tipos próprios de tarefa de agente (`save_content` e `save_content_with_transcription`), deixando `request` só para chat e voz. Também cria o status `awaiting_transcription` e mantém essas tarefas fora da agenda, via `OFF_AGENDA_KINDS`.",
+      "tags": ["adr", "agent-task", "task-kind", "off-agenda", "documentation"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md"
+    },
+    {
+      "id": "document:docs/adr/0022-projeto-em-toda-tarefa.md",
+      "type": "document",
+      "name": "ADR 0022 — Projeto em toda tarefa",
+      "summary": "Define que toda tarefa e toda recorrência pertencem a um projeto obrigatório (`tasks.project_id`, `recurrences.project_id`), com nome único por usuário e o projeto padrão `diario`. Centraliza a resolução em `resolveProjectId` e descreve a migration que renomeia o projeto padrão de `personal` para `diario`.",
+      "tags": ["adr", "projeto", "data-model", "migration", "documentation"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0022-projeto-em-toda-tarefa.md"
+    },
+    {
+      "id": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "type": "document",
+      "name": "ADR 0023 — Tarefa de agente: status, situação, gavetas e gaveta de execução",
+      "summary": "Consolida as decisões da tarefa de agente na spec 51: onze status exclusivos do agente com grupos por camada, máquina de transições (`canTransitionAgentStatus`), significado e quem grava cada status, situação e as quatro gavetas da lista mais a gaveta de execução. Também fixa como o passo, os lembretes e a fração leem esses conjuntos.",
+      "tags": ["adr", "agent-status", "state-machine", "task-list", "documentation"],
+      "complexity": "complex",
+      "filePath": "docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md"
+    },
+    {
+      "id": "document:docs/adr/0024-api-em-sqlite-sem-orm.md",
+      "type": "document",
+      "name": "ADR 0024 — A API em SQLite, com SQL à mão no lugar do Drizzle",
+      "summary": "Decide trocar o Postgres/Drizzle da API por um arquivo SQLite com `node:sqlite`, SQL à mão via template `sql` e codecs de coluna, sem ORM. Explica o desenho de um escritor com `BEGIN IMMEDIATE` e um leitor somente leitura, as migrations próprias em SQL e o isolamento do SQL gerado pelo agente.",
+      "tags": ["adr", "sqlite", "persistence", "migration", "documentation"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0024-api-em-sqlite-sem-orm.md"
+    },
+    {
+      "id": "document:docs/adr/0025-auth-em-sqlite.md",
+      "type": "document",
+      "name": "ADR 0025 — O auth em SQLite",
+      "summary": "Registra a migração do serviço de auth de Postgres para SQLite, copiando os dados de acesso existentes. Fecha a pendência deixada pela ADR 0024, que adiava o auth para um PR próprio por concentrar riscos de segurança, como locks de sessão e papéis do banco.",
+      "tags": ["adr", "auth", "sqlite", "migration", "documentation"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0025-auth-em-sqlite.md"
+    },
+    {
+      "id": "document:docs/adr/0026-tarefa-de-chat.md",
+      "type": "document",
+      "name": "ADR 0026 — A conversa do assistente é uma tarefa de agente `chat`",
+      "summary": "Define a conversa do Assistente como uma única tarefa de agente do tipo `chat`, em que cada mensagem é um turno identificado por `turnId` e o fim do turno é uma entrada `result` do tipo `turn`. Detalha a reabertura do status entre turnos, o título provisório por código com retitulação pelo modelo, a mudança de projeto da conversa e os três estados de revisão (Revisada, Guardada, Para agora).",
+      "tags": ["adr", "chat", "agent-task", "turn", "documentation"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0026-tarefa-de-chat.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md",
+      "target": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0022-projeto-em-toda-tarefa.md",
+      "target": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0022-projeto-em-toda-tarefa.md",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "target": "document:docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "target": "document:docs/adr/0022-projeto-em-toda-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0024-api-em-sqlite-sem-orm.md",
+      "target": "document:docs/research/sqlite-aprendizados.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0024-api-em-sqlite-sem-orm.md",
+      "target": "document:docs/runbook/ai-jobs.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0024-api-em-sqlite-sem-orm.md",
+      "target": "document:docs/adr/0025-auth-em-sqlite.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0026-tarefa-de-chat.md",
+      "target": "document:docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0026-tarefa-de-chat.md",
+      "target": "document:docs/adr/0013-ia-sem-tabelas-proprias-e-fila-unica.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0026-tarefa-de-chat.md",
+      "target": "document:docs/adr/0022-projeto-em-toda-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0026-tarefa-de-chat.md",
+      "target": "document:docs/prd/tarefa-de-chat.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

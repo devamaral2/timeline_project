@@ -1,0 +1,491 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts",
+      "type": "file",
+      "name": "revise-recurrence.ts",
+      "filePath": "apps/api/src/api-core/recurrences/revise-recurrence.ts",
+      "summary": "Caso de uso que aplica uma revisão a uma recorrência existente: recalcula o template a partir da revisão pedida, persiste a mudança e ajusta a data materializada até quando já existe materialização.",
+      "tags": ["use-case", "recurrence", "domain-logic", "api-core"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/api-core/recurrences/revise-recurrence.ts:reviseRecurrence",
+      "type": "function",
+      "name": "reviseRecurrence",
+      "summary": "Orquestra a revisão de uma série: se a mudança só afeta o template, revisa a recorrência direto; se mexe na agenda, prepara um novo template e abre a janela de materialização a partir de hoje.",
+      "tags": ["use-case", "recurrence", "orchestration"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 39, "endLine": 71 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "type": "file",
+      "name": "in-memory-recurrence.repository.ts",
+      "filePath": "apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "summary": "Implementação in-memory do repositório de recorrências usada nos testes, que reescreve tarefas derivadas, mantém exceções por dia e simula materialização de ocorrências sobre o banco em memória.",
+      "tags": ["test-double", "repository", "recurrence", "in-memory"],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts:InMemoryRecurrenceRepository",
+      "type": "class",
+      "name": "InMemoryRecurrenceRepository",
+      "summary": "Repositório fake de recorrências que guarda séries e exceções em arrays, delega artefatos ao banco de tarefas e implementa save, update, delete, materialize e dropUpcoming conforme o port de produção.",
+      "tags": ["test-double", "repository", "recurrence"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 53, "endLine": 183 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "file",
+      "name": "request-input.schemas.ts",
+      "filePath": "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "summary": "Schemas Zod que validam os corpos das requisições de captura (texto livre, edição, Hermes, modelo e voz) e o limite de paginação da listagem de requests.",
+      "tags": ["validation", "schema", "zod", "api-handler"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-recurrence.test.ts",
+      "type": "file",
+      "name": "request-recurrence.test.ts",
+      "filePath": "apps/api/src/api-core/requests/request-recurrence.test.ts",
+      "summary": "Testes que cobrem a criação de séries recorrentes a partir de uma requisição capturada e o plano de edição de série, usando o kit de testes de requests.",
+      "tags": ["test", "recurrence", "requests"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-recurrence.ts",
+      "type": "file",
+      "name": "request-recurrence.ts",
+      "filePath": "apps/api/src/api-core/requests/request-recurrence.ts",
+      "summary": "Traduz a intenção de recorrência extraída de uma requisição em regra de recorrência concreta e em um plano de edição de série (patcher de campos e cadência).",
+      "tags": ["recurrence", "mapping", "requests", "domain-logic"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-recurrence.ts:RuleError",
+      "type": "class",
+      "name": "RuleError",
+      "summary": "Erro de domínio lançado quando a cadência pedida não consegue virar uma regra de recorrência válida.",
+      "tags": ["error", "domain-logic", "recurrence"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 21, "endLine": 26 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-recurrence.ts:buildRule",
+      "type": "function",
+      "name": "buildRule",
+      "summary": "Converte uma cadência (frequência, dias da semana, hora, data de início) na estrutura de regra de recorrência do domínio, mapeando nomes de dias para índices.",
+      "tags": ["recurrence", "mapping", "utility"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 42, "endLine": 68 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-recurrence.ts:seriesInput",
+      "type": "function",
+      "name": "seriesInput",
+      "summary": "Monta o input de criação de série recorrente a partir dos dados extraídos da requisição, incluindo local, título e regra de recorrência.",
+      "tags": ["recurrence", "mapping", "requests"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 94, "endLine": 106 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-recurrence.ts:changesNothing",
+      "type": "function",
+      "name": "changesNothing",
+      "summary": "Verifica se todos os campos de uma edição de série estão vazios, evitando gravar uma revisão sem efeito.",
+      "tags": ["utility", "guard", "recurrence"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 119, "endLine": 122 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-recurrence.ts:planSeriesEdit",
+      "type": "function",
+      "name": "planSeriesEdit",
+      "summary": "Calcula o plano de edição de uma série existente: quais campos mudam, a nova regra de recorrência e o template da tarefa base mesclado com o que já estava armazenado.",
+      "tags": ["recurrence", "planning", "domain-logic"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 128, "endLine": 174 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/create-task.usecase.test.ts",
+      "type": "file",
+      "name": "create-task.usecase.test.ts",
+      "filePath": "apps/api/src/api-core/tasks/create-task.usecase.test.ts",
+      "summary": "Suíte extensa de testes do CreateTaskUseCase, cobrindo criação, cópia de artefatos, links, subtarefas, nomes derivados e validações de entrada.",
+      "tags": ["test", "tasks", "use-case", "coverage"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "file",
+      "name": "create-task.usecase.ts",
+      "filePath": "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "summary": "Caso de uso central de criação de tarefas: prepara artefatos, reutiliza artefatos existentes, deriva nome e tipo, planeja subtarefas e persiste tudo em um único batch.",
+      "tags": ["use-case", "tasks", "core", "api-core"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:parseInstant",
+      "type": "function",
+      "name": "parseInstant",
+      "summary": "Converte uma string de data em Date, devolvendo undefined para valores inválidos.",
+      "tags": ["utility", "date", "validation"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 39, "endLine": 44 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskKind",
+      "type": "function",
+      "name": "isHumanTaskKind",
+      "summary": "Type guard que confirma se um valor é um tipo de tarefa aceito para criação manual.",
+      "tags": ["validation", "type-guard", "tasks"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 51, "endLine": 53 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskStatus",
+      "type": "function",
+      "name": "isHumanTaskStatus",
+      "summary": "Type guard que confirma se um valor é um status válido de tarefa humana.",
+      "tags": ["validation", "type-guard", "tasks"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 55, "endLine": 57 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:toEntityBatch",
+      "type": "function",
+      "name": "toEntityBatch",
+      "summary": "Adapta o resultado do prepare do caso de uso para o formato de batch de entidades esperado pelo batch writer.",
+      "tags": ["mapping", "persistence", "tasks"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 66, "endLine": 74 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/create-task.usecase.ts:CreateTaskUseCase",
+      "type": "class",
+      "name": "CreateTaskUseCase",
+      "summary": "Implementa prepare (monta artefatos, vínculos e subtarefas sem gravar) e execute (persiste o batch) da criação de tarefas, com verificação de posse de artefatos.",
+      "tags": ["use-case", "tasks", "core", "persistence"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 76, "endLine": 201 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "type": "file",
+      "name": "daily-reading-article.ts",
+      "filePath": "apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "summary": "Compõe o markdown do artigo de leitura diária (fonte, título, byline e corpo) e reconhece/extrai o nome canônico da tarefa e a URL de origem.",
+      "tags": ["tasks", "markdown", "reading", "utility"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:isDailyReadingName",
+      "type": "function",
+      "name": "isDailyReadingName",
+      "summary": "Compara um nome de tarefa com o nome canônico de leitura diária ignorando acentos, caixa e espaços extras.",
+      "tags": ["utility", "comparison", "reading"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 20, "endLine": 22 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:readingSourceUrl",
+      "type": "function",
+      "name": "readingSourceUrl",
+      "summary": "Normaliza e valida a URL de origem do artigo, escapando parênteses para que ela sobreviva ao markdown.",
+      "tags": ["utility", "url", "markdown"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 33, "endLine": 43 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:composeReadingArticle",
+      "type": "function",
+      "name": "composeReadingArticle",
+      "summary": "Gera o markdown do artigo de leitura com linha de fonte, título derivado do host e byline opcional antes do corpo.",
+      "tags": ["markdown", "reading", "composition"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 55, "endLine": 64 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:readingSourceOf",
+      "type": "function",
+      "name": "readingSourceOf",
+      "summary": "Extrai a URL de origem de um corpo markdown já composto, para deduplicar artigos iguais.",
+      "tags": ["utility", "parsing", "reading"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 69, "endLine": 71 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts",
+      "type": "file",
+      "name": "daily-reading.gate.test.ts",
+      "filePath": "apps/api/src/api-core/tasks/daily-reading.gate.test.ts",
+      "summary": "Testes do portal de leitura diária: verifica colocação exclusiva do artigo, reaproveitamento da tarefa do dia e volta ao todo quando a tarefa já estava fechada.",
+      "tags": ["test", "reading", "tasks"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "file",
+      "name": "daily-reading.gate.ts",
+      "filePath": "apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "summary": "Serializa a colocação de artigos na tarefa de leitura diária: garante uma única tarefa por dia, cria ou revisa o artigo vinculado e devolve a tarefa ao todo quando necessário.",
+      "tags": ["tasks", "reading", "concurrency", "domain-logic"],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:PlacedArticle",
+      "type": "class",
+      "name": "PlacedArticle",
+      "summary": "Resultado da colocação de um artigo: guarda ids da tarefa de leitura e do artefato e informa se cada um foi criado agora ou reaproveitado.",
+      "tags": ["data-model", "reading", "tasks"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 17, "endLine": 41 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:DailyReadingGate",
+      "type": "class",
+      "name": "DailyReadingGate",
+      "summary": "Mantém filas por chave de dia para executar colocações de leitura em série, localiza a tarefa do dia via agenda, cria o artigo como artefato e comita tudo em um batch.",
+      "tags": ["tasks", "reading", "concurrency", "service"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 81, "endLine": 219 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/meal-task-name.service.ts",
+      "type": "file",
+      "name": "meal-task-name.service.ts",
+      "filePath": "apps/api/src/api-core/tasks/services/meal-task-name.service.ts",
+      "summary": "Deriva o nome da tarefa de refeição a partir do horário atual no fuso configurado (café, almoço, jantar ou lanche).",
+      "tags": ["tasks", "utility", "date", "service"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/meal-task-name.service.ts:getMealTaskName",
+      "type": "function",
+      "name": "getMealTaskName",
+      "summary": "Formata hora e minuto no fuso informado e escolhe o rótulo da refeição correspondente à faixa horária.",
+      "tags": ["utility", "date", "tasks"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 1, "endLine": 17 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-hierarchy.test.ts",
+      "type": "file",
+      "name": "task-hierarchy.test.ts",
+      "filePath": "apps/api/src/api-core/tasks/services/task-hierarchy.test.ts",
+      "summary": "Testes do planejamento de subtarefas: adiciona e remove vínculos, valida ciclos e confere se subtarefas inexistentes são rejeitadas.",
+      "tags": ["test", "tasks", "hierarchy"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts",
+      "type": "file",
+      "name": "task-hierarchy.ts",
+      "filePath": "apps/api/src/api-core/tasks/services/task-hierarchy.ts",
+      "summary": "Calcula as mudanças necessárias nos vínculos pai-filho de uma tarefa, impedindo ciclos e garantindo que as subtarefas existam.",
+      "tags": ["tasks", "hierarchy", "domain-logic", "validation"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-hierarchy.ts:planSubtasks",
+      "type": "function",
+      "name": "planSubtasks",
+      "summary": "Compara as subtarefas atuais com as desejadas e devolve as operações de adicionar/remover, validando ciclos e existência das tarefas antes de aplicar.",
+      "tags": ["tasks", "hierarchy", "validation"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 25, "endLine": 61 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts",
+      "type": "file",
+      "name": "task-update-merger.service.test.ts",
+      "filePath": "apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts",
+      "summary": "Testes do merge de atualização de tarefas, cobrindo status, datas, artefatos, notas e árvores de subtarefas.",
+      "tags": ["test", "tasks", "merge", "coverage"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts",
+      "type": "file",
+      "name": "task-update-merger.service.ts",
+      "filePath": "apps/api/src/api-core/tasks/services/task-update-merger.service.ts",
+      "summary": "Mescla uma atualização parcial sobre uma tarefa existente: valida tipo e status, reconcilia artefatos (criar, copiar, revisar) e planeja subtarefas e datas.",
+      "tags": ["tasks", "merge", "domain-logic", "service"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:toUpdateBatch",
+      "type": "function",
+      "name": "toUpdateBatch",
+      "summary": "Empacota a tarefa mesclada e os artefatos criados/atualizados no formato de batch do repositório.",
+      "tags": ["mapping", "persistence", "tasks"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 37, "endLine": 50 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeTaskUpdate",
+      "type": "function",
+      "name": "mergeTaskUpdate",
+      "summary": "Função principal do merge: valida entrada, resolve artefatos novos ou reutilizados, revisa a tarefa com as mudanças e delega o planejamento de subtarefas.",
+      "tags": ["tasks", "merge", "orchestration"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 52, "endLine": 118 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeArtifacts",
+      "type": "function",
+      "name": "mergeArtifacts",
+      "summary": "Reconcilia a lista de artefatos da atualização com os já vinculados: copia artefatos de outra tarefa, cria novos, revisa existentes e devolve os vínculos resultantes.",
+      "tags": ["tasks", "artifacts", "merge"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 127, "endLine": 179 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:reviseArtifact",
+      "type": "function",
+      "name": "reviseArtifact",
+      "summary": "Resolve os dados de atualização e aplica a revisão em um artefato já pertencente à tarefa.",
+      "tags": ["tasks", "artifacts", "merge"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 182, "endLine": 197 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "file:apps/api/src/api-core/recurrences/prepare-recurrence.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "file:apps/api/src/api-core/recurrences/recurrence-templates.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "file:apps/api/src/http/request-identity/authenticated-user.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/requests/request-input.schemas.ts", "target": "file:apps/api/src/api-core/agent/agent-input.schemas.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-input.schemas.ts", "target": "file:apps/api/src/api-core/requests/request-operations.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-input.schemas.ts", "target": "file:apps/api/src/api-core/requests/voice-task-worker.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.test.ts", "target": "file:apps/api/src/api-core/requests/request-recurrence.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.test.ts", "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "file:apps/api/src/api-core/recurrences/recurrence-templates.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.test.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/api-core/tasks/services/meal-task-name.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/http/request-identity/authenticated-user.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts", "target": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts", "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/http/request-identity/authenticated-user.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.test.ts", "target": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts", "target": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "function:apps/api/src/api-core/recurrences/revise-recurrence.ts:reviseRecurrence", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts", "target": "function:apps/api/src/api-core/recurrences/revise-recurrence.ts:reviseRecurrence", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts", "target": "class:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts:InMemoryRecurrenceRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts", "target": "class:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts:InMemoryRecurrenceRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "class:apps/api/src/api-core/requests/request-recurrence.ts:RuleError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "class:apps/api/src/api-core/requests/request-recurrence.ts:RuleError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:buildRule", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:buildRule", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:seriesInput", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:seriesInput", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:changesNothing", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:changesNothing", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:planSeriesEdit", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "function:apps/api/src/api-core/requests/request-recurrence.ts:planSeriesEdit", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:parseInstant", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:parseInstant", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskKind", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskKind", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskStatus", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskStatus", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:toEntityBatch", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:toEntityBatch", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "class:apps/api/src/api-core/tasks/create-task.usecase.ts:CreateTaskUseCase", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "class:apps/api/src/api-core/tasks/create-task.usecase.ts:CreateTaskUseCase", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:isDailyReadingName", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:isDailyReadingName", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:readingSourceUrl", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:readingSourceUrl", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:composeReadingArticle", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:composeReadingArticle", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:readingSourceOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading-article.ts", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:readingSourceOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:PlacedArticle", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:PlacedArticle", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:DailyReadingGate", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:DailyReadingGate", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/meal-task-name.service.ts", "target": "function:apps/api/src/api-core/tasks/services/meal-task-name.service.ts:getMealTaskName", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/meal-task-name.service.ts", "target": "function:apps/api/src/api-core/tasks/services/meal-task-name.service.ts:getMealTaskName", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "target": "function:apps/api/src/api-core/tasks/services/task-hierarchy.ts:planSubtasks", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "target": "function:apps/api/src/api-core/tasks/services/task-hierarchy.ts:planSubtasks", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:toUpdateBatch", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:toUpdateBatch", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeTaskUpdate", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeTaskUpdate", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeArtifacts", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:reviseArtifact", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/requests/request-recurrence.ts", "target": "file:apps/api/src/api-core/requests/request-recurrence.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-hierarchy.ts", "target": "file:apps/api/src/api-core/tasks/services/task-hierarchy.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts", "target": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+
+    { "source": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:DailyReadingGate", "target": "function:apps/api/src/api-core/tasks/daily-reading-article.ts:isDailyReadingName", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:DailyReadingGate", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:toEntityBatch", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeTaskUpdate", "target": "function:apps/api/src/api-core/tasks/services/task-hierarchy.ts:planSubtasks", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeTaskUpdate", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskKind", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/api/src/api-core/tasks/services/task-update-merger.service.ts:mergeTaskUpdate", "target": "function:apps/api/src/api-core/tasks/create-task.usecase.ts:isHumanTaskStatus", "type": "calls", "weight": 0.8, "direction": "forward" }
+  ]
+}

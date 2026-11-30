@@ -1,0 +1,2783 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/lib/projects/project-mark.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 12,
+      "functions": [
+        {
+          "name": "projectMarkStyle",
+          "startLine": 10,
+          "endLine": 13,
+          "params": [
+            "project"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "projectMarkStyle",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "projectMarkStyle",
+          "callee": "hueForTag",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tags/tag-color.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 33,
+      "nonEmptyLines": 30,
+      "functions": [
+        {
+          "name": "tagAccentStyle",
+          "startLine": 19,
+          "endLine": 24,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "tagColorStyle",
+          "startLine": 27,
+          "endLine": 33,
+          "params": [
+            "name"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "tagAccentStyle",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "tagColorStyle",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tagAccentStyle",
+          "callee": "hueForTag",
+          "lineNumber": 21
+        },
+        {
+          "caller": "tagColorStyle",
+          "callee": "hueForTag",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/agenda-search.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "functions": [
+        {
+          "name": "plainText",
+          "startLine": 2,
+          "endLine": 4,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "plainText",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "plainText",
+          "callee": "text.toLocaleLowerCase(\"pt-BR\").normalize(\"NFD\").replace",
+          "lineNumber": 3
+        },
+        {
+          "caller": "plainText",
+          "callee": "text.toLocaleLowerCase(\"pt-BR\").normalize",
+          "lineNumber": 3
+        },
+        {
+          "caller": "plainText",
+          "callee": "text.toLocaleLowerCase",
+          "lineNumber": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/agent-request-model.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 50,
+      "functions": [
+        {
+          "name": "isOpenRequest",
+          "startLine": 14,
+          "endLine": 16,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "hasOpenAgentTask",
+          "startLine": 22,
+          "endLine": 24,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "stepProgress",
+          "startLine": 27,
+          "endLine": 29,
+          "params": [
+            "steps"
+          ]
+        },
+        {
+          "name": "stepProgressLabel",
+          "startLine": 32,
+          "endLine": 34,
+          "params": [
+            "{ done, total }"
+          ]
+        },
+        {
+          "name": "runningStepLabel",
+          "startLine": 37,
+          "endLine": 39,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "entryText",
+          "startLine": 42,
+          "endLine": 44,
+          "params": [
+            "entry"
+          ]
+        },
+        {
+          "name": "entityOperationLabel",
+          "startLine": 49,
+          "endLine": 51,
+          "params": [
+            "operation"
+          ]
+        },
+        {
+          "name": "entityKindLabel",
+          "startLine": 54,
+          "endLine": 57,
+          "params": [
+            "entity"
+          ]
+        },
+        {
+          "name": "entityHref",
+          "startLine": 60,
+          "endLine": 62,
+          "params": [
+            "userId",
+            "entity"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AGENT_REQUEST_POLL_MS",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "isOpenRequest",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "hasOpenAgentTask",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "stepProgress",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "stepProgressLabel",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "runningStepLabel",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "entryText",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "entityOperationLabel",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "entityKindLabel",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "entityHref",
+          "line": 60,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isOpenRequest",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 15
+        },
+        {
+          "caller": "hasOpenAgentTask",
+          "callee": "cards.some",
+          "lineNumber": 23
+        },
+        {
+          "caller": "hasOpenAgentTask",
+          "callee": "isOpenRequest",
+          "lineNumber": 23
+        },
+        {
+          "caller": "stepProgress",
+          "callee": "steps.filter",
+          "lineNumber": 28
+        },
+        {
+          "caller": "stepProgress",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 28
+        },
+        {
+          "caller": "runningStepLabel",
+          "callee": "request.steps.find",
+          "lineNumber": 38
+        },
+        {
+          "caller": "entityKindLabel",
+          "callee": "artifactTypeLabel",
+          "lineNumber": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 10,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/card-text.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 208,
+      "nonEmptyLines": 185,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 13,
+          "endLine": 32,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/card-text.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 149,
+      "nonEmptyLines": 131,
+      "functions": [
+        {
+          "name": "cardWhenLabel",
+          "startLine": 31,
+          "endLine": 41,
+          "params": [
+            "card",
+            "now",
+            "options"
+          ]
+        },
+        {
+          "name": "cardIsOverdue",
+          "startLine": 47,
+          "endLine": 59,
+          "params": [
+            "card",
+            "now"
+          ]
+        },
+        {
+          "name": "cardDurationLabel",
+          "startLine": 65,
+          "endLine": 74,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "recurrenceRuleLabel",
+          "startLine": 77,
+          "endLine": 79,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "ruleDaysLabel",
+          "startLine": 81,
+          "endLine": 97,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "weekdayList",
+          "startLine": 100,
+          "endLine": 104,
+          "params": [
+            "mask"
+          ]
+        },
+        {
+          "name": "agentWhenLabel",
+          "startLine": 106,
+          "endLine": 114,
+          "params": [
+            "card",
+            "now"
+          ]
+        },
+        {
+          "name": "dayWhenLabel",
+          "startLine": 116,
+          "endLine": 125,
+          "params": [
+            "startedAt",
+            "status",
+            "now"
+          ]
+        },
+        {
+          "name": "elapsedLabel",
+          "startLine": 128,
+          "endLine": 136,
+          "params": [
+            "instant",
+            "now"
+          ]
+        },
+        {
+          "name": "dayMonthLabel",
+          "startLine": 139,
+          "endLine": 141,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "isDayStart",
+          "startLine": 143,
+          "endLine": 145,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "capitalize",
+          "startLine": 147,
+          "endLine": 149,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "cardWhenLabel",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "cardIsOverdue",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "cardDurationLabel",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceRuleLabel",
+          "line": 77,
+          "isDefault": false
+        },
+        {
+          "name": "elapsedLabel",
+          "line": 128,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cardWhenLabel",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 33
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "agentWhenLabel",
+          "lineNumber": 35
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "dayMonthLabel",
+          "lineNumber": 37
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 37
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "dayWhenLabel",
+          "lineNumber": 40
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "dayKeyOf",
+          "lineNumber": 49
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "(OPEN_HUMAN_STATUSES as readonly string[]).includes",
+          "lineNumber": 54
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "dayKeyOf",
+          "lineNumber": 55
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "dayKeyOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "isDayStart",
+          "lineNumber": 67
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "Math.round",
+          "lineNumber": 68
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "new Date(card.estimatedFinishAt).getTime",
+          "lineNumber": 68
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "new Date(card.startedAt).getTime",
+          "lineNumber": 68
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "Math.floor",
+          "lineNumber": 71
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "String(rest).padStart",
+          "lineNumber": 73
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "String",
+          "lineNumber": 73
+        },
+        {
+          "caller": "recurrenceRuleLabel",
+          "callee": "capitalize",
+          "lineNumber": 78
+        },
+        {
+          "caller": "recurrenceRuleLabel",
+          "callee": "ruleDaysLabel",
+          "lineNumber": 78
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "weekdayList",
+          "lineNumber": 87
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "WEEKDAY_NAMES.filter",
+          "lineNumber": 101
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "names.slice(0, -1).join",
+          "lineNumber": 103
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "names.slice",
+          "lineNumber": 103
+        },
+        {
+          "caller": "agentWhenLabel",
+          "callee": "elapsedLabel",
+          "lineNumber": 110
+        },
+        {
+          "caller": "agentWhenLabel",
+          "callee": "elapsedLabel",
+          "lineNumber": 113
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 117
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 118
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 120
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayMonthLabel",
+          "lineNumber": 120
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "[shiftDayKey(todayKey, -1), todayKey, shiftDayKey(todayKey, 1)].includes",
+          "lineNumber": 122
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 122
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 122
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "relativeDayLabel",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayMonthLabel",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "isDayStart",
+          "lineNumber": 124
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "formatTime",
+          "lineNumber": 124
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "Math.max",
+          "lineNumber": 129
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "Math.floor",
+          "lineNumber": 129
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "now.getTime",
+          "lineNumber": 129
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "new Date(instant).getTime",
+          "lineNumber": 129
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "Math.floor",
+          "lineNumber": 132
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "Math.floor",
+          "lineNumber": 134
+        },
+        {
+          "caller": "dayMonthLabel",
+          "callee": "shortDate(dayKey).toLowerCase",
+          "lineNumber": 140
+        },
+        {
+          "caller": "dayMonthLabel",
+          "callee": "shortDate",
+          "lineNumber": 140
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "new Date(instant).getTime",
+          "lineNumber": 144
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "zonedDayStart(dayKeyOf(instant)).getTime",
+          "lineNumber": 144
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "zonedDayStart",
+          "lineNumber": 144
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "dayKeyOf",
+          "lineNumber": 144
+        },
+        {
+          "caller": "capitalize",
+          "callee": "text.charAt(0).toLocaleUpperCase",
+          "lineNumber": 148
+        },
+        {
+          "caller": "capitalize",
+          "callee": "text.charAt",
+          "lineNumber": 148
+        },
+        {
+          "caller": "capitalize",
+          "callee": "text.slice",
+          "lineNumber": 148
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 12,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/chat-conversation.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 80,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "turn",
+          "startLine": 5,
+          "endLine": 16,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "conversation",
+          "startLine": 18,
+          "endLine": 32,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/chat-conversation.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 36,
+      "functions": [
+        {
+          "name": "chatConversationOf",
+          "startLine": 22,
+          "endLine": 34,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "momentOfDay",
+          "startLine": 37,
+          "endLine": 39,
+          "params": [
+            "instant",
+            "now"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "chatConversationOf",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "momentOfDay",
+          "line": 37,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "chatConversationOf",
+          "callee": "isOpenRequest",
+          "lineNumber": 23
+        },
+        {
+          "caller": "chatConversationOf",
+          "callee": "Math.max",
+          "lineNumber": 28
+        },
+        {
+          "caller": "momentOfDay",
+          "callee": "dayKeyOf",
+          "lineNumber": 38
+        },
+        {
+          "caller": "momentOfDay",
+          "callee": "dayKeyOf",
+          "lineNumber": 38
+        },
+        {
+          "caller": "momentOfDay",
+          "callee": "formatTime",
+          "lineNumber": 38
+        },
+        {
+          "caller": "momentOfDay",
+          "callee": "whenLabel",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/daily-reading.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/daily-reading.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 8,
+      "functions": [
+        {
+          "name": "fold",
+          "startLine": 6,
+          "endLine": 6,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "isDailyReading",
+          "startLine": 9,
+          "endLine": 11,
+          "params": [
+            "task"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "isDailyReading",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase().replace(/\\s+/g, \" \").trim",
+          "lineNumber": 6
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase().replace",
+          "lineNumber": 6
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase",
+          "lineNumber": 6
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace",
+          "lineNumber": 6
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize",
+          "lineNumber": 6
+        },
+        {
+          "caller": "isDailyReading",
+          "callee": "fold",
+          "lineNumber": 10
+        },
+        {
+          "caller": "isDailyReading",
+          "callee": "fold",
+          "lineNumber": 10
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-clearance.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 24,
+      "functions": [
+        {
+          "name": "css",
+          "startLine": 14,
+          "endLine": 14,
+          "params": [
+            "path"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "css",
+          "callee": "readFileSync",
+          "lineNumber": 14
+        },
+        {
+          "caller": "css",
+          "callee": "join",
+          "lineNumber": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-clearance.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 37,
+      "functions": [
+        {
+          "name": "clearanceOf",
+          "startLine": 13,
+          "endLine": 16,
+          "params": [
+            "box",
+            "viewportHeight"
+          ]
+        },
+        {
+          "name": "useExecutionClearance",
+          "startLine": 22,
+          "endLine": 41,
+          "params": [
+            "ref",
+            "visible"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "EXECUTION_CLEARANCE_VAR",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "clearanceOf",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "useExecutionClearance",
+          "line": 22,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "clearanceOf",
+          "callee": "Math.max",
+          "lineNumber": 15
+        },
+        {
+          "caller": "clearanceOf",
+          "callee": "Math.round",
+          "lineNumber": 15
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "useLayoutEffect",
+          "lineNumber": 23
+        },
+        {
+          "caller": "publish",
+          "callee": "root.style.setProperty",
+          "lineNumber": 29
+        },
+        {
+          "caller": "publish",
+          "callee": "clearanceOf",
+          "lineNumber": 29
+        },
+        {
+          "caller": "publish",
+          "callee": "element.getBoundingClientRect",
+          "lineNumber": 29
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "publish",
+          "lineNumber": 31
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "observer?.observe",
+          "lineNumber": 33
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "window.addEventListener",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "observer?.disconnect",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "window.removeEventListener",
+          "lineNumber": 37
+        },
+        {
+          "caller": "useExecutionClearance",
+          "callee": "root.style.removeProperty",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-drawer-mode.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 52,
+      "nonEmptyLines": 46,
+      "functions": [
+        {
+          "name": "readExecutionMode",
+          "startLine": 13,
+          "endLine": 20,
+          "params": []
+        },
+        {
+          "name": "writeExecutionMode",
+          "startLine": 22,
+          "endLine": 27,
+          "params": [
+            "mode"
+          ]
+        },
+        {
+          "name": "subscribe",
+          "startLine": 29,
+          "endLine": 36,
+          "params": [
+            "onChange"
+          ]
+        },
+        {
+          "name": "useExecutionDrawerMode",
+          "startLine": 42,
+          "endLine": 52,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "EXECUTION_MODE_STORAGE_KEY",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "readExecutionMode",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "useExecutionDrawerMode",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "readExecutionMode",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 15
+        },
+        {
+          "caller": "readExecutionMode",
+          "callee": "isExecutionMode",
+          "lineNumber": 16
+        },
+        {
+          "caller": "writeExecutionMode",
+          "callee": "window.localStorage.setItem",
+          "lineNumber": 24
+        },
+        {
+          "caller": "writeExecutionMode",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 26
+        },
+        {
+          "caller": "subscribe",
+          "callee": "window.addEventListener",
+          "lineNumber": 30
+        },
+        {
+          "caller": "subscribe",
+          "callee": "window.addEventListener",
+          "lineNumber": 31
+        },
+        {
+          "caller": "subscribe",
+          "callee": "window.removeEventListener",
+          "lineNumber": 33
+        },
+        {
+          "caller": "subscribe",
+          "callee": "window.removeEventListener",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "useSyncExternalStore",
+          "lineNumber": 43
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "useState",
+          "lineNumber": 44
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "useRef",
+          "lineNumber": 45
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "useCallback",
+          "lineNumber": 47
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "setGrow",
+          "lineNumber": 48
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "drawerGrows",
+          "lineNumber": 48
+        },
+        {
+          "caller": "useExecutionDrawerMode",
+          "callee": "writeExecutionMode",
+          "lineNumber": 49
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-runs.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 6,
+          "endLine": 6,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskFixture",
+          "lineNumber": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-runs.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 47,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "isExecutionMode",
+          "startLine": 22,
+          "endLine": 24,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "drawerGrows",
+          "startLine": 27,
+          "endLine": 29,
+          "params": [
+            "from",
+            "to"
+          ]
+        },
+        {
+          "name": "executionRunsOf",
+          "startLine": 35,
+          "endLine": 40,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "shownRowCount",
+          "startLine": 43,
+          "endLine": 47,
+          "params": [
+            "mode",
+            "total"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "EXECUTION_STATUS_FILTER",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "DEFAULT_EXECUTION_MODE",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "EXECUTION_PEEK",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "isExecutionMode",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "drawerGrows",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "executionRunsOf",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "shownRowCount",
+          "line": 43,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "startOf",
+          "callee": "Date.parse",
+          "lineNumber": 36
+        },
+        {
+          "caller": "executionRunsOf",
+          "callee": "cards\n    .filter(isExecutionRun)\n    .sort",
+          "lineNumber": 37
+        },
+        {
+          "caller": "executionRunsOf",
+          "callee": "cards\n    .filter",
+          "lineNumber": 37
+        },
+        {
+          "caller": "executionRunsOf",
+          "callee": "startOf",
+          "lineNumber": 39
+        },
+        {
+          "caller": "executionRunsOf",
+          "callee": "startOf",
+          "lineNumber": 39
+        },
+        {
+          "caller": "executionRunsOf",
+          "callee": "b.id.localeCompare",
+          "lineNumber": 39
+        },
+        {
+          "caller": "shownRowCount",
+          "callee": "Math.min",
+          "lineNumber": 44
+        },
+        {
+          "caller": "shownRowCount",
+          "callee": "Math.min",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 7,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/maps-link.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "functions": [
+        {
+          "name": "mapsUrl",
+          "startLine": 2,
+          "endLine": 4,
+          "params": [
+            "location"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "mapsUrl",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "mapsUrl",
+          "callee": "encodeURIComponent",
+          "lineNumber": 3
+        },
+        {
+          "caller": "mapsUrl",
+          "callee": "location.trim",
+          "lineNumber": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-detail-format.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 25,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-detail-format.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "partsOf",
+          "startLine": 9,
+          "endLine": 12,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dateLineOf",
+          "startLine": 15,
+          "endLine": 25,
+          "params": [
+            "startedAt",
+            "finishedAt"
+          ]
+        },
+        {
+          "name": "formatMinutes",
+          "startLine": 28,
+          "endLine": 33,
+          "params": [
+            "total"
+          ]
+        },
+        {
+          "name": "minutesBetween",
+          "startLine": 35,
+          "endLine": 37,
+          "params": [
+            "startedAt",
+            "finishedAt"
+          ]
+        },
+        {
+          "name": "formatDecimal",
+          "startLine": 41,
+          "endLine": 43,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "formatPace",
+          "startLine": 46,
+          "endLine": 51,
+          "params": [
+            "minutesPerKm"
+          ]
+        },
+        {
+          "name": "groupSetsByExercise",
+          "startLine": 54,
+          "endLine": 58,
+          "params": [
+            "sets"
+          ]
+        },
+        {
+          "name": "pluralize",
+          "startLine": 60,
+          "endLine": 62,
+          "params": [
+            "count",
+            "singular",
+            "plural"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "dateLineOf",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "formatMinutes",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "minutesBetween",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "formatDecimal",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "formatPace",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "groupSetsByExercise",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "pluralize",
+          "line": 60,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 10
+        },
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split",
+          "lineNumber": 10
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 16
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "partsOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 18
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "weekday",
+          "lineNumber": 19
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "partsOf",
+          "lineNumber": 20
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "weekday(startKey).replace",
+          "lineNumber": 22
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "weekday",
+          "lineNumber": 22
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "weekday(endKey).replace(\"-feira\", \"\").toLowerCase",
+          "lineNumber": 22
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "weekday(endKey).replace",
+          "lineNumber": 22
+        },
+        {
+          "caller": "dateLineOf",
+          "callee": "weekday",
+          "lineNumber": 22
+        },
+        {
+          "caller": "formatMinutes",
+          "callee": "Math.max",
+          "lineNumber": 29
+        },
+        {
+          "caller": "formatMinutes",
+          "callee": "Math.round",
+          "lineNumber": 29
+        },
+        {
+          "caller": "formatMinutes",
+          "callee": "Math.floor",
+          "lineNumber": 32
+        },
+        {
+          "caller": "minutesBetween",
+          "callee": "Math.max",
+          "lineNumber": 36
+        },
+        {
+          "caller": "minutesBetween",
+          "callee": "Math.round",
+          "lineNumber": 36
+        },
+        {
+          "caller": "minutesBetween",
+          "callee": "new Date(finishedAt).getTime",
+          "lineNumber": 36
+        },
+        {
+          "caller": "minutesBetween",
+          "callee": "new Date(startedAt).getTime",
+          "lineNumber": 36
+        },
+        {
+          "caller": "formatDecimal",
+          "callee": "decimal.format",
+          "lineNumber": 42
+        },
+        {
+          "caller": "formatPace",
+          "callee": "Math.floor",
+          "lineNumber": 47
+        },
+        {
+          "caller": "formatPace",
+          "callee": "Math.round",
+          "lineNumber": 48
+        },
+        {
+          "caller": "formatPace",
+          "callee": "String(seconds).padStart",
+          "lineNumber": 50
+        },
+        {
+          "caller": "formatPace",
+          "callee": "String",
+          "lineNumber": 50
+        },
+        {
+          "caller": "groupSetsByExercise",
+          "callee": "groups.set",
+          "lineNumber": 56
+        },
+        {
+          "caller": "groupSetsByExercise",
+          "callee": "groups.get",
+          "lineNumber": 56
+        },
+        {
+          "caller": "groupSetsByExercise",
+          "callee": "[...groups].map",
+          "lineNumber": 57
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 7,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-drawers.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 141,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 8,
+          "endLine": 26,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "agent",
+          "startLine": 28,
+          "endLine": 29,
+          "params": [
+            "id",
+            "status",
+            "extra"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 9
+        },
+        {
+          "caller": "agent",
+          "callee": "card",
+          "lineNumber": 29
+        },
+        {
+          "caller": "saved",
+          "callee": "card",
+          "lineNumber": 78
+        },
+        {
+          "caller": "keyOf",
+          "callee": "drawersOf",
+          "lineNumber": 127
+        },
+        {
+          "caller": "keyOf",
+          "callee": "agent",
+          "lineNumber": 127
+        },
+        {
+          "caller": "chat",
+          "callee": "card",
+          "lineNumber": 161
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-drawers.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 92,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "drawerOf",
+          "startLine": 53,
+          "endLine": 64,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "listedCards",
+          "startLine": 70,
+          "endLine": 72,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "drawersOf",
+          "startLine": 78,
+          "endLine": 86,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "toNowLabel",
+          "startLine": 89,
+          "endLine": 92,
+          "params": [
+            "count"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "drawerOf",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "listedCards",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "drawersOf",
+          "line": 78,
+          "isDefault": false
+        },
+        {
+          "name": "toNowLabel",
+          "line": 89,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "drawerOf",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 58
+        },
+        {
+          "caller": "drawerOf",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 59
+        },
+        {
+          "caller": "drawerOf",
+          "callee": "isClosedStatus",
+          "lineNumber": 62
+        },
+        {
+          "caller": "listedCards",
+          "callee": "cards.filter",
+          "lineNumber": 71
+        },
+        {
+          "caller": "listedCards",
+          "callee": "drawerOf",
+          "lineNumber": 71
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "DRAWERS.map((drawer) => {\n    const inDrawer = cards.filter((card) => drawerOf(card) === drawer.key);\n    return {\n      ...drawer,\n      cards: [...inDrawer.filter((card) => card.actor !== \"agent\"), ...inDrawer.filter((card) => card.actor === \"agent\")],\n    };\n  }).filter",
+          "lineNumber": 79
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "DRAWERS.map",
+          "lineNumber": 79
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "cards.filter",
+          "lineNumber": 80
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "drawerOf",
+          "lineNumber": 80
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "inDrawer.filter",
+          "lineNumber": 83
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "inDrawer.filter",
+          "lineNumber": 83
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-filters.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 37,
+      "functions": [
+        {
+          "name": "taskFilterCount",
+          "startLine": 22,
+          "endLine": 24,
+          "params": [
+            "filters"
+          ]
+        },
+        {
+          "name": "trackedFilters",
+          "startLine": 27,
+          "endLine": 34,
+          "params": [
+            "filters"
+          ]
+        },
+        {
+          "name": "tagsByUse",
+          "startLine": 37,
+          "endLine": 43,
+          "params": [
+            "cards"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "PRIORITY_ORDER",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "taskFilterCount",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "trackedFilters",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "tagsByUse",
+          "line": 37,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "trackedFilters",
+          "callee": "PRIORITY_ORDER.filter",
+          "lineNumber": 28
+        },
+        {
+          "caller": "trackedFilters",
+          "callee": "filters.priorities.includes",
+          "lineNumber": 28
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "uses.set",
+          "lineNumber": 39
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "uses.get",
+          "lineNumber": 39
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "[...uses.keys()].sort",
+          "lineNumber": 40
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "uses.keys",
+          "lineNumber": 40
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "uses.get",
+          "lineNumber": 41
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "uses.get",
+          "lineNumber": 41
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "left.localeCompare",
+          "lineNumber": 41
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-groups.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 117,
+      "nonEmptyLines": 99,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 7,
+          "endLine": 25,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "occurrence",
+          "startLine": 76,
+          "endLine": 82,
+          "params": [
+            "id",
+            "occurrenceOn",
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 8
+        },
+        {
+          "caller": "occurrence",
+          "callee": "card",
+          "lineNumber": 77
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-groups.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 83,
+      "nonEmptyLines": 75,
+      "functions": [
+        {
+          "name": "nestSubtasks",
+          "startLine": 22,
+          "endLine": 46,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "followsSeries",
+          "startLine": 52,
+          "endLine": 54,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "showsSeriesRule",
+          "startLine": 57,
+          "endLine": 59,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "oneRowPerSeries",
+          "startLine": 67,
+          "endLine": 76,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "isPreferredOccurrence",
+          "startLine": 78,
+          "endLine": 83,
+          "params": [
+            "candidate",
+            "current"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "nestSubtasks",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "showsSeriesRule",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "oneRowPerSeries",
+          "line": 67,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "nestSubtasks",
+          "callee": "cards.map",
+          "lineNumber": 23
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "byId.has",
+          "lineNumber": 28
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "seen.has",
+          "lineNumber": 29
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "seen.add",
+          "lineNumber": 30
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "byId.get",
+          "lineNumber": 31
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "byId.has",
+          "lineNumber": 39
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "reachesRoot",
+          "lineNumber": 39
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "children.set",
+          "lineNumber": 40
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "children.get",
+          "lineNumber": 40
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "roots.push",
+          "lineNumber": 42
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "children.get",
+          "lineNumber": 45
+        },
+        {
+          "caller": "showsSeriesRule",
+          "callee": "followsSeries",
+          "lineNumber": 58
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "followsSeries",
+          "lineNumber": 70
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "chosen.get",
+          "lineNumber": 72
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "isPreferredOccurrence",
+          "lineNumber": 73
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "chosen.set",
+          "lineNumber": 73
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "cards.filter",
+          "lineNumber": 75
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "followsSeries",
+          "lineNumber": 75
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "chosen.get",
+          "lineNumber": 75
+        },
+        {
+          "caller": "isPreferredOccurrence",
+          "callee": "OPEN_STATUSES.has",
+          "lineNumber": 79
+        },
+        {
+          "caller": "isPreferredOccurrence",
+          "callee": "OPEN_STATUSES.has",
+          "lineNumber": 80
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-read-model.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 119,
+      "nonEmptyLines": 104,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-read-model.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "humanStatusOptions",
+          "startLine": 16,
+          "endLine": 18,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "statusPatch",
+          "startLine": 25,
+          "endLine": 30,
+          "params": [
+            "task",
+            "status",
+            "now"
+          ]
+        },
+        {
+          "name": "priorityPatch",
+          "startLine": 32,
+          "endLine": 34,
+          "params": [
+            "task",
+            "priority"
+          ]
+        },
+        {
+          "name": "reminderLabel",
+          "startLine": 39,
+          "endLine": 45,
+          "params": [
+            "minutes"
+          ]
+        },
+        {
+          "name": "momentLabel",
+          "startLine": 51,
+          "endLine": 55,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "recurrenceLines",
+          "startLine": 58,
+          "endLine": 63,
+          "params": [
+            "recurrence"
+          ]
+        },
+        {
+          "name": "mealCaloriesKcal",
+          "startLine": 69,
+          "endLine": 71,
+          "params": [
+            "links"
+          ]
+        },
+        {
+          "name": "isDayStart",
+          "startLine": 73,
+          "endLine": 75,
+          "params": [
+            "instant"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "humanStatusOptions",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "statusPatch",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "priorityPatch",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "reminderLabel",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "momentLabel",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceLines",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "mealCaloriesKcal",
+          "line": 69,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "humanStatusOptions",
+          "callee": "HUMAN_STATUS_ORDER.filter",
+          "lineNumber": 17
+        },
+        {
+          "caller": "statusPatch",
+          "callee": "now.toISOString",
+          "lineNumber": 27
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 52
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "weekday(dayKey).slice",
+          "lineNumber": 53
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "weekday",
+          "lineNumber": 53
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "shortDate(dayKey).toLowerCase",
+          "lineNumber": 53
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "shortDate",
+          "lineNumber": 53
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "isDayStart",
+          "lineNumber": 54
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "formatTime",
+          "lineNumber": 54
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "shortDate(recurrence.rule.startsOn).toLowerCase",
+          "lineNumber": 59
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "shortDate",
+          "lineNumber": 59
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "shortDate(recurrence.rule.endsOn).toLowerCase",
+          "lineNumber": 60
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "shortDate",
+          "lineNumber": 60
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 62
+        },
+        {
+          "caller": "mealCaloriesKcal",
+          "callee": "links.reduce",
+          "lineNumber": 70
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "new Date(instant).getTime",
+          "lineNumber": 74
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "zonedDayStart(dayKeyOf(instant)).getTime",
+          "lineNumber": 74
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "zonedDayStart",
+          "lineNumber": 74
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "dayKeyOf",
+          "lineNumber": 74
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 7,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-window.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "positionOf",
+          "startLine": 13,
+          "endLine": 15,
+          "params": [
+            "task",
+            "now"
+          ]
+        },
+        {
+          "name": "endLabelOf",
+          "startLine": 25,
+          "endLine": 29,
+          "params": [
+            "task",
+            "now"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "positionOf",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "endLabelOf",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "positionOf",
+          "callee": "taskPositionOf",
+          "lineNumber": 14
+        },
+        {
+          "caller": "endLabelOf",
+          "callee": "formatTime",
+          "lineNumber": 26
+        },
+        {
+          "caller": "endLabelOf",
+          "callee": "positionOf",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/use-now.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "useNow",
+          "startLine": 19,
+          "endLine": 26,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "useNow",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useNow",
+          "callee": "useSyncExternalStore",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 81,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "advance",
+          "startLine": 14,
+          "endLine": 18,
+          "params": [
+            "ms"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "advance",
+          "callee": "act",
+          "lineNumber": 15
+        },
+        {
+          "caller": "advance",
+          "callee": "vi.advanceTimersByTimeAsync",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "useOpenAgentRefresh",
+          "startLine": 11,
+          "endLine": 29,
+          "params": [
+            "enabled",
+            "refresh"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useOpenAgentRefresh",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "useRef",
+          "lineNumber": 12
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "useEffect",
+          "lineNumber": 15
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "setInterval",
+          "lineNumber": 18
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "Promise.resolve()\n        .then(() => refreshRef.current())\n        .catch(() => {})\n        .finally",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "Promise.resolve()\n        .then(() => refreshRef.current())\n        .catch",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "Promise.resolve()\n        .then",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "Promise.resolve",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "refreshRef.current",
+          "lineNumber": 23
+        },
+        {
+          "caller": "useOpenAgentRefresh",
+          "callee": "clearInterval",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/transcription/texts.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 20,
+      "exports": [
+        {
+          "name": "TRANSCRIPTION_TEXTS",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/utils.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 6,
+      "nonEmptyLines": 5,
+      "functions": [
+        {
+          "name": "cn",
+          "startLine": 4,
+          "endLine": 6,
+          "params": [
+            "...inputs"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "cn",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cn",
+          "callee": "twMerge",
+          "lineNumber": 5
+        },
+        {
+          "caller": "cn",
+          "callee": "clsx",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/schemas.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 248,
+      "nonEmptyLines": 214,
+      "functions": [
+        {
+          "name": "nomeAntigo",
+          "startLine": 50,
+          "endLine": 50,
+          "params": [
+            "campo"
+          ]
+        },
+        {
+          "name": "savedContentCard",
+          "startLine": 176,
+          "endLine": 179,
+          "params": [
+            "kind",
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "nomeAntigo",
+          "callee": "campo.replace(\"task\", VELHO).replace",
+          "lineNumber": 50
+        },
+        {
+          "caller": "nomeAntigo",
+          "callee": "campo.replace",
+          "lineNumber": 50
+        },
+        {
+          "caller": "nomeAntigo",
+          "callee": "VELHO[0].toUpperCase",
+          "lineNumber": 50
+        },
+        {
+          "caller": "nomeAntigo",
+          "callee": "VELHO.slice",
+          "lineNumber": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt",
+      "language": "kotlin",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt",
+      "language": "kotlin",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt",
+      "language": "kotlin",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt",
+      "language": "kotlin",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/Routes.kt",
+      "language": "kotlin",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt",
+      "language": "kotlin",
+      "sizeLines": 289,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt",
+      "language": "kotlin",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt",
+      "language": "kotlin",
+      "sizeLines": 93,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt",
+      "language": "kotlin",
+      "sizeLines": 182,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/res/drawable/ic_stat_reminder.xml",
+      "language": "xml",
+      "sizeLines": 10,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/main/res/raw/reminder_chime.ogg",
+      "language": "ogg",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/res/values/strings.xml",
+      "language": "xml",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/main/res/values/themes.xml",
+      "language": "xml",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/main/res/xml/voice_interaction_service.xml",
+      "language": "xml",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt",
+      "language": "kotlin",
+      "sizeLines": 50,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt",
+      "language": "kotlin",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt",
+      "language": "kotlin",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt",
+      "language": "kotlin",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt",
+      "language": "kotlin",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt",
+      "language": "kotlin",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt",
+      "language": "kotlin",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/Routes.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt": [],
+    "apps/mobile/app/src/main/res/drawable/ic_stat_reminder.xml": [],
+    "apps/mobile/app/src/main/res/raw/reminder_chime.ogg": [],
+    "apps/mobile/app/src/main/res/values/strings.xml": [],
+    "apps/mobile/app/src/main/res/values/themes.xml": [],
+    "apps/mobile/app/src/main/res/xml/voice_interaction_service.xml": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt": []
+  }
+}

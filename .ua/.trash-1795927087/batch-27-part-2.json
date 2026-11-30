@@ -1,0 +1,691 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/http/api-route.ts",
+      "type": "file",
+      "name": "api-route.ts",
+      "filePath": "apps/api/src/http/api-route.ts",
+      "summary": "Contrato HTTP independente de framework: tipos de método, autenticação e status, além das interfaces ApiRouteOperation e ApiRoute que qualquer registrador converte em rotas reais.",
+      "complexity": "simple",
+      "tags": [
+        "http",
+        "contract",
+        "types",
+        "route"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/http/idempotency/idempotency-key.ts",
+      "type": "file",
+      "name": "idempotency-key.ts",
+      "filePath": "apps/api/src/http/idempotency/idempotency-key.ts",
+      "summary": "Define o formato aceito do header Idempotency-Key e o hash SHA-256 do corpo usado para detectar repetição de requisições.",
+      "complexity": "simple",
+      "tags": [
+        "idempotency",
+        "http",
+        "hashing",
+        "validation"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "file",
+      "name": "in-memory-idempotency-store.ts",
+      "filePath": "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "summary": "Implementação em memória do store de idempotência usada nos testes: claim, complete e release sobre um Map indexado por usuário e chave.",
+      "complexity": "simple",
+      "tags": [
+        "testing",
+        "idempotency",
+        "in-memory",
+        "adapter"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "file",
+      "name": "authenticated-user.ts",
+      "filePath": "apps/api/src/http/request-identity/authenticated-user.ts",
+      "summary": "Tipo do usuário autenticado anexado a cada requisição depois da checagem de identidade do gateway ou do dispositivo de transcrição.",
+      "complexity": "simple",
+      "tags": [
+        "types",
+        "authentication",
+        "identity",
+        "http"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/http/request-identity/gateway-identity.test.ts",
+      "type": "file",
+      "name": "gateway-identity.test.ts",
+      "filePath": "apps/api/src/http/request-identity/gateway-identity.test.ts",
+      "summary": "Testa a autenticação de requisições do gateway e do dispositivo de transcrição, incluindo comparação de chave em tempo constante e erros HTTP devolvidos.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "authentication",
+        "identity",
+        "security"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "type": "file",
+      "name": "gateway-identity.ts",
+      "filePath": "apps/api/src/http/request-identity/gateway-identity.ts",
+      "summary": "Traduz headers do gateway de identidade e da chave de dispositivo de transcrição em um AuthenticatedUser, comparando a chave interna com timingSafeEqual.",
+      "complexity": "moderate",
+      "tags": [
+        "authentication",
+        "identity",
+        "security",
+        "http"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "type": "file",
+      "name": "anthropic-structured.gateway.test.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "summary": "Testa o gateway de completions estruturadas da Anthropic com cliente falso, verificando payload enviado, parsing do JSON e erros do agente.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "gateway",
+        "anthropic",
+        "structured-output"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "type": "file",
+      "name": "anthropic-structured.gateway.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "summary": "Gateway que chama a API beta de mensagens da Anthropic pedindo JSON conforme esquema, com timeout e fallback no servidor, devolvendo também o raciocínio do modelo.",
+      "complexity": "moderate",
+      "tags": [
+        "gateway",
+        "anthropic",
+        "structured-output",
+        "integration"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "type": "file",
+      "name": "openai-structured.gateway.test.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "summary": "Testa o gateway de completions estruturadas da OpenAI, cobrindo respostas em JSON e a recusa de resumo feita pelo modelo.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "gateway",
+        "openai",
+        "structured-output"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "type": "file",
+      "name": "openai-structured.gateway.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "summary": "Gateway que usa a Responses API da OpenAI para obter JSON estruturado, repetindo a chamada quando o modelo recusa o resumo e agregando o resumo de raciocínio.",
+      "complexity": "moderate",
+      "tags": [
+        "gateway",
+        "openai",
+        "structured-output",
+        "integration"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/index.ts",
+      "type": "file",
+      "name": "index.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/index.ts",
+      "summary": "Barrel que reexporta bancos, repositórios, mappers e queries SQLite da camada de persistência para consumo pelo restante da API.",
+      "complexity": "simple",
+      "tags": [
+        "barrel",
+        "persistence",
+        "sqlite",
+        "re-exports"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.test.ts",
+      "type": "file",
+      "name": "agenda-cursor.test.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.test.ts",
+      "summary": "Testa o encode e o decode do cursor de paginação da agenda, incluindo a rejeição de valores inválidos.",
+      "complexity": "simple",
+      "tags": [
+        "test",
+        "pagination",
+        "cursor",
+        "agenda"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "type": "file",
+      "name": "agenda-cursor.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "summary": "Codifica e decodifica o cursor de paginação da agenda em base64url com startedAt e id, validando o formato ao decodificar.",
+      "complexity": "simple",
+      "tags": [
+        "pagination",
+        "cursor",
+        "encoding",
+        "agenda"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.test.ts",
+      "type": "file",
+      "name": "photon-place-search.gateway.test.ts",
+      "filePath": "apps/api/src/infrastructure/places/photon-place-search.gateway.test.ts",
+      "summary": "Testa o gateway de busca de lugares com fetch simulado, validando a normalização e a deduplicação das sugestões devolvidas pelo Photon.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "gateway",
+        "places",
+        "geocoding"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "file",
+      "name": "photon-place-search.gateway.ts",
+      "filePath": "apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "summary": "Gateway que consulta o serviço Photon e converte features GeoJSON em sugestões de lugar com rótulo legível, removendo duplicatas.",
+      "complexity": "moderate",
+      "tags": [
+        "gateway",
+        "places",
+        "geocoding",
+        "http-client"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts:InMemoryIdempotencyStore",
+      "type": "class",
+      "name": "InMemoryIdempotencyStore",
+      "filePath": "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "lineRange": [
+        10,
+        36
+      ],
+      "summary": "Store de idempotência em memória para testes, com claim, complete e release por chave composta de usuário e header.",
+      "complexity": "moderate",
+      "tags": [
+        "testing",
+        "idempotency",
+        "adapter"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateGateway",
+      "type": "function",
+      "name": "authenticateGateway",
+      "filePath": "apps/api/src/http/request-identity/gateway-identity.ts",
+      "lineRange": [
+        24,
+        41
+      ],
+      "summary": "Converte os headers do gateway em usuário autenticado, comparando a chave de serviço interno em tempo constante.",
+      "complexity": "moderate",
+      "tags": [
+        "authentication",
+        "security",
+        "headers"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateTranscriptionDevice",
+      "type": "function",
+      "name": "authenticateTranscriptionDevice",
+      "filePath": "apps/api/src/http/request-identity/gateway-identity.ts",
+      "lineRange": [
+        44,
+        52
+      ],
+      "summary": "Autentica o dispositivo de transcrição pela chave interna e pelas permissões declaradas no header.",
+      "complexity": "moderate",
+      "tags": [
+        "authentication",
+        "transcription",
+        "permissions"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateRequest",
+      "type": "function",
+      "name": "authenticateRequest",
+      "filePath": "apps/api/src/http/request-identity/gateway-identity.ts",
+      "lineRange": [
+        58,
+        69
+      ],
+      "summary": "Despacha a autenticação conforme o modo declarado pela rota, seja sessão do gateway ou chave de dispositivo.",
+      "complexity": "moderate",
+      "tags": [
+        "authentication",
+        "dispatch",
+        "http"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts:AnthropicStructuredCompletionGateway",
+      "type": "class",
+      "name": "AnthropicStructuredCompletionGateway",
+      "filePath": "apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "lineRange": [
+        19,
+        78
+      ],
+      "summary": "Implementa o gateway de completions estruturadas sobre a Messages API da Anthropic, com timeout, fallback e extração do raciocínio.",
+      "complexity": "moderate",
+      "tags": [
+        "gateway",
+        "anthropic",
+        "structured-output"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts:OpenAIStructuredCompletionGateway",
+      "type": "class",
+      "name": "OpenAIStructuredCompletionGateway",
+      "filePath": "apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "lineRange": [
+        17,
+        78
+      ],
+      "summary": "Implementa o gateway de completions estruturadas sobre a Responses API da OpenAI, com retry quando o modelo recusa o resumo.",
+      "complexity": "moderate",
+      "tags": [
+        "gateway",
+        "openai",
+        "structured-output"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts:decodeAgendaCursor",
+      "type": "function",
+      "name": "decodeAgendaCursor",
+      "filePath": "apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "lineRange": [
+        11,
+        27
+      ],
+      "summary": "Decodifica e valida o cursor base64url da agenda, devolvendo null quando o valor é inválido.",
+      "complexity": "moderate",
+      "tags": [
+        "pagination",
+        "decoder",
+        "validation"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/places/photon-place-search.gateway.ts:toPlaceSuggestion",
+      "type": "function",
+      "name": "toPlaceSuggestion",
+      "filePath": "apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "lineRange": [
+        35,
+        43
+      ],
+      "summary": "Converte uma feature do Photon em sugestão de lugar com rótulo legível, ou null quando faltam dados essenciais.",
+      "complexity": "moderate",
+      "tags": [
+        "geocoding",
+        "mapper",
+        "places"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/places/photon-place-search.gateway.ts:PhotonPlaceSearchGateway",
+      "type": "class",
+      "name": "PhotonPlaceSearchGateway",
+      "filePath": "apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "lineRange": [
+        49,
+        76
+      ],
+      "summary": "Gateway de busca de lugares que monta a URL do Photon, consulta com timeout e devolve sugestões deduplicadas.",
+      "complexity": "moderate",
+      "tags": [
+        "gateway",
+        "places",
+        "geocoding"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/http/api-route.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.test.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.test.ts",
+      "target": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.test.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.test.ts",
+      "target": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "target": "class:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts:InMemoryIdempotencyStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "target": "class:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts:InMemoryIdempotencyStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateTranscriptionDevice",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateTranscriptionDevice",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "target": "class:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts:AnthropicStructuredCompletionGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "target": "class:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts:AnthropicStructuredCompletionGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "target": "class:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts:OpenAIStructuredCompletionGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "target": "class:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts:OpenAIStructuredCompletionGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts:decodeAgendaCursor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts:decodeAgendaCursor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "target": "function:apps/api/src/infrastructure/places/photon-place-search.gateway.ts:toPlaceSuggestion",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "target": "function:apps/api/src/infrastructure/places/photon-place-search.gateway.ts:toPlaceSuggestion",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "target": "class:apps/api/src/infrastructure/places/photon-place-search.gateway.ts:PhotonPlaceSearchGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "target": "class:apps/api/src/infrastructure/places/photon-place-search.gateway.ts:PhotonPlaceSearchGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "target": "file:apps/api/src/http/request-identity/gateway-identity.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "target": "file:apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "target": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateRequest",
+      "target": "function:apps/api/src/http/request-identity/gateway-identity.ts:authenticateGateway",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

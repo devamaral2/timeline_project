@@ -1,0 +1,3039 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 31,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 31,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 31,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 322,
+      "nonEmptyLines": 266,
+      "functions": [
+        {
+          "name": "note",
+          "startLine": 29,
+          "endLine": 31,
+          "params": [
+            "id",
+            "userId"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 33,
+          "endLine": 42,
+          "params": [
+            "id",
+            "artifactIds",
+            "overrides"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 44,
+          "endLine": 54,
+          "params": [
+            "artifacts",
+            "tasks"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "note",
+          "callee": "Artifact.create",
+          "lineNumber": 30
+        },
+        {
+          "caller": "task",
+          "callee": "Task.create",
+          "lineNumber": 34
+        },
+        {
+          "caller": "task",
+          "callee": "artifactIds.map",
+          "lineNumber": 39
+        },
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 67,
+      "nonEmptyLines": 62,
+      "classes": [
+        {
+          "name": "UpdateArtifactUseCase",
+          "startLine": 15,
+          "endLine": 67,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "UpdateArtifactUseCase",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.artifactRepository.findById",
+          "lineNumber": 26
+        },
+        {
+          "caller": "execute",
+          "callee": "isAgentFileArtifactType",
+          "lineNumber": 30
+        },
+        {
+          "caller": "execute",
+          "callee": "isRouterArtifactType",
+          "lineNumber": 33
+        },
+        {
+          "caller": "execute",
+          "callee": "this.artifactBuilder.resolveUpdateData",
+          "lineNumber": 42
+        },
+        {
+          "caller": "execute",
+          "callee": "existing.revise",
+          "lineNumber": 45
+        },
+        {
+          "caller": "execute",
+          "callee": "input.name?.trim",
+          "lineNumber": 46
+        },
+        {
+          "caller": "execute",
+          "callee": "(await this.linkQuery.linksOf([existing.id])).get",
+          "lineNumber": 55
+        },
+        {
+          "caller": "execute",
+          "callee": "this.linkQuery.linksOf",
+          "lineNumber": 55
+        },
+        {
+          "caller": "execute",
+          "callee": "links.filter((link) => link.actor === \"human\").map",
+          "lineNumber": 56
+        },
+        {
+          "caller": "execute",
+          "callee": "links.filter",
+          "lineNumber": 56
+        },
+        {
+          "caller": "execute",
+          "callee": "uniqueIds",
+          "lineNumber": 57
+        },
+        {
+          "caller": "execute",
+          "callee": "planArtifactLinks",
+          "lineNumber": 58
+        },
+        {
+          "caller": "execute",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 61
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 123,
+      "nonEmptyLines": 108,
+      "functions": [
+        {
+          "name": "recurrence",
+          "startLine": 21,
+          "endLine": 23,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 25,
+          "endLine": 36,
+          "params": [
+            "recurrencesToSeed"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "recurrence",
+          "callee": "Recurrence.create",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 26
+        },
+        {
+          "caller": "setup",
+          "callee": "repository.save",
+          "lineNumber": 28
+        },
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "updateRecurrenceRoute",
+          "lineNumber": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 24,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "updateRecurrenceRoute",
+          "startLine": 14,
+          "endLine": 24,
+          "params": [
+            "updateRecurrence"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "updateRecurrenceOperation",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "updateRecurrenceRoute",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "updateRecurrenceRoute",
+          "callee": "assertExpectedRevision",
+          "lineNumber": 19
+        },
+        {
+          "caller": "updateRecurrenceRoute",
+          "callee": "assertRecurrenceTemplate",
+          "lineNumber": 20
+        },
+        {
+          "caller": "updateRecurrenceRoute",
+          "callee": "updateRecurrence.execute",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 37,
+      "nonEmptyLines": 33,
+      "classes": [
+        {
+          "name": "UpdateRecurrenceUseCase",
+          "startLine": 13,
+          "endLine": 37,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "UpdateRecurrenceUseCase",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.recurrences.findById",
+          "lineNumber": 22
+        },
+        {
+          "caller": "execute",
+          "callee": "reviseRecurrence",
+          "lineNumber": 27
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock",
+          "lineNumber": 32
+        },
+        {
+          "caller": "execute",
+          "callee": "this.recurrences.update",
+          "lineNumber": 35
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-task/update-task.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "updateTaskRoute",
+          "startLine": 14,
+          "endLine": 23,
+          "params": [
+            "updateTask"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "updateTaskOperation",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "updateTaskRoute",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "updateTaskRoute",
+          "callee": "assertTaskFields",
+          "lineNumber": 18
+        },
+        {
+          "caller": "updateTaskRoute",
+          "callee": "assertExpectedRevision",
+          "lineNumber": 19
+        },
+        {
+          "caller": "updateTaskRoute",
+          "callee": "updateTask.execute",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 267,
+      "nonEmptyLines": 212,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 16,
+          "endLine": 20,
+          "params": [
+            "options"
+          ]
+        },
+        {
+          "name": "meeting",
+          "startLine": 22,
+          "endLine": 24,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 17
+        },
+        {
+          "caller": "meeting",
+          "callee": "Task.create",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/update-task/update-task.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 31,
+      "classes": [
+        {
+          "name": "UpdateTaskUseCase",
+          "startLine": 8,
+          "endLine": 34,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "UpdateTaskUseCase",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.taskRepository.findById",
+          "lineNumber": 18
+        },
+        {
+          "caller": "execute",
+          "callee": "mergeTaskUpdate",
+          "lineNumber": 27
+        },
+        {
+          "caller": "execute",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 32
+        },
+        {
+          "caller": "execute",
+          "callee": "toUpdateBatch",
+          "lineNumber": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/http/api-route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 47,
+      "nonEmptyLines": 41,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/idempotency/idempotency-key.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 9,
+      "nonEmptyLines": 7,
+      "functions": [
+        {
+          "name": "idempotencyRequestHash",
+          "startLine": 7,
+          "endLine": 9,
+          "params": [
+            "body"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "IDEMPOTENCY_KEY_FORMAT",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "idempotencyRequestHash",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "idempotencyRequestHash",
+          "callee": "createHash(\"sha256\").update(JSON.stringify(body ?? null)).digest",
+          "lineNumber": 8
+        },
+        {
+          "caller": "idempotencyRequestHash",
+          "callee": "createHash(\"sha256\").update",
+          "lineNumber": 8
+        },
+        {
+          "caller": "idempotencyRequestHash",
+          "callee": "createHash",
+          "lineNumber": 8
+        },
+        {
+          "caller": "idempotencyRequestHash",
+          "callee": "JSON.stringify",
+          "lineNumber": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 30,
+      "classes": [
+        {
+          "name": "InMemoryIdempotencyStore",
+          "startLine": 10,
+          "endLine": 36,
+          "methods": [
+            "id",
+            "claim",
+            "complete",
+            "release"
+          ],
+          "properties": [
+            "entries"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryIdempotencyStore",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "claim",
+          "callee": "this.entries.get",
+          "lineNumber": 18
+        },
+        {
+          "caller": "claim",
+          "callee": "this.id",
+          "lineNumber": 18
+        },
+        {
+          "caller": "claim",
+          "callee": "this.entries.set",
+          "lineNumber": 20
+        },
+        {
+          "caller": "claim",
+          "callee": "this.id",
+          "lineNumber": 20
+        },
+        {
+          "caller": "complete",
+          "callee": "this.entries.get",
+          "lineNumber": 28
+        },
+        {
+          "caller": "complete",
+          "callee": "this.id",
+          "lineNumber": 28
+        },
+        {
+          "caller": "complete",
+          "callee": "Object.assign",
+          "lineNumber": 29
+        },
+        {
+          "caller": "release",
+          "callee": "this.entries.get",
+          "lineNumber": 33
+        },
+        {
+          "caller": "release",
+          "callee": "this.id",
+          "lineNumber": 33
+        },
+        {
+          "caller": "release",
+          "callee": "this.entries.delete",
+          "lineNumber": 34
+        },
+        {
+          "caller": "release",
+          "callee": "this.id",
+          "lineNumber": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/http/request-identity/authenticated-user.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 9,
+      "nonEmptyLines": 9,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/request-identity/gateway-identity.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 63,
+      "nonEmptyLines": 53,
+      "functions": [
+        {
+          "name": "statusOf",
+          "startLine": 15,
+          "endLine": 23,
+          "params": [
+            "headers",
+            "authentication"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "statusOf",
+          "callee": "authenticateRequest",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/request-identity/gateway-identity.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 69,
+      "nonEmptyLines": 61,
+      "functions": [
+        {
+          "name": "first",
+          "startLine": 10,
+          "endLine": 12,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "headerReader",
+          "startLine": 15,
+          "endLine": 17,
+          "params": [
+            "headers"
+          ]
+        },
+        {
+          "name": "authenticateGateway",
+          "startLine": 24,
+          "endLine": 41,
+          "params": [
+            "headers",
+            "internalServiceKey"
+          ]
+        },
+        {
+          "name": "authenticateTranscriptionDevice",
+          "startLine": 44,
+          "endLine": 52,
+          "params": [
+            "headers",
+            "internalServiceKey"
+          ]
+        },
+        {
+          "name": "authenticateRequest",
+          "startLine": 58,
+          "endLine": 69,
+          "params": [
+            "authentication",
+            "headers",
+            "internalServiceKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "headerReader",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "authenticateGateway",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "authenticateTranscriptionDevice",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "authenticateRequest",
+          "line": 58,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "first",
+          "callee": "Array.isArray",
+          "lineNumber": 11
+        },
+        {
+          "caller": "headerReader",
+          "callee": "first",
+          "lineNumber": 16
+        },
+        {
+          "caller": "headerReader",
+          "callee": "name.toLowerCase",
+          "lineNumber": 16
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "headerReader",
+          "lineNumber": 28
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "read",
+          "lineNumber": 29
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "Buffer.from",
+          "lineNumber": 32
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "Buffer.from",
+          "lineNumber": 33
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "timingSafeEqual",
+          "lineNumber": 34
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "read",
+          "lineNumber": 38
+        },
+        {
+          "caller": "authenticateGateway",
+          "callee": "read",
+          "lineNumber": 40
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "authenticateGateway",
+          "lineNumber": 48
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "(headerReader(headers)(DEVICE_PERMISSIONS_HEADER) ?? \"\").split(\",\").map",
+          "lineNumber": 49
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "(headerReader(headers)(DEVICE_PERMISSIONS_HEADER) ?? \"\").split",
+          "lineNumber": 49
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "headerReader(headers)",
+          "lineNumber": 49
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "headerReader",
+          "lineNumber": 49
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "value.trim",
+          "lineNumber": 49
+        },
+        {
+          "caller": "authenticateTranscriptionDevice",
+          "callee": "permissions.includes",
+          "lineNumber": 50
+        },
+        {
+          "caller": "authenticateRequest",
+          "callee": "authenticateTranscriptionDevice",
+          "lineNumber": 64
+        },
+        {
+          "caller": "authenticateRequest",
+          "callee": "authenticateGateway",
+          "lineNumber": 66
+        },
+        {
+          "caller": "authenticateRequest",
+          "callee": "headerReader(headers)",
+          "lineNumber": 67
+        },
+        {
+          "caller": "authenticateRequest",
+          "callee": "headerReader",
+          "lineNumber": 67
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 4,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 88,
+      "functions": [
+        {
+          "name": "reply",
+          "startLine": 13,
+          "endLine": 19,
+          "params": [
+            "content",
+            "extra"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 21,
+          "endLine": 31,
+          "params": [
+            "next"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "bodies.push",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "structuredClone",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "(next as () => Promise<unknown>)",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/model-agent/anthropic-structured.gateway.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 78,
+      "nonEmptyLines": 72,
+      "classes": [
+        {
+          "name": "AnthropicStructuredCompletionGateway",
+          "startLine": 19,
+          "endLine": 78,
+          "methods": [
+            "constructor",
+            "complete"
+          ],
+          "properties": [
+            "client"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AnthropicStructuredCompletionGateway",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "complete",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 29
+        },
+        {
+          "caller": "complete",
+          "callee": "AbortSignal.any",
+          "lineNumber": 30
+        },
+        {
+          "caller": "complete",
+          "callee": "hasServerFallback",
+          "lineNumber": 31
+        },
+        {
+          "caller": "complete",
+          "callee": "this.client.beta.messages.create",
+          "lineNumber": 35
+        },
+        {
+          "caller": "complete",
+          "callee": "withSchemaInstruction",
+          "lineNumber": 38
+        },
+        {
+          "caller": "complete",
+          "callee": "response.content.map((block) => (block.type === \"text\" ? block.text : \"\")).join",
+          "lineNumber": 57
+        },
+        {
+          "caller": "complete",
+          "callee": "response.content.map",
+          "lineNumber": 57
+        },
+        {
+          "caller": "complete",
+          "callee": "jsonReply",
+          "lineNumber": 60
+        },
+        {
+          "caller": "complete",
+          "callee": "response.content\n      .flatMap((block) => (block.type === \"thinking\" && block.thinking.trim() ? [block.thinking.trim()] : []))\n      .join",
+          "lineNumber": 64
+        },
+        {
+          "caller": "complete",
+          "callee": "response.content\n      .flatMap",
+          "lineNumber": 64
+        },
+        {
+          "caller": "complete",
+          "callee": "block.thinking.trim",
+          "lineNumber": 65
+        },
+        {
+          "caller": "complete",
+          "callee": "block.thinking.trim",
+          "lineNumber": 65
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/model-agent/openai-structured.gateway.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 91,
+      "nonEmptyLines": 79,
+      "functions": [
+        {
+          "name": "reply",
+          "startLine": 13,
+          "endLine": 23,
+          "params": [
+            "output",
+            "extra"
+          ]
+        },
+        {
+          "name": "answer",
+          "startLine": 25,
+          "endLine": 25,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 27,
+          "endLine": 37,
+          "params": [
+            "replies"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "reply",
+          "callee": "output\n    .flatMap((item) => ((item as { type: string }).type === \"message\" ? (item as { content: Array<{ type: string; text?: string }> }).content : []))\n    .map((part) => (part.type === \"output_text\" ? part.text : \"\"))\n    .join",
+          "lineNumber": 14
+        },
+        {
+          "caller": "reply",
+          "callee": "output\n    .flatMap((item) => ((item as { type: string }).type === \"message\" ? (item as { content: Array<{ type: string; text?: string }> }).content : []))\n    .map",
+          "lineNumber": 14
+        },
+        {
+          "caller": "reply",
+          "callee": "output\n    .flatMap",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setup",
+          "callee": "bodies.push",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "structuredClone",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "replies.shift",
+          "lineNumber": 31
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/model-agent/openai-structured.gateway.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 78,
+      "nonEmptyLines": 71,
+      "classes": [
+        {
+          "name": "OpenAIStructuredCompletionGateway",
+          "startLine": 17,
+          "endLine": 78,
+          "methods": [
+            "constructor",
+            "complete"
+          ],
+          "properties": [
+            "client",
+            "summaries"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "OpenAIStructuredCompletionGateway",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "complete",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 29
+        },
+        {
+          "caller": "complete",
+          "callee": "AbortSignal.any",
+          "lineNumber": 30
+        },
+        {
+          "caller": "create",
+          "callee": "this.client.responses.create",
+          "lineNumber": 31
+        },
+        {
+          "caller": "complete",
+          "callee": "create",
+          "lineNumber": 44
+        },
+        {
+          "caller": "complete",
+          "callee": "isSummaryRefusal",
+          "lineNumber": 46
+        },
+        {
+          "caller": "complete",
+          "callee": "create",
+          "lineNumber": 48
+        },
+        {
+          "caller": "complete",
+          "callee": "response.output.some",
+          "lineNumber": 58
+        },
+        {
+          "caller": "complete",
+          "callee": "item.content.some",
+          "lineNumber": 58
+        },
+        {
+          "caller": "complete",
+          "callee": "jsonReply",
+          "lineNumber": 63
+        },
+        {
+          "caller": "complete",
+          "callee": "response.output\n      .flatMap((item) => (item.type === \"reasoning\" ? item.summary.map((part) => part.text.trim()) : []))\n      .filter(Boolean)\n      .join",
+          "lineNumber": 67
+        },
+        {
+          "caller": "complete",
+          "callee": "response.output\n      .flatMap((item) => (item.type === \"reasoning\" ? item.summary.map((part) => part.text.trim()) : []))\n      .filter",
+          "lineNumber": 67
+        },
+        {
+          "caller": "complete",
+          "callee": "response.output\n      .flatMap",
+          "lineNumber": 67
+        },
+        {
+          "caller": "complete",
+          "callee": "item.summary.map",
+          "lineNumber": 68
+        },
+        {
+          "caller": "complete",
+          "callee": "part.text.trim",
+          "lineNumber": 68
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/index.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 20,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 15,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 25,
+      "functions": [
+        {
+          "name": "encodeAgendaCursor",
+          "startLine": 6,
+          "endLine": 9,
+          "params": [
+            "cursor"
+          ]
+        },
+        {
+          "name": "decodeAgendaCursor",
+          "startLine": 11,
+          "endLine": 27,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "encodeAgendaCursor",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "decodeAgendaCursor",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "encodeAgendaCursor",
+          "callee": "JSON.stringify",
+          "lineNumber": 7
+        },
+        {
+          "caller": "encodeAgendaCursor",
+          "callee": "cursor.startedAt.toISOString",
+          "lineNumber": 7
+        },
+        {
+          "caller": "encodeAgendaCursor",
+          "callee": "Buffer.from(payload, \"utf8\").toString",
+          "lineNumber": 8
+        },
+        {
+          "caller": "encodeAgendaCursor",
+          "callee": "Buffer.from",
+          "lineNumber": 8
+        },
+        {
+          "caller": "decodeAgendaCursor",
+          "callee": "Buffer.from(value, \"base64url\").toString",
+          "lineNumber": 13
+        },
+        {
+          "caller": "decodeAgendaCursor",
+          "callee": "Buffer.from",
+          "lineNumber": 13
+        },
+        {
+          "caller": "decodeAgendaCursor",
+          "callee": "JSON.parse",
+          "lineNumber": 14
+        },
+        {
+          "caller": "decodeAgendaCursor",
+          "callee": "Number.isNaN",
+          "lineNumber": 19
+        },
+        {
+          "caller": "decodeAgendaCursor",
+          "callee": "startedAt.getTime",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/places/photon-place-search.gateway.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 64,
+      "nonEmptyLines": 54,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 76,
+      "nonEmptyLines": 68,
+      "functions": [
+        {
+          "name": "join",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "parts"
+          ]
+        },
+        {
+          "name": "toPlaceSuggestion",
+          "startLine": 35,
+          "endLine": 43,
+          "params": [
+            "feature"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "PhotonPlaceSearchGateway",
+          "startLine": 49,
+          "endLine": 76,
+          "methods": [
+            "constructor",
+            "search"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "toPlaceSuggestion",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "PhotonPlaceSearchGateway",
+          "line": 49,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "join",
+          "callee": "parts.filter((part): part is string => Boolean(part?.trim())).join",
+          "lineNumber": 32
+        },
+        {
+          "caller": "join",
+          "callee": "parts.filter",
+          "lineNumber": 32
+        },
+        {
+          "caller": "join",
+          "callee": "Boolean",
+          "lineNumber": 32
+        },
+        {
+          "caller": "join",
+          "callee": "part?.trim",
+          "lineNumber": 32
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "join",
+          "lineNumber": 38
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "[p.street, p.housenumber].filter(Boolean).join",
+          "lineNumber": 38
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "[p.street, p.housenumber].filter",
+          "lineNumber": 38
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "p.name?.trim",
+          "lineNumber": 39
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "join",
+          "lineNumber": 41
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "p.name?.trim",
+          "lineNumber": 41
+        },
+        {
+          "caller": "toPlaceSuggestion",
+          "callee": "join",
+          "lineNumber": 42
+        },
+        {
+          "caller": "search",
+          "callee": "url.searchParams.set",
+          "lineNumber": 57
+        },
+        {
+          "caller": "search",
+          "callee": "url.searchParams.set",
+          "lineNumber": 58
+        },
+        {
+          "caller": "search",
+          "callee": "String",
+          "lineNumber": 58
+        },
+        {
+          "caller": "search",
+          "callee": "url.searchParams.set",
+          "lineNumber": 59
+        },
+        {
+          "caller": "search",
+          "callee": "this.fetchImpl",
+          "lineNumber": 61
+        },
+        {
+          "caller": "search",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 61
+        },
+        {
+          "caller": "search",
+          "callee": "response.json",
+          "lineNumber": 63
+        },
+        {
+          "caller": "search",
+          "callee": "(body.features ?? []).flatMap",
+          "lineNumber": 65
+        },
+        {
+          "caller": "search",
+          "callee": "toPlaceSuggestion",
+          "lineNumber": 66
+        },
+        {
+          "caller": "search",
+          "callee": "seen.has",
+          "lineNumber": 67
+        },
+        {
+          "caller": "search",
+          "callee": "seen.add",
+          "lineNumber": 68
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/server/api-documentation.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 164,
+      "nonEmptyLines": 138,
+      "functions": [
+        {
+          "name": "stubRoutes",
+          "startLine": 13,
+          "endLine": 13,
+          "params": []
+        },
+        {
+          "name": "serverWith",
+          "startLine": 15,
+          "endLine": 24,
+          "params": [
+            "routes"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "stubRoutes",
+          "callee": "DECLARED_API_OPERATIONS.map",
+          "lineNumber": 13
+        },
+        {
+          "caller": "serverWith",
+          "callee": "createFastifyInstance",
+          "lineNumber": 16
+        },
+        {
+          "caller": "serverWith",
+          "callee": "registerApiRoutes",
+          "lineNumber": 17
+        },
+        {
+          "caller": "serverWith",
+          "callee": "registerDocumentation",
+          "lineNumber": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/api-documentation.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 167,
+      "nonEmptyLines": 152,
+      "functions": [
+        {
+          "name": "ref",
+          "startLine": 31,
+          "endLine": 31,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "jsonContent",
+          "startLine": 32,
+          "endLine": 32,
+          "params": [
+            "schema"
+          ]
+        },
+        {
+          "name": "errorResponse",
+          "startLine": 33,
+          "endLine": 33,
+          "params": [
+            "description"
+          ]
+        },
+        {
+          "name": "queryParameter",
+          "startLine": 35,
+          "endLine": 50,
+          "params": [
+            "name",
+            "doc"
+          ]
+        },
+        {
+          "name": "responsesOf",
+          "startLine": 60,
+          "endLine": 68,
+          "params": [
+            "doc"
+          ]
+        },
+        {
+          "name": "pathParameters",
+          "startLine": 70,
+          "endLine": 78,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "describeOperation",
+          "startLine": 81,
+          "endLine": 92,
+          "params": [
+            "path",
+            "doc"
+          ]
+        },
+        {
+          "name": "apiOpenApiDocument",
+          "startLine": 95,
+          "endLine": 136,
+          "params": [
+            "operations"
+          ]
+        },
+        {
+          "name": "apiDocumentationHtml",
+          "startLine": 143,
+          "endLine": 150,
+          "params": [
+            "document"
+          ]
+        },
+        {
+          "name": "documentationFor",
+          "startLine": 158,
+          "endLine": 167,
+          "params": [
+            "operations"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "describeOperation",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "apiOpenApiDocument",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "apiDocumentationHtml",
+          "line": 143,
+          "isDefault": false
+        },
+        {
+          "name": "documentationFor",
+          "line": 158,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "errorResponse",
+          "callee": "jsonContent",
+          "lineNumber": 33
+        },
+        {
+          "caller": "errorResponse",
+          "callee": "ref",
+          "lineNumber": 33
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "ref",
+          "lineNumber": 62
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "ref",
+          "lineNumber": 62
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "jsonContent",
+          "lineNumber": 63
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "Object.entries",
+          "lineNumber": 64
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "errorResponse",
+          "lineNumber": 64
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "errorResponse",
+          "lineNumber": 65
+        },
+        {
+          "caller": "responsesOf",
+          "callee": "errorResponse",
+          "lineNumber": 66
+        },
+        {
+          "caller": "pathParameters",
+          "callee": "[...path.matchAll(/\\{(\\w+)\\}/g)].map",
+          "lineNumber": 71
+        },
+        {
+          "caller": "pathParameters",
+          "callee": "path.matchAll",
+          "lineNumber": 71
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "Object.entries(doc.query ?? {}).map",
+          "lineNumber": 82
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "Object.entries",
+          "lineNumber": 82
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "queryParameter",
+          "lineNumber": 82
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "pathParameters",
+          "lineNumber": 86
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "responsesOf",
+          "lineNumber": 87
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "jsonContent",
+          "lineNumber": 90
+        },
+        {
+          "caller": "describeOperation",
+          "callee": "ref",
+          "lineNumber": 90
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "declaredOperationKey",
+          "lineNumber": 98
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "key.slice",
+          "lineNumber": 101
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "operation.method.toLowerCase",
+          "lineNumber": 103
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "describeOperation",
+          "lineNumber": 103
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "Object.entries",
+          "lineNumber": 107
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "z.toJSONSchema",
+          "lineNumber": 108
+        },
+        {
+          "caller": "apiOpenApiDocument",
+          "callee": "documentedTags.map",
+          "lineNumber": 134
+        },
+        {
+          "caller": "apiDocumentationHtml",
+          "callee": "import",
+          "lineNumber": 144
+        },
+        {
+          "caller": "apiDocumentationHtml",
+          "callee": "renderApiReference",
+          "lineNumber": 145
+        },
+        {
+          "caller": "documentationFor",
+          "callee": "operations.map(declaredOperationKey).join",
+          "lineNumber": 161
+        },
+        {
+          "caller": "documentationFor",
+          "callee": "operations.map",
+          "lineNumber": 161
+        },
+        {
+          "caller": "documentationFor",
+          "callee": "apiOpenApiDocument",
+          "lineNumber": 163
+        },
+        {
+          "caller": "documentationFor",
+          "callee": "apiDocumentationHtml",
+          "lineNumber": 164
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 4,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/composition-root.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 335,
+      "nonEmptyLines": 319,
+      "functions": [
+        {
+          "name": "createApiRuntime",
+          "startLine": 148,
+          "endLine": 335,
+          "params": [
+            "options"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createApiRuntime",
+          "line": 148,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createApiRuntime",
+          "callee": "getDatabaseEnv",
+          "lineNumber": 149
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getServerEnv",
+          "lineNumber": 150
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getJobsEnv",
+          "lineNumber": 152
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "openApiDatabase",
+          "lineNumber": 155
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createAgentFiles",
+          "lineNumber": 212
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createDailyReading",
+          "lineNumber": 214
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createRequestOperations",
+          "lineNumber": 234
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listTrackedTasksRoute",
+          "lineNumber": 255
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listAgendaTasksRoute",
+          "lineNumber": 256
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createTaskRoute",
+          "lineNumber": 257
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "saveDailyReadingRoute",
+          "lineNumber": 259
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "requestTranscriptionRoute",
+          "lineNumber": 260
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "reserveTranscriptionRoute",
+          "lineNumber": 261
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "renewTranscriptionLeaseRoute",
+          "lineNumber": 262
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "deliverTranscriptionRoute",
+          "lineNumber": 263
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getTaskRoute",
+          "lineNumber": 264
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "updateTaskRoute",
+          "lineNumber": 265
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "setTaskSituationRoute",
+          "lineNumber": 266
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "deleteTaskRoute",
+          "lineNumber": 267
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listProjectsRoute",
+          "lineNumber": 268
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createProjectRoute",
+          "lineNumber": 269
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "suggestTagsRoute",
+          "lineNumber": 270
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "searchPlacesRoute",
+          "lineNumber": 271
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listArtifactsRoute",
+          "lineNumber": 272
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createArtifactRoute",
+          "lineNumber": 273
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getArtifactRoute",
+          "lineNumber": 274
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "updateArtifactRoute",
+          "lineNumber": 275
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "deleteArtifactRoute",
+          "lineNumber": 276
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listRecurrencesRoute",
+          "lineNumber": 277
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createRecurrenceRoute",
+          "lineNumber": 278
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getRecurrenceRoute",
+          "lineNumber": 279
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "updateRecurrenceRoute",
+          "lineNumber": 280
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "deleteRecurrenceRoute",
+          "lineNumber": 281
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getModelOptionsRoute",
+          "lineNumber": 282
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listRequestsRoute",
+          "lineNumber": 283
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "startRequestRoute",
+          "lineNumber": 284
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "startEditRequestRoute",
+          "lineNumber": 285
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "startHermesRequestRoute",
+          "lineNumber": 286
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "startModelRequestRoute",
+          "lineNumber": 287
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "startVoiceRequestRoute",
+          "lineNumber": 288
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "getRequestRoute",
+          "lineNumber": 289
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "cancelRequestRoute",
+          "lineNumber": 290
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "setConversationProjectRoute",
+          "lineNumber": 291
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "setConversationSkipReviewRoute",
+          "lineNumber": 292
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listAgentFilesRoute",
+          "lineNumber": 293
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "readAgentFileRoute",
+          "lineNumber": 294
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "listAgentFileBackupsRoute",
+          "lineNumber": 295
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "restoreAgentFileRoute",
+          "lineNumber": 296
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "requestAgentFileEditRoute",
+          "lineNumber": 297
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "assertDeclaredOperations",
+          "lineNumber": 301
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createFastifyInstance",
+          "lineNumber": 302
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "isLoopbackHost",
+          "lineNumber": 302
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "registerApiRoutes",
+          "lineNumber": 303
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "registerDocumentation",
+          "lineNumber": 308
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "createRuntimeLifecycle",
+          "lineNumber": 310
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "requestOperations.startHandlers",
+          "lineNumber": 312
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "registerFormatTranscriptionJob",
+          "lineNumber": 313
+        },
+        {
+          "caller": "createApiRuntime",
+          "callee": "database.close",
+          "lineNumber": 332
+        }
+      ],
+      "metrics": {
+        "importCount": 105,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/declared-operations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 123,
+      "nonEmptyLines": 119,
+      "functions": [
+        {
+          "name": "assertDeclaredOperations",
+          "startLine": 103,
+          "endLine": 113,
+          "params": [
+            "registered"
+          ]
+        },
+        {
+          "name": "openApiPath",
+          "startLine": 116,
+          "endLine": 118,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "declaredOperationKey",
+          "startLine": 121,
+          "endLine": 123,
+          "params": [
+            "operation"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DECLARED_API_OPERATIONS",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "assertDeclaredOperations",
+          "line": 103,
+          "isDefault": false
+        },
+        {
+          "name": "openApiPath",
+          "line": 116,
+          "isDefault": false
+        },
+        {
+          "name": "declaredOperationKey",
+          "line": 121,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "DECLARED_API_OPERATIONS.map",
+          "lineNumber": 104
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "registered.map",
+          "lineNumber": 105
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "declared.join",
+          "lineNumber": 106
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "actual.join",
+          "lineNumber": 106
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "declared.join",
+          "lineNumber": 107
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "actual.join",
+          "lineNumber": 107
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "Object.keys(documentedOperations).sort",
+          "lineNumber": 109
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "Object.keys",
+          "lineNumber": 109
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "documented.join",
+          "lineNumber": 110
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "[...declared].sort().join",
+          "lineNumber": 110
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "[...declared].sort",
+          "lineNumber": 110
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "documented.join",
+          "lineNumber": 111
+        },
+        {
+          "caller": "assertDeclaredOperations",
+          "callee": "declared.join",
+          "lineNumber": 111
+        },
+        {
+          "caller": "openApiPath",
+          "callee": "path.replace",
+          "lineNumber": 117
+        },
+        {
+          "caller": "declaredOperationKey",
+          "callee": "openApiPath",
+          "lineNumber": 122
+        }
+      ],
+      "metrics": {
+        "importCount": 44,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/route-registrar.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 380,
+      "nonEmptyLines": 325,
+      "functions": [
+        {
+          "name": "appWith",
+          "startLine": 15,
+          "endLine": 23,
+          "params": [
+            "routes",
+            "options"
+          ]
+        },
+        {
+          "name": "route",
+          "startLine": 25,
+          "endLine": 27,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "json",
+          "startLine": 29,
+          "endLine": 31,
+          "params": [
+            "response"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "appWith",
+          "callee": "createFastifyInstance",
+          "lineNumber": 16
+        },
+        {
+          "caller": "appWith",
+          "callee": "registerApiRoutes",
+          "lineNumber": 17
+        },
+        {
+          "caller": "json",
+          "callee": "JSON.parse",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "appWith",
+          "lineNumber": 277
+        },
+        {
+          "caller": "setup",
+          "callee": "route",
+          "lineNumber": 279
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/route-registrar.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 217,
+      "nonEmptyLines": 198,
+      "functions": [
+        {
+          "name": "isCorsPreflight",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "applyCors",
+          "startLine": 29,
+          "endLine": 38,
+          "params": [
+            "request",
+            "reply"
+          ]
+        },
+        {
+          "name": "createFastifyInstance",
+          "startLine": 48,
+          "endLine": 71,
+          "params": [
+            "options"
+          ]
+        },
+        {
+          "name": "configureBodyParsers",
+          "startLine": 78,
+          "endLine": 91,
+          "params": [
+            "app"
+          ]
+        },
+        {
+          "name": "isBodyTooLarge",
+          "startLine": 93,
+          "endLine": 95,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "header",
+          "startLine": 97,
+          "endLine": 100,
+          "params": [
+            "request",
+            "name"
+          ]
+        },
+        {
+          "name": "registerApiRoutes",
+          "startLine": 107,
+          "endLine": 138,
+          "params": [
+            "app",
+            "routes",
+            "options"
+          ]
+        },
+        {
+          "name": "registerDocumentation",
+          "startLine": 145,
+          "endLine": 156,
+          "params": [
+            "app",
+            "routes"
+          ]
+        },
+        {
+          "name": "handleRoute",
+          "startLine": 158,
+          "endLine": 181,
+          "params": [
+            "route",
+            "request",
+            "reply",
+            "options"
+          ]
+        },
+        {
+          "name": "runIdempotent",
+          "startLine": 183,
+          "endLine": 217,
+          "params": [
+            "route",
+            "request",
+            "reply",
+            "store",
+            "userId",
+            "execute"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createFastifyInstance",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "registerApiRoutes",
+          "line": 107,
+          "isDefault": false
+        },
+        {
+          "name": "registerDocumentation",
+          "line": 145,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isCorsPreflight",
+          "callee": "Boolean",
+          "lineNumber": 25
+        },
+        {
+          "caller": "applyCors",
+          "callee": "reply.header",
+          "lineNumber": 30
+        },
+        {
+          "caller": "applyCors",
+          "callee": "isCorsPreflight",
+          "lineNumber": 31
+        },
+        {
+          "caller": "applyCors",
+          "callee": "reply.header",
+          "lineNumber": 32
+        },
+        {
+          "caller": "applyCors",
+          "callee": "reply.header",
+          "lineNumber": 35
+        },
+        {
+          "caller": "applyCors",
+          "callee": "reply.header",
+          "lineNumber": 36
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "Fastify",
+          "lineNumber": 49
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "app.addHook",
+          "lineNumber": 56
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "applyCors",
+          "lineNumber": 57
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "done",
+          "lineNumber": 58
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "app.setNotFoundHandler",
+          "lineNumber": 62
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "isCorsPreflight",
+          "lineNumber": 63
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "applyCors",
+          "lineNumber": 64
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "reply.code(204).send",
+          "lineNumber": 65
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "reply.code",
+          "lineNumber": 65
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "reply.code(404).send",
+          "lineNumber": 68
+        },
+        {
+          "caller": "createFastifyInstance",
+          "callee": "reply.code",
+          "lineNumber": 68
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "app.removeContentTypeParser",
+          "lineNumber": 79
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "app.addContentTypeParser",
+          "lineNumber": 80
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "done",
+          "lineNumber": 80
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "app.addContentTypeParser",
+          "lineNumber": 81
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "body.toString",
+          "lineNumber": 82
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "done",
+          "lineNumber": 83
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "done",
+          "lineNumber": 85
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "JSON.parse",
+          "lineNumber": 85
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "done",
+          "lineNumber": 87
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "app.addContentTypeParser",
+          "lineNumber": 90
+        },
+        {
+          "caller": "configureBodyParsers",
+          "callee": "done",
+          "lineNumber": 90
+        },
+        {
+          "caller": "header",
+          "callee": "name.toLowerCase",
+          "lineNumber": 98
+        },
+        {
+          "caller": "header",
+          "callee": "Array.isArray",
+          "lineNumber": 99
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "configureBodyParsers",
+          "lineNumber": 114
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "app.setErrorHandler",
+          "lineNumber": 115
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "isBodyTooLarge",
+          "lineNumber": 116
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "logger.error",
+          "lineNumber": 119
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "reply.code(500).send",
+          "lineNumber": 120
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "reply.code",
+          "lineNumber": 120
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "httpStatusFor",
+          "lineNumber": 124
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "logger.error",
+          "lineNumber": 126
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "logger.warn",
+          "lineNumber": 127
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "reply.code(status).send",
+          "lineNumber": 128
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "reply.code",
+          "lineNumber": 128
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "app.route",
+          "lineNumber": 132
+        },
+        {
+          "caller": "registerApiRoutes",
+          "callee": "handleRoute",
+          "lineNumber": 135
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "documentationFor",
+          "lineNumber": 149
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "app.get",
+          "lineNumber": 150
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "reply.type(\"application/json; charset=utf-8\").send",
+          "lineNumber": 151
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "reply.type",
+          "lineNumber": 151
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "app.get",
+          "lineNumber": 153
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "reply.type(\"text/html; charset=utf-8\").send",
+          "lineNumber": 154
+        },
+        {
+          "caller": "registerDocumentation",
+          "callee": "reply.type",
+          "lineNumber": 154
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "authenticateRequest",
+          "lineNumber": 164
+        },
+        {
+          "caller": "execute",
+          "callee": "route.handler",
+          "lineNumber": 166
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "runIdempotent",
+          "lineNumber": 175
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "execute",
+          "lineNumber": 176
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "reply.code(204).send",
+          "lineNumber": 179
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "reply.code",
+          "lineNumber": 179
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "reply.code(status).send",
+          "lineNumber": 180
+        },
+        {
+          "caller": "handleRoute",
+          "callee": "reply.code",
+          "lineNumber": 180
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "header",
+          "lineNumber": 191
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "execute",
+          "lineNumber": 192
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "IDEMPOTENCY_KEY_FORMAT.test",
+          "lineNumber": 193
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "store.claim",
+          "lineNumber": 196
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "idempotencyRequestHash",
+          "lineNumber": 196
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "reply.header",
+          "lineNumber": 199
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "execute",
+          "lineNumber": 208
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "store.release(ref).catch",
+          "lineNumber": 210
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "store.release",
+          "lineNumber": 210
+        },
+        {
+          "caller": "runIdempotent",
+          "callee": "store.complete",
+          "lineNumber": 213
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 3,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/runtime-lifecycle.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 85,
+      "nonEmptyLines": 70,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 5,
+          "endLine": 27,
+          "params": [
+            "options"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 8
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 8
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 10
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 10
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 11
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 11
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 15
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 15
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 18
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 18
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 19
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 20
+        },
+        {
+          "caller": "setup",
+          "callee": "options.shutdown",
+          "lineNumber": 21
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "calls.push",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "createRuntimeLifecycle",
+          "lineNumber": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/runtime-lifecycle.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "createRuntimeLifecycle",
+          "startLine": 28,
+          "endLine": 61,
+          "params": [
+            "resources"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createRuntimeLifecycle",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "close",
+          "callee": "(async () => {\n      try {\n        // Para de aceitar trabalho, aborta o que roda e espera os jobs ativos.\n        await resources.jobs.shutdown();\n      } finally {\n        try {\n          // Para os watchers da pasta de agentes.\n          resources.agentFiles.stop();\n        } finally {\n          try {\n            await resources.fastify.close();\n          } finally {\n            await resources.database.close();\n          }\n        }\n      }\n    })",
+          "lineNumber": 32
+        },
+        {
+          "caller": "close",
+          "callee": "resources.jobs.shutdown",
+          "lineNumber": 35
+        },
+        {
+          "caller": "close",
+          "callee": "resources.agentFiles.stop",
+          "lineNumber": 39
+        },
+        {
+          "caller": "close",
+          "callee": "resources.fastify.close",
+          "lineNumber": 42
+        },
+        {
+          "caller": "close",
+          "callee": "resources.database.close",
+          "lineNumber": 44
+        },
+        {
+          "caller": "start",
+          "callee": "resources.registerHandlers",
+          "lineNumber": 54
+        },
+        {
+          "caller": "start",
+          "callee": "resources.agentFiles.start",
+          "lineNumber": 55
+        },
+        {
+          "caller": "start",
+          "callee": "resources.fastify.ready",
+          "lineNumber": 56
+        },
+        {
+          "caller": "start",
+          "callee": "resources.jobs.start",
+          "lineNumber": 57
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

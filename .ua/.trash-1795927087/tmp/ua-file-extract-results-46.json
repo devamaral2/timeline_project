@@ -1,0 +1,1258 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 19,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 19,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 19,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/domain/projects/ports/project-repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 9,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/projects/types/project.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 10,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "isRecurrenceFrequency",
+          "startLine": 7,
+          "endLine": 9,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "weekdayBit",
+          "startLine": 18,
+          "endLine": 20,
+          "params": [
+            "weekdayIndex"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RecurrenceFrequency",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceRule",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "RECURRENCE_FREQUENCIES",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "isRecurrenceFrequency",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "ALL_WEEKDAYS",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "weekdayBit",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isRecurrenceFrequency",
+          "callee": "RECURRENCE_FREQUENCIES.includes",
+          "lineNumber": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 284,
+      "nonEmptyLines": 237,
+      "functions": [
+        {
+          "name": "create",
+          "startLine": 19,
+          "endLine": 21,
+          "params": [
+            "rule",
+            "base"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "create",
+          "callee": "Recurrence.create",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 223,
+      "nonEmptyLines": 205,
+      "functions": [
+        {
+          "name": "isDayKey",
+          "startLine": 35,
+          "endLine": 40,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isTimeZone",
+          "startLine": 42,
+          "endLine": 50,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isIntegerBetween",
+          "startLine": 52,
+          "endLine": 54,
+          "params": [
+            "value",
+            "min",
+            "max"
+          ]
+        },
+        {
+          "name": "normalizeRule",
+          "startLine": 157,
+          "endLine": 223,
+          "params": [
+            "rule"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Recurrence",
+          "startLine": 63,
+          "endLine": 155,
+          "methods": [
+            "constructor",
+            "create",
+            "rehydrate",
+            "revise",
+            "materializedUntil",
+            "build"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "Recurrence",
+          "line": 63,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isDayKey",
+          "callee": "DAY_KEY.test",
+          "lineNumber": 36
+        },
+        {
+          "caller": "isDayKey",
+          "callee": "value.split(\"-\").map",
+          "lineNumber": 37
+        },
+        {
+          "caller": "isDayKey",
+          "callee": "value.split",
+          "lineNumber": 37
+        },
+        {
+          "caller": "isDayKey",
+          "callee": "Date.UTC",
+          "lineNumber": 38
+        },
+        {
+          "caller": "isDayKey",
+          "callee": "date.getUTCMonth",
+          "lineNumber": 39
+        },
+        {
+          "caller": "isDayKey",
+          "callee": "date.getUTCDate",
+          "lineNumber": 39
+        },
+        {
+          "caller": "isIntegerBetween",
+          "callee": "Number.isInteger",
+          "lineNumber": 53
+        },
+        {
+          "caller": "create",
+          "callee": "Recurrence.build",
+          "lineNumber": 77
+        },
+        {
+          "caller": "create",
+          "callee": "ulid",
+          "lineNumber": 79
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "Recurrence.build",
+          "lineNumber": 88
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "ulid",
+          "lineNumber": 90
+        },
+        {
+          "caller": "revise",
+          "callee": "Recurrence.build",
+          "lineNumber": 101
+        },
+        {
+          "caller": "revise",
+          "callee": "now.getTime",
+          "lineNumber": 109
+        },
+        {
+          "caller": "revise",
+          "callee": "this.createdAt.getTime",
+          "lineNumber": 109
+        },
+        {
+          "caller": "materializedUntil",
+          "callee": "Recurrence.build",
+          "lineNumber": 115
+        },
+        {
+          "caller": "build",
+          "callee": "normalizeRule",
+          "lineNumber": 130
+        },
+        {
+          "caller": "build",
+          "callee": "Array.isArray",
+          "lineNumber": 132
+        },
+        {
+          "caller": "build",
+          "callee": "Number.isInteger",
+          "lineNumber": 135
+        },
+        {
+          "caller": "build",
+          "callee": "isDayKey",
+          "lineNumber": 138
+        },
+        {
+          "caller": "build",
+          "callee": "props.updatedAt.getTime",
+          "lineNumber": 141
+        },
+        {
+          "caller": "build",
+          "callee": "props.createdAt.getTime",
+          "lineNumber": 141
+        },
+        {
+          "caller": "build",
+          "callee": "Object.freeze",
+          "lineNumber": 147
+        },
+        {
+          "caller": "build",
+          "callee": "Object.freeze",
+          "lineNumber": 148
+        },
+        {
+          "caller": "build",
+          "callee": "structuredClone",
+          "lineNumber": 148
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isRecurrenceFrequency",
+          "lineNumber": 158
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isIntegerBetween",
+          "lineNumber": 161
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isIntegerBetween",
+          "lineNumber": 172
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isIntegerBetween",
+          "lineNumber": 178
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isIntegerBetween",
+          "lineNumber": 185
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "TIME_OF_DAY.test",
+          "lineNumber": 192
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isIntegerBetween",
+          "lineNumber": 195
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isTimeZone",
+          "lineNumber": 198
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isDayKey",
+          "lineNumber": 201
+        },
+        {
+          "caller": "normalizeRule",
+          "callee": "isDayKey",
+          "lineNumber": 205
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/errors/recurrence.errors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 8,
+      "nonEmptyLines": 8,
+      "classes": [
+        {
+          "name": "RecurrenceValidationError",
+          "startLine": 1,
+          "endLine": 1,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "RecurrenceNotFoundError",
+          "startLine": 2,
+          "endLine": 2,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "RecurrenceOwnershipError",
+          "startLine": 3,
+          "endLine": 7,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "RecurrenceRevisionConflictError",
+          "startLine": 8,
+          "endLine": 8,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RecurrenceValidationError",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceNotFoundError",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceOwnershipError",
+          "line": 3,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceRevisionConflictError",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 45,
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "detachOccurrence",
+          "startLine": 15,
+          "endLine": 17,
+          "params": [
+            "link"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "detachOccurrence",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 617,
+      "nonEmptyLines": 502,
+      "functions": [
+        {
+          "name": "props",
+          "startLine": 10,
+          "endLine": 12,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "stored",
+          "startLine": 17,
+          "endLine": 22,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "link",
+          "startLine": 24,
+          "endLine": 29,
+          "params": [
+            "artifactId",
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "minutes",
+          "callee": "Task.create",
+          "lineNumber": 65
+        },
+        {
+          "caller": "minutes",
+          "callee": "props",
+          "lineNumber": 65
+        },
+        {
+          "caller": "minutes",
+          "callee": "(task.estimatedFinishAt as Date).getTime",
+          "lineNumber": 66
+        },
+        {
+          "caller": "minutes",
+          "callee": "startedAt.getTime",
+          "lineNumber": 66
+        },
+        {
+          "caller": "agent",
+          "callee": "stored",
+          "lineNumber": 337
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/entities/task.entity.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 454,
+      "nonEmptyLines": 430,
+      "functions": [
+        {
+          "name": "locationOf",
+          "startLine": 136,
+          "endLine": 138,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "includes",
+          "startLine": 140,
+          "endLine": 142,
+          "params": [
+            "values",
+            "value"
+          ]
+        },
+        {
+          "name": "unique",
+          "startLine": 144,
+          "endLine": 146,
+          "params": [
+            "ids"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Task",
+          "startLine": 157,
+          "endLine": 454,
+          "methods": [
+            "constructor",
+            "isReference",
+            "build",
+            "create",
+            "rehydrate",
+            "withSituation",
+            "revise"
+          ],
+          "properties": [
+            "id",
+            "userId",
+            "actor",
+            "kind",
+            "status",
+            "situation",
+            "priority",
+            "name",
+            "description",
+            "location",
+            "startedAt",
+            "estimatedFinishAt",
+            "finishedAt",
+            "notifyOffsetsMinutes",
+            "tags",
+            "longRunning",
+            "data",
+            "artifactLinks",
+            "parentId",
+            "subtaskIds",
+            "occurrence",
+            "projectId",
+            "revision",
+            "createdAt",
+            "updatedAt"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MAX_TASK_LOCATION_LENGTH",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "DEFAULT_TASK_KIND",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "DEFAULT_TASK_PRIORITY",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "MAX_TASK_BLOCK_DAYS",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "Task",
+          "line": 157,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "locationOf",
+          "callee": "text?.trim",
+          "lineNumber": 137
+        },
+        {
+          "caller": "includes",
+          "callee": "values.includes",
+          "lineNumber": 141
+        },
+        {
+          "caller": "unique",
+          "callee": "Array.from",
+          "lineNumber": 145
+        },
+        {
+          "caller": "build",
+          "callee": "Number.isInteger",
+          "lineNumber": 228
+        },
+        {
+          "caller": "build",
+          "callee": "includes",
+          "lineNumber": 231
+        },
+        {
+          "caller": "build",
+          "callee": "includes",
+          "lineNumber": 235
+        },
+        {
+          "caller": "build",
+          "callee": "includes",
+          "lineNumber": 238
+        },
+        {
+          "caller": "build",
+          "callee": "includes",
+          "lineNumber": 242
+        },
+        {
+          "caller": "build",
+          "callee": "includes",
+          "lineNumber": 245
+        },
+        {
+          "caller": "build",
+          "callee": "acceptsSituation",
+          "lineNumber": 250
+        },
+        {
+          "caller": "build",
+          "callee": "props.estimatedFinishAt.getTime",
+          "lineNumber": 274
+        },
+        {
+          "caller": "build",
+          "callee": "props.startedAt.getTime",
+          "lineNumber": 274
+        },
+        {
+          "caller": "build",
+          "callee": "props.notifyOffsetsMinutes.every",
+          "lineNumber": 282
+        },
+        {
+          "caller": "build",
+          "callee": "props.subtaskIds.includes",
+          "lineNumber": 285
+        },
+        {
+          "caller": "build",
+          "callee": "Array.isArray",
+          "lineNumber": 288
+        },
+        {
+          "caller": "build",
+          "callee": "props.updatedAt.getTime",
+          "lineNumber": 291
+        },
+        {
+          "caller": "build",
+          "callee": "props.createdAt.getTime",
+          "lineNumber": 291
+        },
+        {
+          "caller": "build",
+          "callee": "TagList.create",
+          "lineNumber": 297
+        },
+        {
+          "caller": "build",
+          "callee": "Array.from",
+          "lineNumber": 298
+        },
+        {
+          "caller": "build",
+          "callee": "normalizeArtifactLinks",
+          "lineNumber": 299
+        },
+        {
+          "caller": "build",
+          "callee": "unique",
+          "lineNumber": 300
+        },
+        {
+          "caller": "create",
+          "callee": "props.startedAt.getTime",
+          "lineNumber": 318
+        },
+        {
+          "caller": "create",
+          "callee": "defaultTaskDurationMinutesFor",
+          "lineNumber": 318
+        },
+        {
+          "caller": "create",
+          "callee": "Task.build",
+          "lineNumber": 321
+        },
+        {
+          "caller": "create",
+          "callee": "TaskId.create",
+          "lineNumber": 322
+        },
+        {
+          "caller": "create",
+          "callee": "locationOf",
+          "lineNumber": 331
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "Task.build",
+          "lineNumber": 352
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "TaskId.create",
+          "lineNumber": 353
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "locationOf",
+          "lineNumber": 362
+        },
+        {
+          "caller": "withSituation",
+          "callee": "Task.build",
+          "lineNumber": 386
+        },
+        {
+          "caller": "withSituation",
+          "callee": "now.getTime",
+          "lineNumber": 411
+        },
+        {
+          "caller": "withSituation",
+          "callee": "this.createdAt.getTime",
+          "lineNumber": 411
+        },
+        {
+          "caller": "revise",
+          "callee": "Task.build",
+          "lineNumber": 425
+        },
+        {
+          "caller": "revise",
+          "callee": "pick",
+          "lineNumber": 430
+        },
+        {
+          "caller": "revise",
+          "callee": "locationOf",
+          "lineNumber": 435
+        },
+        {
+          "caller": "revise",
+          "callee": "pick",
+          "lineNumber": 436
+        },
+        {
+          "caller": "revise",
+          "callee": "pick",
+          "lineNumber": 437
+        },
+        {
+          "caller": "revise",
+          "callee": "pick",
+          "lineNumber": 438
+        },
+        {
+          "caller": "revise",
+          "callee": "detachOccurrence",
+          "lineNumber": 446
+        },
+        {
+          "caller": "revise",
+          "callee": "now.getTime",
+          "lineNumber": 451
+        },
+        {
+          "caller": "revise",
+          "callee": "this.createdAt.getTime",
+          "lineNumber": 451
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 5,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/errors/task.errors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 18,
+      "classes": [
+        {
+          "name": "TaskValidationError",
+          "startLine": 5,
+          "endLine": 5,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "TaskNotFoundError",
+          "startLine": 7,
+          "endLine": 7,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "TaskOwnershipError",
+          "startLine": 9,
+          "endLine": 13,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "TaskRevisionConflictError",
+          "startLine": 15,
+          "endLine": 15,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "TaskSituationNotAllowedError",
+          "startLine": 18,
+          "endLine": 22,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskValidationError",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "TaskNotFoundError",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "TaskOwnershipError",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "TaskRevisionConflictError",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "TaskSituationNotAllowedError",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 11
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 0,
+        "classCount": 5
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 55,
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/ports/task-repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 22,
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/artifact-link.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "normalizeArtifactLinks",
+          "startLine": 19,
+          "endLine": 35,
+          "params": [
+            "links"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MAX_ARTIFACT_LINKS",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "normalizeArtifactLinks",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "normalizeArtifactLinks",
+          "callee": "seen.has",
+          "lineNumber": 25
+        },
+        {
+          "caller": "normalizeArtifactLinks",
+          "callee": "seen.add",
+          "lineNumber": 28
+        },
+        {
+          "caller": "normalizeArtifactLinks",
+          "callee": "links.map",
+          "lineNumber": 30
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 17,
+      "functions": [
+        {
+          "name": "defaultTaskDurationMinutesFor",
+          "startLine": 17,
+          "endLine": 20,
+          "params": [
+            "kind"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DEFAULT_TASK_KIND_DURATION_MINUTES",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "DEFAULT_TASK_DURATION_MINUTES",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "defaultTaskDurationMinutesFor",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 24,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "isNotificationOffsetMinutes",
+          "startLine": 15,
+          "endLine": 22,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MIN_NOTIFICATION_OFFSET_MINUTES",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "MAX_NOTIFICATION_OFFSET_MINUTES",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "isNotificationOffsetMinutes",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "DEFAULT_TASK_NOTIFICATION_OFFSETS_MINUTES",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isNotificationOffsetMinutes",
+          "callee": "Number.isInteger",
+          "lineNumber": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "classes": [
+        {
+          "name": "TagList",
+          "startLine": 1,
+          "endLine": 5,
+          "methods": [
+            "create"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TagList",
+          "line": 1,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "create",
+          "callee": "tags.map((tag) => tag.trim().toLowerCase()).filter",
+          "lineNumber": 3
+        },
+        {
+          "caller": "create",
+          "callee": "tags.map",
+          "lineNumber": 3
+        },
+        {
+          "caller": "create",
+          "callee": "tag.trim().toLowerCase",
+          "lineNumber": 3
+        },
+        {
+          "caller": "create",
+          "callee": "tag.trim",
+          "lineNumber": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/value-objects/task-id.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "classes": [
+        {
+          "name": "TaskId",
+          "startLine": 3,
+          "endLine": 7,
+          "methods": [
+            "create"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskId",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "create",
+          "callee": "ulid",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    }
+  ]
+}

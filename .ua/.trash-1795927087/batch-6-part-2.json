@@ -1,0 +1,465 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "type": "file",
+      "name": "ArtifactPickerSheet.kt",
+      "summary": "Folha de escolha de artefatos vinculada a uma tarefa, construída sobre o EntityPickerSheet e exibindo tipo e quantidade de cada artefato.",
+      "tags": [
+        "component",
+        "compose",
+        "artifact",
+        "picker",
+        "sheet"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt:ArtifactPickerSheet",
+      "type": "function",
+      "name": "ArtifactPickerSheet",
+      "summary": "Abre a folha de seleção de artefatos usando a busca e as opções fornecidas pelo chamador.",
+      "tags": [
+        "component",
+        "picker",
+        "sheet"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 25,
+        "end": 45
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt:ArtifactChoice",
+      "type": "function",
+      "name": "ArtifactChoice",
+      "summary": "Renderiza uma opção de artefato com rótulo, tipo formatado e quantidade.",
+      "tags": [
+        "component",
+        "picker",
+        "artifact"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 47,
+        "end": 62
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "type": "file",
+      "name": "TaskArtifactPicker.kt",
+      "summary": "Controller de seleção de artefatos para as telas de tarefa: abre o picker via EntityPickerController, busca no repositório de artefatos e entrega o escolhido.",
+      "tags": [
+        "controller",
+        "picker",
+        "artifact",
+        "coroutine",
+        "search"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:TaskArtifactPicker",
+      "type": "class",
+      "name": "TaskArtifactPicker",
+      "summary": "Controller de seleção de artefatos: abre o picker, busca por termo e entrega o artefato escolhido.",
+      "tags": [
+        "controller",
+        "picker",
+        "artifact"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 31,
+        "end": 93
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:open",
+      "type": "function",
+      "name": "open",
+      "summary": "Abre o picker com os artefatos já selecionados excluídos e inicia a coleta das buscas.",
+      "tags": [
+        "picker",
+        "coroutine",
+        "state-update"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 43,
+        "end": 61
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:search",
+      "type": "function",
+      "name": "search",
+      "summary": "Executa as buscas em paralelo nos filtros disponíveis e devolve as opções encontradas.",
+      "tags": [
+        "search",
+        "coroutine",
+        "parallel"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 82,
+        "end": 92
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "type": "file",
+      "name": "TaskArtifactsSection.kt",
+      "summary": "Seção de artefatos da tela de detalhe da tarefa: lista os artefatos vinculados, mostra a prévia de conteúdo e oferece o botão de adicionar quando editável.",
+      "tags": [
+        "component",
+        "compose",
+        "artifact",
+        "task-detail",
+        "section"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt:TaskArtifactsSection",
+      "type": "function",
+      "name": "TaskArtifactsSection",
+      "summary": "Renderiza a lista de artefatos da tarefa, com posições animadas e botão de adicionar.",
+      "tags": [
+        "component",
+        "section",
+        "artifact"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 61,
+        "end": 102
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt:ArtifactCard",
+      "type": "function",
+      "name": "ArtifactCard",
+      "summary": "Card de um artefato com ícone, conteúdo inline (documento, refeição, link) e ações por tipo.",
+      "tags": [
+        "component",
+        "card",
+        "artifact"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 106,
+        "end": 172
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "type": "file",
+      "name": "TaskEditArtifactsSection.kt",
+      "summary": "Seção de artefatos do formulário de edição: permite remover, reordenar e alterar quantidades do rascunho, além de abrir o seletor de artefatos.",
+      "tags": [
+        "component",
+        "compose",
+        "artifact",
+        "form",
+        "editing"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:TaskEditArtifactsSection",
+      "type": "function",
+      "name": "TaskEditArtifactsSection",
+      "summary": "Renderiza a lista editável de artefatos do rascunho com ações por linha e o botão de adicionar.",
+      "tags": [
+        "component",
+        "section",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 64,
+        "end": 87
+      }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:ArtifactEditActions",
+      "type": "class",
+      "name": "ArtifactEditActions",
+      "summary": "Agrupa os callbacks de edição de artefatos: quantidade, remoção, movimento e abertura do seletor.",
+      "tags": [
+        "callbacks",
+        "artifact",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 48,
+        "end": 54
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt",
+      "type": "file",
+      "name": "TaskMealContent.kt",
+      "summary": "Renderiza o conteúdo de uma refeição (macros, calorias e itens consumidos) dentro do card de artefato da tarefa, seguindo as cores do tema de documento.",
+      "tags": [
+        "component",
+        "compose",
+        "meal",
+        "nutrition",
+        "artifact"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt:TaskMealContent",
+      "type": "function",
+      "name": "TaskMealContent",
+      "summary": "Desenha a refeição com totais de macro, calorias e a lista de itens, respeitando as cores do documento.",
+      "tags": [
+        "component",
+        "meal",
+        "nutrition"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 55,
+        "end": 203
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt:ArtifactPickerSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt:ArtifactChoice",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:TaskArtifactPicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:open",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:search",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt:TaskArtifactsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt:ArtifactCard",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:TaskEditArtifactsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:ArtifactEditActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt:TaskMealContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt:ArtifactPickerSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt:TaskArtifactPicker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt:TaskArtifactsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:TaskEditArtifactsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:ArtifactEditActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt:TaskMealContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt:TaskEditArtifactsSection",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt:ArtifactPickerSheet",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

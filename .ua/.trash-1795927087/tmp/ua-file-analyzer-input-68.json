@@ -1,0 +1,49 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".agents/plugins/README.md",
+      "language": "markdown",
+      "sizeLines": 8,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/plugins/ai-memory.example.yaml",
+      "language": "yaml",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/plugins/github.example.yaml",
+      "language": "yaml",
+      "sizeLines": 9,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/plugins/gmail.example.yaml",
+      "language": "yaml",
+      "sizeLines": 9,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/plugins/linear.example.yaml",
+      "language": "yaml",
+      "sizeLines": 9,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/plugins/manifest.yaml",
+      "language": "yaml",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    ".agents/plugins/README.md": [],
+    ".agents/plugins/ai-memory.example.yaml": [],
+    ".agents/plugins/github.example.yaml": [],
+    ".agents/plugins/gmail.example.yaml": [],
+    ".agents/plugins/linear.example.yaml": [],
+    ".agents/plugins/manifest.yaml": []
+  }
+}

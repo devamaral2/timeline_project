@@ -1,0 +1,111 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/mobile/dev-all.sh",
+      "type": "file",
+      "name": "dev-all.sh",
+      "summary": "Orquestra o ambiente completo de desenvolvimento Android: sobe API e Auth com os segredos do 1Password (reaproveitando o que já estiver no ar), abre um emulador quando não há aparelho no adb, espera boot e desbloqueio da tela e então delega ao dev.sh o adb reverse e a instalação do app.",
+      "tags": ["script", "android", "dev-environment", "orchestration", "emulator"],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/dev-all.sh"
+    },
+    {
+      "id": "file:scripts/mobile/dev.sh",
+      "type": "file",
+      "name": "dev.sh",
+      "summary": "Liga o app Android ao backend local: lê API_PORT e AUTH_PORT do .env, aplica adb reverse nas duas portas e executa `pnpm --filter @repo/mobile run android` para instalar e abrir o app no aparelho conectado.",
+      "tags": ["script", "android", "adb", "dev-environment"],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/dev.sh"
+    },
+    {
+      "id": "file:scripts/mobile/generate-release-keystore.sh",
+      "type": "file",
+      "name": "generate-release-keystore.sh",
+      "summary": "Gera o keystore JKS de release do app Android (alias padrão braid-release) a partir de MOBILE_KEYSTORE_PASSWORD e MOBILE_KEY_PASSWORD, recusando sobrescrever um keystore existente e restringindo o arquivo a permissão 600.",
+      "tags": ["script", "android", "release", "keystore", "security"],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/generate-release-keystore.sh"
+    },
+    {
+      "id": "file:scripts/mobile/release.sh",
+      "type": "file",
+      "name": "release.sh",
+      "summary": "Pipeline de release do app Android: interpreta flags (--skip-tests, --install, --bump, --drive), valida o remote do rclone, completa segredos pelo release.env, calcula versionCode/versionName, roda os testes do mobile, executa assembleRelease e confere assinatura, versão e URLs dentro do APK antes de publicar em dist/mobile (opcionalmente no Google Drive e no aparelho).",
+      "tags": ["script", "release", "android", "apk-signing", "google-drive"],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/release.sh"
+    },
+    {
+      "id": "config:scripts/mobile/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript do tooling em scripts/mobile (gerador de fixtures que importa código do web): ESNext com moduleResolution Bundler em modo estrito, aliases para packages/contracts, theme, timeline e para apps/web/src, incluindo fontes dessas pastas.",
+      "tags": ["configuration", "typescript", "path-aliases", "android", "fixtures"],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/tsconfig.json"
+    },
+    {
+      "id": "function:scripts/mobile/dev-all.sh:cleanup",
+      "type": "function",
+      "name": "cleanup",
+      "summary": "Trap de saída que encerra apenas o que o próprio script subiu: manda SIGTERM ao grupo de processos do backend (1Password, turbo, tsx) e desliga o emulador aberto, deixando intactos os serviços que já estavam no ar.",
+      "tags": ["cleanup", "trap", "process-management", "shell"],
+      "complexity": "simple",
+      "lineRange": [47, 57]
+    },
+    {
+      "id": "function:scripts/mobile/dev.sh:read_env",
+      "type": "function",
+      "name": "read_env",
+      "summary": "Lê uma chave do .env.local (com fallback para .env) e devolve o valor padrão quando ela não existe, mantendo o script seguro sob `set -euo pipefail`.",
+      "tags": ["utility", "environment-variables", "configuration", "shell"],
+      "complexity": "simple",
+      "lineRange": [13, 24]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:scripts/mobile/dev-all.sh",
+      "target": "function:scripts/mobile/dev-all.sh:cleanup",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/dev.sh",
+      "target": "function:scripts/mobile/dev.sh:read_env",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/dev-all.sh",
+      "target": "file:scripts/mobile/dev.sh",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/dev.sh",
+      "target": "config:apps/mobile/package.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/release.sh",
+      "target": "config:apps/mobile/package.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-release-keystore.sh",
+      "target": "file:scripts/mobile/release.sh",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

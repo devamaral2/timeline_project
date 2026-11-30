@@ -1,0 +1,49 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-functions.json",
+      "language": "json",
+      "sizeLines": 150,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-request-again.json",
+      "language": "json",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-request-body.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json",
+      "language": "json",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/transcription-texts.json",
+      "language": "json",
+      "sizeLines": 9,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/youtube-functions.json",
+      "language": "json",
+      "sizeLines": 385,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/transcription-functions.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/transcription-request-again.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/transcription-request-body.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/transcription-texts.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/youtube-functions.json": []
+  }
+}

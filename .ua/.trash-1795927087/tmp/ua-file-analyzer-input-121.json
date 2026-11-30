@@ -1,0 +1,184 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".agents/skills/investigate-first/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/investigate-first/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/kotlin-android/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 198,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/kotlin-android/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/publicar-mobile/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 35,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/running-tests/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 46,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/running-tests/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/typesafe-ai/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 149,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/typesafe-ai/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/skills/worktree-app-testing/SKILL.md",
+      "language": "markdown",
+      "sizeLines": 88,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/skills/worktree-app-testing/agents/openai.yaml",
+      "language": "yaml",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".claude/launch.json",
+      "language": "json",
+      "sizeLines": 31,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".claude/settings.json",
+      "language": "json",
+      "sizeLines": 5,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".firebaserc",
+      "language": "unknown",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": ".impeccable/config.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".scratch/seletor-de-modelo-em-todo-pedido/HANDOFF.md",
+      "language": "markdown",
+      "sizeLines": 219,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".taste-skill/after-detalhe/report.json",
+      "language": "json",
+      "sizeLines": 1317,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".taste-skill/after-notas/report.json",
+      "language": "json",
+      "sizeLines": 1673,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".taste-skill/after/report.json",
+      "language": "json",
+      "sizeLines": 2438,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".taste-skill/before/report.json",
+      "language": "json",
+      "sizeLines": 3591,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".taste-skill/gate.json",
+      "language": "json",
+      "sizeLines": 164,
+      "fileCategory": "config"
+    },
+    {
+      "path": "Caddyfile.tmpl",
+      "language": "tmpl",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/scripts/build.mjs",
+      "language": "javascript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/scripts/copy-agent-markdowns.mjs",
+      "language": "javascript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/jev/dispatch.json",
+      "language": "json",
+      "sizeLines": 51,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    ".agents/skills/investigate-first/SKILL.md": [],
+    ".agents/skills/investigate-first/agents/openai.yaml": [],
+    ".agents/skills/kotlin-android/SKILL.md": [],
+    ".agents/skills/kotlin-android/agents/openai.yaml": [],
+    ".agents/skills/publicar-mobile/SKILL.md": [],
+    ".agents/skills/running-tests/SKILL.md": [],
+    ".agents/skills/running-tests/agents/openai.yaml": [],
+    ".agents/skills/typesafe-ai/SKILL.md": [],
+    ".agents/skills/typesafe-ai/agents/openai.yaml": [],
+    ".agents/skills/worktree-app-testing/SKILL.md": [],
+    ".agents/skills/worktree-app-testing/agents/openai.yaml": [],
+    ".claude/launch.json": [],
+    ".claude/settings.json": [],
+    ".firebaserc": [],
+    ".impeccable/config.json": [],
+    ".scratch/seletor-de-modelo-em-todo-pedido/HANDOFF.md": [],
+    ".taste-skill/after-detalhe/report.json": [],
+    ".taste-skill/after-notas/report.json": [],
+    ".taste-skill/after/report.json": [],
+    ".taste-skill/before/report.json": [],
+    ".taste-skill/gate.json": [],
+    "Caddyfile.tmpl": [],
+    "apps/api/scripts/build.mjs": [
+      "apps/api/scripts/copy-agent-markdowns.mjs"
+    ],
+    "apps/api/scripts/copy-agent-markdowns.mjs": [],
+    "apps/api/src/api-core/requests/jev/dispatch.json": []
+  }
+}

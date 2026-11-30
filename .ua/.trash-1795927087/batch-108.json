@@ -1,0 +1,242 @@
+{
+  "nodes": [
+    {
+      "id": "document:docs/adr/0001-banco-como-fonte-da-configuracao.md",
+      "type": "document",
+      "name": "ADR 0001 — Banco como fonte da configuração do agente",
+      "summary": "Registro de decisão que colocou a configuração do agente da API no banco de dados, com o repositório servindo apenas de padrão de fábrica. Documenta o contexto, a decisão e as consequências desse modelo versionado de configuração.",
+      "tags": ["adr", "documentation", "configuration", "data-model", "architecture-decision"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0001-banco-como-fonte-da-configuracao.md"
+    },
+    {
+      "id": "document:docs/adr/0002-publicacao-sem-reinicio-com-reversao.md",
+      "type": "document",
+      "name": "ADR 0002 — Publicação sem reinício, com instantâneo e reversão",
+      "summary": "Decisão sobre publicar a configuração do agente sem reiniciar serviços, gravando um instantâneo do conjunto inteiro e permitindo reverter para a versão anterior. Explica o contexto operacional e as consequências do versionamento por instantâneo.",
+      "tags": ["adr", "documentation", "configuration", "deployment", "rollback"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0002-publicacao-sem-reinicio-com-reversao.md"
+    },
+    {
+      "id": "document:docs/adr/0003-sincronizacao-com-hermes-junto-da-publicacao.md",
+      "type": "document",
+      "name": "ADR 0003 — Sincronização com o Hermes junto da publicação",
+      "summary": "Propõe sincronizar a configuração publicada com o Hermes no mesmo momento do deploy, lendo o volume compartilhado e registrando pendências quando a escrita não é possível. Registra as limitações que depois motivaram a ADR 0005.",
+      "tags": ["adr", "documentation", "configuration", "hermes", "deployment"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0003-sincronizacao-com-hermes-junto-da-publicacao.md"
+    },
+    {
+      "id": "document:docs/adr/0004-edicao-restrita-ao-dono.md",
+      "type": "document",
+      "name": "ADR 0004 — Edição da configuração restrita ao dono",
+      "summary": "Define que apenas o dono do produto pode editar a configuração do agente, isolando essa capacidade dos demais usuários. Fixa o critério de autorização que as rotas de configuração de IA seguem.",
+      "tags": ["adr", "documentation", "authorization", "configuration", "security"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0004-edicao-restrita-ao-dono.md"
+    },
+    {
+      "id": "document:docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "type": "document",
+      "name": "ADR 0005 — Skills e agentes do Hermes como arquivos",
+      "summary": "Substitui o modelo de configuração em banco (ADRs 0001–0003) por uma pasta compartilhada (`AGENT_FILES_DIR`) com `hermes/skills/<nome>/SKILL.md` e `hermes/agents/<nome>.md`. Descreve leitura periódica, backup por arquivo, notas que apontam para o arquivo, pedido de edição via Hermes e a montagem no container em produção.",
+      "tags": ["adr", "documentation", "hermes", "configuration", "file-storage"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md"
+    },
+    {
+      "id": "document:docs/adr/0006-edicao-por-alvo-pela-rota-por-processo.md",
+      "type": "document",
+      "name": "ADR 0006 — Edição por IA da entidade aberta, pela rota por processo",
+      "summary": "Decide que a IA edita a entidade aberta na tela usando a rota por processo, em vez do fluxo genérico de configuração. Documenta o contexto da rota por processo e as consequências sobre o escopo da edição.",
+      "tags": ["adr", "documentation", "ai", "process-routing", "architecture-decision"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0006-edicao-por-alvo-pela-rota-por-processo.md"
+    },
+    {
+      "id": "document:docs/adr/0007-produto-e-agente-se-chamam-candeia.md",
+      "type": "document",
+      "name": "ADR 0007 — O produto e o agente se chamam Candeia",
+      "summary": "Registra a escolha do nome Candeia para o produto e para o agente, substituindo Braid, Lede e 'Agente pessoal' em tudo o que o usuário vê. Lista as opções consideradas e as consequências de marca, incluindo a regra de paridade web e Android.",
+      "tags": ["adr", "documentation", "branding", "naming", "product-decision"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0007-produto-e-agente-se-chamam-candeia.md"
+    },
+    {
+      "id": "document:docs/adr/0008-braid-e-hermes-como-nomes-internos.md",
+      "type": "document",
+      "name": "ADR 0008 — Braid e Hermes ficam como nomes internos",
+      "summary": "Limita a renomeação da ADR 0007 ao que é visível na interface: `braid` continua como codinome técnico do produto e `hermes` como nome do agente de terceiros que executa os pedidos. Justifica a decisão pelo custo alto e pelo retorno nulo de trocar identificadores técnicos.",
+      "tags": ["adr", "documentation", "branding", "naming", "technical-debt"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0008-braid-e-hermes-como-nomes-internos.md"
+    },
+    {
+      "id": "document:docs/adr/0009-simbolo-candeia-de-bico-e-sinal-do-agente.md",
+      "type": "document",
+      "name": "ADR 0009 — Símbolo da candeia de bico e sinal do agente",
+      "summary": "Define o símbolo da marca como uma candeia de bico, que também funciona como sinal de atividade do agente na interface. Compara as opções de símbolo consideradas e registra as consequências de uso na web e no Android.",
+      "tags": ["adr", "documentation", "branding", "design-system", "iconography"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0009-simbolo-candeia-de-bico-e-sinal-do-agente.md"
+    },
+    {
+      "id": "document:docs/adr/0010-homenagem-declarada-sem-persona.md",
+      "type": "document",
+      "name": "ADR 0010 — A homenagem é declarada, mas o agente não tem persona",
+      "summary": "Separa a homenagem ao sambista Candeia da escrita da interface: o agente não recebe persona, voz ou biografia nos textos do produto. Delimita o que a homenagem pode e não pode justificar no conteúdo visível.",
+      "tags": ["adr", "documentation", "branding", "ux-writing", "product-decision"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0010-homenagem-declarada-sem-persona.md"
+    },
+    {
+      "id": "document:docs/adr/0011-evento-unico-com-executor-e-artefato-no-lugar-da-nota.md",
+      "type": "document",
+      "name": "ADR 0011 — Evento único com executor e artefato no lugar da nota",
+      "summary": "Unifica o modelo de evento, que passa a carregar executor e status, e troca a nota por um artefato como saída do trabalho. Discute as alternativas rejeitadas e as consequências para contratos, telas e API.",
+      "tags": ["adr", "documentation", "data-model", "events", "artifacts"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0011-evento-unico-com-executor-e-artefato-no-lugar-da-nota.md"
+    },
+    {
+      "id": "document:docs/adr/0012-relacoes-em-tres-tabelas-no-sentido-de-quem-produz.md",
+      "type": "document",
+      "name": "ADR 0012 — Relações em três tabelas, no sentido de quem produz",
+      "summary": "Modela as relações entre entidades em três tabelas, orientadas pelo sentido de quem produz o quê, em vez de uma tabela genérica de arestas. Explica as alternativas rejeitadas e as consequências para consultas e escrita.",
+      "tags": ["adr", "documentation", "data-model", "database", "relations"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0012-relacoes-em-tres-tabelas-no-sentido-de-quem-produz.md"
+    },
+    {
+      "id": "document:docs/adr/0013-ia-sem-tabelas-proprias-e-fila-unica.md",
+      "type": "document",
+      "name": "ADR 0013 — IA sem tabelas próprias e fila única em `jobs`",
+      "summary": "Decide que pedido e passo de IA são eventos, sem tabelas dedicadas, e que toda execução assíncrona passa por uma fila única na tabela `jobs`. Registra as alternativas rejeitadas e o impacto na consulta e no processamento.",
+      "tags": ["adr", "documentation", "ai", "data-model", "queue"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0013-ia-sem-tabelas-proprias-e-fila-unica.md"
+    },
+    {
+      "id": "document:docs/adr/0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md",
+      "type": "document",
+      "name": "ADR 0014 — Sequência entre eventos no lugar de subtarefa e bloqueio",
+      "summary": "Troca subtarefa e bloqueio por uma relação informativa de sequência entre tarefas ('segue-se de'). Foi depois substituída pela ADR 0016, que voltou à hierarquia de subtarefa.",
+      "tags": ["adr", "documentation", "data-model", "tasks", "relations"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md"
+    },
+    {
+      "id": "document:docs/adr/0015-tarefa-como-nome-da-entidade-unica.md",
+      "type": "document",
+      "name": "ADR 0015 — Tarefa como nome da entidade única",
+      "summary": "Fixa 'tarefa' como o nome da entidade única que antes aparecia com nomes diferentes conforme o tipo. Lista as alternativas de nomenclatura rejeitadas e o efeito nos contratos e na interface.",
+      "tags": ["adr", "documentation", "naming", "domain-model", "tasks"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0015-tarefa-como-nome-da-entidade-unica.md"
+    },
+    {
+      "id": "document:docs/adr/0016-subtarefa-no-lugar-da-sequencia.md",
+      "type": "document",
+      "name": "ADR 0016 — Subtarefa no lugar da sequência entre tarefas",
+      "summary": "Substitui a sequência da ADR 0014 por uma relação `subtask` em árvore, com `parentTaskId` e `subtaskIds` nos contratos e uma migração que converte `precedes` em subtarefa. Detalha regra de escrita sem ciclo, telas de detalhe e a visão `task_subtasks` para o agente.",
+      "tags": ["adr", "documentation", "data-model", "tasks", "migration"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0016-subtarefa-no-lugar-da-sequencia.md"
+    },
+    {
+      "id": "document:docs/adr/0017-subtarefas-dentro-da-principal-na-lista.md",
+      "type": "document",
+      "name": "ADR 0017 — Subtarefas dentro da principal na lista de tarefas",
+      "summary": "Ajusta a ADR 0016 apenas para a lista: a subtarefa cuja principal está na lista vira uma gaveta dentro dela, com contagem de feitas no topo. Descreve o modelo escolhido, o comportamento da gaveta em web e Android e o que acontece quando a principal não passa no filtro.",
+      "tags": ["adr", "documentation", "ui", "tasks", "list-view"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0017-subtarefas-dentro-da-principal-na-lista.md"
+    },
+    {
+      "id": "document:docs/adr/0018-hermes-como-fallback-do-pedido-por-passos.md",
+      "type": "document",
+      "name": "ADR 0018 — O Hermes é o fallback do pedido por passos",
+      "summary": "Define que, quando a rota por processo não resolve um pedido quebrado em passos, o Hermes assume como fallback. Explica o critério de acionamento, as alternativas rejeitadas e as consequências de depender de um agente externo.",
+      "tags": ["adr", "documentation", "ai", "hermes", "fallback"],
+      "complexity": "simple",
+      "filePath": "docs/adr/0018-hermes-como-fallback-do-pedido-por-passos.md"
+    },
+    {
+      "id": "document:docs/adr/0019-modo-modelo-no-chat.md",
+      "type": "document",
+      "name": "ADR 0019 — O modo modelo no chat",
+      "summary": "Descreve o modo modelo do chat, em que a conversa é conduzida por um modelo em vez do fluxo de edição de entidades. Discute o contexto, as alternativas rejeitadas e o efeito no comportamento do chat e nos contratos.",
+      "tags": ["adr", "documentation", "ai", "chat", "llm"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0019-modo-modelo-no-chat.md"
+    },
+    {
+      "id": "document:docs/adr/0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md",
+      "type": "document",
+      "name": "ADR 0020 — O JEV responde três perguntas e a escrita é de um agente só",
+      "summary": "Limita o JEV a três perguntas e concentra a escrita do chat em um único agente, evitando que vários modelos alterem a mesma entidade. Explica o contexto, as alternativas rejeitadas e as consequências para o fluxo de IA e a rastreabilidade.",
+      "tags": ["adr", "documentation", "ai", "jev", "agent-orchestration"],
+      "complexity": "moderate",
+      "filePath": "docs/adr/0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "target": "document:docs/adr/0001-banco-como-fonte-da-configuracao.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "target": "document:docs/adr/0002-publicacao-sem-reinicio-com-reversao.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "target": "document:docs/adr/0003-sincronizacao-com-hermes-junto-da-publicacao.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "target": "document:docs/adr/0004-edicao-restrita-ao-dono.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "target": "document:docs/adr/0006-edicao-por-alvo-pela-rota-por-processo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0008-braid-e-hermes-como-nomes-internos.md",
+      "target": "document:docs/adr/0007-produto-e-agente-se-chamam-candeia.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0016-subtarefa-no-lugar-da-sequencia.md",
+      "target": "document:docs/adr/0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/adr/0017-subtarefas-dentro-da-principal-na-lista.md",
+      "target": "document:docs/adr/0016-subtarefa-no-lugar-da-sequencia.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

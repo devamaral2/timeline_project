@@ -1,0 +1,360 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/hub/hub-commands.ts",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/hub/hub-open.ts",
+      "language": "typescript",
+      "sizeLines": 32,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/hub/model-picker.test.tsx",
+      "language": "typescript",
+      "sizeLines": 353,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/hub/model-picker.tsx",
+      "language": "typescript",
+      "sizeLines": 308,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/hub/open-conversation.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/hub/process-answer.test.tsx",
+      "language": "typescript",
+      "sizeLines": 96,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/hub/process-answer.tsx",
+      "language": "typescript",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/new-item/NewItemRoutes.test.tsx",
+      "language": "typescript",
+      "sizeLines": 277,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/new-item/task-schedule-fields.test.tsx",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/new-item/task-schedule-fields.tsx",
+      "language": "typescript",
+      "sizeLines": 199,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/AgentFileBackups.test.tsx",
+      "language": "typescript",
+      "sizeLines": 151,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/AgentFileEditBar.test.tsx",
+      "language": "typescript",
+      "sizeLines": 145,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/AgentFileEditBar.tsx",
+      "language": "typescript",
+      "sizeLines": 216,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/AgentFileNoteView.test.tsx",
+      "language": "typescript",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/NoteDetailScreen.test.tsx",
+      "language": "typescript",
+      "sizeLines": 448,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/notes/NotesScreen.test.tsx",
+      "language": "typescript",
+      "sizeLines": 331,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/app-shell.test.tsx",
+      "language": "typescript",
+      "sizeLines": 135,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/app-shell.tsx",
+      "language": "typescript",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/execution-drawer.test.tsx",
+      "language": "typescript",
+      "sizeLines": 394,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/mobile-navigation-flight.test.tsx",
+      "language": "typescript",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/mobile-navigation-modes.test.tsx",
+      "language": "typescript",
+      "sizeLines": 193,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/mobile-navigation.tsx",
+      "language": "typescript",
+      "sizeLines": 552,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/notification-host.tsx",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/pull-to-refresh.test.tsx",
+      "language": "typescript",
+      "sizeLines": 190,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/pull-to-refresh.tsx",
+      "language": "typescript",
+      "sizeLines": 171,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/section-menu.tsx",
+      "language": "typescript",
+      "sizeLines": 160,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/settings-view.tsx",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/shell/use-keyboard-viewport.ts",
+      "language": "typescript",
+      "sizeLines": 42,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/AgentRequestBar.tsx",
+      "language": "typescript",
+      "sizeLines": 190,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/ChatTaskDetailView.test.tsx",
+      "language": "typescript",
+      "sizeLines": 178,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/hub/hub-commands.ts": [],
+    "apps/web/src/components/hub/hub-open.ts": [],
+    "apps/web/src/components/hub/model-picker.test.tsx": [
+      "apps/web/src/components/hub/agent-chat-panel.tsx",
+      "apps/web/src/lib/agent-chat/model-favorites.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/components/hub/model-picker.tsx": [
+      "apps/web/src/components/hub/model-picker.module.css",
+      "apps/web/src/components/hub/provider-marks.tsx",
+      "apps/web/src/components/shell/use-keyboard-viewport.ts",
+      "apps/web/src/lib/agent-chat/model-favorites.ts",
+      "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts"
+    ],
+    "apps/web/src/components/hub/open-conversation.ts": [
+      "apps/web/src/components/hub/hub-open.ts",
+      "apps/web/src/lib/api/tasks.ts"
+    ],
+    "apps/web/src/components/hub/process-answer.test.tsx": [
+      "apps/web/src/components/hub/process-answer.tsx"
+    ],
+    "apps/web/src/components/hub/process-answer.tsx": [
+      "apps/web/src/components/hub/entity-rows.tsx",
+      "apps/web/src/components/shell/shell.module.css",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/components/new-item/NewItemRoutes.test.tsx": [
+      "apps/web/src/components/edit/edit-test-helpers.ts",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/new-item/task-schedule-fields.test.tsx": [
+      "apps/web/src/components/new-item/task-schedule-fields.tsx"
+    ],
+    "apps/web/src/components/new-item/task-schedule-fields.tsx": [
+      "apps/web/src/components/shell/shell.module.css"
+    ],
+    "apps/web/src/components/notes/AgentFileBackups.test.tsx": [
+      "apps/web/src/test/fake-api/agent-files.ts",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts"
+    ],
+    "apps/web/src/components/notes/AgentFileEditBar.test.tsx": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/test/fake-api/agent-files.ts",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/components/notes/AgentFileEditBar.tsx": [
+      "apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "apps/web/src/components/ui/hermes-flight.ts",
+      "apps/web/src/components/ui/hermes-glyph.tsx",
+      "apps/web/src/components/ui/hermes-mark.tsx",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/api/agent-files.ts",
+      "apps/web/src/lib/api/operation-id.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/speech/use-speech-recognition.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/components/notes/AgentFileNoteView.test.tsx": [
+      "apps/web/src/test/fake-api/agent-files.ts",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts"
+    ],
+    "apps/web/src/components/notes/NoteDetailScreen.test.tsx": [
+      "apps/web/src/components/shell/pull-to-refresh.tsx",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts",
+      "apps/web/src/test/fake-api/tasks.ts",
+      "apps/web/src/test/pull-down.ts"
+    ],
+    "apps/web/src/components/notes/NotesScreen.test.tsx": [
+      "apps/web/src/components/shell/pull-to-refresh.tsx",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/pull-down.ts"
+    ],
+    "apps/web/src/components/shell/app-shell.test.tsx": [
+      "apps/web/src/components/hub/hub-open.ts",
+      "apps/web/src/components/shell/app-shell.tsx"
+    ],
+    "apps/web/src/components/shell/app-shell.tsx": [
+      "apps/web/src/components/shell/execution-drawer.tsx",
+      "apps/web/src/components/shell/mobile-navigation.tsx",
+      "apps/web/src/components/shell/navigation-motion.tsx",
+      "apps/web/src/components/shell/notification-host.tsx",
+      "apps/web/src/components/shell/pull-to-refresh.tsx",
+      "apps/web/src/components/shell/shell.module.css"
+    ],
+    "apps/web/src/components/shell/execution-drawer.test.tsx": [
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/projects.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/shell/mobile-navigation-flight.test.tsx": [
+      "apps/web/src/components/shell/mobile-navigation.tsx",
+      "apps/web/src/components/ui/hermes-flight.ts"
+    ],
+    "apps/web/src/components/shell/mobile-navigation-modes.test.tsx": [
+      "apps/web/src/components/shell/mobile-navigation.tsx",
+      "apps/web/src/lib/navigation/section-menu.ts"
+    ],
+    "apps/web/src/components/shell/mobile-navigation.tsx": [
+      "apps/web/src/components/agenda/agenda-examples.ts",
+      "apps/web/src/components/agenda/task-controls.tsx",
+      "apps/web/src/components/hub/agent-chat-panel.tsx",
+      "apps/web/src/components/hub/hub-commands.ts",
+      "apps/web/src/components/hub/hub-open.ts",
+      "apps/web/src/components/new-item/task-schedule-fields.tsx",
+      "apps/web/src/components/shell/notification-bell.tsx",
+      "apps/web/src/components/shell/section-menu.tsx",
+      "apps/web/src/components/shell/settings-view.tsx",
+      "apps/web/src/components/shell/shell.module.css",
+      "apps/web/src/components/shell/use-keyboard-viewport.ts",
+      "apps/web/src/components/tasks/task-visuals.ts",
+      "apps/web/src/components/ui/hermes-bot.tsx",
+      "apps/web/src/components/ui/hermes-flight.ts",
+      "apps/web/src/components/ui/nav-icons.tsx",
+      "apps/web/src/lib/navigation/section-menu.ts",
+      "apps/web/src/lib/tasks/view-mode.ts"
+    ],
+    "apps/web/src/components/shell/notification-host.tsx": [
+      "apps/web/src/components/shell/notification-bell.tsx",
+      "apps/web/src/components/shell/shell.module.css",
+      "apps/web/src/lib/session/use-session.ts"
+    ],
+    "apps/web/src/components/shell/pull-to-refresh.test.tsx": [
+      "apps/web/src/components/shell/pull-to-refresh.tsx",
+      "apps/web/src/lib/navigation/pull-refresh.ts",
+      "apps/web/src/test/pull-down.ts"
+    ],
+    "apps/web/src/components/shell/pull-to-refresh.tsx": [
+      "apps/web/src/components/shell/pull-to-refresh.module.css",
+      "apps/web/src/lib/navigation/pull-refresh.ts"
+    ],
+    "apps/web/src/components/shell/section-menu.tsx": [
+      "apps/web/src/components/shell/section-menu.module.css",
+      "apps/web/src/lib/navigation/section-menu.ts",
+      "apps/web/src/lib/tasks/view-mode.ts"
+    ],
+    "apps/web/src/components/shell/settings-view.tsx": [
+      "apps/web/src/components/shell/shell.module.css",
+      "apps/web/src/lib/session/use-session.ts"
+    ],
+    "apps/web/src/components/shell/use-keyboard-viewport.ts": [],
+    "apps/web/src/components/task-detail/AgentRequestBar.tsx": [
+      "apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "apps/web/src/components/task-detail/use-agent-request.ts",
+      "apps/web/src/components/ui/hermes-flight.ts",
+      "apps/web/src/components/ui/hermes-glyph.tsx",
+      "apps/web/src/components/ui/hermes-mark.tsx",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/api/operation-id.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/speech/use-speech-recognition.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ],
+    "apps/web/src/components/task-detail/ChatTaskDetailView.test.tsx": [
+      "apps/web/src/components/hub/hub-open.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ]
+  }
+}

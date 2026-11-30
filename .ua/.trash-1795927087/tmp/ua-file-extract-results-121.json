@@ -1,0 +1,840 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 23,
+  "filesSkipped": [
+    ".firebaserc",
+    "Caddyfile.tmpl"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 23,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 2,
+      "failed": 0,
+      "skipped": 21
+    }
+  },
+  "results": [
+    {
+      "path": ".agents/skills/investigate-first/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 16,
+      "nonEmptyLines": 12,
+      "sections": [
+        {
+          "heading": "Investigate first",
+          "level": 1,
+          "line": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/investigate-first/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/kotlin-android/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 198,
+      "nonEmptyLines": 166,
+      "sections": [
+        {
+          "heading": "Kotlin Android no Braid",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Vocabulário",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Camadas",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Sessão e rede",
+          "level": 2,
+          "line": 62
+        },
+        {
+          "heading": "Uma tela, do começo ao fim",
+          "level": 2,
+          "line": 85
+        },
+        {
+          "heading": "Testes",
+          "level": 2,
+          "line": 123
+        },
+        {
+          "heading": "Comandos",
+          "level": 2,
+          "line": 163
+        },
+        {
+          "heading": "Paridade",
+          "level": 2,
+          "line": 191
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": ".agents/skills/kotlin-android/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/publicar-mobile/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 35,
+      "nonEmptyLines": 31,
+      "sections": [
+        {
+          "heading": "Publicar o mobile",
+          "level": 1,
+          "line": 7
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/running-tests/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 46,
+      "nonEmptyLines": 34,
+      "sections": [
+        {
+          "heading": "Running tests",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Test commands",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "Workspace behavior",
+          "level": 2,
+          "line": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": ".agents/skills/running-tests/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/skills/typesafe-ai/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 149,
+      "nonEmptyLines": 127,
+      "sections": [
+        {
+          "heading": "Build with TypeSafe",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "Read the live docs",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "Find the useful shape",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "Design the judgments",
+          "level": 2,
+          "line": 96
+        },
+        {
+          "heading": "Compose and verify",
+          "level": 2,
+          "line": 124
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": ".agents/skills/typesafe-ai/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "policy",
+          "level": 1,
+          "line": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": ".agents/skills/worktree-app-testing/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 88,
+      "nonEmptyLines": 76,
+      "sections": [
+        {
+          "heading": "Por que isto existe",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "Passo a passo",
+          "level": 2,
+          "line": 24
+        },
+        {
+          "heading": "O que nao fazer",
+          "level": 2,
+          "line": 80
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": ".agents/skills/worktree-app-testing/agents/openai.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "interface",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".claude/launch.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 31,
+      "nonEmptyLines": 31,
+      "sections": [
+        {
+          "heading": "version",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "configurations",
+          "level": 1,
+          "line": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": ".claude/settings.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "sections": [
+        {
+          "heading": "env",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".impeccable/config.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "detector",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".scratch/seletor-de-modelo-em-todo-pedido/HANDOFF.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 219,
+      "nonEmptyLines": 174,
+      "sections": [
+        {
+          "heading": "Seletor de modelo sempre no campo: continuação",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "O pedido",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "O que o usuário decidiu",
+          "level": 2,
+          "line": 21
+        },
+        {
+          "heading": "Estado por área",
+          "level": 2,
+          "line": 30
+        },
+        {
+          "heading": "Contrato",
+          "level": 2,
+          "line": 41
+        },
+        {
+          "heading": "API",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "Web",
+          "level": 2,
+          "line": 95
+        },
+        {
+          "heading": "Android",
+          "level": 2,
+          "line": 131
+        },
+        {
+          "heading": "O que o Android faz (o mesmo que o web)",
+          "level": 3,
+          "line": 166
+        },
+        {
+          "heading": "O que falta, em ordem",
+          "level": 2,
+          "line": 180
+        },
+        {
+          "heading": "Decisões que tomei sozinho e o usuário ainda não confirmou",
+          "level": 2,
+          "line": 199
+        },
+        {
+          "heading": "Cuidados com a máquina e com a árvore",
+          "level": 2,
+          "line": 211
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": ".taste-skill/after-detalhe/report.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1318,
+      "nonEmptyLines": 1318,
+      "sections": [
+        {
+          "heading": "url",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "at",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "allow",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "viewports",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "findings",
+          "level": 1,
+          "line": 1273
+        },
+        {
+          "heading": "images",
+          "level": 1,
+          "line": 1289
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": ".taste-skill/after-notas/report.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1674,
+      "nonEmptyLines": 1674,
+      "sections": [
+        {
+          "heading": "url",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "at",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "allow",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "viewports",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "findings",
+          "level": 1,
+          "line": 1636
+        },
+        {
+          "heading": "images",
+          "level": 1,
+          "line": 1645
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": ".taste-skill/after/report.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 2439,
+      "nonEmptyLines": 2439,
+      "sections": [
+        {
+          "heading": "url",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "at",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "allow",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "viewports",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "findings",
+          "level": 1,
+          "line": 2380
+        },
+        {
+          "heading": "images",
+          "level": 1,
+          "line": 2410
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": ".taste-skill/before/report.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3592,
+      "nonEmptyLines": 3592,
+      "sections": [
+        {
+          "heading": "url",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "at",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "allow",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "viewports",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "findings",
+          "level": 1,
+          "line": 3496
+        },
+        {
+          "heading": "images",
+          "level": 1,
+          "line": 3563
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": ".taste-skill/gate.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 164,
+      "nonEmptyLines": 164,
+      "sections": [
+        {
+          "heading": "history",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/api/scripts/build.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 15,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/scripts/copy-agent-markdowns.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 30,
+      "functions": [
+        {
+          "name": "copyAgentMarkdowns",
+          "startLine": 13,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "argument",
+          "startLine": 23,
+          "endLine": 26,
+          "params": [
+            "name",
+            "fallback"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "copyAgentMarkdowns",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "join",
+          "lineNumber": 14
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "join",
+          "lineNumber": 15
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "mkdirSync",
+          "lineNumber": 17
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "readdirSync(from).filter",
+          "lineNumber": 18
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "readdirSync",
+          "lineNumber": 18
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "file.endsWith",
+          "lineNumber": 18
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "copyFileSync",
+          "lineNumber": 19
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "join",
+          "lineNumber": 19
+        },
+        {
+          "caller": "copyAgentMarkdowns",
+          "callee": "join",
+          "lineNumber": 19
+        },
+        {
+          "caller": "argument",
+          "callee": "process.argv.indexOf",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/jev/dispatch.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 51,
+      "nonEmptyLines": 51,
+      "sections": [
+        {
+          "heading": "_when",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "endpoint",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "model",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "timeoutMs",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "_minCertainty",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "minCertainty",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "_questions",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "questions",
+          "level": 1,
+          "line": 9
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    }
+  ]
+}

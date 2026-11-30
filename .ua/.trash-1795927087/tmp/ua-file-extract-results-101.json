@@ -1,0 +1,24 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 0,
+  "filesSkipped": [
+    "apps/web/src/components/hub/agent-trace.module.css",
+    "apps/web/src/components/hub/chat-answer.module.css",
+    "apps/web/src/components/hub/conversation-link.module.css",
+    "apps/web/src/components/hub/model-picker.module.css",
+    "apps/web/src/components/hub/other-conversations.module.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 0,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": []
+}

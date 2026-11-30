@@ -1,0 +1,697 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/mobile/fixtures/model-favorites.ts",
+      "type": "file",
+      "name": "model-favorites.ts",
+      "summary": "Fixtures de favoritos de modelos do agente, incluindo leitura de armazenamento local simulado e casos de linha para os testes Kotlin.",
+      "tags": [
+        "test-fixture",
+        "model-favorites",
+        "agent-chat",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/model-favorites.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/notifications.ts",
+      "type": "file",
+      "name": "notifications.ts",
+      "summary": "Gera fixtures de notificações de vencimento: cards de lembrete, instantes fixos e casos de aviso no formato esperado pelos testes mobile.",
+      "tags": [
+        "test-fixture",
+        "notifications",
+        "reminders",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/notifications.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/project.ts",
+      "type": "file",
+      "name": "project.ts",
+      "summary": "Define os projetos de exemplo (pessoal, timeline, agent-skills, açaí) compartilhados pelas demais fixtures como base de cards e tarefas.",
+      "tags": [
+        "test-fixture",
+        "shared-data",
+        "project-fixtures",
+        "constants"
+      ],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/fixtures/project.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/projects.ts",
+      "type": "file",
+      "name": "projects.ts",
+      "summary": "Fixtures da lista de projetos, montadas a partir dos projetos de exemplo e validadas pelo schema de projeto.",
+      "tags": [
+        "test-fixture",
+        "projects",
+        "codegen"
+      ],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/fixtures/projects.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/recurrence.ts",
+      "type": "file",
+      "name": "recurrence.ts",
+      "summary": "Fixtures de recorrências: séries, formulários e rascunhos de plano de repetição, geradas a partir dos drafts do web.",
+      "tags": [
+        "test-fixture",
+        "recurrence",
+        "task-drafts",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/recurrence.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/session.ts",
+      "type": "file",
+      "name": "session.ts",
+      "summary": "Fixtures de sessão e autenticação que alimentam os testes Android, recebendo o zod injetado pelo gerador.",
+      "tags": [
+        "test-fixture",
+        "session",
+        "auth",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/session.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/summary-cards.ts",
+      "type": "file",
+      "name": "summary-cards.ts",
+      "summary": "Fixtures dos cards de resumo das notas, derivadas dos samples e helpers de summary-cards do web.",
+      "tags": [
+        "test-fixture",
+        "summary-cards",
+        "notes",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/summary-cards.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "type": "file",
+      "name": "task-artifacts.ts",
+      "summary": "Gera fixtures de artifacts vinculados a tarefas — drafts, totais, refeições, treinos e links — para os testes de detalhe no Android.",
+      "tags": [
+        "test-fixture",
+        "task-artifacts",
+        "drafts",
+        "codegen"
+      ],
+      "complexity": "complex",
+      "filePath": "scripts/mobile/fixtures/task-artifacts.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/task-detail.ts",
+      "type": "file",
+      "name": "task-detail.ts",
+      "summary": "Fixtures do detalhe de tarefa: cards completos, textos e informações derivadas dos read models do web.",
+      "tags": [
+        "test-fixture",
+        "task-detail",
+        "read-model",
+        "codegen"
+      ],
+      "complexity": "complex",
+      "filePath": "scripts/mobile/fixtures/task-detail.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "type": "file",
+      "name": "task-drawers.ts",
+      "summary": "Fixtures das gavetas (drawers) de tarefas, combinando grupos, drawers e cards para os testes de navegação mobile.",
+      "tags": [
+        "test-fixture",
+        "drawers",
+        "grouping",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/task-drawers.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/task-edit.ts",
+      "type": "file",
+      "name": "task-edit.ts",
+      "summary": "Fixtures do formulário de edição de tarefa, incluindo lembretes, tags e drafts, para os testes Kotlin de paridade.",
+      "tags": [
+        "test-fixture",
+        "task-edit",
+        "reminders",
+        "codegen"
+      ],
+      "complexity": "complex",
+      "filePath": "scripts/mobile/fixtures/task-edit.ts"
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/model-favorites.ts:modelFavoritesFixtures",
+      "type": "function",
+      "name": "modelFavoritesFixtures",
+      "summary": "Monta as fixtures de favoritos de modelos, incluindo leitura de armazenamento e casos de linha.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        129,
+        147
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/notifications.ts:notificationsFixtures",
+      "type": "function",
+      "name": "notificationsFixtures",
+      "summary": "Monta as fixtures de notificações de vencimento e dos cards de lembrete.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        105,
+        148
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/projects.ts:projectsFixtures",
+      "type": "function",
+      "name": "projectsFixtures",
+      "summary": "Monta a fixture da lista de projetos de exemplo.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        17
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/recurrence.ts:recurrenceFixtures",
+      "type": "function",
+      "name": "recurrenceFixtures",
+      "summary": "Monta as fixtures de recorrência: séries, formulários e rascunhos de plano.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        148,
+        161
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/session.ts:sessionFixtures",
+      "type": "function",
+      "name": "sessionFixtures",
+      "summary": "Monta as fixtures de sessão e autenticação do app, recebendo o contexto com zod.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        12,
+        77
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/summary-cards.ts:summaryCardsFixtures",
+      "type": "function",
+      "name": "summaryCardsFixtures",
+      "summary": "Monta as fixtures dos cards de resumo das notas.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        69,
+        76
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/task-artifacts.ts:taskArtifactsFixtures",
+      "type": "function",
+      "name": "taskArtifactsFixtures",
+      "summary": "Monta as fixtures de artifacts vinculados a tarefas e seus drafts.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        233,
+        253
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/task-detail.ts:taskDetailFixtures",
+      "type": "function",
+      "name": "taskDetailFixtures",
+      "summary": "Monta as fixtures do detalhe de tarefa com cards e informações derivadas.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        203,
+        234
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/task-drawers.ts:taskDrawersFixtures",
+      "type": "function",
+      "name": "taskDrawersFixtures",
+      "summary": "Monta as fixtures das gavetas de tarefas e dos grupos que as alimentam.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        104,
+        121
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/task-edit.ts:taskEditFixtures",
+      "type": "function",
+      "name": "taskEditFixtures",
+      "summary": "Monta as fixtures do formulário de edição de tarefa, incluindo lembretes e tags.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        280,
+        308
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:scripts/mobile/fixtures/model-favorites.ts",
+      "target": "function:scripts/mobile/fixtures/model-favorites.ts:modelFavoritesFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/notifications.ts",
+      "target": "function:scripts/mobile/fixtures/notifications.ts:notificationsFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/projects.ts",
+      "target": "function:scripts/mobile/fixtures/projects.ts:projectsFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/recurrence.ts",
+      "target": "function:scripts/mobile/fixtures/recurrence.ts:recurrenceFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/session.ts",
+      "target": "function:scripts/mobile/fixtures/session.ts:sessionFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/summary-cards.ts",
+      "target": "function:scripts/mobile/fixtures/summary-cards.ts:summaryCardsFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "function:scripts/mobile/fixtures/task-artifacts.ts:taskArtifactsFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "function:scripts/mobile/fixtures/task-detail.ts:taskDetailFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "function:scripts/mobile/fixtures/task-drawers.ts:taskDrawersFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-edit.ts",
+      "target": "function:scripts/mobile/fixtures/task-edit.ts:taskEditFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/model-favorites.ts",
+      "target": "function:scripts/mobile/fixtures/model-favorites.ts:modelFavoritesFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/notifications.ts",
+      "target": "function:scripts/mobile/fixtures/notifications.ts:notificationsFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/projects.ts",
+      "target": "function:scripts/mobile/fixtures/projects.ts:projectsFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/recurrence.ts",
+      "target": "function:scripts/mobile/fixtures/recurrence.ts:recurrenceFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/session.ts",
+      "target": "function:scripts/mobile/fixtures/session.ts:sessionFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/summary-cards.ts",
+      "target": "function:scripts/mobile/fixtures/summary-cards.ts:summaryCardsFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "function:scripts/mobile/fixtures/task-artifacts.ts:taskArtifactsFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "function:scripts/mobile/fixtures/task-detail.ts:taskDetailFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "function:scripts/mobile/fixtures/task-drawers.ts:taskDrawersFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-edit.ts",
+      "target": "function:scripts/mobile/fixtures/task-edit.ts:taskEditFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/model-favorites.ts",
+      "target": "file:apps/web/src/lib/agent-chat/model-favorites.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/model-favorites.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/notifications.ts",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/notifications.ts",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/notifications.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/notifications.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/projects.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/projects.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/recurrence.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/recurrence.ts",
+      "target": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/recurrence.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/recurrence.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/session.ts",
+      "target": "file:scripts/mobile/generate-fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/summary-cards.ts",
+      "target": "file:apps/web/src/lib/notes/summary-cards.samples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/summary-cards.ts",
+      "target": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "file:apps/web/src/lib/tasks/maps-link.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-detail.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "file:apps/web/src/lib/tasks/task-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "target": "file:scripts/mobile/fixtures/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-edit.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-edit.ts",
+      "target": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-edit.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-edit.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

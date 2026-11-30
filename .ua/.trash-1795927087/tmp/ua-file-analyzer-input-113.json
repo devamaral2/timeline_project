@@ -1,0 +1,77 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "ops/production/ai-memory.yaml",
+      "language": "yaml",
+      "sizeLines": 146,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ops/production/apps.template.yaml",
+      "language": "yaml",
+      "sizeLines": 258,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ops/production/backup.sh",
+      "language": "shell",
+      "sizeLines": 79,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ops/production/braid-deploy-wrapper.sh",
+      "language": "shell",
+      "sizeLines": 17,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ops/production/check-auth-schema.sh",
+      "language": "shell",
+      "sizeLines": 14,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ops/production/deploy-release.sh",
+      "language": "shell",
+      "sizeLines": 106,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ops/production/hermes-update.sh",
+      "language": "shell",
+      "sizeLines": 59,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ops/production/hermes.yaml",
+      "language": "yaml",
+      "sizeLines": 92,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ops/production/ssh-deploy-entry.sh",
+      "language": "shell",
+      "sizeLines": 11,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ops/production/sync-hermes-skills.sh",
+      "language": "shell",
+      "sizeLines": 50,
+      "fileCategory": "script"
+    }
+  ],
+  "batchImportData": {
+    "ops/production/ai-memory.yaml": [],
+    "ops/production/apps.template.yaml": [],
+    "ops/production/backup.sh": [],
+    "ops/production/braid-deploy-wrapper.sh": [],
+    "ops/production/check-auth-schema.sh": [],
+    "ops/production/deploy-release.sh": [],
+    "ops/production/hermes-update.sh": [],
+    "ops/production/hermes.yaml": [],
+    "ops/production/ssh-deploy-entry.sh": [],
+    "ops/production/sync-hermes-skills.sh": []
+  }
+}

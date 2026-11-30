@@ -1,0 +1,799 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "docs/adr/0001-banco-como-fonte-da-configuracao.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 24,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "Banco como fonte da configuração do agente, com o repositório como padrão de fábrica",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 14
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0002-publicacao-sem-reinicio-com-reversao.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 22,
+      "nonEmptyLines": 15,
+      "sections": [
+        {
+          "heading": "Publicação sem reinício, com instantâneo do conjunto inteiro e reversão",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0003-sincronizacao-com-hermes-junto-da-publicacao.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 24,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "Sincronização com o Hermes junto da publicação, com leitura do volume e pendência",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0004-edicao-restrita-ao-dono.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 20,
+      "nonEmptyLines": 13,
+      "sections": [
+        {
+          "heading": "Edição da configuração restrita ao dono",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 66,
+      "nonEmptyLines": 56,
+      "sections": [
+        {
+          "heading": "Skills e agentes do Hermes como arquivos numa pasta compartilhada",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 9
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 40
+        },
+        {
+          "heading": "Montagem no Hermes e migração",
+          "level": 2,
+          "line": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0006-edicao-por-alvo-pela-rota-por-processo.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 56,
+      "nonEmptyLines": 47,
+      "sections": [
+        {
+          "heading": "Edição por IA da entidade aberta, pela rota por processo",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 49
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0007-produto-e-agente-se-chamam-candeia.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 37,
+      "nonEmptyLines": 27,
+      "sections": [
+        {
+          "heading": "O produto e o agente passam a se chamar Candeia",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Opções consideradas",
+          "level": 2,
+          "line": 24
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 30
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0008-braid-e-hermes-como-nomes-internos.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 27,
+      "nonEmptyLines": 19,
+      "sections": [
+        {
+          "heading": "Braid e Hermes ficam como nomes internos",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 14
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0009-simbolo-candeia-de-bico-e-sinal-do-agente.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 44,
+      "nonEmptyLines": 33,
+      "sections": [
+        {
+          "heading": "O símbolo é uma candeia de bico e também o sinal do agente",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Opções consideradas",
+          "level": 2,
+          "line": 28
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0010-homenagem-declarada-sem-persona.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 28,
+      "nonEmptyLines": 20,
+      "sections": [
+        {
+          "heading": "A homenagem é declarada, mas o agente não tem persona",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 14
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/adr/0011-evento-unico-com-executor-e-artefato-no-lugar-da-nota.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 75,
+      "nonEmptyLines": 65,
+      "sections": [
+        {
+          "heading": "Evento único, com executor e status, e artefato no lugar da nota",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 48
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 60
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0012-relacoes-em-tres-tabelas-no-sentido-de-quem-produz.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 68,
+      "nonEmptyLines": 58,
+      "sections": [
+        {
+          "heading": "Relações em três tabelas, no sentido de quem produz o quê",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 40
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0013-ia-sem-tabelas-proprias-e-fila-unica.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 76,
+      "nonEmptyLines": 65,
+      "sections": [
+        {
+          "heading": "IA sem tabelas próprias: pedido e passo são eventos, com fila única em `jobs`",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 45
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 61,
+      "nonEmptyLines": 50,
+      "sections": [
+        {
+          "heading": "Sequência entre eventos no lugar de subtarefa e bloqueio",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 43
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0015-tarefa-como-nome-da-entidade-unica.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 31,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "Tarefa como nome da entidade única",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": "docs/adr/0016-subtarefa-no-lugar-da-sequencia.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 55,
+      "nonEmptyLines": 43,
+      "sections": [
+        {
+          "heading": "Subtarefa no lugar da sequência entre tarefas",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 10
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Migração",
+          "level": 2,
+          "line": 37
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 43
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 51
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "docs/adr/0017-subtarefas-dentro-da-principal-na-lista.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 46,
+      "nonEmptyLines": 36,
+      "sections": [
+        {
+          "heading": "Subtarefas dentro da principal na lista de tarefas",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 10
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 37
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 42
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0018-hermes-como-fallback-do-pedido-por-passos.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 55,
+      "nonEmptyLines": 44,
+      "sections": [
+        {
+          "heading": "O Hermes é o fallback do pedido por passos",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 16
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 25
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 37
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 44
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0019-modo-modelo-no-chat.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 86,
+      "nonEmptyLines": 76,
+      "sections": [
+        {
+          "heading": "O modo modelo no chat",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 20
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 63
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 76
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "docs/adr/0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 95,
+      "nonEmptyLines": 84,
+      "sections": [
+        {
+          "heading": "O JEV responde três perguntas e a escrita do chat é de um agente só",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 14
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "Alternativas rejeitadas",
+          "level": 2,
+          "line": 57
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 73
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    }
+  ]
+}

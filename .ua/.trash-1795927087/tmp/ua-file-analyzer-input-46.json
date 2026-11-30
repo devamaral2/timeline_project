@@ -1,0 +1,183 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/domain/projects/ports/project-repository.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/projects/types/project.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "language": "typescript",
+      "sizeLines": 284,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "language": "typescript",
+      "sizeLines": 223,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/errors/recurrence.errors.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "language": "typescript",
+      "sizeLines": 617,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/entities/task.entity.ts",
+      "language": "typescript",
+      "sizeLines": 454,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/errors/task.errors.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "language": "typescript",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/ports/task-repository.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/artifact-link.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "language": "typescript",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/tasks/value-objects/task-id.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/domain/projects/ports/project-repository.ts": [
+      "apps/api/src/domain/projects/types/project.ts"
+    ],
+    "apps/api/src/domain/projects/types/project.ts": [],
+    "apps/api/src/domain/recurrences/contracts/recurrence-rule.ts": [],
+    "apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts": [
+      "apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "apps/api/src/domain/recurrences/errors/recurrence.errors.ts"
+    ],
+    "apps/api/src/domain/recurrences/entities/recurrence.entity.ts": [
+      "apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "apps/api/src/domain/recurrences/errors/recurrence.errors.ts"
+    ],
+    "apps/api/src/domain/recurrences/errors/recurrence.errors.ts": [],
+    "apps/api/src/domain/recurrences/ports/recurrence-repository.ts": [
+      "apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "apps/api/src/domain/tasks/entities/task.entity.ts"
+    ],
+    "apps/api/src/domain/recurrences/types/occurrence-link.ts": [],
+    "apps/api/src/domain/tasks/entities/task.entity.test.ts": [
+      "apps/api/src/domain/tasks/entities/task.entity.ts",
+      "apps/api/src/domain/tasks/errors/task.errors.ts",
+      "apps/api/src/domain/tasks/types/artifact-link.ts"
+    ],
+    "apps/api/src/domain/tasks/entities/task.entity.ts": [
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/domain/tasks/errors/task.errors.ts",
+      "apps/api/src/domain/tasks/types/artifact-link.ts",
+      "apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "apps/api/src/domain/tasks/value-objects/task-id.ts"
+    ],
+    "apps/api/src/domain/tasks/errors/task.errors.ts": [],
+    "apps/api/src/domain/tasks/ports/task-card-query.ts": [
+      "apps/api/src/domain/projects/types/project.ts",
+      "apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/domain/tasks/entities/task.entity.ts"
+    ],
+    "apps/api/src/domain/tasks/ports/task-repository.ts": [
+      "apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/domain/tasks/entities/task.entity.ts"
+    ],
+    "apps/api/src/domain/tasks/types/artifact-link.ts": [
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/domain/tasks/errors/task.errors.ts"
+    ],
+    "apps/api/src/domain/tasks/types/default-task-duration.ts": [
+      "apps/api/src/domain/sets.ts"
+    ],
+    "apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts": [
+      "apps/api/src/domain/tasks/types/notification-offset-minutes.ts"
+    ],
+    "apps/api/src/domain/tasks/types/notification-offset-minutes.ts": [],
+    "apps/api/src/domain/tasks/value-objects/tag-list.ts": [],
+    "apps/api/src/domain/tasks/value-objects/task-id.ts": []
+  }
+}

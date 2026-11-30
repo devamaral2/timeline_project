@@ -1,0 +1,392 @@
+{
+  "nodes": [
+    {
+      "id": "document:design system/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md — Buscar e criar · criar evento · celular · Noite",
+      "summary": "Documenta o mockup de referência visual da tela de busca e criação de evento no celular, no tema Noite. Explica que o HTML é apenas referência de design e descreve como servir a pasta para visualizar.",
+      "tags": ["design-reference", "documentation", "mockup", "mobile", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar evento · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (criar evento · celular · Noite)",
+      "summary": "Bundle gerado do dc-runtime que renderiza o template `<x-dc>` do artboard no navegador usando React e ReactDOM globais. Não faz parte do design: existe só para abrir o mockup.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar evento · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "summary": "Artboard de referência da tela de busca e criação de nota no celular, tema Noite, com valores de cor, tipografia e espaçamento em estilos inline. Serve como fonte de verdade visual para a implementação no app.",
+      "tags": ["design-mockup", "markup", "inline-styles", "mobile", "ui-reference"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md — Buscar e criar · criar nota · celular · Noite",
+      "summary": "Descreve o export de design da tela de busca e criação de nota no celular (tema Noite): quais arquivos compõem o mockup, o que é design e o que é runtime, e como visualizá-lo localmente.",
+      "tags": ["design-reference", "documentation", "mockup", "mobile", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar nota · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (criar nota · celular · Noite)",
+      "summary": "Cópia do bundle gerado do dc-runtime que hidrata o template `<x-dc>` deste artboard no navegador. Infraestrutura de visualização, sem regra de design própria.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar nota · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "summary": "Artboard de referência da tela de busca e criação de tarefa no celular, tema Noite, com o layout e os tokens visuais embutidos em atributos `style` inline.",
+      "tags": ["design-mockup", "markup", "inline-styles", "mobile", "ui-reference"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md — Buscar e criar · criar tarefa · celular · Noite",
+      "summary": "Documenta o mockup de busca e criação de tarefa no celular (tema Noite), listando o artboard, os assets e o runtime, e alertando que o HTML é referência e não código de produção.",
+      "tags": ["design-reference", "documentation", "mockup", "mobile", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar tarefa · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (criar tarefa · celular · Noite)",
+      "summary": "Bundle gerado do dc-runtime usado para renderizar o artboard de criação de tarefa no navegador. Runtime de preview, não integra o design em si.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar tarefa · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · desktop · Névoa-html/Buscar-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Buscar-Desktop-Nevoa.dc.html",
+      "summary": "Artboard de referência da tela de busca e criação no desktop, tema Névoa (claro), com layout de 40 linhas e todos os valores visuais em estilos inline e no bloco `<helmet><style>`.",
+      "tags": ["design-mockup", "markup", "inline-styles", "desktop", "ui-reference"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · desktop · Névoa-html/Buscar-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README.md — Buscar e criar · desktop · Névoa",
+      "summary": "Documenta o mockup desktop da busca e criação no tema Névoa, incluindo a lista de arquivos enviados para `assets/` e as instruções para servir a pasta e abrir o artboard.",
+      "tags": ["design-reference", "documentation", "mockup", "desktop", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (buscar · desktop · Névoa)",
+      "summary": "Bundle gerado do dc-runtime que monta o artboard desktop no navegador a partir do template `<x-dc>` e da classe de lógica embutida no HTML.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · escolher status · celular · Noite-html/Buscar-Status-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Status-Celular-Noite.dc.html",
+      "summary": "Artboard de referência do seletor de status dentro do fluxo de busca e criação no celular, tema Noite. Concentra o padrão visual de chips e estados de status.",
+      "tags": ["design-mockup", "markup", "inline-styles", "mobile", "ui-reference"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · escolher status · celular · Noite-html/Buscar-Status-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · escolher status · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md — Buscar e criar · escolher status · celular · Noite",
+      "summary": "Documenta o mockup do seletor de status no celular (tema Noite), deixando claro que o HTML é referência visual e que o runtime apenas renderiza o componente.",
+      "tags": ["design-reference", "documentation", "mockup", "mobile", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · escolher status · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · escolher status · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (escolher status · celular · Noite)",
+      "summary": "Bundle gerado do dc-runtime que renderiza o artboard de escolha de status no navegador. Sem lógica de produto.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · escolher status · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Pesquisar-Celular-Noite.dc.html",
+      "summary": "Artboard de referência do estado de pesquisa do fluxo de busca no celular, tema Noite, com campo de busca, resultados e tokens de cor e espaçamento inline.",
+      "tags": ["design-mockup", "markup", "inline-styles", "mobile", "ui-reference"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md — Buscar e criar · pesquisar · celular · Noite",
+      "summary": "Descreve o export do estado de pesquisa no celular (tema Noite): conteúdo do artboard, pasta `assets/` e o runtime necessário para visualizar.",
+      "tags": ["design-reference", "documentation", "mockup", "mobile", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · pesquisar · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (pesquisar · celular · Noite)",
+      "summary": "Bundle gerado do dc-runtime responsável por interpretar o template `<x-dc>` e montar a árvore React do artboard de pesquisa.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · pesquisar · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Componentes-html/Componentes.dc.html",
+      "type": "file",
+      "name": "Componentes.dc.html",
+      "summary": "Artboard de referência do sistema de componentes da agenda, exibindo lado a lado os temas Névoa e Noite com botões, chips, campos, seletor de semana, cartões de evento, tags e selos. Funciona como catálogo visual das peças reutilizáveis do produto.",
+      "tags": ["design-mockup", "markup", "inline-styles", "component-catalog", "ui-reference"],
+      "complexity": "moderate",
+      "filePath": "design system/Componentes-html/Componentes.dc.html"
+    },
+    {
+      "id": "document:design system/Componentes-html/README.md",
+      "type": "document",
+      "name": "README.md — Componentes",
+      "summary": "Documenta o catálogo de componentes exportado como página standalone, explicando que os valores precisam ser replicados no sistema de estilos do produto em vez de copiados, e lista os assets enviados.",
+      "tags": ["design-reference", "documentation", "mockup", "components", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Componentes-html/README.md"
+    },
+    {
+      "id": "file:design system/Componentes-html/support.js",
+      "type": "file",
+      "name": "support.js (Componentes)",
+      "summary": "Bundle gerado do dc-runtime que renderiza o artboard de componentes, incluindo o carregamento da classe de lógica declarada no `<script data-dc-script>`.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Componentes-html/support.js"
+    },
+    {
+      "id": "file:design system/Criar conta · celular · Noite-html/Cadastro-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Cadastro-Celular-Noite.dc.html",
+      "summary": "Artboard de referência da tela de criação de conta no celular, tema Noite, com formulário de cadastro e tokens visuais inline para replicação no app.",
+      "tags": ["design-mockup", "markup", "inline-styles", "mobile", "auth-flow"],
+      "complexity": "simple",
+      "filePath": "design system/Criar conta · celular · Noite-html/Cadastro-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Criar conta · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md — Criar conta · celular · Noite",
+      "summary": "Documenta o mockup de criação de conta no celular (tema Noite), com a lista de arquivos do export, os assets enviados e o procedimento para servir a pasta localmente.",
+      "tags": ["design-reference", "documentation", "mockup", "mobile", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Criar conta · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Criar conta · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (criar conta · celular · Noite)",
+      "summary": "Bundle gerado do dc-runtime que executa o template e a classe de lógica do artboard de cadastro para exibi-lo no navegador.",
+      "tags": ["runtime", "generated", "bundle", "dom-renderer", "react"],
+      "complexity": "simple",
+      "filePath": "design system/Criar conta · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Criar conta · desktop · Névoa-html/Cadastro-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Cadastro-Desktop-Nevoa.dc.html",
+      "summary": "Artboard de referência da criação de conta no desktop, tema Névoa, com o formulário em layout amplo e os valores visuais em estilos inline.",
+      "tags": ["design-mockup", "markup", "inline-styles", "desktop", "auth-flow"],
+      "complexity": "simple",
+      "filePath": "design system/Criar conta · desktop · Névoa-html/Cadastro-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Criar conta · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README.md — Criar conta · desktop · Névoa",
+      "summary": "Documenta o mockup de cadastro no desktop (tema Névoa), explicando o que é design, o que é runtime e como abrir o artboard num servidor local.",
+      "tags": ["design-reference", "documentation", "mockup", "desktop", "pt-br"],
+      "complexity": "simple",
+      "filePath": "design system/Criar conta · desktop · Névoa-html/README.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:design system/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "target": "file:design system/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "target": "file:design system/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Buscar e criar · desktop · Névoa-html/Buscar-Desktop-Nevoa.dc.html",
+      "target": "file:design system/Buscar e criar · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Buscar e criar · escolher status · celular · Noite-html/Buscar-Status-Celular-Noite.dc.html",
+      "target": "file:design system/Buscar e criar · escolher status · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "target": "file:design system/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Componentes-html/Componentes.dc.html",
+      "target": "file:design system/Componentes-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Criar conta · celular · Noite-html/Cadastro-Celular-Noite.dc.html",
+      "target": "file:design system/Criar conta · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · desktop · Névoa-html/README.md",
+      "target": "file:design system/Buscar e criar · desktop · Névoa-html/Buscar-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · desktop · Névoa-html/README.md",
+      "target": "file:design system/Buscar e criar · desktop · Névoa-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · escolher status · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · escolher status · celular · Noite-html/Buscar-Status-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · escolher status · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · escolher status · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "target": "file:design system/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Componentes-html/README.md",
+      "target": "file:design system/Componentes-html/Componentes.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Componentes-html/README.md",
+      "target": "file:design system/Componentes-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Criar conta · celular · Noite-html/README.md",
+      "target": "file:design system/Criar conta · celular · Noite-html/Cadastro-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Criar conta · celular · Noite-html/README.md",
+      "target": "file:design system/Criar conta · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Criar conta · desktop · Névoa-html/README.md",
+      "target": "file:design system/Criar conta · desktop · Névoa-html/Cadastro-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

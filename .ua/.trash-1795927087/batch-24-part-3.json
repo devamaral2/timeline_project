@@ -1,0 +1,666 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "type": "file",
+      "name": "list-agenda-tasks.route.ts",
+      "summary": "Rota HTTP da agenda que valida cursor, janela temporal, filtros e limite antes de acionar o caso de uso de listagem.",
+      "tags": [
+        "route",
+        "agenda",
+        "pagination",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts:listAgendaTasksRoute",
+      "type": "function",
+      "name": "listAgendaTasksRoute",
+      "summary": "Registra a operação de agenda, normaliza parâmetros de query (instantes, enums, tag e limite) e executa o use case.",
+      "tags": [
+        "route",
+        "handler",
+        "agenda",
+        "query-params"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "lineRange": [
+        15,
+        35
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "type": "file",
+      "name": "list-agenda-tasks.usecase.test.ts",
+      "summary": "Testes extensos do caso de uso de agenda, cobrindo janela de datas, filtros, paginação por cursor e materialização de recorrências.",
+      "tags": [
+        "test",
+        "usecase",
+        "agenda",
+        "pagination"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "type": "file",
+      "name": "list-agenda-tasks.usecase.ts",
+      "summary": "Caso de uso que materializa recorrências pendentes e consulta a agenda paginada de tarefas do usuário dentro de uma janela de tempo.",
+      "tags": [
+        "usecase",
+        "agenda",
+        "recurrence",
+        "pagination"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts:ListAgendaTasksUseCase",
+      "type": "class",
+      "name": "ListAgendaTasksUseCase",
+      "summary": "Materializa as recorrências do período, delega a consulta à taskCardQuery.agenda e converte cada item no DTO de cartão de tarefa.",
+      "tags": [
+        "usecase",
+        "agenda",
+        "recurrence",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "lineRange": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "type": "file",
+      "name": "list-agent-file-backups.route.test.ts",
+      "summary": "Testes de rota que verificam a listagem de backups dos arquivos de configuração do agente, incluindo controle de acesso do dono.",
+      "tags": [
+        "test",
+        "route",
+        "agent-config",
+        "backups"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria o serviço de arquivos do agente com vi.fn e monta a instância Fastify com a rota de backups registrada.",
+      "tags": [
+        "test-setup",
+        "mocks",
+        "agent-config"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "lineRange": [
+        13,
+        24
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "type": "file",
+      "name": "list-agent-file-backups.route.ts",
+      "summary": "Rota HTTP que lista os backups existentes dos arquivos de configuração do agente, restrita ao dono da configuração.",
+      "tags": [
+        "route",
+        "agent-config",
+        "backups",
+        "authorization"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts:listAgentFileBackupsRoute",
+      "type": "function",
+      "name": "listAgentFileBackupsRoute",
+      "summary": "Valida o dono da configuração, interpreta a entrada e devolve files.listBackups, traduzindo ausência em não encontrado.",
+      "tags": [
+        "route",
+        "handler",
+        "backups"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "lineRange": [
+        13,
+        22
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "type": "file",
+      "name": "list-agent-files.route.test.ts",
+      "summary": "Testes de rota da listagem de arquivos de configuração do agente, verificando permissão do dono e formato da resposta.",
+      "tags": [
+        "test",
+        "route",
+        "agent-config"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agent-files/list-agent-files.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "type": "file",
+      "name": "list-agent-files.route.ts",
+      "summary": "Rota HTTP que devolve as entradas dos arquivos de configuração do agente para o dono autenticado.",
+      "tags": [
+        "route",
+        "agent-config",
+        "files",
+        "authorization"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agent-files/list-agent-files.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-agent-files/list-agent-files.route.ts:listAgentFilesRoute",
+      "type": "function",
+      "name": "listAgentFilesRoute",
+      "summary": "Confere o dono da configuração e responde com files.entries no formato de sucesso da API.",
+      "tags": [
+        "route",
+        "handler",
+        "agent-config"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "lineRange": [
+        13,
+        21
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "type": "file",
+      "name": "list-artifacts.route.test.ts",
+      "summary": "Testes de rota da listagem de artefatos, cobrindo filtros por tipo e tag, busca textual e paginação.",
+      "tags": [
+        "test",
+        "route",
+        "artifact",
+        "filters"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/list-artifacts/list-artifacts.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria o kit de tarefas e a instância Fastify com a rota de listagem de artefatos para os cenários de teste.",
+      "tags": [
+        "test-setup",
+        "fixtures",
+        "artifact"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "lineRange": [
+        25,
+        34
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "type": "file",
+      "name": "list-artifacts.route.ts",
+      "summary": "Rota HTTP que lista artefatos com filtros de tipo, tag, termo de busca e limite, devolvendo a página já em DTO.",
+      "tags": [
+        "route",
+        "artifact",
+        "filters",
+        "pagination"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-artifacts/list-artifacts.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-artifacts/list-artifacts.route.ts:listArtifactsRoute",
+      "type": "function",
+      "name": "listArtifactsRoute",
+      "summary": "Interpreta tipo, tag, busca e limite da query string e executa o caso de uso de listagem de artefatos.",
+      "tags": [
+        "route",
+        "handler",
+        "artifact",
+        "query-params"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "lineRange": [
+        17,
+        39
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "function:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts:listAgendaTasksRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "function:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts:listAgendaTasksRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts:listAgendaTasksRoute",
+      "target": "class:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts:ListAgendaTasksUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "class:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts:ListAgendaTasksUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "class:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts:ListAgendaTasksUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "target": "function:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "target": "function:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts:listAgentFileBackupsRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "target": "function:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts:listAgentFileBackupsRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "target": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "target": "function:apps/api/src/features/list-agent-files/list-agent-files.route.ts:listAgentFilesRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "target": "function:apps/api/src/features/list-agent-files/list-agent-files.route.ts:listAgentFilesRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "target": "file:apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.route.ts:listArtifactsRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.route.ts:listArtifactsRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "file:apps/api/src/api-core/list-filters.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "file:apps/api/src/api-core/dto/task.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "file:apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "target": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "target": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/api-core/list-filters.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthDtos.kt",
+      "type": "file",
+      "name": "AuthDtos.kt",
+      "summary": "DTOs de sessão do app Android (pedido de login, refresh, tokens emitidos e usuário atual) que espelham os payloads JSON do gateway de auth.",
+      "tags": ["data-model", "dto", "session", "auth", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthDtos.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt",
+      "type": "file",
+      "name": "DataStoreSessionStorage.kt",
+      "summary": "Implementação de armazenamento de sessão sobre DataStore, cifrando os tokens com AES do Jetpack Security e a chave mestra do Keystore; expõe leitura, escrita e limpeza.",
+      "tags": ["session", "data-store", "encryption", "persistence", "security"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidMicrophonePermission.kt",
+      "type": "file",
+      "name": "AndroidMicrophonePermission.kt",
+      "summary": "Adaptador que consulta a permissão de microfone no Android, usado pelo fluxo de ditado por voz antes de abrir o reconhecimento de fala.",
+      "tags": ["permission", "speech", "android", "adapter", "microphone"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidMicrophonePermission.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceBodies.kt",
+      "type": "file",
+      "name": "RecurrenceBodies.kt",
+      "summary": "Serializa regras de recorrência e suas ocorrências em corpos JSON de requisição para a API de recorrências.",
+      "tags": ["recurrence", "json", "request-body", "tasks", "serialization"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceBodies.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditBodies.kt",
+      "type": "file",
+      "name": "TaskEditBodies.kt",
+      "summary": "Monta os corpos JSON de criação e edição de tarefa no Android, convertendo datas em milissegundos ISO e listas de campos, com helpers para valores opcionais.",
+      "tags": ["tasks", "json", "request-body", "serialization", "data-layer"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditBodies.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt",
+      "type": "file",
+      "name": "FreeTime.kt",
+      "summary": "Calcula as janelas livres do dia a partir dos spans ocupados da agenda e classifica cada janela em faixas (baixa/alta) de acordo com a duração em minutos.",
+      "tags": ["agenda", "free-time", "algorithm", "domain", "scheduling"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt",
+      "type": "file",
+      "name": "AgentFileText.kt",
+      "summary": "Lê o texto de um arquivo de agente (frontmatter mais corpo) e formata rótulos de versão, tamanho e data dos backups exibidos na tela.",
+      "tags": ["agent-file", "frontmatter", "parsing", "formatting"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt",
+      "type": "file",
+      "name": "ArtifactActor.kt",
+      "summary": "Enumera os tipos de artefato suportados (com seus códigos de API) e resolve qual ator de IA — Hermes, modelo ou agente específico — produz cada tipo.",
+      "tags": ["artifact", "enum", "domain", "ai-agent"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt",
+      "type": "file",
+      "name": "ArtifactDrawers.kt",
+      "summary": "Agrupa artefatos em gavetas por tipo, decide se cada gaveta abre expandida e monta as linhas de resumo (apoio, tags, número e status do agente) de cada artefato.",
+      "tags": ["artifact", "grouping", "formatting", "ui-model", "domain"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt",
+      "type": "file",
+      "name": "ArtifactModel.kt",
+      "summary": "Rótulos e extrações do modelo de artefato: nome do tipo, tipo visual, contagem, corpo markdown e a leitura de uma agenda de sono com seus minutos dormidos.",
+      "tags": ["artifact", "domain", "formatting", "labels", "sleep"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt",
+      "type": "file",
+      "name": "DocumentFormat.kt",
+      "summary": "Formatação textual compartilhada pelos documentos de artefato: datas relativas, linha de data, minutos, decimais, ritmo, pluralização, séries de exercício e macros de refeição.",
+      "tags": ["formatting", "artifact", "dates", "workout", "nutrition"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt",
+      "type": "file",
+      "name": "AnswerFormat.kt",
+      "summary": "Prepara respostas do chat para exibição: separa escolhas e fontes, encurta URLs, divide trechos técnicos de texto corrido e aplica polimento de parágrafos e ênfase inline.",
+      "tags": ["chat", "formatting", "text", "parsing", "ui-model"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt",
+      "type": "file",
+      "name": "ChatCommands.kt",
+      "summary": "Interpreta os comandos de barra do chat (`/hermes`, `/modelo`, `/claude`, `/app` etc.), resolve o agente e a rota de cada modo e destaca o comando enquanto é digitado.",
+      "tags": ["chat", "command-parser", "routing", "domain", "enum"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt:keystoreAead",
+      "type": "function",
+      "name": "keystoreAead",
+      "summary": "Constrói o primitivo de criptografia AEAD do Jetpack Security apoiado na chave mestra do Android Keystore, usado para cifrar e decifrar a sessão.",
+      "tags": ["encryption", "keystore", "security", "android"],
+      "complexity": "simple",
+      "lineRange": { "start": 50, "end": 60 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt:freeTimeSlots",
+      "type": "function",
+      "name": "freeTimeSlots",
+      "summary": "Percorre os spans ocupados do dia em ordem e devolve os intervalos livres entre eles, incluindo o começo do dia e o trecho até a meia-noite.",
+      "tags": ["free-time", "algorithm", "agenda", "scheduling"],
+      "complexity": "simple",
+      "lineRange": { "start": 33, "end": 51 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt:splitFrontmatter",
+      "type": "function",
+      "name": "splitFrontmatter",
+      "summary": "Separa o bloco de frontmatter do corpo do arquivo de agente, devolvendo as linhas de metadados e o texto restante.",
+      "tags": ["frontmatter", "parsing", "agent-file"],
+      "complexity": "simple",
+      "lineRange": { "start": 32, "end": 36 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt:ArtifactType",
+      "type": "class",
+      "name": "ArtifactType",
+      "summary": "Enum dos tipos de artefato da timeline, cada um com o código usado na API e a tradução para o ator de IA responsável.",
+      "tags": ["enum", "artifact", "domain", "api-contract"],
+      "complexity": "simple",
+      "lineRange": { "start": 6, "end": 35 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt:artifactDrawersOf",
+      "type": "function",
+      "name": "artifactDrawersOf",
+      "summary": "Agrupa a lista de artefatos por tipo e descarta os grupos vazios, produzindo as gavetas com título já resolvido.",
+      "tags": ["artifact", "grouping", "ui-model"],
+      "complexity": "simple",
+      "lineRange": { "start": 37, "end": 43 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt:artifactRowFacts",
+      "type": "function",
+      "name": "artifactRowFacts",
+      "summary": "Monta os fatos exibidos na linha de um artefato (horário de atualização, apoio, tags, número e status do agente), com variações para comida e arquivo de agente.",
+      "tags": ["artifact", "formatting", "ui-model", "labels"],
+      "complexity": "moderate",
+      "lineRange": { "start": 91, "end": 126 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt:artifactTypeLabel",
+      "type": "function",
+      "name": "artifactTypeLabel",
+      "summary": "Traduz o código do tipo de artefato para o rótulo em português mostrado na interface, cobrindo todos os tipos suportados.",
+      "tags": ["artifact", "labels", "formatting"],
+      "complexity": "simple",
+      "lineRange": { "start": 7, "end": 21 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt:markdownBodyOf",
+      "type": "function",
+      "name": "markdownBodyOf",
+      "summary": "Extrai o corpo markdown de um artefato, preferindo o texto do conteúdo e caindo para o resumo quando não há corpo.",
+      "tags": ["artifact", "markdown", "extraction"],
+      "complexity": "simple",
+      "lineRange": { "start": 47, "end": 56 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:whenLabel",
+      "type": "function",
+      "name": "whenLabel",
+      "summary": "Converte um instante em rótulo relativo de tempo (hoje, ontem, dia da semana ou data), base para os textos de atualização dos artefatos.",
+      "tags": ["formatting", "dates", "relative-time"],
+      "complexity": "simple",
+      "lineRange": { "start": 43, "end": 55 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:dateLineOf",
+      "type": "function",
+      "name": "dateLineOf",
+      "summary": "Compõe a linha de data de um documento de artefato, unindo dia da semana, data e horário no formato usado pelo web.",
+      "tags": ["formatting", "dates", "document"],
+      "complexity": "simple",
+      "lineRange": { "start": 58, "end": 73 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:macroShares",
+      "type": "function",
+      "name": "macroShares",
+      "summary": "Calcula a participação percentual de cada macro (proteína, carboidrato, gordura) no total calórico de uma refeição.",
+      "tags": ["nutrition", "formatting", "calculation"],
+      "complexity": "simple",
+      "lineRange": { "start": 133, "end": 142 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:answerChoices",
+      "type": "function",
+      "name": "answerChoices",
+      "summary": "Extrai da resposta do chat as escolhas oferecidas ao usuário, numerando e rotulando cada opção para virar botões.",
+      "tags": ["chat", "parsing", "choices", "ui-model"],
+      "complexity": "simple",
+      "lineRange": { "start": 24, "end": 38 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:plainText",
+      "type": "function",
+      "name": "plainText",
+      "summary": "Reduz um conteúdo inline rico ao texto puro, útil para prévias, acessibilidade e rótulos de opção.",
+      "tags": ["chat", "text", "formatting", "accessibility"],
+      "complexity": "simple",
+      "lineRange": { "start": 113, "end": 125 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:polishParagraph",
+      "type": "function",
+      "name": "polishParagraph",
+      "summary": "Polimento final de um parágrafo da resposta: normaliza espaços e aplica ênfase inline antes da renderização.",
+      "tags": ["chat", "formatting", "text"],
+      "complexity": "simple",
+      "lineRange": { "start": 141, "end": 150 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:ChatAgent",
+      "type": "class",
+      "name": "ChatAgent",
+      "summary": "Enum dos agentes atendidos pelo chat (Hermes e modelo escolhido), ligando cada modo à rota de requisição e ao título exibido no topo e no rastro.",
+      "tags": ["chat", "enum", "routing", "domain"],
+      "complexity": "moderate",
+      "lineRange": { "start": 9, "end": 23 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:ChatCommand",
+      "type": "class",
+      "name": "ChatCommand",
+      "summary": "Modelo do comando de barra reconhecido no chat, carregando modo, texto restante e o intervalo do trecho destacado no campo.",
+      "tags": ["chat", "command", "data-model"],
+      "complexity": "simple",
+      "lineRange": { "start": 74, "end": 84 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:parseChatCommand",
+      "type": "function",
+      "name": "parseChatCommand",
+      "summary": "Reconhece um comando de modo do chat na mensagem digitada e devolve o modo, o texto que o segue e se ele deve ser enviado na hora.",
+      "tags": ["chat", "command-parser", "entry-point"],
+      "complexity": "simple",
+      "lineRange": { "start": 59, "end": 68 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:parseCommand",
+      "type": "function",
+      "name": "parseCommand",
+      "summary": "Parser principal dos comandos de barra: valida o prefixo, escolhe o provedor quando o comando é `/claude`, `/openai` ou `/openrouter` e monta o `ChatCommand`.",
+      "tags": ["chat", "command-parser", "provider-selection"],
+      "complexity": "moderate",
+      "lineRange": { "start": 105, "end": 123 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt:keystoreAead", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt:freeTimeSlots", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt:freeTimeSlots", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt:splitFrontmatter", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt:splitFrontmatter", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt:ArtifactType", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt:ArtifactType", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt:artifactDrawersOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt:artifactDrawersOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt:artifactRowFacts", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt:artifactRowFacts", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt:artifactTypeLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt:artifactTypeLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt:markdownBodyOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt:markdownBodyOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:whenLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:whenLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:dateLineOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:dateLineOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:macroShares", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt:macroShares", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:answerChoices", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:answerChoices", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:plainText", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:plainText", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:polishParagraph", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt:polishParagraph", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:ChatAgent", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:ChatAgent", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:ChatCommand", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:ChatCommand", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:parseChatCommand", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:parseChatCommand", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:parseCommand", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt:parseCommand", "type": "exports", "weight": 0.8, "direction": "forward" }
+  ]
+}

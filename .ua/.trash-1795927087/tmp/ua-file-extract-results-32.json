@@ -1,0 +1,4860 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 30,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 30,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 30,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/lib/agent-chat/model-favorites.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 97,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "names",
+          "startLine": 30,
+          "endLine": 30,
+          "params": [
+            "rows"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "names",
+          "callee": "rows.map",
+          "lineNumber": 30
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/model-favorites.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 108,
+      "nonEmptyLines": 95,
+      "functions": [
+        {
+          "name": "isFavorite",
+          "startLine": 33,
+          "endLine": 35,
+          "params": [
+            "favorites",
+            "provider",
+            "model"
+          ]
+        },
+        {
+          "name": "toggleFavorite",
+          "startLine": 38,
+          "endLine": 42,
+          "params": [
+            "favorites",
+            "provider",
+            "model"
+          ]
+        },
+        {
+          "name": "normalize",
+          "startLine": 45,
+          "endLine": 47,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "filterModels",
+          "startLine": 50,
+          "endLine": 57,
+          "params": [
+            "models",
+            "query"
+          ]
+        },
+        {
+          "name": "modelRows",
+          "startLine": 63,
+          "endLine": 81,
+          "params": [
+            "options",
+            "favorites",
+            "selection",
+            "tab",
+            "query"
+          ]
+        },
+        {
+          "name": "readStoredFavorites",
+          "startLine": 84,
+          "endLine": 100,
+          "params": []
+        },
+        {
+          "name": "writeStoredFavorites",
+          "startLine": 102,
+          "endLine": 108,
+          "params": [
+            "favorites"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MODEL_FAVORITES_KEY",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "isFavorite",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "toggleFavorite",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "filterModels",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "modelRows",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "readStoredFavorites",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "writeStoredFavorites",
+          "line": 102,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isFavorite",
+          "callee": "favorites.some",
+          "lineNumber": 34
+        },
+        {
+          "caller": "toggleFavorite",
+          "callee": "isFavorite",
+          "lineNumber": 39
+        },
+        {
+          "caller": "toggleFavorite",
+          "callee": "favorites.filter",
+          "lineNumber": 40
+        },
+        {
+          "caller": "normalize",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase",
+          "lineNumber": 46
+        },
+        {
+          "caller": "normalize",
+          "callee": "text.normalize(\"NFD\").replace",
+          "lineNumber": 46
+        },
+        {
+          "caller": "normalize",
+          "callee": "text.normalize",
+          "lineNumber": 46
+        },
+        {
+          "caller": "filterModels",
+          "callee": "normalize(query).split(/\\s+/).filter",
+          "lineNumber": 51
+        },
+        {
+          "caller": "filterModels",
+          "callee": "normalize(query).split",
+          "lineNumber": 51
+        },
+        {
+          "caller": "filterModels",
+          "callee": "normalize",
+          "lineNumber": 51
+        },
+        {
+          "caller": "filterModels",
+          "callee": "models.filter",
+          "lineNumber": 53
+        },
+        {
+          "caller": "filterModels",
+          "callee": "normalize",
+          "lineNumber": 54
+        },
+        {
+          "caller": "filterModels",
+          "callee": "words.every",
+          "lineNumber": 55
+        },
+        {
+          "caller": "filterModels",
+          "callee": "haystack.includes",
+          "lineNumber": 55
+        },
+        {
+          "caller": "modelRows",
+          "callee": "favorites.flatMap",
+          "lineNumber": 71
+        },
+        {
+          "caller": "modelRows",
+          "callee": "providerOf(options, entry.provider)?.models.find",
+          "lineNumber": 72
+        },
+        {
+          "caller": "modelRows",
+          "callee": "providerOf",
+          "lineNumber": 72
+        },
+        {
+          "caller": "modelRows",
+          "callee": "(providerOf(options, tab)?.models ?? []).map",
+          "lineNumber": 75
+        },
+        {
+          "caller": "modelRows",
+          "callee": "providerOf",
+          "lineNumber": 75
+        },
+        {
+          "caller": "modelRows",
+          "callee": "filterModels(offered, query).map",
+          "lineNumber": 76
+        },
+        {
+          "caller": "modelRows",
+          "callee": "filterModels",
+          "lineNumber": 76
+        },
+        {
+          "caller": "modelRows",
+          "callee": "isFavorite",
+          "lineNumber": 78
+        },
+        {
+          "caller": "readStoredFavorites",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 86
+        },
+        {
+          "caller": "readStoredFavorites",
+          "callee": "JSON.parse",
+          "lineNumber": 87
+        },
+        {
+          "caller": "readStoredFavorites",
+          "callee": "Array.isArray",
+          "lineNumber": 88
+        },
+        {
+          "caller": "readStoredFavorites",
+          "callee": "PROVIDERS.find",
+          "lineNumber": 91
+        },
+        {
+          "caller": "readStoredFavorites",
+          "callee": "isFavorite",
+          "lineNumber": 92
+        },
+        {
+          "caller": "readStoredFavorites",
+          "callee": "favorites.push",
+          "lineNumber": 93
+        },
+        {
+          "caller": "writeStoredFavorites",
+          "callee": "window.localStorage.setItem",
+          "lineNumber": 104
+        },
+        {
+          "caller": "writeStoredFavorites",
+          "callee": "JSON.stringify",
+          "lineNumber": 104
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 7,
+        "functionCount": 7,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 183,
+      "nonEmptyLines": 164,
+      "functions": [
+        {
+          "name": "publish",
+          "startLine": 35,
+          "endLine": 38,
+          "params": [
+            "next"
+          ]
+        },
+        {
+          "name": "subscribe",
+          "startLine": 40,
+          "endLine": 45,
+          "params": [
+            "listener"
+          ]
+        },
+        {
+          "name": "commit",
+          "startLine": 47,
+          "endLine": 50,
+          "params": [
+            "state"
+          ]
+        },
+        {
+          "name": "loadModelOptions",
+          "startLine": 57,
+          "endLine": 81,
+          "params": [
+            "fresh"
+          ]
+        },
+        {
+          "name": "currentModelSelection",
+          "startLine": 84,
+          "endLine": 86,
+          "params": []
+        },
+        {
+          "name": "currentModelOptions",
+          "startLine": 88,
+          "endLine": 90,
+          "params": []
+        },
+        {
+          "name": "modelSelectionForRequest",
+          "startLine": 96,
+          "endLine": 103,
+          "params": []
+        },
+        {
+          "name": "chooseModelProvider",
+          "startLine": 106,
+          "endLine": 112,
+          "params": [
+            "provider"
+          ]
+        },
+        {
+          "name": "chooseModel",
+          "startLine": 118,
+          "endLine": 124,
+          "params": [
+            "model",
+            "provider"
+          ]
+        },
+        {
+          "name": "toggleModelFavorite",
+          "startLine": 127,
+          "endLine": 131,
+          "params": [
+            "provider",
+            "model"
+          ]
+        },
+        {
+          "name": "chooseModelEffort",
+          "startLine": 133,
+          "endLine": 135,
+          "params": [
+            "effort"
+          ]
+        },
+        {
+          "name": "resetModelSelectionStore",
+          "startLine": 138,
+          "endLine": 143,
+          "params": []
+        },
+        {
+          "name": "getSnapshot",
+          "startLine": 163,
+          "endLine": 163,
+          "params": []
+        },
+        {
+          "name": "getServerSnapshot",
+          "startLine": 164,
+          "endLine": 164,
+          "params": []
+        },
+        {
+          "name": "useModelSelection",
+          "startLine": 167,
+          "endLine": 183,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "loadModelOptions",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "currentModelSelection",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "currentModelOptions",
+          "line": 88,
+          "isDefault": false
+        },
+        {
+          "name": "modelSelectionForRequest",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "chooseModelProvider",
+          "line": 106,
+          "isDefault": false
+        },
+        {
+          "name": "chooseModel",
+          "line": 118,
+          "isDefault": false
+        },
+        {
+          "name": "toggleModelFavorite",
+          "line": 127,
+          "isDefault": false
+        },
+        {
+          "name": "chooseModelEffort",
+          "line": 133,
+          "isDefault": false
+        },
+        {
+          "name": "resetModelSelectionStore",
+          "line": 138,
+          "isDefault": false
+        },
+        {
+          "name": "useModelSelection",
+          "line": 167,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "publish",
+          "callee": "listener",
+          "lineNumber": 37
+        },
+        {
+          "caller": "subscribe",
+          "callee": "listeners.add",
+          "lineNumber": 41
+        },
+        {
+          "caller": "subscribe",
+          "callee": "listeners.delete",
+          "lineNumber": 43
+        },
+        {
+          "caller": "commit",
+          "callee": "publish",
+          "lineNumber": 48
+        },
+        {
+          "caller": "commit",
+          "callee": "writeStoredSelection",
+          "lineNumber": 49
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "Promise.resolve",
+          "lineNumber": 59
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "Promise.reject",
+          "lineNumber": 60
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "getModelOptions().then",
+          "lineNumber": 61
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "getModelOptions",
+          "lineNumber": 61
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "resolveSelection",
+          "lineNumber": 65
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "readStoredSelection",
+          "lineNumber": 65
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "publish",
+          "lineNumber": 66
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "readStoredFavorites",
+          "lineNumber": 66
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "writeStoredSelection",
+          "lineNumber": 67
+        },
+        {
+          "caller": "loadModelOptions",
+          "callee": "publish",
+          "lineNumber": 75
+        },
+        {
+          "caller": "modelSelectionForRequest",
+          "callee": "loadModelOptions",
+          "lineNumber": 98
+        },
+        {
+          "caller": "modelSelectionForRequest",
+          "callee": "currentModelSelection",
+          "lineNumber": 102
+        },
+        {
+          "caller": "chooseModelProvider",
+          "callee": "providerOf",
+          "lineNumber": 108
+        },
+        {
+          "caller": "chooseModelProvider",
+          "callee": "withProvider",
+          "lineNumber": 109
+        },
+        {
+          "caller": "chooseModelProvider",
+          "callee": "resolveSelection",
+          "lineNumber": 109
+        },
+        {
+          "caller": "chooseModelProvider",
+          "callee": "readStoredSelection",
+          "lineNumber": 109
+        },
+        {
+          "caller": "chooseModelProvider",
+          "callee": "commit",
+          "lineNumber": 110
+        },
+        {
+          "caller": "chooseModel",
+          "callee": "providerOf(options, target)?.models.some",
+          "lineNumber": 122
+        },
+        {
+          "caller": "chooseModel",
+          "callee": "providerOf",
+          "lineNumber": 122
+        },
+        {
+          "caller": "chooseModel",
+          "callee": "commit",
+          "lineNumber": 123
+        },
+        {
+          "caller": "chooseModel",
+          "callee": "withModel",
+          "lineNumber": 123
+        },
+        {
+          "caller": "chooseModel",
+          "callee": "withProvider",
+          "lineNumber": 123
+        },
+        {
+          "caller": "toggleModelFavorite",
+          "callee": "toggleFavorite",
+          "lineNumber": 128
+        },
+        {
+          "caller": "toggleModelFavorite",
+          "callee": "publish",
+          "lineNumber": 129
+        },
+        {
+          "caller": "toggleModelFavorite",
+          "callee": "writeStoredFavorites",
+          "lineNumber": 130
+        },
+        {
+          "caller": "chooseModelEffort",
+          "callee": "commit",
+          "lineNumber": 134
+        },
+        {
+          "caller": "chooseModelEffort",
+          "callee": "withEffort",
+          "lineNumber": 134
+        },
+        {
+          "caller": "resetModelSelectionStore",
+          "callee": "listener",
+          "lineNumber": 142
+        },
+        {
+          "caller": "useModelSelection",
+          "callee": "useSyncExternalStore",
+          "lineNumber": 168
+        },
+        {
+          "caller": "useModelSelection",
+          "callee": "useCallback",
+          "lineNumber": 169
+        },
+        {
+          "caller": "useModelSelection",
+          "callee": "chooseModelProvider",
+          "lineNumber": 170
+        },
+        {
+          "caller": "useModelSelection",
+          "callee": "useCallback",
+          "lineNumber": 172
+        },
+        {
+          "caller": "useModelSelection",
+          "callee": "loadModelOptions(true).then",
+          "lineNumber": 172
+        },
+        {
+          "caller": "useModelSelection",
+          "callee": "loadModelOptions",
+          "lineNumber": 172
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 10,
+        "functionCount": 15,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/model-selection.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 109,
+      "nonEmptyLines": 92,
+      "functions": [
+        {
+          "name": "providerOffText",
+          "startLine": 18,
+          "endLine": 22,
+          "params": [
+            "provider"
+          ]
+        },
+        {
+          "name": "providerOf",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "options",
+            "id"
+          ]
+        },
+        {
+          "name": "modelName",
+          "startLine": 29,
+          "endLine": 32,
+          "params": [
+            "options",
+            "selection"
+          ]
+        },
+        {
+          "name": "providerName",
+          "startLine": 35,
+          "endLine": 37,
+          "params": [
+            "options",
+            "id"
+          ]
+        },
+        {
+          "name": "modelFooter",
+          "startLine": 40,
+          "endLine": 42,
+          "params": [
+            "options",
+            "selection"
+          ]
+        },
+        {
+          "name": "isProvider",
+          "startLine": 44,
+          "endLine": 46,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isEffort",
+          "startLine": 48,
+          "endLine": 50,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "readStoredSelection",
+          "startLine": 53,
+          "endLine": 70,
+          "params": []
+        },
+        {
+          "name": "writeStoredSelection",
+          "startLine": 72,
+          "endLine": 78,
+          "params": [
+            "state"
+          ]
+        },
+        {
+          "name": "resolveSelection",
+          "startLine": 84,
+          "endLine": 92,
+          "params": [
+            "options",
+            "stored"
+          ]
+        },
+        {
+          "name": "withProvider",
+          "startLine": 95,
+          "endLine": 101,
+          "params": [
+            "options",
+            "state",
+            "id"
+          ]
+        },
+        {
+          "name": "withModel",
+          "startLine": 103,
+          "endLine": 105,
+          "params": [
+            "state",
+            "model"
+          ]
+        },
+        {
+          "name": "withEffort",
+          "startLine": 107,
+          "endLine": 109,
+          "params": [
+            "state",
+            "effort"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MODEL_SELECTION_KEY",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "EFFORT_LABELS",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "providerOffText",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "providerOf",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "modelName",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "providerName",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "modelFooter",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "readStoredSelection",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "writeStoredSelection",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "resolveSelection",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "withProvider",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "withModel",
+          "line": 103,
+          "isDefault": false
+        },
+        {
+          "name": "withEffort",
+          "line": 107,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "providerOf",
+          "callee": "options.providers.find",
+          "lineNumber": 25
+        },
+        {
+          "caller": "modelName",
+          "callee": "providerOf(options, selection.provider)?.models.find",
+          "lineNumber": 30
+        },
+        {
+          "caller": "modelName",
+          "callee": "providerOf",
+          "lineNumber": 30
+        },
+        {
+          "caller": "providerName",
+          "callee": "providerOf",
+          "lineNumber": 36
+        },
+        {
+          "caller": "modelFooter",
+          "callee": "`${modelName(options, selection)} · ${EFFORT_LABELS[selection.effort]} · ${selection.provider}`.toLowerCase",
+          "lineNumber": 41
+        },
+        {
+          "caller": "modelFooter",
+          "callee": "modelName",
+          "lineNumber": 41
+        },
+        {
+          "caller": "isProvider",
+          "callee": "(PROVIDERS as readonly string[]).includes",
+          "lineNumber": 45
+        },
+        {
+          "caller": "isEffort",
+          "callee": "(EFFORTS as readonly string[]).includes",
+          "lineNumber": 49
+        },
+        {
+          "caller": "readStoredSelection",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 55
+        },
+        {
+          "caller": "readStoredSelection",
+          "callee": "JSON.parse",
+          "lineNumber": 57
+        },
+        {
+          "caller": "readStoredSelection",
+          "callee": "isProvider",
+          "lineNumber": 60
+        },
+        {
+          "caller": "readStoredSelection",
+          "callee": "isEffort",
+          "lineNumber": 60
+        },
+        {
+          "caller": "writeStoredSelection",
+          "callee": "window.localStorage.setItem",
+          "lineNumber": 74
+        },
+        {
+          "caller": "writeStoredSelection",
+          "callee": "JSON.stringify",
+          "lineNumber": 74
+        },
+        {
+          "caller": "resolveSelection",
+          "callee": "providerOf",
+          "lineNumber": 87
+        },
+        {
+          "caller": "resolveSelection",
+          "callee": "provider.models.some",
+          "lineNumber": 89
+        },
+        {
+          "caller": "resolveSelection",
+          "callee": "options.efforts.includes",
+          "lineNumber": 90
+        },
+        {
+          "caller": "withProvider",
+          "callee": "providerOf",
+          "lineNumber": 96
+        },
+        {
+          "caller": "withProvider",
+          "callee": "provider.models.some",
+          "lineNumber": 99
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 13,
+        "functionCount": 13,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/pending-step.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 49,
+      "nonEmptyLines": 43,
+      "functions": [
+        {
+          "name": "process",
+          "startLine": 8,
+          "endLine": 17,
+          "params": [
+            "steps"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/pending-step.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "pendingStepLabel",
+          "startLine": 13,
+          "endLine": 28,
+          "params": [
+            "messages",
+            "pending"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "pendingStepLabel",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "pendingStepLabel",
+          "callee": "steps.find",
+          "lineNumber": 17
+        },
+        {
+          "caller": "pendingStepLabel",
+          "callee": "steps.find",
+          "lineNumber": 18
+        },
+        {
+          "caller": "pendingStepLabel",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 18
+        },
+        {
+          "caller": "pendingStepLabel",
+          "callee": "steps.at",
+          "lineNumber": 19
+        },
+        {
+          "caller": "pendingStepLabel",
+          "callee": "[...message.steps].reverse().find",
+          "lineNumber": 23
+        },
+        {
+          "caller": "pendingStepLabel",
+          "callee": "[...message.steps].reverse",
+          "lineNumber": 23
+        },
+        {
+          "caller": "pendingStepLabel",
+          "callee": "message.steps.at",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/review-choice.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 18,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/review-choice.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 15,
+      "functions": [
+        {
+          "name": "reviewChoiceOf",
+          "startLine": 8,
+          "endLine": 12,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "toggledReviewChoice",
+          "startLine": 15,
+          "endLine": 17,
+          "params": [
+            "current",
+            "tapped"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "reviewChoiceOf",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "toggledReviewChoice",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 179,
+      "nonEmptyLines": 142,
+      "functions": [
+        {
+          "name": "requests",
+          "startLine": 23,
+          "endLine": 23,
+          "params": []
+        },
+        {
+          "name": "posts",
+          "startLine": 24,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "bodyOf",
+          "startLine": 25,
+          "endLine": 25,
+          "params": [
+            "index"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 27,
+          "endLine": 31,
+          "params": []
+        },
+        {
+          "name": "ask",
+          "startLine": 36,
+          "endLine": 40,
+          "params": [
+            "chat",
+            "text"
+          ]
+        },
+        {
+          "name": "openChat",
+          "startLine": 133,
+          "endLine": 135,
+          "params": [
+            "id",
+            "title",
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requests",
+          "callee": "api.store.table",
+          "lineNumber": 23
+        },
+        {
+          "caller": "posts",
+          "callee": "api.calls.filter",
+          "lineNumber": 24
+        },
+        {
+          "caller": "bodyOf",
+          "callee": "posts",
+          "lineNumber": 25
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 28
+        },
+        {
+          "caller": "setup",
+          "callee": "renderHook",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setup",
+          "callee": "useAgentChat",
+          "lineNumber": 29
+        },
+        {
+          "caller": "ask",
+          "callee": "act",
+          "lineNumber": 37
+        },
+        {
+          "caller": "ask",
+          "callee": "chat.current.send",
+          "lineNumber": 37
+        },
+        {
+          "caller": "ask",
+          "callee": "waitFor",
+          "lineNumber": 38
+        },
+        {
+          "caller": "ask",
+          "callee": "expect(chat.current.pending?.requestId).toBeTruthy",
+          "lineNumber": 38
+        },
+        {
+          "caller": "ask",
+          "callee": "expect",
+          "lineNumber": 38
+        },
+        {
+          "caller": "openChat",
+          "callee": "requestFixture",
+          "lineNumber": 134
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 290,
+      "nonEmptyLines": 231,
+      "functions": [
+        {
+          "name": "serve",
+          "startLine": 19,
+          "endLine": 23,
+          "params": [
+            "hermes"
+          ]
+        },
+        {
+          "name": "requests",
+          "startLine": 25,
+          "endLine": 25,
+          "params": []
+        },
+        {
+          "name": "ids",
+          "startLine": 26,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "hermesPosts",
+          "startLine": 27,
+          "endLine": 27,
+          "params": []
+        },
+        {
+          "name": "stepsPosts",
+          "startLine": 28,
+          "endLine": 28,
+          "params": []
+        },
+        {
+          "name": "bodyOf",
+          "startLine": 29,
+          "endLine": 29,
+          "params": [
+            "index"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 31,
+          "endLine": 35,
+          "params": []
+        },
+        {
+          "name": "ask",
+          "startLine": 43,
+          "endLine": 47,
+          "params": [
+            "chat",
+            "text"
+          ]
+        },
+        {
+          "name": "thinking",
+          "startLine": 49,
+          "endLine": 54,
+          "params": [
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "serve",
+          "callee": "createFakeApi",
+          "lineNumber": 20
+        },
+        {
+          "caller": "serve",
+          "callee": "requestsArea",
+          "lineNumber": 20
+        },
+        {
+          "caller": "serve",
+          "callee": "net.authedFetch.mockReset",
+          "lineNumber": 21
+        },
+        {
+          "caller": "serve",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 22
+        },
+        {
+          "caller": "requests",
+          "callee": "api.store.table",
+          "lineNumber": 25
+        },
+        {
+          "caller": "ids",
+          "callee": "requests().keys",
+          "lineNumber": 26
+        },
+        {
+          "caller": "ids",
+          "callee": "requests",
+          "lineNumber": 26
+        },
+        {
+          "caller": "hermesPosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 27
+        },
+        {
+          "caller": "stepsPosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 28
+        },
+        {
+          "caller": "bodyOf",
+          "callee": "hermesPosts",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 32
+        },
+        {
+          "caller": "setup",
+          "callee": "renderHook",
+          "lineNumber": 33
+        },
+        {
+          "caller": "setup",
+          "callee": "useAgentChat",
+          "lineNumber": 33
+        },
+        {
+          "caller": "ask",
+          "callee": "act",
+          "lineNumber": 44
+        },
+        {
+          "caller": "ask",
+          "callee": "chat.current.send",
+          "lineNumber": 44
+        },
+        {
+          "caller": "ask",
+          "callee": "waitFor",
+          "lineNumber": 45
+        },
+        {
+          "caller": "ask",
+          "callee": "expect(chat.current.pending?.requestId).toBeDefined",
+          "lineNumber": 45
+        },
+        {
+          "caller": "ask",
+          "callee": "expect",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 433,
+      "nonEmptyLines": 359,
+      "functions": [
+        {
+          "name": "serve",
+          "startLine": 20,
+          "endLine": 24,
+          "params": [
+            "model",
+            "modelOptions"
+          ]
+        },
+        {
+          "name": "requests",
+          "startLine": 26,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "ids",
+          "startLine": 27,
+          "endLine": 27,
+          "params": []
+        },
+        {
+          "name": "posts",
+          "startLine": 28,
+          "endLine": 28,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "modelPosts",
+          "startLine": 29,
+          "endLine": 29,
+          "params": []
+        },
+        {
+          "name": "optionsCalls",
+          "startLine": 30,
+          "endLine": 30,
+          "params": []
+        },
+        {
+          "name": "stored",
+          "startLine": 31,
+          "endLine": 31,
+          "params": []
+        },
+        {
+          "name": "setup",
+          "startLine": 33,
+          "endLine": 37,
+          "params": []
+        },
+        {
+          "name": "ask",
+          "startLine": 41,
+          "endLine": 45,
+          "params": [
+            "chat",
+            "text"
+          ]
+        },
+        {
+          "name": "enter",
+          "startLine": 48,
+          "endLine": 51,
+          "params": [
+            "chat",
+            "command"
+          ]
+        },
+        {
+          "name": "working",
+          "startLine": 53,
+          "endLine": 61,
+          "params": [
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "serve",
+          "callee": "createFakeApi",
+          "lineNumber": 21
+        },
+        {
+          "caller": "serve",
+          "callee": "requestsArea",
+          "lineNumber": 21
+        },
+        {
+          "caller": "serve",
+          "callee": "net.authedFetch.mockReset",
+          "lineNumber": 22
+        },
+        {
+          "caller": "serve",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 23
+        },
+        {
+          "caller": "requests",
+          "callee": "api.store.table",
+          "lineNumber": 26
+        },
+        {
+          "caller": "ids",
+          "callee": "requests().keys",
+          "lineNumber": 27
+        },
+        {
+          "caller": "ids",
+          "callee": "requests",
+          "lineNumber": 27
+        },
+        {
+          "caller": "posts",
+          "callee": "api.calls.filter",
+          "lineNumber": 28
+        },
+        {
+          "caller": "modelPosts",
+          "callee": "posts",
+          "lineNumber": 29
+        },
+        {
+          "caller": "optionsCalls",
+          "callee": "api.calls.filter",
+          "lineNumber": 30
+        },
+        {
+          "caller": "stored",
+          "callee": "JSON.parse",
+          "lineNumber": 31
+        },
+        {
+          "caller": "stored",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 31
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 34
+        },
+        {
+          "caller": "setup",
+          "callee": "renderHook",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setup",
+          "callee": "useAgentChat",
+          "lineNumber": 35
+        },
+        {
+          "caller": "ask",
+          "callee": "act",
+          "lineNumber": 42
+        },
+        {
+          "caller": "ask",
+          "callee": "chat.current.send",
+          "lineNumber": 42
+        },
+        {
+          "caller": "ask",
+          "callee": "waitFor",
+          "lineNumber": 43
+        },
+        {
+          "caller": "ask",
+          "callee": "expect(chat.current.pending?.requestId).toBeTruthy",
+          "lineNumber": 43
+        },
+        {
+          "caller": "ask",
+          "callee": "expect",
+          "lineNumber": 43
+        },
+        {
+          "caller": "enter",
+          "callee": "act",
+          "lineNumber": 49
+        },
+        {
+          "caller": "enter",
+          "callee": "chat.current.send",
+          "lineNumber": 49
+        },
+        {
+          "caller": "enter",
+          "callee": "waitFor",
+          "lineNumber": 50
+        },
+        {
+          "caller": "enter",
+          "callee": "expect(chat.current.pending).toBeNull",
+          "lineNumber": 50
+        },
+        {
+          "caller": "enter",
+          "callee": "expect",
+          "lineNumber": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 243,
+      "nonEmptyLines": 195,
+      "functions": [
+        {
+          "name": "turn",
+          "startLine": 21,
+          "endLine": 32,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "seed",
+          "startLine": 39,
+          "endLine": 45,
+          "params": [
+            "conversations",
+            "options"
+          ]
+        },
+        {
+          "name": "conversation",
+          "startLine": 47,
+          "endLine": 54,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 56,
+          "endLine": 58,
+          "params": []
+        },
+        {
+          "name": "posts",
+          "startLine": 60,
+          "endLine": 60,
+          "params": []
+        },
+        {
+          "name": "summary",
+          "startLine": 62,
+          "endLine": 63,
+          "params": [
+            "messages"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "seed",
+          "callee": "createFakeApi",
+          "lineNumber": 40
+        },
+        {
+          "caller": "seed",
+          "callee": "requestsArea",
+          "lineNumber": 40
+        },
+        {
+          "caller": "seed",
+          "callee": "api.store.table<string>(\"requestOwners\").set",
+          "lineNumber": 42
+        },
+        {
+          "caller": "seed",
+          "callee": "api.store.table",
+          "lineNumber": 42
+        },
+        {
+          "caller": "seed",
+          "callee": "net.authedFetch.mockReset",
+          "lineNumber": 43
+        },
+        {
+          "caller": "seed",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 44
+        },
+        {
+          "caller": "conversation",
+          "callee": "requestFixture",
+          "lineNumber": 50
+        },
+        {
+          "caller": "setup",
+          "callee": "renderHook",
+          "lineNumber": 57
+        },
+        {
+          "caller": "setup",
+          "callee": "useAgentChat",
+          "lineNumber": 57
+        },
+        {
+          "caller": "posts",
+          "callee": "api.calls.filter",
+          "lineNumber": 60
+        },
+        {
+          "caller": "summary",
+          "callee": "messages.map",
+          "lineNumber": 63
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 289,
+      "nonEmptyLines": 241,
+      "functions": [
+        {
+          "name": "requests",
+          "startLine": 24,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "ids",
+          "startLine": 25,
+          "endLine": 25,
+          "params": []
+        },
+        {
+          "name": "posts",
+          "startLine": 26,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "bodyOf",
+          "startLine": 27,
+          "endLine": 27,
+          "params": [
+            "index"
+          ]
+        },
+        {
+          "name": "clientIdOf",
+          "startLine": 28,
+          "endLine": 28,
+          "params": [
+            "index"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 30,
+          "endLine": 34,
+          "params": []
+        },
+        {
+          "name": "ask",
+          "startLine": 42,
+          "endLine": 46,
+          "params": [
+            "chat",
+            "text"
+          ]
+        },
+        {
+          "name": "step",
+          "startLine": 48,
+          "endLine": 48,
+          "params": [
+            "id",
+            "label",
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requests",
+          "callee": "api.store.table",
+          "lineNumber": 24
+        },
+        {
+          "caller": "ids",
+          "callee": "requests().keys",
+          "lineNumber": 25
+        },
+        {
+          "caller": "ids",
+          "callee": "requests",
+          "lineNumber": 25
+        },
+        {
+          "caller": "posts",
+          "callee": "api.calls.filter",
+          "lineNumber": 26
+        },
+        {
+          "caller": "bodyOf",
+          "callee": "posts",
+          "lineNumber": 27
+        },
+        {
+          "caller": "clientIdOf",
+          "callee": "bodyOf",
+          "lineNumber": 28
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 31
+        },
+        {
+          "caller": "setup",
+          "callee": "renderHook",
+          "lineNumber": 32
+        },
+        {
+          "caller": "setup",
+          "callee": "useAgentChat",
+          "lineNumber": 32
+        },
+        {
+          "caller": "ask",
+          "callee": "act",
+          "lineNumber": 43
+        },
+        {
+          "caller": "ask",
+          "callee": "chat.current.send",
+          "lineNumber": 43
+        },
+        {
+          "caller": "ask",
+          "callee": "waitFor",
+          "lineNumber": 44
+        },
+        {
+          "caller": "ask",
+          "callee": "expect(chat.current.pending?.requestId).toBeTruthy",
+          "lineNumber": 44
+        },
+        {
+          "caller": "ask",
+          "callee": "expect",
+          "lineNumber": 44
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 143,
+      "nonEmptyLines": 117,
+      "functions": [
+        {
+          "name": "transcriptionPosts",
+          "startLine": 18,
+          "endLine": 18,
+          "params": []
+        },
+        {
+          "name": "stepsPosts",
+          "startLine": 19,
+          "endLine": 19,
+          "params": []
+        },
+        {
+          "name": "modelPosts",
+          "startLine": 20,
+          "endLine": 20,
+          "params": []
+        },
+        {
+          "name": "hermesPosts",
+          "startLine": 21,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "setup",
+          "startLine": 29,
+          "endLine": 33,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "transcriptionPosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 18
+        },
+        {
+          "caller": "stepsPosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 19
+        },
+        {
+          "caller": "modelPosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 20
+        },
+        {
+          "caller": "hermesPosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 21
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "renderHook",
+          "lineNumber": 31
+        },
+        {
+          "caller": "setup",
+          "callee": "useAgentChat",
+          "lineNumber": 31
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 78,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "useAgentChat",
+          "startLine": 35,
+          "endLine": 78,
+          "params": [
+            "{\n  userId,\n  context,\n  onEntitiesChanged,\n  processPollMs = 1000,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AgentChatConversation",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgentChatEntityRef",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgentChatMessage",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgentChatOther",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgentChatPending",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgentChatTrace",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgentTraceView",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "ChatFailureCode",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "agentEndLabel",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "agentEndText",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "agentFailureText",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "endCode",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "startFailureCode",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "useAgentChat",
+          "line": 35,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useAgentChat",
+          "callee": "useChatSession",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useAgentChat",
+          "callee": "useChatFollowing",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useAgentChat",
+          "callee": "useChatSending",
+          "lineNumber": 43
+        },
+        {
+          "caller": "useAgentChat",
+          "callee": "useChatConversation",
+          "lineNumber": 44
+        },
+        {
+          "caller": "useAgentChat",
+          "callee": "Boolean",
+          "lineNumber": 64
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 14,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-conversation.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 233,
+      "nonEmptyLines": 218,
+      "functions": [
+        {
+          "name": "useChatConversation",
+          "startLine": 24,
+          "endLine": 233,
+          "params": [
+            "session",
+            "following",
+            "userId"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useChatConversation",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useChatConversation",
+          "callee": "useCallback",
+          "lineNumber": 37
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "messagesRef.current.find",
+          "lineNumber": 40
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "leaving.set",
+          "lineNumber": 43
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "leaving.set",
+          "lineNumber": 45
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "setConversationModel",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitAgentMode",
+          "lineNumber": 51
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitPending",
+          "lineNumber": 52
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitConversation",
+          "lineNumber": 53
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitReview",
+          "lineNumber": 54
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "followingRef.current.clear",
+          "lineNumber": 55
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "setMessages",
+          "lineNumber": 58
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "setTraces",
+          "lineNumber": 60
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "watchInBackground",
+          "lineNumber": 61
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "useCallback",
+          "lineNumber": 68
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "leaveScreen",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "loadModelOptions(true).catch",
+          "lineNumber": 70
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "loadModelOptions",
+          "lineNumber": 70
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "useCallback",
+          "lineNumber": 80
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "messagesRef.current.find",
+          "lineNumber": 86
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitConversation",
+          "lineNumber": 87
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "getRequest",
+          "lineNumber": 94
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitMessages",
+          "lineNumber": 98
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "leaveScreen",
+          "lineNumber": 106
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "backgroundRef.current.delete",
+          "lineNumber": 108
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "setOthers",
+          "lineNumber": 109
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "current.filter",
+          "lineNumber": 109
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "turnsOf",
+          "lineNumber": 112
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "agentOf",
+          "lineNumber": 114
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitAgentMode",
+          "lineNumber": 115
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitConversation",
+          "lineNumber": 116
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitReview",
+          "lineNumber": 117
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "reviewChoiceOf",
+          "lineNumber": 117
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "rememberConversation",
+          "lineNumber": 118
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "turns.forEach",
+          "lineNumber": 122
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "turnView",
+          "lineNumber": 123
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "agentOf",
+          "lineNumber": 124
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "isOpenRequest",
+          "lineNumber": 125
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 126
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "endCode",
+          "lineNumber": 127
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "opened.push",
+          "lineNumber": 129
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "opened.push",
+          "lineNumber": 130
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "opened.push",
+          "lineNumber": 132
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "opened.push",
+          "lineNumber": 136
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "setMessages",
+          "lineNumber": 142
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitTraces",
+          "lineNumber": 143
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "turns.map",
+          "lineNumber": 144
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "agentOf",
+          "lineNumber": 147
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "isOpenRequest",
+          "lineNumber": 148
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "isOpenRequest",
+          "lineNumber": 154
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "turnView",
+          "lineNumber": 155
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "agentOf",
+          "lineNumber": 156
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "followingRef.current.add",
+          "lineNumber": 157
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "pendingLabelOf",
+          "lineNumber": 158
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "currentModelSelection",
+          "lineNumber": 158
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "currentModelOptions",
+          "lineNumber": 158
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitPending",
+          "lineNumber": 159
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "applyView",
+          "lineNumber": 160
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "followRequest",
+          "lineNumber": 161
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "useCallback",
+          "lineNumber": 175
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "toggledReviewChoice",
+          "lineNumber": 180
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitReview",
+          "lineNumber": 182
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "setConversationReview",
+          "lineNumber": 184
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitReview",
+          "lineNumber": 186
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "useCallback",
+          "lineNumber": 198
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "currentModelOptions",
+          "lineNumber": 201
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "modelName",
+          "lineNumber": 202
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "providerName",
+          "lineNumber": 202
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "EFFORT_LABELS[fixed.effort].toLowerCase",
+          "lineNumber": 202
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "commitMessages",
+          "lineNumber": 203
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "operationId",
+          "lineNumber": 203
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "useCallback",
+          "lineNumber": 212
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "(await listRequests()).filter",
+          "lineNumber": 217
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "listRequests",
+          "lineNumber": 217
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "isOpenRequest",
+          "lineNumber": 217
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "open.filter((candidate) => candidate.id !== sessionRef.current).reverse",
+          "lineNumber": 225
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "open.filter",
+          "lineNumber": 225
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "watchInBackground",
+          "lineNumber": 226
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "deferredRef.current.splice",
+          "lineNumber": 229
+        },
+        {
+          "caller": "useChatConversation",
+          "callee": "run",
+          "lineNumber": 229
+        }
+      ],
+      "metrics": {
+        "importCount": 13,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-following.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 241,
+      "nonEmptyLines": 230,
+      "functions": [
+        {
+          "name": "useChatFollowing",
+          "startLine": 27,
+          "endLine": 238,
+          "params": [
+            "session",
+            "processPollMs"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useChatFollowing",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useChatFollowing",
+          "callee": "useCallback",
+          "lineNumber": 38
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "backgroundRef.current.has",
+          "lineNumber": 40
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "backgroundRef.current.add",
+          "lineNumber": 41
+        },
+        {
+          "caller": "leave",
+          "callee": "backgroundRef.current.delete",
+          "lineNumber": 45
+        },
+        {
+          "caller": "leave",
+          "callee": "setOthers",
+          "lineNumber": 46
+        },
+        {
+          "caller": "leave",
+          "callee": "current.filter",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "backgroundRef.current.has",
+          "lineNumber": 48
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "getRequest",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isOpenRequest",
+          "lineNumber": 53
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "touched.has",
+          "lineNumber": 56
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "touched.add",
+          "lineNumber": 57
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "agentOf",
+          "lineNumber": 61
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 61
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "onEntitiesChangedRef.current",
+          "lineNumber": 62
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "leave",
+          "lineNumber": 64
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "setOthers",
+          "lineNumber": 68
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.some",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.map",
+          "lineNumber": 70
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "leave",
+          "lineNumber": 75
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "setTimeout",
+          "lineNumber": 79
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "useCallback",
+          "lineNumber": 85
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "followingRef.current.has",
+          "lineNumber": 88
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 89
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitPending",
+          "lineNumber": 90
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "messagesRef.current.find",
+          "lineNumber": 91
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitMessages",
+          "lineNumber": 93
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.map",
+          "lineNumber": 94
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "RESUMABLE.has",
+          "lineNumber": 103
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitTraces",
+          "lineNumber": 107
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.map",
+          "lineNumber": 107
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "onEntitiesChangedRef.current",
+          "lineNumber": 108
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "useCallback",
+          "lineNumber": 118
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "agentOf",
+          "lineNumber": 121
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "reviewChoiceOf",
+          "lineNumber": 123
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitReview",
+          "lineNumber": 124
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitMessages",
+          "lineNumber": 125
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.filter",
+          "lineNumber": 127
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.map",
+          "lineNumber": 128
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitTraces",
+          "lineNumber": 130
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.map",
+          "lineNumber": 131
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isOpenRequest",
+          "lineNumber": 132
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "pendingLabelOf",
+          "lineNumber": 133
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "currentModelSelection",
+          "lineNumber": 133
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "currentModelOptions",
+          "lineNumber": 133
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isOpenRequest",
+          "lineNumber": 134
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitPending",
+          "lineNumber": 135
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "hermesStepsOf",
+          "lineNumber": 139
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isOpenRequest",
+          "lineNumber": 142
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitMessages",
+          "lineNumber": 143
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.some",
+          "lineNumber": 144
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "current.map",
+          "lineNumber": 145
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "useCallback",
+          "lineNumber": 154
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "applyView",
+          "lineNumber": 156
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 157
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 158
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitPending",
+          "lineNumber": 159
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "agentOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "commitMessages",
+          "lineNumber": 162
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "onEntitiesChangedRef.current",
+          "lineNumber": 166
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "onEntitiesChangedRef.current",
+          "lineNumber": 170
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "onEntitiesChangedRef.current",
+          "lineNumber": 174
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "agentOf",
+          "lineNumber": 176
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "fail",
+          "lineNumber": 177
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "endCode",
+          "lineNumber": 177
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "useCallback",
+          "lineNumber": 186
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "Date.now",
+          "lineNumber": 188
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "followingRef.current.has",
+          "lineNumber": 190
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "getRequest",
+          "lineNumber": 192
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "followingRef.current.has",
+          "lineNumber": 194
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "isOpenRequest",
+          "lineNumber": 195
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "finishRequest",
+          "lineNumber": 196
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "applyView",
+          "lineNumber": 199
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "fail",
+          "lineNumber": 203
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "fail",
+          "lineNumber": 207
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "Date.now",
+          "lineNumber": 211
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "fail",
+          "lineNumber": 212
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "setTimeout",
+          "lineNumber": 215
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "useCallback",
+          "lineNumber": 222
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "cancelRequest(requestId).then",
+          "lineNumber": 226
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "cancelRequest",
+          "lineNumber": 226
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "finishRequest",
+          "lineNumber": 228
+        },
+        {
+          "caller": "useChatFollowing",
+          "callee": "fail",
+          "lineNumber": 232
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-sending.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 291,
+      "nonEmptyLines": 274,
+      "functions": [
+        {
+          "name": "nowIso",
+          "startLine": 22,
+          "endLine": 22,
+          "params": []
+        },
+        {
+          "name": "useChatSending",
+          "startLine": 34,
+          "endLine": 291,
+          "params": [
+            "session",
+            "following",
+            "{ userId, context }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useChatSending",
+          "line": 34,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "nowIso",
+          "callee": "new Date().toISOString",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "fixedFor",
+          "lineNumber": 53
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "modelSelectionForRequest",
+          "lineNumber": 55
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "startRequest",
+          "lineNumber": 56
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "fail",
+          "lineNumber": 65
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "startFailureCode",
+          "lineNumber": 65
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "watchInBackground",
+          "lineNumber": 70
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "rememberConversation",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 79
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "current.filter",
+          "lineNumber": 80
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "showTrace",
+          "lineNumber": 83
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 84
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followRequest",
+          "lineNumber": 85
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 95
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 98
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "requestTranscription",
+          "lineNumber": 101
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "startFailureCode",
+          "lineNumber": 103
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "fail",
+          "lineNumber": 104
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.has",
+          "lineNumber": 107
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 108
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 109
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 110
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "onEntitiesChangedRef.current",
+          "lineNumber": 119
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 130
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "loadModelOptions",
+          "lineNumber": 144
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "fixedFor",
+          "lineNumber": 146
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "currentModelSelection",
+          "lineNumber": 146
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "sendModelMessage",
+          "lineNumber": 148
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "sendHermesMessage",
+          "lineNumber": 150
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitAgentMode",
+          "lineNumber": 156
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 157
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 158
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 160
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "fail",
+          "lineNumber": 163
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "startFailureCode",
+          "lineNumber": 163
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "watchInBackground",
+          "lineNumber": 167
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "rememberConversation",
+          "lineNumber": 173
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "showTrace",
+          "lineNumber": 175
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "pendingLabelOf",
+          "lineNumber": 176
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "currentModelSelection",
+          "lineNumber": 176
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "currentModelOptions",
+          "lineNumber": 176
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 177
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followRequest",
+          "lineNumber": 178
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 188
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "loadModelOptions",
+          "lineNumber": 193
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "currentModelOptions",
+          "lineNumber": 193
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitAgentMode",
+          "lineNumber": 196
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 197
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 198
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 199
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "fail",
+          "lineNumber": 202
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "startFailureCode",
+          "lineNumber": 202
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.has",
+          "lineNumber": 205
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "providerOf",
+          "lineNumber": 206
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 207
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 208
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 209
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "providerOffText",
+          "lineNumber": 209
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "chooseModelProvider",
+          "lineNumber": 212
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "currentModelSelection",
+          "lineNumber": 212
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitAgentMode",
+          "lineNumber": 213
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.delete",
+          "lineNumber": 215
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 216
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 217
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "modelEnterText",
+          "lineNumber": 219
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "runAgent",
+          "lineNumber": 223
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 229
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "text.trim",
+          "lineNumber": 231
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "parseChatCommand",
+          "lineNumber": 234
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitAgentMode",
+          "lineNumber": 239
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 240
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "nowIso",
+          "lineNumber": 240
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "notice",
+          "lineNumber": 240
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitAgentMode",
+          "lineNumber": 244
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 245
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "nowIso",
+          "lineNumber": 245
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "notice",
+          "lineNumber": 245
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitAgentMode",
+          "lineNumber": 248
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 250
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "nowIso",
+          "lineNumber": 250
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "followingRef.current.add",
+          "lineNumber": 251
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitPending",
+          "lineNumber": 252
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "soleYouTubeVideoLink",
+          "lineNumber": 255
+        },
+        {
+          "caller": "run",
+          "callee": "runTranscription",
+          "lineNumber": 260
+        },
+        {
+          "caller": "run",
+          "callee": "enterModelMode",
+          "lineNumber": 261
+        },
+        {
+          "caller": "run",
+          "callee": "runAgent",
+          "lineNumber": 262
+        },
+        {
+          "caller": "run",
+          "callee": "runAgent",
+          "lineNumber": 263
+        },
+        {
+          "caller": "run",
+          "callee": "runRequest",
+          "lineNumber": 264
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "deferredRef.current.push",
+          "lineNumber": 266
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "run",
+          "lineNumber": 267
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 273
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "dispatch",
+          "lineNumber": 273
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "operationId",
+          "lineNumber": 273
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "useCallback",
+          "lineNumber": 276
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "messagesRef.current.find",
+          "lineNumber": 278
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitMessages",
+          "lineNumber": 281
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "current.filter",
+          "lineNumber": 282
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "commitTraces",
+          "lineNumber": 284
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "current.filter",
+          "lineNumber": 284
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "dispatch",
+          "lineNumber": 285
+        },
+        {
+          "caller": "useChatSending",
+          "callee": "operationId",
+          "lineNumber": 285
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-session.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 140,
+      "nonEmptyLines": 126,
+      "functions": [
+        {
+          "name": "useChatSession",
+          "startLine": 18,
+          "endLine": 140,
+          "params": [
+            "onEntitiesChanged"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useChatSession",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 19
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 21
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 23
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setAgentMode",
+          "lineNumber": 25
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useModelSelection",
+          "lineNumber": 28
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 30
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 31
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 32
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 33
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 38
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 40
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 44
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 47
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 49
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 56
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 57
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useState",
+          "lineNumber": 64
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 65
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useRef",
+          "lineNumber": 66
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 67
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setReview",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useEffect",
+          "lineNumber": 72
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "update",
+          "lineNumber": 77
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setMessages",
+          "lineNumber": 78
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 81
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "update",
+          "lineNumber": 82
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setTraces",
+          "lineNumber": 83
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 87
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "commitTraces",
+          "lineNumber": 89
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "current.some",
+          "lineNumber": 90
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "current.map",
+          "lineNumber": 91
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 97
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setConversation",
+          "lineNumber": 99
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 103
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setConversationModel",
+          "lineNumber": 106
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 110
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useCallback",
+          "lineNumber": 115
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "setPending",
+          "lineNumber": 117
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "useEffect",
+          "lineNumber": 120
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "backgroundRef.current.clear",
+          "lineNumber": 124
+        },
+        {
+          "caller": "useChatSession",
+          "callee": "commitPending",
+          "lineNumber": 125
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/user-message-time.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 51,
+      "functions": [
+        {
+          "name": "said",
+          "startLine": 5,
+          "endLine": 7,
+          "params": [
+            "id",
+            "at"
+          ]
+        },
+        {
+          "name": "answer",
+          "startLine": 9,
+          "endLine": 11,
+          "params": [
+            "id"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/user-message-time.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "userMessageMeta",
+          "startLine": 13,
+          "endLine": 29,
+          "params": [
+            "messages"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "userMessageMeta",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "userMessageMeta",
+          "callee": "formatTime",
+          "lineNumber": 18
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "meta.set",
+          "lineNumber": 20
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "new Date(message.at).getTime",
+          "lineNumber": 21
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "new Date(previous).getTime",
+          "lineNumber": 21
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "dayKeyOf",
+          "lineNumber": 22
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "dayKeyOf",
+          "lineNumber": 23
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "shortDate(day).toLowerCase",
+          "lineNumber": 23
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "shortDate",
+          "lineNumber": 23
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "meta.set",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/agent-files.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 161,
+      "nonEmptyLines": 131,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 31,
+          "endLine": 45,
+          "params": [
+            "{ owner = true, hermes = \"off\" }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 32
+        },
+        {
+          "caller": "install",
+          "callee": "agentFilesArea",
+          "lineNumber": 33
+        },
+        {
+          "caller": "install",
+          "callee": "requestsArea",
+          "lineNumber": 33
+        },
+        {
+          "caller": "install",
+          "callee": "agentFileFixture",
+          "lineNumber": 36
+        },
+        {
+          "caller": "install",
+          "callee": "agentFileFixture",
+          "lineNumber": 37
+        },
+        {
+          "caller": "install",
+          "callee": "agentFileBackupFixture",
+          "lineNumber": 40
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 44
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/authed-fetch.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 58,
+      "nonEmptyLines": 45,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/authed-fetch.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "authedFetch",
+          "startLine": 23,
+          "endLine": 33,
+          "params": [
+            "path",
+            "init"
+          ]
+        },
+        {
+          "name": "sendWithSession",
+          "startLine": 35,
+          "endLine": 41,
+          "params": [
+            "path",
+            "init"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ApiError",
+          "startLine": 9,
+          "endLine": 17,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ApiError",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "authedFetch",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "sendWithSession",
+          "line": 35,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 14
+        },
+        {
+          "caller": "authedFetch",
+          "callee": "sendWithSession",
+          "lineNumber": 24
+        },
+        {
+          "caller": "authedFetch",
+          "callee": "response.json",
+          "lineNumber": 32
+        },
+        {
+          "caller": "send",
+          "callee": "fetch",
+          "lineNumber": 36
+        },
+        {
+          "caller": "sendWithSession",
+          "callee": "send",
+          "lineNumber": 37
+        },
+        {
+          "caller": "sendWithSession",
+          "callee": "refreshSession",
+          "lineNumber": 39
+        },
+        {
+          "caller": "sendWithSession",
+          "callee": "send",
+          "lineNumber": 40
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/operation-id.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 7,
+      "functions": [
+        {
+          "name": "operationId",
+          "startLine": 5,
+          "endLine": 7,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "operationId",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "operationId",
+          "callee": "crypto.randomUUID",
+          "lineNumber": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/recurrences.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 181,
+      "nonEmptyLines": 142,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 26,
+          "endLine": 29,
+          "params": [
+            "seed"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 27
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/requests.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 227,
+      "nonEmptyLines": 183,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 27,
+          "endLine": 30,
+          "params": [
+            "hermes"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 28
+        },
+        {
+          "caller": "install",
+          "callee": "requestsArea",
+          "lineNumber": 28
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/requests.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 153,
+      "nonEmptyLines": 137,
+      "functions": [
+        {
+          "name": "announceRequestStarted",
+          "startLine": 35,
+          "endLine": 37,
+          "params": []
+        },
+        {
+          "name": "startRequest",
+          "startLine": 64,
+          "endLine": 68,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "startEditRequest",
+          "startLine": 71,
+          "endLine": 75,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "sendHermesMessage",
+          "startLine": 81,
+          "endLine": 90,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "sendModelMessage",
+          "startLine": 96,
+          "endLine": 105,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "getModelOptions",
+          "startLine": 108,
+          "endLine": 115,
+          "params": []
+        },
+        {
+          "name": "startVoiceRequest",
+          "startLine": 118,
+          "endLine": 122,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "getRequest",
+          "startLine": 125,
+          "endLine": 127,
+          "params": [
+            "requestId"
+          ]
+        },
+        {
+          "name": "listRequests",
+          "startLine": 130,
+          "endLine": 132,
+          "params": [
+            "limit"
+          ]
+        },
+        {
+          "name": "setConversationReview",
+          "startLine": 138,
+          "endLine": 140,
+          "params": [
+            "requestId",
+            "choice"
+          ]
+        },
+        {
+          "name": "cancelRequest",
+          "startLine": 146,
+          "endLine": 153,
+          "params": [
+            "requestId"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "HermesOffError",
+          "startLine": 40,
+          "endLine": 45,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ModelOffError",
+          "startLine": 48,
+          "endLine": 53,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "FoodCancelConflictError",
+          "startLine": 56,
+          "endLine": 61,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "requestsRoutes",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "REQUEST_STARTED_SIGNAL",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "HermesOffError",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "ModelOffError",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "FoodCancelConflictError",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "startRequest",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "startEditRequest",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "sendHermesMessage",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "sendModelMessage",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "getModelOptions",
+          "line": 108,
+          "isDefault": false
+        },
+        {
+          "name": "startVoiceRequest",
+          "line": 118,
+          "isDefault": false
+        },
+        {
+          "name": "getRequest",
+          "line": 125,
+          "isDefault": false
+        },
+        {
+          "name": "listRequests",
+          "line": 130,
+          "isDefault": false
+        },
+        {
+          "name": "setConversationReview",
+          "line": 138,
+          "isDefault": false
+        },
+        {
+          "name": "cancelRequest",
+          "line": 146,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "announceRequestStarted",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 36
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 42
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 50
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 58
+        },
+        {
+          "caller": "startRequest",
+          "callee": "await apiRequest",
+          "lineNumber": 65
+        },
+        {
+          "caller": "startRequest",
+          "callee": "announceRequestStarted",
+          "lineNumber": 66
+        },
+        {
+          "caller": "startEditRequest",
+          "callee": "await apiRequest",
+          "lineNumber": 72
+        },
+        {
+          "caller": "startEditRequest",
+          "callee": "announceRequestStarted",
+          "lineNumber": 73
+        },
+        {
+          "caller": "sendHermesMessage",
+          "callee": "await apiRequest",
+          "lineNumber": 83
+        },
+        {
+          "caller": "sendHermesMessage",
+          "callee": "announceRequestStarted",
+          "lineNumber": 84
+        },
+        {
+          "caller": "sendModelMessage",
+          "callee": "await apiRequest",
+          "lineNumber": 98
+        },
+        {
+          "caller": "sendModelMessage",
+          "callee": "announceRequestStarted",
+          "lineNumber": 99
+        },
+        {
+          "caller": "getModelOptions",
+          "callee": "await apiRequest",
+          "lineNumber": 110
+        },
+        {
+          "caller": "startVoiceRequest",
+          "callee": "await apiRequest",
+          "lineNumber": 119
+        },
+        {
+          "caller": "startVoiceRequest",
+          "callee": "announceRequestStarted",
+          "lineNumber": 120
+        },
+        {
+          "caller": "getRequest",
+          "callee": "apiRequest",
+          "lineNumber": 126
+        },
+        {
+          "caller": "getRequest",
+          "callee": "encodeURIComponent",
+          "lineNumber": 126
+        },
+        {
+          "caller": "listRequests",
+          "callee": "apiRequest",
+          "lineNumber": 131
+        },
+        {
+          "caller": "setConversationReview",
+          "callee": "apiRequest",
+          "lineNumber": 139
+        },
+        {
+          "caller": "setConversationReview",
+          "callee": "encodeURIComponent",
+          "lineNumber": 139
+        },
+        {
+          "caller": "cancelRequest",
+          "callee": "await apiRequest",
+          "lineNumber": 148
+        },
+        {
+          "caller": "cancelRequest",
+          "callee": "encodeURIComponent",
+          "lineNumber": 148
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 15,
+        "functionCount": 11,
+        "classCount": 3
+      }
+    },
+    {
+      "path": "apps/web/src/lib/entity-edit/use-entity-ai-edit.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 112,
+      "nonEmptyLines": 100,
+      "functions": [
+        {
+          "name": "useEntityAiEdit",
+          "startLine": 34,
+          "endLine": 112,
+          "params": [
+            "{ userId, entityType, entityId, onEdited, pollMs = AGENT_REQUEST_POLL_MS }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useEntityAiEdit",
+          "line": 34,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useState",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useState",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useState",
+          "lineNumber": 37
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useRef",
+          "lineNumber": 38
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useRef",
+          "lineNumber": 39
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useRef",
+          "lineNumber": 40
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useEffect",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useEffect",
+          "lineNumber": 45
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useCallback",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "text.trim",
+          "lineNumber": 51
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setError",
+          "lineNumber": 54
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setRequest",
+          "lineNumber": 55
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setPhase",
+          "lineNumber": 56
+        },
+        {
+          "caller": "fail",
+          "callee": "setError",
+          "lineNumber": 60
+        },
+        {
+          "caller": "fail",
+          "callee": "setPhase",
+          "lineNumber": 61
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "modelSelectionForRequest",
+          "lineNumber": 66
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "startEditRequest",
+          "lineNumber": 67
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "fail",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "agentFailureText",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "startFailureCode",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setPhase",
+          "lineNumber": 73
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "Date.now",
+          "lineNumber": 75
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setTimeout",
+          "lineNumber": 78
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "getRequest",
+          "lineNumber": 81
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setRequest",
+          "lineNumber": 84
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "isOpenRequest",
+          "lineNumber": 85
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 87
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setPhase",
+          "lineNumber": 88
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "onEditedRef.current",
+          "lineNumber": 89
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setError",
+          "lineNumber": 91
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "agentFailureText",
+          "lineNumber": 91
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "endCode",
+          "lineNumber": 91
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setPhase",
+          "lineNumber": 92
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "fail",
+          "lineNumber": 98
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "Date.now",
+          "lineNumber": 100
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "fail",
+          "lineNumber": 100
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "useCallback",
+          "lineNumber": 104
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setPhase",
+          "lineNumber": 106
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setRequest",
+          "lineNumber": 107
+        },
+        {
+          "caller": "useEntityAiEdit",
+          "callee": "setError",
+          "lineNumber": 108
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/navigation/section-menu.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 77,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "emit",
+          "startLine": 51,
+          "endLine": 53,
+          "params": []
+        },
+        {
+          "name": "subscribe",
+          "startLine": 55,
+          "endLine": 60,
+          "params": [
+            "listener"
+          ]
+        },
+        {
+          "name": "usePublishSectionMenu",
+          "startLine": 63,
+          "endLine": 72,
+          "params": [
+            "section",
+            "model"
+          ]
+        },
+        {
+          "name": "useSectionMenu",
+          "startLine": 75,
+          "endLine": 77,
+          "params": [
+            "section"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "usePublishSectionMenu",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "useSectionMenu",
+          "line": 75,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "emit",
+          "callee": "listener",
+          "lineNumber": 52
+        },
+        {
+          "caller": "subscribe",
+          "callee": "listeners.add",
+          "lineNumber": 56
+        },
+        {
+          "caller": "subscribe",
+          "callee": "listeners.delete",
+          "lineNumber": 58
+        },
+        {
+          "caller": "usePublishSectionMenu",
+          "callee": "useEffect",
+          "lineNumber": 64
+        },
+        {
+          "caller": "usePublishSectionMenu",
+          "callee": "models.set",
+          "lineNumber": 65
+        },
+        {
+          "caller": "usePublishSectionMenu",
+          "callee": "emit",
+          "lineNumber": 66
+        },
+        {
+          "caller": "usePublishSectionMenu",
+          "callee": "useEffect",
+          "lineNumber": 68
+        },
+        {
+          "caller": "usePublishSectionMenu",
+          "callee": "models.delete",
+          "lineNumber": 69
+        },
+        {
+          "caller": "usePublishSectionMenu",
+          "callee": "emit",
+          "lineNumber": 70
+        },
+        {
+          "caller": "useSectionMenu",
+          "callee": "useSyncExternalStore",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useSectionMenu",
+          "callee": "models.get",
+          "lineNumber": 76
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    }
+  ]
+}

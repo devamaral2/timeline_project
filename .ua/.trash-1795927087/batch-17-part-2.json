@@ -1,0 +1,1441 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "type": "file",
+      "name": "TaskHierarchySection.tsx",
+      "summary": "Exibe em modo leitura as relações hierárquicas da tarefa: tarefa-mãe e subtarefas carregadas sob demanda.",
+      "tags": [
+        "component",
+        "hierarchy",
+        "read-only",
+        "data-loading"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskHierarchySection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskHierarchySection.tsx:TaskHierarchySection",
+      "type": "function",
+      "name": "TaskHierarchySection",
+      "summary": "Monta as duas seções hierárquicas a partir dos ids de tarefa-mãe e subtarefas.",
+      "tags": [
+        "component",
+        "hierarchy",
+        "read-only",
+        "data-loading"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 26,
+        "end": 48
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskHierarchySection.tsx:LinkedTasksSection",
+      "type": "function",
+      "name": "LinkedTasksSection",
+      "summary": "Carrega os cartões das tarefas vinculadas com Promise.allSettled e expõe estados de carregando e falha.",
+      "tags": [
+        "component",
+        "hierarchy",
+        "read-only",
+        "data-loading"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 60,
+        "end": 106
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "type": "file",
+      "name": "TaskInfoSection.tsx",
+      "summary": "Painel de informações da tarefa em leitura: duração, lembretes, recorrência e local com link de mapa.",
+      "tags": [
+        "component",
+        "details",
+        "read-only"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskInfoSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskInfoSection.tsx:TaskInfoSection",
+      "type": "function",
+      "name": "TaskInfoSection",
+      "summary": "Deriva rótulos de duração, lembretes e recorrência a partir da tarefa e os apresenta em linhas.",
+      "tags": [
+        "component",
+        "details",
+        "read-only"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 18,
+        "end": 74
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "type": "file",
+      "name": "TaskMealContent.tsx",
+      "summary": "Renderiza o conteúdo de uma refeição dentro do detalhe da tarefa: macros, itens e receita gerada.",
+      "tags": [
+        "component",
+        "meal",
+        "nutrition",
+        "detail"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskMealContent.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskMealContent.tsx:TaskMealContent",
+      "type": "function",
+      "name": "TaskMealContent",
+      "summary": "Calcula a participação dos macros, lista os itens da refeição e permite expandir a receita.",
+      "tags": [
+        "component",
+        "meal",
+        "nutrition",
+        "detail"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 19,
+        "end": 104
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "type": "file",
+      "name": "TaskRequestsSection.tsx",
+      "summary": "Agrupa e lista as solicitações de agente associadas à tarefa.",
+      "tags": [
+        "component",
+        "agent-requests",
+        "grouping"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskRequestsSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskRequestsSection.tsx:TaskRequestsSection",
+      "type": "function",
+      "name": "TaskRequestsSection",
+      "summary": "Separa as solicitações da tarefa por grupo e delega a renderização de cada lista.",
+      "tags": [
+        "component",
+        "agent-requests",
+        "grouping"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 27,
+        "end": 37
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskRequestsSection.tsx:RequestGroup",
+      "type": "function",
+      "name": "RequestGroup",
+      "summary": "Renderiza um grupo de solicitações com rótulo, horário e indicação de erro.",
+      "tags": [
+        "component",
+        "agent-requests",
+        "grouping"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 39,
+        "end": 57
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-artifact-draft.test.ts",
+      "type": "file",
+      "name": "task-artifact-draft.test.ts",
+      "summary": "Testes unitários das operações de rascunho de artefatos: adicionar, mover, remover e comparar vínculos.",
+      "tags": [
+        "test",
+        "unit-test",
+        "artifacts"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-artifact-draft.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "file",
+      "name": "task-artifact-draft.ts",
+      "summary": "Funções puras que manipulam a lista de artefatos do rascunho de tarefa antes de virar payload da API.",
+      "tags": [
+        "utility",
+        "draft",
+        "artifacts",
+        "pure-functions"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-artifact-draft.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:draftArtifactsFromTask",
+      "type": "function",
+      "name": "draftArtifactsFromTask",
+      "summary": "Converte os vínculos de artefato da tarefa em itens de rascunho.",
+      "tags": [
+        "utility",
+        "draft",
+        "artifacts",
+        "pure-functions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 27,
+        "end": 39
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:moveDraftArtifact",
+      "type": "function",
+      "name": "moveDraftArtifact",
+      "summary": "Move um artefato uma posição acima ou abaixo, recalculando as posições de todos.",
+      "tags": [
+        "utility",
+        "draft",
+        "artifacts",
+        "pure-functions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 69,
+        "end": 81
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:artifactLinkInputs",
+      "type": "function",
+      "name": "artifactLinkInputs",
+      "summary": "Serializa o rascunho em entradas de vínculo, descartando quantidades vazias.",
+      "tags": [
+        "utility",
+        "draft",
+        "artifacts",
+        "pure-functions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 93,
+        "end": 99
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:sameArtifactLinks",
+      "type": "function",
+      "name": "sameArtifactLinks",
+      "summary": "Compara duas listas de vínculos para decidir se o patch precisa reenviá-las.",
+      "tags": [
+        "utility",
+        "draft",
+        "artifacts",
+        "pure-functions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 102,
+        "end": 107
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "file",
+      "name": "task-draft.ts",
+      "summary": "Modelo do rascunho de edição da tarefa: criação a partir da tarefa, patch diferencial, validação e rebase após recarregar.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/task-draft.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-draft.ts:draftFromTask",
+      "type": "function",
+      "name": "draftFromTask",
+      "summary": "Cria o rascunho a partir da tarefa, separando data e hora e ordenando lembretes e artefatos.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 85,
+        "end": 107
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-draft.ts:emptyTaskDraft",
+      "type": "function",
+      "name": "emptyTaskDraft",
+      "summary": "Monta um rascunho vazio com valores padrão para criação.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 110,
+        "end": 130
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-draft.ts:buildCreateTaskInput",
+      "type": "function",
+      "name": "buildCreateTaskInput",
+      "summary": "Converte o rascunho no payload de criação de tarefa.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 138,
+        "end": 159
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-draft.ts:buildTaskPatch",
+      "type": "function",
+      "name": "buildTaskPatch",
+      "summary": "Calcula o patch diferencial entre tarefa e rascunho, incluindo status, datas, listas e artefatos.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 179,
+        "end": 204
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-draft.ts:validateTaskDraft",
+      "type": "function",
+      "name": "validateTaskDraft",
+      "summary": "Valida nome obrigatório e coerência entre início e prazo.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 211,
+        "end": 227
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-draft.ts:rebaseDraft",
+      "type": "function",
+      "name": "rebaseDraft",
+      "summary": "Reaplica as edições do usuário quando a tarefa recarregada traz valores novos.",
+      "tags": [
+        "utility",
+        "draft",
+        "diff",
+        "validation",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 233,
+        "end": 241
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "type": "file",
+      "name": "task-recurrence-draft.ts",
+      "summary": "Traduz regras de recorrência para um rascunho editável e monta as entradas de criação e edição de série.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-recurrence-draft.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:emptyRecurrenceDraft",
+      "type": "function",
+      "name": "emptyRecurrenceDraft",
+      "summary": "Cria o rascunho de recorrência a partir da data de início.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 55,
+        "end": 65
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:recurrenceDraftFromRule",
+      "type": "function",
+      "name": "recurrenceDraftFromRule",
+      "summary": "Traduz a regra de recorrência existente para o formato editável.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 68,
+        "end": 77
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateRecurrenceDraft",
+      "type": "function",
+      "name": "validateRecurrenceDraft",
+      "summary": "Valida intervalo, dias da semana e término da regra.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 95,
+        "end": 108
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateNewRecurrence",
+      "type": "function",
+      "name": "validateNewRecurrence",
+      "summary": "Combina a validação do rascunho com a data de início do agendamento.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 111,
+        "end": 116
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateSeriesEdit",
+      "type": "function",
+      "name": "validateSeriesEdit",
+      "summary": "Valida a edição de uma série de recorrência existente.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 119,
+        "end": 123
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildRecurrenceRule",
+      "type": "function",
+      "name": "buildRecurrenceRule",
+      "summary": "Monta a regra final (frequência, intervalo, dias, fuso e duração) a partir do rascunho.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 149,
+        "end": 158
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildCreateRecurrenceInput",
+      "type": "function",
+      "name": "buildCreateRecurrenceInput",
+      "summary": "Junta a regra e o template da tarefa na entrada de criação de série.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 175,
+        "end": 177
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:planSeriesEdit",
+      "type": "function",
+      "name": "planSeriesEdit",
+      "summary": "Decide quais campos da série precisam ser enviados na edição.",
+      "tags": [
+        "utility",
+        "recurrence",
+        "draft",
+        "timezone"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 187,
+        "end": 199
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-reminders-tags.test.ts",
+      "type": "file",
+      "name": "task-reminders-tags.test.ts",
+      "summary": "Testes das regras de lembretes e da normalização de etiquetas usadas no rascunho.",
+      "tags": [
+        "test",
+        "unit-test",
+        "reminders"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-reminders-tags.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "file",
+      "name": "task-reminders-tags.ts",
+      "summary": "Helpers de lembretes (minutos, rótulos, ordenação) e de etiquetas (normalizar, adicionar, remover) do rascunho.",
+      "tags": [
+        "utility",
+        "reminders",
+        "tags"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-reminders-tags.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:reminderMinutes",
+      "type": "function",
+      "name": "reminderMinutes",
+      "summary": "Converte quantidade e unidade em minutos, validando o intervalo permitido.",
+      "tags": [
+        "utility",
+        "reminders",
+        "tags"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 15,
+        "end": 19
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:reminderLabel",
+      "type": "function",
+      "name": "reminderLabel",
+      "summary": "Formata os minutos em rótulo legível em horas ou dias.",
+      "tags": [
+        "utility",
+        "reminders",
+        "tags"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 22,
+        "end": 28
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:addReminder",
+      "type": "function",
+      "name": "addReminder",
+      "summary": "Adiciona um lembrete sem duplicar e mantém a lista ordenada.",
+      "tags": [
+        "utility",
+        "reminders",
+        "tags"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 31,
+        "end": 34
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:sortReminders",
+      "type": "function",
+      "name": "sortReminders",
+      "summary": "Ordena os lembretes em ordem crescente.",
+      "tags": [
+        "utility",
+        "reminders",
+        "tags"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 40,
+        "end": 42
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:addTag",
+      "type": "function",
+      "name": "addTag",
+      "summary": "Normaliza e adiciona uma etiqueta evitando duplicatas.",
+      "tags": [
+        "utility",
+        "reminders",
+        "tags"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 50,
+        "end": 54
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "type": "file",
+      "name": "use-agent-request.ts",
+      "summary": "Hook que carrega uma solicitação de agente e faz polling enquanto ela permanecer aberta.",
+      "tags": [
+        "hook",
+        "polling",
+        "agent-requests"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/use-agent-request.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/use-agent-request.ts:useAgentRequest",
+      "type": "function",
+      "name": "useAgentRequest",
+      "summary": "Busca a solicitação por id, agenda releituras periódicas enquanto estiver aberta e expõe recarga manual.",
+      "tags": [
+        "hook",
+        "polling",
+        "agent-requests"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 20,
+        "end": 82
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "type": "file",
+      "name": "use-recurrence-draft.ts",
+      "summary": "Hook que carrega a série de recorrência e mantém o rascunho editável, além de recarregá-la após salvar.",
+      "tags": [
+        "hook",
+        "recurrence",
+        "data-loading"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/use-recurrence-draft.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/use-recurrence-draft.ts:useRecurrenceDraft",
+      "type": "function",
+      "name": "useRecurrenceDraft",
+      "summary": "Carrega a recorrência, expõe o rascunho e a função de recarregar a série, tratando 404.",
+      "tags": [
+        "hook",
+        "recurrence",
+        "data-loading"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 20,
+        "end": 77
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/use-task-draft.ts",
+      "type": "file",
+      "name": "use-task-draft.ts",
+      "summary": "Hook que mantém o rascunho da tarefa e o rebaseia quando a tarefa recarregada muda.",
+      "tags": [
+        "hook",
+        "draft",
+        "state"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/use-task-draft.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/use-task-draft.ts:useTaskDraft",
+      "type": "function",
+      "name": "useTaskDraft",
+      "summary": "Inicializa o rascunho a partir da tarefa e aplica rebase a cada recarga do registro.",
+      "tags": [
+        "hook",
+        "draft",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 17,
+        "end": 33
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskHierarchySection.tsx:TaskHierarchySection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskHierarchySection.tsx:TaskHierarchySection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskHierarchySection.tsx:LinkedTasksSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-relations.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskInfoSection.tsx:TaskInfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskInfoSection.tsx:TaskInfoSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/maps-link.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskMealContent.tsx:TaskMealContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskMealContent.tsx:TaskMealContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-artifacts.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-detail-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskRequestsSection.tsx:TaskRequestsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskRequestsSection.tsx:TaskRequestsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskRequestsSection.tsx:RequestGroup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-relations.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.test.ts",
+      "target": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:draftArtifactsFromTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:draftArtifactsFromTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:moveDraftArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:moveDraftArtifact",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:artifactLinkInputs",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:artifactLinkInputs",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:sameArtifactLinks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:sameArtifactLinks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:draftFromTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:draftFromTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:emptyTaskDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:emptyTaskDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:buildCreateTaskInput",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:buildCreateTaskInput",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:buildTaskPatch",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:buildTaskPatch",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:validateTaskDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:validateTaskDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:rebaseDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:rebaseDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:emptyRecurrenceDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:emptyRecurrenceDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:recurrenceDraftFromRule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:recurrenceDraftFromRule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateRecurrenceDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateRecurrenceDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateNewRecurrence",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateNewRecurrence",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateSeriesEdit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:validateSeriesEdit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildRecurrenceRule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildRecurrenceRule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildCreateRecurrenceInput",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildCreateRecurrenceInput",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:planSeriesEdit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:planSeriesEdit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "target": "file:apps/web/src/lib/api/recurrences.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.test.ts",
+      "target": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:reminderMinutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:reminderMinutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:reminderLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:reminderLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:addReminder",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:addReminder",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:sortReminders",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:sortReminders",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:addTag",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "target": "function:apps/web/src/components/task-detail/task-reminders-tags.ts:addTag",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "target": "function:apps/web/src/components/task-detail/use-agent-request.ts:useAgentRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "target": "function:apps/web/src/components/task-detail/use-agent-request.ts:useAgentRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "target": "file:apps/web/src/lib/api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/use-recurrence-draft.ts:useRecurrenceDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/use-recurrence-draft.ts:useRecurrenceDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "target": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "target": "file:apps/web/src/lib/api/recurrences.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/use-task-draft.ts:useTaskDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-task-draft.ts",
+      "target": "function:apps/web/src/components/task-detail/use-task-draft.ts:useTaskDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/use-task-draft.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-artifact-draft.test.ts",
+      "target": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-reminders-tags.test.ts",
+      "target": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/task-detail/use-task-draft.ts:useTaskDraft",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:draftFromTask",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/task-detail/use-task-draft.ts:useTaskDraft",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:rebaseDraft",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

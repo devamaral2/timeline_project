@@ -1,0 +1,801 @@
+{
+  "nodes": [
+    {
+      "id": "file:packages/contracts/src/agent/agent-trace.dto.ts",
+      "type": "file",
+      "name": "agent-trace.dto.ts",
+      "summary": "Contrato do rastro (trace) de um pedido ao agente: as etapas internas e os eventos que a aba \"Processo\" desenha na tela de detalhe do pedido.",
+      "tags": ["data-model", "dto", "agent", "observability"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/agent/agent-trace.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/agent/model.dto.ts",
+      "type": "file",
+      "name": "model.dto.ts",
+      "summary": "Define `ModelSelection`, a escolha de provedor, modelo e esforço que acompanha o chat e os pedidos de agente, e os tipos auxiliares dessa escolha.",
+      "tags": ["data-model", "dto", "ai-model", "configuration"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/agent/model.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/agent/request.dto.ts",
+      "type": "file",
+      "name": "request.dto.ts",
+      "summary": "Contrato mais completo de um pedido ao agente: rotas (`steps`, `hermes`, `model`, `voice`, `food`), passos, entidades criadas ou alteradas, turnos da conversa e o estado de revisão. Também descreve os payloads de `POST /api/requests`, `/edit`, `/hermes` e `/voice`.",
+      "tags": ["data-model", "dto", "api-contract", "agent"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/agent/request.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifact-types.test.ts",
+      "type": "file",
+      "name": "artifact-types.test.ts",
+      "summary": "Testes unitários dos predicados de tipo de artefato, garantindo que as listas de texto livre e de corpo de texto continuem coerentes.",
+      "tags": ["test", "unit-test", "artifact"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/artifact-types.test.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifact-types.ts",
+      "type": "file",
+      "name": "artifact-types.ts",
+      "summary": "Listas canônicas e predicados que dizem se um tipo de artefato aceita texto livre e se o artefato carrega corpo de texto, base das decisões de edição e renderização no web e no mobile.",
+      "tags": ["utility", "type-guard", "artifact", "domain-rule"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/artifact-types.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "type": "file",
+      "name": "artifact.dto.ts",
+      "summary": "Modelo de leitura de um artefato: união discriminada por `type` + `schemaVersion`, com metadados de revisão, flag global/derivado e os vínculos com tarefas.",
+      "tags": ["data-model", "dto", "artifact", "discriminated-union"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/artifacts/artifact.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/artifact.input.ts",
+      "type": "file",
+      "name": "artifact.input.ts",
+      "summary": "Contratos de entrada para criar e atualizar artefatos, restringindo o `data` ao formato do tipo escolhido (texto, comida, sono e treino).",
+      "tags": ["data-model", "dto", "artifact", "input-validation"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/artifacts/artifact.input.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/types/agent-file-data.ts",
+      "type": "file",
+      "name": "agent-file-data.ts",
+      "summary": "Formato do payload `data` compartilhado pelos artefatos do tipo `skill` e `agent`, que guardam um arquivo de agente.",
+      "tags": ["data-model", "artifact", "agent", "type-definition"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/artifacts/types/agent-file-data.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/types/food-data.ts",
+      "type": "file",
+      "name": "food-data.ts",
+      "summary": "Payload `data` dos artefatos de comida (`food`): a estrutura da refeição e seus valores nutricionais, consumida pela API e pela tela de detalhe do artefato.",
+      "tags": ["data-model", "artifact", "nutrition", "type-definition"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/artifacts/types/food-data.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/types/sleep-data.ts",
+      "type": "file",
+      "name": "sleep-data.ts",
+      "summary": "Payload `data` mínimo (quatro linhas) dos artefatos de sono (`sleep`), definindo o formato que o detalhe do artefato consome.",
+      "tags": ["data-model", "artifact", "sleep", "type-definition"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/artifacts/types/sleep-data.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/types/text-data.ts",
+      "type": "file",
+      "name": "text-data.ts",
+      "summary": "Payload `data` mínimo (quatro linhas) dos artefatos de texto, compartilhado por `text`, `news`, `email_summary`, `youtube_transcript` e `router`.",
+      "tags": ["data-model", "artifact", "text", "type-definition"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/artifacts/types/text-data.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/types/training-data.ts",
+      "type": "file",
+      "name": "training-data.ts",
+      "summary": "Payload `data` dos artefatos de treino (`training`): a descrição da sessão e dos exercícios, reaproveitada pela ficha de treino.",
+      "tags": ["data-model", "artifact", "training", "type-definition"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/artifacts/types/training-data.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/artifacts/types/workout-data.ts",
+      "type": "file",
+      "name": "workout-data.ts",
+      "summary": "Payload `data` do artefato de ficha de treino (`workout`), estendendo o formato de treino para representar a série de exercícios planejada.",
+      "tags": ["data-model", "artifact", "training", "type-definition"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/artifacts/types/workout-data.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/recurrences/recurrence-rule.ts",
+      "type": "file",
+      "name": "recurrence-rule.ts",
+      "summary": "Tipo `RecurrenceRule`, que descreve como uma série de tarefas se repete: frequência, intervalo e os dias ou datas que geram as ocorrências.",
+      "tags": ["data-model", "recurrence", "type-definition", "domain-rule"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/recurrences/recurrence-rule.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/recurrences/recurrence.dto.ts",
+      "type": "file",
+      "name": "recurrence.dto.ts",
+      "summary": "DTO da série recorrente nas respostas de tarefa, combinando a regra de repetição com a ocorrência atual e os dados de entrada aceitos pela API.",
+      "tags": ["data-model", "dto", "recurrence", "api-contract"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/recurrences/recurrence.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/agent-status-groups.test.ts",
+      "type": "file",
+      "name": "agent-status-groups.test.ts",
+      "summary": "Testa os agrupamentos de status de agente e as regras de situação, fechamento e contagem de conclusão exportadas por `agent-status-groups.ts`.",
+      "tags": ["test", "unit-test", "agent", "status"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/tasks/agent-status-groups.test.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "type": "file",
+      "name": "agent-status-groups.ts",
+      "summary": "Centraliza os grupos de status das tarefas de agente (abertos, em andamento, finais, sucesso, interrompidos e cancelados) e os predicados de domínio usados pela agenda, pelos lembretes e pelas listas de pedidos.",
+      "tags": ["domain-rule", "status", "agent", "utility"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/tasks/agent-status-groups.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "type": "file",
+      "name": "notification-offset-minutes.ts",
+      "summary": "Alias de tipo de uma linha para os minutos de antecedência com que uma tarefa dispara notificação, compartilhado entre DTOs e inputs de tarefa.",
+      "tags": ["type-definition", "notification", "task"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/src/tasks/notification-offset-minutes.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "file",
+      "name": "task-types.ts",
+      "summary": "Tipos base do domínio de tarefas: ator (pessoa ou agente), tipos de tarefa e de pedido, status de pessoa e de agente, situação de revisão, prioridade e relação com artefatos. É a fonte das uniões usadas por todos os contratos de tarefa.",
+      "tags": ["data-model", "domain-rule", "task", "type-definition"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/tasks/task-types.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/task.dto.ts",
+      "type": "file",
+      "name": "task.dto.ts",
+      "summary": "Modelo de leitura das tarefas: `TaskCardDto` usado pela agenda e pela lista, `TaskDto` do detalhe com artefatos, subtarefas e pedidos, além da série recorrente, do projeto e da página paginada da agenda.",
+      "tags": ["data-model", "dto", "task", "api-contract"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/tasks/task.dto.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/tasks/task.input.ts",
+      "type": "file",
+      "name": "task.input.ts",
+      "summary": "Contratos de entrada de tarefa aceitos pela API: criação e edição com datas, recorrência, offsets de notificação, projeto e vínculo com artefatos.",
+      "tags": ["data-model", "dto", "task", "input-validation"],
+      "complexity": "moderate",
+      "filePath": "packages/contracts/src/tasks/task.input.ts"
+    },
+    {
+      "id": "function:packages/contracts/src/artifact-types.ts:isFreeTextArtifactType",
+      "type": "function",
+      "name": "isFreeTextArtifactType",
+      "summary": "Predicado que responde se um tipo de artefato aceita texto livre, consultando a lista canônica `FREE_TEXT_ARTIFACT_TYPES`.",
+      "tags": ["type-guard", "artifact", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 23, "end": 25 }
+    },
+    {
+      "id": "function:packages/contracts/src/artifact-types.ts:isTextBodyArtifactType",
+      "type": "function",
+      "name": "isTextBodyArtifactType",
+      "summary": "Predicado que responde se um tipo de artefato guarda seu conteúdo como corpo de texto, usando `TEXT_BODY_ARTIFACT_TYPES`.",
+      "tags": ["type-guard", "artifact", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 27, "end": 29 }
+    },
+    {
+      "id": "function:packages/contracts/src/artifact-types.ts:isFreeTextArtifact",
+      "type": "function",
+      "name": "isFreeTextArtifact",
+      "summary": "Versão sobre o artefato já carregado de `isFreeTextArtifactType`: diz, a partir do `type` do objeto, se ele aceita texto livre.",
+      "tags": ["type-guard", "artifact", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 32, "end": 34 }
+    },
+    {
+      "id": "function:packages/contracts/src/artifact-types.ts:hasTextBody",
+      "type": "function",
+      "name": "hasTextBody",
+      "summary": "Diz se um artefato tem corpo de texto, delegando para `isTextBodyArtifactType`; usado para decidir se a tela mostra o editor de texto.",
+      "tags": ["type-guard", "artifact", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 37, "end": 39 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isOpenAgentStatus",
+      "type": "function",
+      "name": "isOpenAgentStatus",
+      "summary": "Indica se o status de agente ainda está aberto, comparando-o com `OPEN_AGENT_STATUSES`.",
+      "tags": ["status", "agent", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 29, "end": 31 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isInProgressAgentStatus",
+      "type": "function",
+      "name": "isInProgressAgentStatus",
+      "summary": "Indica se o status de agente representa execução em andamento, a partir de `IN_PROGRESS_AGENT_STATUSES`.",
+      "tags": ["status", "agent", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 33, "end": 35 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isFinalAgentStatus",
+      "type": "function",
+      "name": "isFinalAgentStatus",
+      "summary": "Indica se o status de agente é final (concluído, interrompido, falho, cancelado ou revertido), base das regras de fechamento e de revisão.",
+      "tags": ["status", "agent", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 37, "end": 39 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isSuccessAgentStatus",
+      "type": "function",
+      "name": "isSuccessAgentStatus",
+      "summary": "Indica se o status de agente conta como sucesso, comparando-o com `SUCCESS_AGENT_STATUSES`.",
+      "tags": ["status", "agent", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 41, "end": 43 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isInterruptedAgentStatus",
+      "type": "function",
+      "name": "isInterruptedAgentStatus",
+      "summary": "Indica se o status de agente foi interrompido, comparando-o com `INTERRUPTED_AGENT_STATUSES`.",
+      "tags": ["status", "agent", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 45, "end": 47 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isCancelledAgentStatus",
+      "type": "function",
+      "name": "isCancelledAgentStatus",
+      "summary": "Indica se o status de agente foi cancelado, comparando-o com `CANCELLED_AGENT_STATUSES`.",
+      "tags": ["status", "agent", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 49, "end": 51 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isAgentRequest",
+      "type": "function",
+      "name": "isAgentRequest",
+      "summary": "Diz se o tipo da tarefa de agente corresponde a um pedido de verdade (e não a um passo), verificando `KINDS_WITHOUT_SITUATION`.",
+      "tags": ["agent", "task", "type-guard"],
+      "complexity": "simple",
+      "lineRange": { "start": 70, "end": 72 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:acceptsSituation",
+      "type": "function",
+      "name": "acceptsSituation",
+      "summary": "Diz se a tarefa aceita situação de revisão (`to_review`, `reviewed`, `bookmarked`): só um pedido de agente, sem ser passo, e em status final.",
+      "tags": ["agent", "review", "domain-rule"],
+      "complexity": "simple",
+      "lineRange": { "start": 75, "end": 77 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isExecutionRun",
+      "type": "function",
+      "name": "isExecutionRun",
+      "summary": "Diz se a tarefa de agente deve aparecer na gaveta de execução, combinando os tipos excluídos com o status em andamento.",
+      "tags": ["agent", "execution", "domain-rule"],
+      "complexity": "simple",
+      "lineRange": { "start": 83, "end": 85 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:endsReminders",
+      "type": "function",
+      "name": "endsReminders",
+      "summary": "Decide se o status encerra os lembretes da tarefa: para tarefas de agente vale o fim da execução, para tarefas de pessoa o status informado.",
+      "tags": ["notification", "status", "domain-rule"],
+      "complexity": "simple",
+      "lineRange": { "start": 95, "end": 99 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:isClosedStatus",
+      "type": "function",
+      "name": "isClosedStatus",
+      "summary": "Diz se o status fecha a tarefa, considerando o ator: status final de agente ou um dos status humanos de fechamento (`HUMAN_CLOSED`).",
+      "tags": ["status", "domain-rule", "task"],
+      "complexity": "simple",
+      "lineRange": { "start": 102, "end": 106 }
+    },
+    {
+      "id": "function:packages/contracts/src/tasks/agent-status-groups.ts:countsAsDone",
+      "type": "function",
+      "name": "countsAsDone",
+      "summary": "Diz se a tarefa conta como concluída nas estatísticas: sucesso de agente ou status humano de conclusão, conforme o ator.",
+      "tags": ["status", "metrics", "domain-rule"],
+      "complexity": "simple",
+      "lineRange": { "start": 109, "end": 113 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:packages/contracts/src/agent/request.dto.ts",
+      "target": "file:packages/contracts/src/agent/agent-trace.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/agent/request.dto.ts",
+      "target": "file:packages/contracts/src/agent/model.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/agent/request.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/agent/request.dto.ts",
+      "target": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/agent/request.dto.ts",
+      "target": "file:packages/contracts/src/tasks/task.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.test.ts",
+      "target": "file:packages/contracts/src/artifact-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/types/agent-file-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/types/food-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/types/sleep-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/types/text-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/types/training-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/types/workout-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "target": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.input.ts",
+      "target": "file:packages/contracts/src/artifacts/types/food-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.input.ts",
+      "target": "file:packages/contracts/src/artifacts/types/sleep-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.input.ts",
+      "target": "file:packages/contracts/src/artifacts/types/text-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/artifact.input.ts",
+      "target": "file:packages/contracts/src/artifacts/types/training-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifacts/types/workout-data.ts",
+      "target": "file:packages/contracts/src/artifacts/types/training-data.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/recurrences/recurrence.dto.ts",
+      "target": "file:packages/contracts/src/recurrences/recurrence-rule.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/recurrences/recurrence.dto.ts",
+      "target": "file:packages/contracts/src/tasks/task.input.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.test.ts",
+      "target": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.test.ts",
+      "target": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.dto.ts",
+      "target": "file:packages/contracts/src/agent/model.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.dto.ts",
+      "target": "file:packages/contracts/src/artifacts/artifact.dto.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.dto.ts",
+      "target": "file:packages/contracts/src/recurrences/recurrence-rule.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.dto.ts",
+      "target": "file:packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.dto.ts",
+      "target": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.input.ts",
+      "target": "file:packages/contracts/src/artifacts/artifact.input.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.input.ts",
+      "target": "file:packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/task.input.ts",
+      "target": "file:packages/contracts/src/tasks/task-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:isFreeTextArtifactType",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:isTextBodyArtifactType",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:isFreeTextArtifact",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:hasTextBody",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:isFreeTextArtifactType",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:isTextBodyArtifactType",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:isFreeTextArtifact",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "function:packages/contracts/src/artifact-types.ts:hasTextBody",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isOpenAgentStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isInProgressAgentStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isFinalAgentStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isSuccessAgentStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isInterruptedAgentStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isCancelledAgentStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isAgentRequest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:acceptsSituation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isExecutionRun",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:endsReminders",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isClosedStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:countsAsDone",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isOpenAgentStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isInProgressAgentStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isFinalAgentStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isSuccessAgentStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isInterruptedAgentStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isCancelledAgentStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isAgentRequest",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:acceptsSituation",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isExecutionRun",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:endsReminders",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:isClosedStatus",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "function:packages/contracts/src/tasks/agent-status-groups.ts:countsAsDone",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/artifact-types.ts",
+      "target": "file:packages/contracts/src/artifact-types.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:packages/contracts/src/tasks/agent-status-groups.ts",
+      "target": "file:packages/contracts/src/tasks/agent-status-groups.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

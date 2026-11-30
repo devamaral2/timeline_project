@@ -1,0 +1,933 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 11,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 11,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 11,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/app/api/session/login/route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "exports": [
+        {
+          "name": "POST",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/api/session/logout/route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "exports": [
+        {
+          "name": "POST",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/api/session/refresh/route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "exports": [
+        {
+          "name": "POST",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/api/session/route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "exports": [
+        {
+          "name": "GET",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/session/auth-service.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 33,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/session/auth-service.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 109,
+      "nonEmptyLines": 97,
+      "functions": [
+        {
+          "name": "logAuthFailure",
+          "startLine": 13,
+          "endLine": 23,
+          "params": [
+            "failure"
+          ]
+        },
+        {
+          "name": "safeFailureCode",
+          "startLine": 25,
+          "endLine": 36,
+          "params": [
+            "response"
+          ]
+        },
+        {
+          "name": "authServiceUrl",
+          "startLine": 38,
+          "endLine": 40,
+          "params": []
+        },
+        {
+          "name": "callAuth",
+          "startLine": 42,
+          "endLine": 82,
+          "params": [
+            "path",
+            "init",
+            "parse"
+          ]
+        },
+        {
+          "name": "jsonBody",
+          "startLine": 84,
+          "endLine": 86,
+          "params": [
+            "body"
+          ]
+        },
+        {
+          "name": "login",
+          "startLine": 88,
+          "endLine": 90,
+          "params": [
+            "email",
+            "password"
+          ]
+        },
+        {
+          "name": "refresh",
+          "startLine": 92,
+          "endLine": 94,
+          "params": [
+            "refreshToken"
+          ]
+        },
+        {
+          "name": "logout",
+          "startLine": 96,
+          "endLine": 98,
+          "params": [
+            "refreshToken"
+          ]
+        },
+        {
+          "name": "me",
+          "startLine": 100,
+          "endLine": 109,
+          "params": [
+            "accessToken"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "login",
+          "line": 88,
+          "isDefault": false
+        },
+        {
+          "name": "refresh",
+          "line": 92,
+          "isDefault": false
+        },
+        {
+          "name": "logout",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "me",
+          "line": 100,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "logAuthFailure",
+          "callee": "console.error",
+          "lineNumber": 22
+        },
+        {
+          "caller": "safeFailureCode",
+          "callee": "response.headers.get(\"content-type\")?.includes",
+          "lineNumber": 26
+        },
+        {
+          "caller": "safeFailureCode",
+          "callee": "response.headers.get",
+          "lineNumber": 26
+        },
+        {
+          "caller": "safeFailureCode",
+          "callee": "response.json",
+          "lineNumber": 28
+        },
+        {
+          "caller": "callAuth",
+          "callee": "authServiceUrl",
+          "lineNumber": 43
+        },
+        {
+          "caller": "callAuth",
+          "callee": "fetch",
+          "lineNumber": 47
+        },
+        {
+          "caller": "callAuth",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 50
+        },
+        {
+          "caller": "callAuth",
+          "callee": "logAuthFailure",
+          "lineNumber": 53
+        },
+        {
+          "caller": "callAuth",
+          "callee": "String",
+          "lineNumber": 56
+        },
+        {
+          "caller": "callAuth",
+          "callee": "logAuthFailure",
+          "lineNumber": 61
+        },
+        {
+          "caller": "callAuth",
+          "callee": "response.headers.get",
+          "lineNumber": 65
+        },
+        {
+          "caller": "callAuth",
+          "callee": "safeFailureCode",
+          "lineNumber": 66
+        },
+        {
+          "caller": "callAuth",
+          "callee": "response.headers.get",
+          "lineNumber": 68
+        },
+        {
+          "caller": "callAuth",
+          "callee": "parse",
+          "lineNumber": 71
+        },
+        {
+          "caller": "callAuth",
+          "callee": "logAuthFailure",
+          "lineNumber": 73
+        },
+        {
+          "caller": "callAuth",
+          "callee": "response.headers.get",
+          "lineNumber": 77
+        },
+        {
+          "caller": "callAuth",
+          "callee": "String",
+          "lineNumber": 78
+        },
+        {
+          "caller": "jsonBody",
+          "callee": "JSON.stringify",
+          "lineNumber": 85
+        },
+        {
+          "caller": "login",
+          "callee": "callAuth",
+          "lineNumber": 89
+        },
+        {
+          "caller": "login",
+          "callee": "jsonBody",
+          "lineNumber": 89
+        },
+        {
+          "caller": "login",
+          "callee": "response.json",
+          "lineNumber": 89
+        },
+        {
+          "caller": "refresh",
+          "callee": "callAuth",
+          "lineNumber": 93
+        },
+        {
+          "caller": "refresh",
+          "callee": "jsonBody",
+          "lineNumber": 93
+        },
+        {
+          "caller": "refresh",
+          "callee": "response.json",
+          "lineNumber": 93
+        },
+        {
+          "caller": "logout",
+          "callee": "callAuth",
+          "lineNumber": 97
+        },
+        {
+          "caller": "logout",
+          "callee": "jsonBody",
+          "lineNumber": 97
+        },
+        {
+          "caller": "me",
+          "callee": "callAuth",
+          "lineNumber": 101
+        },
+        {
+          "caller": "me",
+          "callee": "response.json",
+          "lineNumber": 105
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/session/session-cookies.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 68,
+      "nonEmptyLines": 59,
+      "functions": [
+        {
+          "name": "baseOptions",
+          "startLine": 22,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "setSessionCookies",
+          "startLine": 33,
+          "endLine": 48,
+          "params": [
+            "response",
+            "tokens"
+          ]
+        },
+        {
+          "name": "clearSessionCookies",
+          "startLine": 50,
+          "endLine": 53,
+          "params": [
+            "response"
+          ]
+        },
+        {
+          "name": "secondsUntilExpiry",
+          "startLine": 60,
+          "endLine": 68,
+          "params": [
+            "jwt",
+            "now"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ACCESS_TOKEN_COOKIE",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "REFRESH_TOKEN_COOKIE",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "setSessionCookies",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "clearSessionCookies",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "secondsUntilExpiry",
+          "line": 60,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setSessionCookies",
+          "callee": "response.cookies.set",
+          "lineNumber": 34
+        },
+        {
+          "caller": "setSessionCookies",
+          "callee": "baseOptions",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setSessionCookies",
+          "callee": "secondsUntilExpiry",
+          "lineNumber": 37
+        },
+        {
+          "caller": "setSessionCookies",
+          "callee": "response.cookies.set",
+          "lineNumber": 41
+        },
+        {
+          "caller": "setSessionCookies",
+          "callee": "baseOptions",
+          "lineNumber": 42
+        },
+        {
+          "caller": "setSessionCookies",
+          "callee": "Number.isNaN",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setSessionCookies",
+          "callee": "refreshExpiresAt.getTime",
+          "lineNumber": 44
+        },
+        {
+          "caller": "clearSessionCookies",
+          "callee": "response.cookies.set",
+          "lineNumber": 51
+        },
+        {
+          "caller": "clearSessionCookies",
+          "callee": "baseOptions",
+          "lineNumber": 51
+        },
+        {
+          "caller": "clearSessionCookies",
+          "callee": "response.cookies.set",
+          "lineNumber": 52
+        },
+        {
+          "caller": "clearSessionCookies",
+          "callee": "baseOptions",
+          "lineNumber": 52
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "Date.now",
+          "lineNumber": 60
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "JSON.parse",
+          "lineNumber": 62
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "Buffer.from(jwt.split(\".\")[1] ?? \"\", \"base64url\").toString",
+          "lineNumber": 62
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "Buffer.from",
+          "lineNumber": 62
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "jwt.split",
+          "lineNumber": 62
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "Math.max",
+          "lineNumber": 63
+        },
+        {
+          "caller": "secondsUntilExpiry",
+          "callee": "Math.floor",
+          "lineNumber": 63
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/session/session-routes.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 125,
+      "functions": [
+        {
+          "name": "request",
+          "startLine": 19,
+          "endLine": 29,
+          "params": [
+            "path",
+            "init"
+          ]
+        },
+        {
+          "name": "json",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "body",
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "request",
+          "callee": "headers.set",
+          "lineNumber": 22
+        },
+        {
+          "caller": "request",
+          "callee": "Object.entries(init.cookies).map(([name, value]) => `${name}=${value}`).join",
+          "lineNumber": 22
+        },
+        {
+          "caller": "request",
+          "callee": "Object.entries(init.cookies).map",
+          "lineNumber": 22
+        },
+        {
+          "caller": "request",
+          "callee": "Object.entries",
+          "lineNumber": 22
+        },
+        {
+          "caller": "request",
+          "callee": "JSON.stringify",
+          "lineNumber": 27
+        },
+        {
+          "caller": "json",
+          "callee": "JSON.stringify",
+          "lineNumber": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/session/session-routes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 92,
+      "nonEmptyLines": 77,
+      "functions": [
+        {
+          "name": "failure",
+          "startLine": 18,
+          "endLine": 22,
+          "params": [
+            "status",
+            "retryAfter"
+          ]
+        },
+        {
+          "name": "codeFor",
+          "startLine": 24,
+          "endLine": 29,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "normalizeStatus",
+          "startLine": 32,
+          "endLine": 36,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "getSession",
+          "startLine": 38,
+          "endLine": 45,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "postLogin",
+          "startLine": 47,
+          "endLine": 62,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "postRefresh",
+          "startLine": 64,
+          "endLine": 81,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "postLogout",
+          "startLine": 83,
+          "endLine": 92,
+          "params": [
+            "request"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "getSession",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "postLogin",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "postRefresh",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "postLogout",
+          "line": 83,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "failure",
+          "callee": "NextResponse.json",
+          "lineNumber": 19
+        },
+        {
+          "caller": "failure",
+          "callee": "codeFor",
+          "lineNumber": 19
+        },
+        {
+          "caller": "failure",
+          "callee": "response.headers.set",
+          "lineNumber": 20
+        },
+        {
+          "caller": "getSession",
+          "callee": "request.cookies.get",
+          "lineNumber": 39
+        },
+        {
+          "caller": "getSession",
+          "callee": "failure",
+          "lineNumber": 40
+        },
+        {
+          "caller": "getSession",
+          "callee": "authService.me",
+          "lineNumber": 42
+        },
+        {
+          "caller": "getSession",
+          "callee": "failure",
+          "lineNumber": 43
+        },
+        {
+          "caller": "getSession",
+          "callee": "normalizeStatus",
+          "lineNumber": 43
+        },
+        {
+          "caller": "getSession",
+          "callee": "NextResponse.json",
+          "lineNumber": 44
+        },
+        {
+          "caller": "postLogin",
+          "callee": "request.json().catch",
+          "lineNumber": 48
+        },
+        {
+          "caller": "postLogin",
+          "callee": "request.json",
+          "lineNumber": 48
+        },
+        {
+          "caller": "postLogin",
+          "callee": "failure",
+          "lineNumber": 50
+        },
+        {
+          "caller": "postLogin",
+          "callee": "authService.login",
+          "lineNumber": 53
+        },
+        {
+          "caller": "postLogin",
+          "callee": "failure",
+          "lineNumber": 54
+        },
+        {
+          "caller": "postLogin",
+          "callee": "normalizeStatus",
+          "lineNumber": 54
+        },
+        {
+          "caller": "postLogin",
+          "callee": "authService.me",
+          "lineNumber": 56
+        },
+        {
+          "caller": "postLogin",
+          "callee": "failure",
+          "lineNumber": 57
+        },
+        {
+          "caller": "postLogin",
+          "callee": "NextResponse.json",
+          "lineNumber": 59
+        },
+        {
+          "caller": "postLogin",
+          "callee": "setSessionCookies",
+          "lineNumber": 60
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "request.cookies.get",
+          "lineNumber": 65
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "failure",
+          "lineNumber": 66
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "authService.refresh",
+          "lineNumber": 68
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "failure",
+          "lineNumber": 73
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "normalizeStatus",
+          "lineNumber": 73
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "clearSessionCookies",
+          "lineNumber": 74
+        },
+        {
+          "caller": "postRefresh",
+          "callee": "setSessionCookies",
+          "lineNumber": 79
+        },
+        {
+          "caller": "postLogout",
+          "callee": "request.cookies.get",
+          "lineNumber": 84
+        },
+        {
+          "caller": "postLogout",
+          "callee": "authService.logout",
+          "lineNumber": 87
+        },
+        {
+          "caller": "postLogout",
+          "callee": "clearSessionCookies",
+          "lineNumber": 90
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 4,
+        "functionCount": 7,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/proxy.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "forwardedAuthorization",
+          "startLine": 6,
+          "endLine": 9,
+          "params": [
+            "response"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "forwardedAuthorization",
+          "callee": "response.headers.get",
+          "lineNumber": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/proxy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "proxy",
+          "startLine": 4,
+          "endLine": 11,
+          "params": [
+            "request"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "proxy",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "config",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "proxy",
+          "callee": "request.nextUrl.pathname.startsWith",
+          "lineNumber": 5
+        },
+        {
+          "caller": "proxy",
+          "callee": "NextResponse.next",
+          "lineNumber": 5
+        },
+        {
+          "caller": "proxy",
+          "callee": "headers.delete",
+          "lineNumber": 7
+        },
+        {
+          "caller": "proxy",
+          "callee": "request.cookies.get",
+          "lineNumber": 8
+        },
+        {
+          "caller": "proxy",
+          "callee": "headers.set",
+          "lineNumber": 9
+        },
+        {
+          "caller": "proxy",
+          "callee": "NextResponse.next",
+          "lineNumber": 10
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

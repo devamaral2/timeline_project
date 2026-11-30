@@ -1,0 +1,705 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "type": "file",
+      "name": "hermes-chat-marks.tsx",
+      "summary": "Marcas visuais combinadas do provedor de IA e do bot Hermes, usadas nos cartões de conversa do hub.",
+      "tags": [
+        "hub",
+        "component",
+        "chat",
+        "icon"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/hub/hermes-chat-marks.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/hermes-chat-marks.tsx:HermesChatMarks",
+      "type": "function",
+      "name": "HermesChatMarks",
+      "summary": "Sobre põe a marca do provedor e o ícone do bot, com opção de exibir o nome ao lado.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        28
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "type": "file",
+      "name": "other-conversations.tsx",
+      "summary": "Lista as demais conversas de agente do usuário no hub, com status de atividade e abertura de cada thread.",
+      "tags": [
+        "hub",
+        "component",
+        "chat",
+        "list"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/other-conversations.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/other-conversations.tsx:OtherConversations",
+      "type": "function",
+      "name": "OtherConversations",
+      "summary": "Mapeia as conversas recebidas e renderiza cada item com status do agente, disparando onOpen ao clicar.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        17,
+        53
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/hub/provider-marks.tsx",
+      "type": "file",
+      "name": "provider-marks.tsx",
+      "summary": "Mapa de nomes e marcas dos provedores de IA suportados, oferecendo um componente único para exibir o logotipo correto.",
+      "tags": [
+        "hub",
+        "component",
+        "provider",
+        "icon",
+        "constants"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/provider-marks.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/provider-marks.tsx:ProviderMark",
+      "type": "function",
+      "name": "ProviderMark",
+      "summary": "Escolhe e renderiza a marca visual do provedor informado, repassando props extras ao ícone.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        56,
+        63
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "type": "file",
+      "name": "NewItemRoutes.tsx",
+      "summary": "Rotas de criação e edição de notas: resolve o tipo a partir dos parâmetros e monta a ArtifactEditView com navegação animada.",
+      "tags": [
+        "routing",
+        "notes",
+        "component",
+        "entry-point"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/new-item/NewItemRoutes.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/new-item/NewItemRoutes.tsx:NewNoteRoute",
+      "type": "function",
+      "name": "NewNoteRoute",
+      "summary": "Lê o tipo na query string e redireciona para a rota de edição correspondente ao novo artefato.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        16,
+        26
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/new-item/NewItemRoutes.tsx:EditNoteRoute",
+      "type": "function",
+      "name": "EditNoteRoute",
+      "summary": "Carrega o artefato existente, trata falhas e estados de carregamento e renderiza o formulário de edição.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        32,
+        65
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "type": "file",
+      "name": "AgentFileBackups.tsx",
+      "summary": "Lista e restaura backups de arquivos geridos por agentes, mostrando horário e tamanho e pedindo confirmação em diálogo modal.",
+      "tags": [
+        "notes",
+        "agent-files",
+        "backups",
+        "component",
+        "dialog"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/AgentFileBackups.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/AgentFileBackups.tsx:RestoreBackupDialog",
+      "type": "function",
+      "name": "RestoreBackupDialog",
+      "summary": "Diálogo de confirmação da restauração, com estado de envio, erro e fechamento por Escape.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        45,
+        95
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/AgentFileBackups.tsx:AgentFileBackups",
+      "type": "function",
+      "name": "AgentFileBackups",
+      "summary": "Carrega os backups do caminho informado, executa a restauração escolhida e recarrega a lista após sucesso.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        101,
+        185
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "type": "file",
+      "name": "AgentFileNoteView.tsx",
+      "summary": "Visualização de notas que são arquivos de agente: lê o conteúdo bruto, separa o frontmatter, alterna entre markdown renderizado e texto e oferece restauração de backups.",
+      "tags": [
+        "notes",
+        "agent-files",
+        "markdown",
+        "component",
+        "frontmatter"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/AgentFileNoteView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:useAgentFileRead",
+      "type": "function",
+      "name": "useAgentFileRead",
+      "summary": "Hook que busca o texto do arquivo de agente e expõe os estados de carregamento e erro.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        34,
+        54
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:AgentFileBody",
+      "type": "function",
+      "name": "AgentFileBody",
+      "summary": "Corpo do arquivo com alternância entre visão renderizada e texto bruto, incluindo o frontmatter.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        102,
+        122
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:AgentFileNoteView",
+      "type": "function",
+      "name": "AgentFileNoteView",
+      "summary": "Compõe cabeçalho, corpo e backups, recarregando o arquivo depois de uma restauração.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        132,
+        150
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "type": "file",
+      "name": "ArtifactContent.tsx",
+      "summary": "Decide qual corpo renderizar para um artefato: markdown da nota, visão de arquivo de agente, cards de resumo de sono/refeição ou o aviso de conteúdo vazio.",
+      "tags": [
+        "notes",
+        "artifact",
+        "dispatcher",
+        "component"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/ArtifactContent.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/ArtifactContent.tsx:ArtifactContent",
+      "type": "function",
+      "name": "ArtifactContent",
+      "summary": "Resolve o tipo do artefato e delega para o componente de conteúdo adequado, com fallback para texto simples.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        23,
+        56
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "type": "file",
+      "name": "DeleteNoteDialog.tsx",
+      "summary": "Diálogo de confirmação de exclusão de nota, chamando a API de artefatos e reportando erro ou sucesso ao chamador.",
+      "tags": [
+        "notes",
+        "dialog",
+        "component",
+        "destructive-action"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/DeleteNoteDialog.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/DeleteNoteDialog.tsx:DeleteNoteDialog",
+      "type": "function",
+      "name": "DeleteNoteDialog",
+      "summary": "Controla o estado de exclusão, trata falhas da API e fecha o modal em caso de sucesso.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        18,
+        75
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "target": "function:apps/web/src/components/hub/hermes-chat-marks.tsx:HermesChatMarks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "target": "function:apps/web/src/components/hub/hermes-chat-marks.tsx:HermesChatMarks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "target": "file:apps/web/src/components/hub/provider-marks.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-bot.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "target": "function:apps/web/src/components/hub/other-conversations.tsx:OtherConversations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "target": "function:apps/web/src/components/hub/other-conversations.tsx:OtherConversations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "target": "file:apps/web/src/components/hub/other-conversations.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-names.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/provider-marks.tsx",
+      "target": "function:apps/web/src/components/hub/provider-marks.tsx:ProviderMark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/provider-marks.tsx",
+      "target": "function:apps/web/src/components/hub/provider-marks.tsx:ProviderMark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "function:apps/web/src/components/new-item/NewItemRoutes.tsx:NewNoteRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "function:apps/web/src/components/new-item/NewItemRoutes.tsx:NewNoteRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "function:apps/web/src/components/new-item/NewItemRoutes.tsx:EditNoteRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "function:apps/web/src/components/new-item/NewItemRoutes.tsx:EditNoteRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "target": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileBackups.tsx:RestoreBackupDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileBackups.tsx:AgentFileBackups",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileBackups.tsx:AgentFileBackups",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "file:apps/web/src/components/notes/agent-file-backups.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "file:apps/web/src/components/ui/button-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "file:apps/web/src/components/ui/dialog-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "file:apps/web/src/lib/api/agent-files.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:useAgentFileRead",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:AgentFileBody",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:AgentFileNoteView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "function:apps/web/src/components/notes/AgentFileNoteView.tsx:AgentFileNoteView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/components/notes/AgentFileBackups.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/components/notes/AgentFileEditBar.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/components/notes/notes.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/lib/api/agent-files.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "function:apps/web/src/components/notes/ArtifactContent.tsx:ArtifactContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "function:apps/web/src/components/notes/ArtifactContent.tsx:ArtifactContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/components/notes/AgentFileNoteView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/components/notes/SummaryCards.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/components/notes/notes.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "target": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "target": "function:apps/web/src/components/notes/DeleteNoteDialog.tsx:DeleteNoteDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "target": "function:apps/web/src/components/notes/DeleteNoteDialog.tsx:DeleteNoteDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "target": "file:apps/web/src/components/ui/button-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "target": "file:apps/web/src/components/ui/dialog-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "target": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

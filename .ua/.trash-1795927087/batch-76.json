@@ -1,0 +1,77 @@
+{
+  "nodes": [
+    {
+      "id": "document:Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md",
+      "type": "document",
+      "name": "DESIGN-HANDOFF.md",
+      "summary": "Handoff de implementação de um mockup exportado (Open Design) do app Braid de tarefas e notas. Define alvo de implementação, mapa das fontes, contratos de responsividade, fidelidade visual, uso de cores/marca e uma sequência de passos e checklist para ferramentas de IA.",
+      "tags": ["documentation", "design-handoff", "contrato-visual", "responsividade", "checklist"],
+      "complexity": "moderate",
+      "filePath": "Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md"
+    },
+    {
+      "id": "config:Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json",
+      "type": "config",
+      "name": "DESIGN-MANIFEST.json",
+      "summary": "Manifesto do pacote de design no schema open-design.design-manifest.v1. Declara o arquivo de entrada, as telas exportadas (index e mobile), as políticas de arquivo por tela, os tokens de design, os estados de interação exigidos e os viewports responsivos de referência.",
+      "tags": ["configuration", "design-manifest", "tokens", "contrato-de-telas", "metadata"],
+      "complexity": "moderate",
+      "filePath": "Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json"
+    },
+    {
+      "id": "file:Mockup-tarefas-e-notas (1)/index.html",
+      "type": "file",
+      "name": "index.html",
+      "summary": "Mockup estático desktop do Braid · Tarefas e Notas, com CSS embutido em camadas (primitivas de layout OD, fontes locais e tokens do tema escuro Hermes). Serve como tela de overview/launcher do pacote de design e fonte de verdade dos tokens visuais e interações do protótipo.",
+      "tags": ["markup", "mockup", "protótipo-ui", "design-tokens", "launcher-overview"],
+      "complexity": "complex",
+      "filePath": "Mockup-tarefas-e-notas (1)/index.html"
+    },
+    {
+      "id": "file:Mockup-tarefas-e-notas (1)/mobile.html",
+      "type": "file",
+      "name": "mobile.html",
+      "summary": "Versão mobile do mockup do Braid · Tarefas e Notas, embutida em uma moldura de telefone (handheld shell) do Open Design com o conteúdo do produto na área `.phone-content`. Reproduz a hierarquia visual e os estados da tela mobile para servir de referência de implementação no app Android.",
+      "tags": ["markup", "mockup", "protótipo-mobile", "shell-de-dispositivo", "responsividade"],
+      "complexity": "complex",
+      "filePath": "Mockup-tarefas-e-notas (1)/mobile.html"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md",
+      "target": "file:Mockup-tarefas-e-notas (1)/index.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md",
+      "target": "file:Mockup-tarefas-e-notas (1)/mobile.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md",
+      "target": "config:Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json",
+      "target": "file:Mockup-tarefas-e-notas (1)/index.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json",
+      "target": "file:Mockup-tarefas-e-notas (1)/mobile.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/app/api/session/login/route.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/api/session/logout/route.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/api/session/refresh/route.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/api/session/route.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/auth-service.test.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/auth-service.ts",
+      "language": "typescript",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/session-cookies.ts",
+      "language": "typescript",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/session-routes.test.ts",
+      "language": "typescript",
+      "sizeLines": 165,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/session-routes.ts",
+      "language": "typescript",
+      "sizeLines": 92,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/proxy.test.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/proxy.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/app/api/session/login/route.ts": [
+      "apps/web/src/lib/session/session-routes.ts"
+    ],
+    "apps/web/src/app/api/session/logout/route.ts": [
+      "apps/web/src/lib/session/session-routes.ts"
+    ],
+    "apps/web/src/app/api/session/refresh/route.ts": [
+      "apps/web/src/lib/session/session-routes.ts"
+    ],
+    "apps/web/src/app/api/session/route.ts": [
+      "apps/web/src/lib/session/session-routes.ts"
+    ],
+    "apps/web/src/lib/session/auth-service.test.ts": [
+      "apps/web/src/lib/session/auth-service.ts"
+    ],
+    "apps/web/src/lib/session/auth-service.ts": [
+      "apps/web/src/lib/session/session-cookies.ts"
+    ],
+    "apps/web/src/lib/session/session-cookies.ts": [],
+    "apps/web/src/lib/session/session-routes.test.ts": [
+      "apps/web/src/lib/session/session-routes.ts"
+    ],
+    "apps/web/src/lib/session/session-routes.ts": [
+      "apps/web/src/lib/session/auth-service.ts",
+      "apps/web/src/lib/session/session-cookies.ts"
+    ],
+    "apps/web/src/proxy.test.ts": [
+      "apps/web/src/proxy.ts"
+    ],
+    "apps/web/src/proxy.ts": [
+      "apps/web/src/lib/session/session-cookies.ts"
+    ]
+  }
+}

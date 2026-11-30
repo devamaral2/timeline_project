@@ -1,0 +1,201 @@
+{
+  "nodes": [
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql",
+      "type": "table",
+      "name": "0000_inicial.sql",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Migration inicial do banco SQLite da API (ADR 0024), que consolida o estado final das migrations Postgres 0000–0014: cria projetos, recorrências, tarefas, entradas, artefatos, tags, relações e a fila de jobs, além de semear o catálogo global de exercícios.",
+      "tags": ["database", "migration", "sqlite", "schema", "data-model"],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:projects",
+      "type": "table",
+      "name": "projects",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Projetos que agrupam tarefas por usuário, com um projeto pessoal único chamado 'diario' garantido por índice parcial e CHECK de forma do nome.",
+      "tags": ["database", "table", "project", "multi-tenant"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:recurrences",
+      "type": "table",
+      "name": "recurrences",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Regras de recorrência (diária, semanal, mensal, anual) com template em JSON, fuso horário, janela de vigência e controle de materialização por `materialized_through`.",
+      "tags": ["database", "table", "recurrence", "scheduling"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:recurrence_exceptions",
+      "type": "table",
+      "name": "recurrence_exceptions",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Exceções pontuais de uma recorrência, identificadas pelo par recorrência + dia da ocorrência, para pular ocorrências específicas.",
+      "tags": ["database", "table", "recurrence", "exception"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:tasks",
+      "type": "table",
+      "name": "tasks",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Entidade central do domínio (ADR 0011): tarefas de pessoa ou de agente com status, situação, prioridade, janela planejada, vínculo opcional a recorrência e dados JSON validados por CHECK.",
+      "tags": ["database", "table", "task", "core-domain"],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:task_entries",
+      "type": "table",
+      "name": "task_entries",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Registros imutáveis anexados a uma tarefa (mensagem, pensamento, trace, resultado, entrada), com regras de papel apenas para mensagens e proibição de texto em traces.",
+      "tags": ["database", "table", "task", "audit-trail"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:artifacts",
+      "type": "table",
+      "name": "artifacts",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Artefatos versionados por tipo (texto, notícia, transcrição, treino, alimento, skill, agente, router), com catálogo global quando `user_id` é nulo e índices únicos sobre campos JSON.",
+      "tags": ["database", "table", "artifact", "json"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:tags",
+      "type": "table",
+      "name": "tags",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Tags por usuário, com nome normalizado em minúsculas e unicidade garantida por restrição composta.",
+      "tags": ["database", "table", "tag", "taxonomy"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:task_tags",
+      "type": "table",
+      "name": "task_tags",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Tabela de junção N:N entre tarefas e tags, com chave primária composta e índice reverso por tag.",
+      "tags": ["database", "table", "tag", "junction-table"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:artifact_tags",
+      "type": "table",
+      "name": "artifact_tags",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Tabela de junção N:N entre artefatos e tags, com cascata nas duas pontas e índice reverso por tag.",
+      "tags": ["database", "table", "tag", "junction-table"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:task_task_relation",
+      "type": "table",
+      "name": "task_task_relation",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Relações direcionadas entre tarefas (gera, atualiza, apaga, passo, subtarefa, acompanhamento), com proibição de auto-relação e unicidade de subtarefa e de acompanhamento.",
+      "tags": ["database", "table", "task", "graph-relation"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:task_artifact_relation",
+      "type": "table",
+      "name": "task_artifact_relation",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Liga tarefas a artefatos que elas criam, atualizam, usam ou apagam, com posição de ordenação na lista da tarefa e marca de origem em recorrência.",
+      "tags": ["database", "table", "artifact", "graph-relation"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:artifact_artifact_relation",
+      "type": "table",
+      "name": "artifact_artifact_relation",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Relação de derivação entre artefatos (uma cópia deriva de um único original), usada para rastrear cópias e versões.",
+      "tags": ["database", "table", "artifact", "graph-relation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:jobs",
+      "type": "table",
+      "name": "jobs",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Fila única de jobs de agente (ADR 0013) com deduplicação, chave de concorrência, lease para um único escritor e índices parciais por estado.",
+      "tags": ["database", "table", "job-queue", "concurrency"],
+      "complexity": "complex"
+    },
+    {
+      "id": "table:apps/api/migrations/0000_inicial.sql:idempotency_keys",
+      "type": "table",
+      "name": "idempotency_keys",
+      "filePath": "apps/api/migrations/0000_inicial.sql",
+      "summary": "Armazena chaves de idempotência por usuário e escopo, com hash da requisição e resposta em JSON, para repetir chamadas sem duplicar efeitos.",
+      "tags": ["database", "table", "idempotency", "api"],
+      "complexity": "simple"
+    },
+    {
+      "id": "table:apps/api/migrations/0001_tarefa_de_chat.sql",
+      "type": "table",
+      "name": "0001_tarefa_de_chat.sql",
+      "filePath": "apps/api/migrations/0001_tarefa_de_chat.sql",
+      "summary": "Migration que adiciona o tipo de tarefa de agente `chat` (spec 135, ticket 123): como o SQLite não altera CHECK, reconstrói a tabela `tasks`, copia as linhas e recria os índices.",
+      "tags": ["database", "migration", "sqlite", "task", "table-rebuild"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0001_tarefa_de_chat.sql:tasks_new",
+      "type": "table",
+      "name": "tasks_new",
+      "filePath": "apps/api/migrations/0001_tarefa_de_chat.sql",
+      "summary": "Cópia temporária de `tasks` com o CHECK `tasks_kind_matches_actor` incluindo `chat`; recebe as linhas antigas e é renomeada para `tasks` ao final da migration.",
+      "tags": ["database", "table", "task", "migration"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "table:apps/api/migrations/0002_transcricao_do_youtube.sql",
+      "type": "table",
+      "name": "0002_transcricao_do_youtube.sql",
+      "filePath": "apps/api/migrations/0002_transcricao_do_youtube.sql",
+      "summary": "Migration de dados que reclassifica de `text` para `youtube_transcript` os artefatos referenciados por tarefas `save_content_with_transcription`, mantendo o corpo e a data de alteração.",
+      "tags": ["database", "migration", "sqlite", "data-backfill", "artifact"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:projects", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:recurrences", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:recurrence_exceptions", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:task_entries", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:artifacts", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:tags", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:task_tags", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:artifact_tags", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:task_task_relation", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:task_artifact_relation", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:artifact_artifact_relation", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:jobs", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql", "target": "table:apps/api/migrations/0000_inicial.sql:idempotency_keys", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0001_tarefa_de_chat.sql", "target": "table:apps/api/migrations/0001_tarefa_de_chat.sql:tasks_new", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0001_tarefa_de_chat.sql", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "migrates", "weight": 0.7, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0001_tarefa_de_chat.sql", "target": "table:apps/api/migrations/0000_inicial.sql:projects", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0001_tarefa_de_chat.sql", "target": "table:apps/api/migrations/0000_inicial.sql:recurrences", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0002_transcricao_do_youtube.sql", "target": "table:apps/api/migrations/0000_inicial.sql:artifacts", "type": "migrates", "weight": 0.7, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0002_transcricao_do_youtube.sql", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:tasks", "target": "table:apps/api/migrations/0000_inicial.sql:projects", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:tasks", "target": "table:apps/api/migrations/0000_inicial.sql:recurrences", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:recurrences", "target": "table:apps/api/migrations/0000_inicial.sql:projects", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:recurrence_exceptions", "target": "table:apps/api/migrations/0000_inicial.sql:recurrences", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:task_entries", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:task_tags", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:task_tags", "target": "table:apps/api/migrations/0000_inicial.sql:tags", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:artifact_tags", "target": "table:apps/api/migrations/0000_inicial.sql:artifacts", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:artifact_tags", "target": "table:apps/api/migrations/0000_inicial.sql:tags", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:task_task_relation", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:task_artifact_relation", "target": "table:apps/api/migrations/0000_inicial.sql:artifacts", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:artifact_artifact_relation", "target": "table:apps/api/migrations/0000_inicial.sql:artifacts", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "table:apps/api/migrations/0000_inicial.sql:jobs", "target": "table:apps/api/migrations/0000_inicial.sql:tasks", "type": "depends_on", "weight": 0.6, "direction": "forward" }
+  ]
+}

@@ -1,0 +1,461 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/transcription/youtube-save.test.ts",
+      "type": "file",
+      "name": "youtube-save.test.ts",
+      "summary": "Testa youtubeSaveOf na extração dos vídeos e na limpeza do corpo markdown salvo pelo app de leitura.",
+      "tags": [
+        "test",
+        "youtube",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/transcription/youtube-save.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "type": "file",
+      "name": "youtube-save.ts",
+      "summary": "Extrai os links de vídeos do YouTube e o resumo textual de um corpo markdown salvo pela extensão, montando o payload de salvamento da transcrição.",
+      "tags": [
+        "parser",
+        "youtube",
+        "markdown",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/transcription/youtube-save.ts"
+    },
+    {
+      "id": "file:apps/api/src/common/logger.test.ts",
+      "type": "file",
+      "name": "logger.test.ts",
+      "summary": "Testes do Logger que garantem prefixos e níveis de saída no canal de log.",
+      "tags": [
+        "test",
+        "logger",
+        "observability"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/common/logger.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/common/logger.ts",
+      "type": "file",
+      "name": "logger.ts",
+      "summary": "Logger mínimo com níveis (log, warn, error, debug, verbose, fatal) que formata linhas prefixadas e escreve em um canal injetado. Serve como porta simples de observabilidade da API.",
+      "tags": [
+        "logger",
+        "observability",
+        "utility",
+        "levels"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/common/logger.ts"
+    },
+    {
+      "id": "file:apps/api/src/config/env.test.ts",
+      "type": "file",
+      "name": "env.test.ts",
+      "summary": "Testes de getServerEnv, getDatabaseEnv e getJobsEnv que verificam defaults, validação e leitura das variáveis.",
+      "tags": [
+        "test",
+        "env",
+        "configuration",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/config/env.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/config/env.ts",
+      "type": "file",
+      "name": "env.ts",
+      "summary": "Carrega e valida as variáveis de ambiente da API com schemas Zod, expondo getServerEnv, getDatabaseEnv, getJobsEnv e o helper isLoopbackHost. Também monta a URL local do MCP quando o host é loopback.",
+      "tags": [
+        "configuration",
+        "env",
+        "validation",
+        "zod",
+        "server"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/config/env.ts"
+    },
+    {
+      "id": "file:apps/api/src/config/load-env.ts",
+      "type": "file",
+      "name": "load-env.ts",
+      "summary": "Carrega o .env da raiz do monorepo com process.loadEnvFile, procurando a partir do diretório informado. É o bootstrap de configuração executado antes da API subir.",
+      "tags": [
+        "configuration",
+        "env",
+        "bootstrap",
+        "filesystem"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/config/load-env.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "type": "file",
+      "name": "start-voice-request.route.test.ts",
+      "summary": "Teste de integração da rota de início de request por voz: registra a rota num Fastify de teste e verifica a resposta via inject.",
+      "tags": [
+        "test",
+        "route",
+        "voice",
+        "fastify",
+        "integration"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/start-voice-request/start-voice-request.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts",
+      "type": "file",
+      "name": "agent-files.bootstrap.test.ts",
+      "summary": "Testes do bootstrap de arquivos de agente, verificando a reconciliação de artefatos e as chamadas de criação com o diretório configurado.",
+      "tags": [
+        "test",
+        "bootstrap",
+        "agent-files",
+        "reconciliation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/transcription/youtube-save.ts:youtubeSaveOf",
+      "type": "function",
+      "name": "youtubeSaveOf",
+      "summary": "Extrai título, links de vídeo e resumo textual de um corpo markdown, devolvendo o payload de salvamento do YouTube.",
+      "tags": [
+        "parser",
+        "youtube",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 18,
+        "end": 38
+      },
+      "filePath": "apps/api/src/api-core/transcription/youtube-save.ts"
+    },
+    {
+      "id": "class:apps/api/src/common/logger.ts:Logger",
+      "type": "class",
+      "name": "Logger",
+      "summary": "Logger com níveis de severidade que formata linhas prefixadas e escreve em um canal injetado.",
+      "tags": [
+        "logger",
+        "observability",
+        "levels"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 11,
+        "end": 46
+      },
+      "filePath": "apps/api/src/common/logger.ts"
+    },
+    {
+      "id": "function:apps/api/src/config/env.ts:getServerEnv",
+      "type": "function",
+      "name": "getServerEnv",
+      "summary": "Lê e valida as variáveis de servidor (porta, host, OpenRouter, MCP) com schema Zod e monta a URL local do MCP.",
+      "tags": [
+        "env",
+        "validation",
+        "server"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 51,
+        "end": 74
+      },
+      "filePath": "apps/api/src/config/env.ts"
+    },
+    {
+      "id": "function:apps/api/src/config/env.ts:isLoopbackHost",
+      "type": "function",
+      "name": "isLoopbackHost",
+      "summary": "Indica se o host é local (localhost/loopback), condição para usar a URL local do MCP.",
+      "tags": [
+        "env",
+        "network",
+        "helper"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 86,
+        "end": 88
+      },
+      "filePath": "apps/api/src/config/env.ts"
+    },
+    {
+      "id": "function:apps/api/src/config/env.ts:getDatabaseEnv",
+      "type": "function",
+      "name": "getDatabaseEnv",
+      "summary": "Lê e valida o caminho do banco SQLite, resolvendo para caminho absoluto.",
+      "tags": [
+        "env",
+        "database",
+        "validation"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 100,
+        "end": 104
+      },
+      "filePath": "apps/api/src/config/env.ts"
+    },
+    {
+      "id": "function:apps/api/src/config/env.ts:getJobsEnv",
+      "type": "function",
+      "name": "getJobsEnv",
+      "summary": "Lê e valida as configurações dos jobs em background a partir das chaves do schema.",
+      "tags": [
+        "env",
+        "jobs",
+        "validation"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 116,
+        "end": 120
+      },
+      "filePath": "apps/api/src/config/env.ts"
+    },
+    {
+      "id": "function:apps/api/src/config/load-env.ts:loadRootEnv",
+      "type": "function",
+      "name": "loadRootEnv",
+      "summary": "Localiza o .env da raiz subindo a partir do diretório dado e o carrega no processo.",
+      "tags": [
+        "env",
+        "bootstrap",
+        "filesystem"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 14,
+        "end": 19
+      },
+      "filePath": "apps/api/src/config/load-env.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "target": "function:apps/api/src/api-core/transcription/youtube-save.ts:youtubeSaveOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "target": "function:apps/api/src/api-core/transcription/youtube-save.ts:youtubeSaveOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/common/logger.ts",
+      "target": "class:apps/api/src/common/logger.ts:Logger",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/common/logger.ts",
+      "target": "class:apps/api/src/common/logger.ts:Logger",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:getServerEnv",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:getServerEnv",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:isLoopbackHost",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:isLoopbackHost",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:getDatabaseEnv",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:getDatabaseEnv",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:getJobsEnv",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.ts",
+      "target": "function:apps/api/src/config/env.ts:getJobsEnv",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/load-env.ts",
+      "target": "function:apps/api/src/config/load-env.ts:loadRootEnv",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/load-env.ts",
+      "target": "function:apps/api/src/config/load-env.ts:loadRootEnv",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/transcription/youtube-save.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/common/logger.test.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.test.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "target": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts",
+      "target": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/transcription/youtube-save.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/common/logger.test.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/config/env.test.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "target": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts",
+      "target": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/common/logger.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

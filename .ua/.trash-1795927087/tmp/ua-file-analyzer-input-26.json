@@ -1,0 +1,395 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 310,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/search-places/search-places.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/search-places/search-places.route.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/search-places/search-places.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "language": "typescript",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-edit-request/start-edit-request.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-model-request/start-model-request.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-request/start-request.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-request/start-request.route.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/suggest-tags/suggest-tags.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/update-artifact/update-artifact.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 156,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts": [
+      "apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts"
+    ],
+    "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts": [
+      "apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "apps/api/src/api-core/tasks/task-relations.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/search-places/search-places.route.test.ts": [
+      "apps/api/src/features/search-places/search-places.route.ts",
+      "apps/api/src/features/search-places/search-places.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/search-places/search-places.route.ts": [
+      "apps/api/src/features/search-places/search-places.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/search-places/search-places.usecase.ts": [
+      "apps/api/src/infrastructure/places/photon-place-search.gateway.ts"
+    ],
+    "apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts": [
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/set-conversation-project/set-conversation-project.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts": [
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts"
+    ],
+    "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts": [
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts": [
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts": [
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts"
+    ],
+    "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts": [
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/set-task-situation/set-task-situation.route.test.ts": [
+      "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/set-task-situation/set-task-situation.route.ts": [
+      "apps/api/src/api-core/http-input-validation.ts",
+      "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts": [
+      "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts"
+    ],
+    "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts": [
+      "apps/api/src/api-core/dto/task.dto.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/start-edit-request/start-edit-request.route.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/start-edit-request/start-edit-request.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/model-catalog.ts",
+      "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/start-hermes-request/start-hermes-request.route.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/start-hermes-request/start-hermes-request.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/config/env.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/start-model-request/start-model-request.route.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/start-model-request/start-model-request.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/model-catalog.ts",
+      "apps/api/src/api-core/requests/model-config.ts",
+      "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/start-request/start-request.route.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/features/start-request/start-request.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/start-request/start-request.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/model-catalog.ts",
+      "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/start-voice-request/start-voice-request.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/suggest-tags/suggest-tags.route.test.ts": [
+      "apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/suggest-tags/suggest-tags.route.ts": [
+      "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/suggest-tags/suggest-tags.usecase.ts": [
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/update-artifact/update-artifact.route.test.ts": [
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/update-artifact/update-artifact.route.ts": [
+      "apps/api/src/api-core/http-input-validation.ts",
+      "apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ]
+  }
+}

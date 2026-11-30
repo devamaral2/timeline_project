@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tasks.json",
+      "language": "json",
+      "sizeLines": 286,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked-filtered.json",
+      "language": "json",
+      "sizeLines": 23,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked.json",
+      "language": "json",
+      "sizeLines": 159,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-after-conflict.json",
+      "language": "json",
+      "sizeLines": 579,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-after-doing.json",
+      "language": "json",
+      "sizeLines": 579,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-after-done.json",
+      "language": "json",
+      "sizeLines": 579,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-agents-finished.json",
+      "language": "json",
+      "sizeLines": 579,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-agents.json",
+      "language": "json",
+      "sizeLines": 134,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-all.json",
+      "language": "json",
+      "sizeLines": 579,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-contrato.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-drawers.json",
+      "language": "json",
+      "sizeLines": 2756,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-empty.json",
+      "language": "json",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-human.json",
+      "language": "json",
+      "sizeLines": 447,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-nesting.json",
+      "language": "json",
+      "sizeLines": 755,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-rules.json",
+      "language": "json",
+      "sizeLines": 921,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-saved-content.json",
+      "language": "json",
+      "sizeLines": 70,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-situations.json",
+      "language": "json",
+      "sizeLines": 181,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-conflict.json",
+      "language": "json",
+      "sizeLines": 339,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-done.json",
+      "language": "json",
+      "sizeLines": 339,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tasks.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked-filtered.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-after-conflict.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-after-doing.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-after-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-agents-finished.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-agents.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-all.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-contrato.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-drawers.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-human.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-nesting.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-rules.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-saved-content.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-situations.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-conflict.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-done.json": []
+  }
+}

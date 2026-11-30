@@ -1,0 +1,31 @@
+{
+  "nodes": [
+    {
+      "id": "pipeline:.github/workflows/ci.yml",
+      "type": "pipeline",
+      "name": "CI",
+      "summary": "Workflow principal de integração contínua do monorepo. Um job `changes` usa paths-filter para decidir se o Android mudou, o job `mobile` roda ktlint, testes com gerador de fixtures e monta o APK de debug (artifact `braid-mobile-debug`), e o job `validate` executa lint, typecheck, testes unitários, build via turbo e E2E com Playwright em SQLite isolado, sempre excluindo `@repo/mobile`. Também é chamado como reusable workflow pelo deploy de produção.",
+      "tags": ["ci-cd", "github-actions", "quality-gate", "android", "e2e-tests"],
+      "complexity": "moderate",
+      "filePath": ".github/workflows/ci.yml"
+    },
+    {
+      "id": "pipeline:.github/workflows/deploy-production.yml",
+      "type": "pipeline",
+      "name": "Deploy production",
+      "summary": "Pipeline de entrega em produção disparado no push para `main` ou manualmente. Reaproveita o `ci.yml` como gate de qualidade e, apenas em `refs/heads/main`, configura a chave SSH de produção e executa `/opt/braid/bin/braid-deploy` no servidor com o SHA exato do commit, usando concurrency `production-deploy` sem cancelamento.",
+      "tags": ["ci-cd", "github-actions", "deployment", "production", "ssh"],
+      "complexity": "simple",
+      "filePath": ".github/workflows/deploy-production.yml"
+    }
+  ],
+  "edges": [
+    {
+      "source": "pipeline:.github/workflows/deploy-production.yml",
+      "target": "pipeline:.github/workflows/ci.yml",
+      "type": "triggers",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

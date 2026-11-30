@@ -1,0 +1,664 @@
+{
+  "nodes": [
+    {
+      "id": "file:packages/timeline/src/agenda-day.ts",
+      "type": "file",
+      "name": "agenda-day.ts",
+      "summary": "Define os tipos de domínio de um dia da agenda: `AgendaTaskCard` (cartão de tarefa que sempre tem `startedAt`) e `AgendaDay` (chave do dia, marcação de hoje e as tarefas exibidas). Serve de contrato compartilhado entre o agrupamento por dia, as métricas e as telas de agenda no web e no mobile.",
+      "tags": ["data-model", "agenda", "tipos", "dominio-timeline", "readonly-types"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/agenda-day.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/agenda-page.test.ts",
+      "type": "file",
+      "name": "agenda-page.test.ts",
+      "summary": "Testes unitários de `mergeAgendaPage`, cobrindo a junção de páginas da agenda e a deduplicação de cartões por id entre páginas consecutivas. Usa a fixture local `anTask` para montar tarefas da agenda.",
+      "tags": ["testes", "agenda", "paginacao", "unit-test", "vitest"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/agenda-page.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/agenda-page.ts",
+      "type": "file",
+      "name": "agenda-page.ts",
+      "summary": "Concentra a lógica de paginação da agenda: `mergeAgendaPage` acumula a página recém-chegada ao estado atual, deduplicando por id porque o cursor por `(startedAt, id)` pode repetir cartões quando o usuário cria uma tarefa entre requisições.",
+      "tags": ["paginacao", "agenda", "estado", "deduplicacao", "utility"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/agenda-page.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/date-window.test.ts",
+      "type": "file",
+      "name": "date-window.test.ts",
+      "summary": "Testes de `dayTasksUrl`, verificando os parâmetros `from`/`to` gerados a partir de um dia civil e a tradução do filtro `itemType` para `type` na query string.",
+      "tags": ["testes", "url-builder", "agenda", "unit-test", "query-params"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/date-window.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/date-window.ts",
+      "type": "file",
+      "name": "date-window.ts",
+      "summary": "Monta a URL da API para listar as tarefas de um único dia civil, convertendo a chave do dia nas janelas `from`/`to` e repassando filtro de tipo, cursor e limite. O tipo `DayTasksQuery` documenta que não há `userId` na query — a autorização vem do token no header.",
+      "tags": ["url-builder", "api-client", "agenda", "query-params", "utility"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/date-window.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/format-date.ts",
+      "type": "file",
+      "name": "format-date.ts",
+      "summary": "Núcleo de datas do pacote: converte instantes em chaves civis `YYYY-MM-DD`, calcula início e fim de dia no fuso da timeline e formata rótulos em pt-BR (hora, data curta, compacta, longa, média, dia da semana e rótulos relativos como hoje/amanhã). Todo o resto de `packages/timeline` depende dessas funções para não reintroduzir o fuso duas vezes.",
+      "tags": ["date-utils", "fuso-horario", "formatacao", "i18n-pt-br", "utility"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/format-date.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/group-tasks-by-day.test.ts",
+      "type": "file",
+      "name": "group-tasks-by-day.test.ts",
+      "summary": "Testes de `groupTasksByDay`, cobrindo deduplicação de tarefas, tarefas que atravessam vários dias e a ordenação dos dias (mais recente primeiro) e das tarefas dentro de cada dia. Usa a fixture local `anTask`.",
+      "tags": ["testes", "agrupamento", "agenda", "unit-test", "vitest"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/group-tasks-by-day.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/group-tasks-by-day.ts",
+      "type": "file",
+      "name": "group-tasks-by-day.ts",
+      "summary": "Agrupa uma lista de tarefas em `AgendaDay[]`, deduplicando por id, distribuindo cada tarefa em todos os dias que ela ocupa (via `taskDayKeysOf`) e ordenando dias de forma decrescente e tarefas por `startedAt`.",
+      "tags": ["agrupamento", "agenda", "ordenação", "dominio-timeline", "transformacao"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/group-tasks-by-day.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/month.test.ts",
+      "type": "file",
+      "name": "month.test.ts",
+      "summary": "Testes das utilidades de mês: rótulo do mês, comparação de mesmo mês, quantidade de dias, deslocamento de mês e a grade de 6 semanas usada pelo calendário.",
+      "tags": ["testes", "calendario", "mes", "unit-test", "vitest"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/month.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/month.ts",
+      "type": "file",
+      "name": "month.ts",
+      "summary": "Utilidades de calendário mensal: rótulo do mês, verificação de mesmo mês, número de dias, deslocamento de mês preservando o dia quando possível e a grade fixa de `WEEKS_IN_MONTH_GRID` semanas usada pelo seletor de data do web e do mobile.",
+      "tags": ["calendario", "mes", "grade", "date-utils", "utility"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/month.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/recurrence.test.ts",
+      "type": "file",
+      "name": "recurrence.test.ts",
+      "summary": "Testes das regras de recorrência, cobrindo frequências diária, semanal, mensal e anual, intervalos, recorte por `startsOn`/`endsOn`, exceções e a janela de uma ocorrência. Usa a fixture local `rule`.",
+      "tags": ["testes", "recorrencia", "calendario", "unit-test", "vitest"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/recurrence.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/recurrence.ts",
+      "type": "file",
+      "name": "recurrence.ts",
+      "summary": "Expansão de regras de recorrência (`RecurrenceRule`) em dias civis: `matches` decide se a regra cai num dia e `expandOccurrences` varre um intervalo recortado por `startsOn`/`endsOn`, ignorando exceções; `occurrenceWindow` devolve o início e o fim planejados de uma ocorrência no fuso da regra.",
+      "tags": ["recorrencia", "calendario", "dominio-timeline", "date-utils", "expansao"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/recurrence.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/task-days.test.ts",
+      "type": "file",
+      "name": "task-days.test.ts",
+      "summary": "Testes de `taskDayKeysOf`, verificando tarefas de um único dia e tarefas que atravessam a virada do dia no fuso da timeline.",
+      "tags": ["testes", "datas", "tarefas", "unit-test", "vitest"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/task-days.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/task-days.ts",
+      "type": "file",
+      "name": "task-days.ts",
+      "summary": "Calcula quais dias civis uma tarefa ocupa a partir de `startedAt` e `estimatedFinishAt`, retornando um único dia quando a tarefa termina no mesmo dia e a sequência de chaves quando atravessa a meia-noite.",
+      "tags": ["datas", "tarefas", "dominio-timeline", "date-utils", "utility"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/task-days.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/task-metrics.test.ts",
+      "type": "file",
+      "name": "task-metrics.test.ts",
+      "summary": "Testes das métricas de tarefa: posição no tempo (passada/em andamento/futura), duração em minutos, total rastreado, maior duração, razão de duração e formatação do cronômetro. Usa a fixture local `task`.",
+      "tags": ["testes", "metricas", "cronometro", "unit-test", "vitest"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/task-metrics.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/task-metrics.ts",
+      "type": "file",
+      "name": "task-metrics.ts",
+      "summary": "Reúne as métricas derivadas de uma tarefa usadas nas barras e no cronômetro da agenda: posição temporal em relação a `now`, duração em minutos, total rastreado, maior duração, razão normalizada entre `MIN_DURATION_RATIO` e 1, segundos decorridos e formatação `HH:MM:SS`.",
+      "tags": ["metricas", "cronometro", "tarefas", "dominio-timeline", "utility"],
+      "complexity": "moderate",
+      "filePath": "packages/timeline/src/task-metrics.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/week.test.ts",
+      "type": "file",
+      "name": "week.test.ts",
+      "summary": "Testes das utilidades de semana: índice do dia da semana, as sete chaves de `weekOf` e a geração de intervalos com `dayKeyRange`.",
+      "tags": ["testes", "semana", "calendario", "unit-test", "vitest"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/week.test.ts"
+    },
+    {
+      "id": "file:packages/timeline/src/week.ts",
+      "type": "file",
+      "name": "week.ts",
+      "summary": "Utilidades de semana para a linha do seletor de data: `weekdayIndexOf` lê a chave como UTC de propósito, `weekOf` devolve as sete chaves de domingo a sábado e `dayKeyRange` gera `count` chaves consecutivas.",
+      "tags": ["semana", "calendario", "date-utils", "seletor-de-data", "utility"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/src/week.ts"
+    },
+
+    {
+      "id": "function:packages/timeline/src/agenda-page.ts:mergeAgendaPage",
+      "type": "function",
+      "name": "mergeAgendaPage",
+      "summary": "Junta a página recém-recebida da agenda ao array já carregado, descartando cartões cujo id já está presente, e devolve o novo estado com `nextCursor` (ausente quando a lista terminou).",
+      "tags": ["paginacao", "merge", "agenda", "deduplicacao", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 18, "endLine": 32 }
+    },
+    {
+      "id": "function:packages/timeline/src/date-window.ts:dayTasksUrl",
+      "type": "function",
+      "name": "dayTasksUrl",
+      "summary": "Constrói `/api/tasks` com `from`/`to` derivados do início e do fim do dia civil no fuso da timeline, adicionando `type`, `cursor` e `limit` apenas quando presentes.",
+      "tags": ["url-builder", "api", "agenda", "query-params", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 23, "endLine": 34 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/format-date.ts:timeZoneOffsetMs",
+      "type": "function",
+      "name": "timeZoneOffsetMs",
+      "summary": "Calcula o deslocamento de um fuso em milissegundos em relação ao UTC usando `Intl.DateTimeFormat(...).formatToParts`, base de todas as conversões de chave civil para instante.",
+      "tags": ["fuso-horario", "offset", "intl", "date-utils", "interno"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 22, "endLine": 44 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:dayKeyOf",
+      "type": "function",
+      "name": "dayKeyOf",
+      "summary": "Converte um instante na chave civil `YYYY-MM-DD` correspondente dentro do fuso informado, via `Intl.DateTimeFormat('en-CA')`.",
+      "tags": ["day-key", "fuso-horario", "conversao", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 47, "endLine": 55 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:zonedDayStart",
+      "type": "function",
+      "name": "zonedDayStart",
+      "summary": "Devolve o instante exato do início (00:00) de um dia civil no fuso da timeline, corrigindo o offset em duas passadas para atravessar mudanças de horário de verão.",
+      "tags": ["fuso-horario", "inicio-do-dia", "conversao", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 58, "endLine": 64 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:zonedTimeAt",
+      "type": "function",
+      "name": "zonedTimeAt",
+      "summary": "Combina um dia civil e um horário `HH:MM` no fuso informado para produzir o `Date` do instante correspondente, aplicando o mesmo ajuste de offset de `zonedDayStart`.",
+      "tags": ["fuso-horario", "horario", "conversao", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 71, "endLine": 77 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:zonedDayEnd",
+      "type": "function",
+      "name": "zonedDayEnd",
+      "summary": "Retorna o fim exclusivo do dia civil — o início do dia seguinte — usado como limite `to` nas consultas por janela de data.",
+      "tags": ["fuso-horario", "fim-do-dia", "conversao", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 80, "endLine": 82 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:shiftDayKey",
+      "type": "function",
+      "name": "shiftDayKey",
+      "summary": "Soma ou subtrai dias a uma chave `YYYY-MM-DD` tratando a data como UTC, evitando que o fuso local desloque o resultado.",
+      "tags": ["day-key", "aritmetica-de-datas", "date-utils", "exported", "utility"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 85, "endLine": 89 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:formatTime",
+      "type": "function",
+      "name": "formatTime",
+      "summary": "Formata um instante como hora e minuto em `pt-BR` (24h) dentro do fuso informado, usado nos cartões e detalhes de tarefa.",
+      "tags": ["formatacao", "horario", "i18n-pt-br", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 92, "endLine": 99 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:shortDate",
+      "type": "function",
+      "name": "shortDate",
+      "summary": "Gera o rótulo abreviado de um dia civil com o mês em maiúsculas, pensado para cabeçalhos compactos de colunas e cartões.",
+      "tags": ["formatacao", "data-curta", "i18n-pt-br", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 106, "endLine": 109 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:compactDate",
+      "type": "function",
+      "name": "compactDate",
+      "summary": "Versão mais compacta do rótulo de data, derivada de `partsOf`, para espaços estreitos como barras e chips.",
+      "tags": ["formatacao", "data-compacta", "i18n-pt-br", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 112, "endLine": 115 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:longDate",
+      "type": "function",
+      "name": "longDate",
+      "summary": "Monta o rótulo por extenso de um dia civil, usado em títulos e cabeçalhos que têm espaço para a data completa.",
+      "tags": ["formatacao", "data-longa", "i18n-pt-br", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 118, "endLine": 121 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:weekday",
+      "type": "function",
+      "name": "weekday",
+      "summary": "Devolve o nome do dia da semana de um dia civil, calculado como UTC para não reintroduzir o fuso.",
+      "tags": ["formatacao", "dia-da-semana", "i18n-pt-br", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 124, "endLine": 127 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:weekdayInitial",
+      "type": "function",
+      "name": "weekdayInitial",
+      "summary": "Extrai a inicial maiúscula do dia da semana, usada na linha do seletor de datas.",
+      "tags": ["formatacao", "dia-da-semana", "seletor-de-data", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 130, "endLine": 132 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:dayNumber",
+      "type": "function",
+      "name": "dayNumber",
+      "summary": "Retorna o número do dia do mês como string sem zero à esquerda, para exibição no calendário.",
+      "tags": ["formatacao", "dia-do-mes", "calendario", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 135, "endLine": 138 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:mediumDate",
+      "type": "function",
+      "name": "mediumDate",
+      "summary": "Combina a data com o dia da semana em minúsculas, produzindo um rótulo intermediário entre `shortDate` e `longDate`.",
+      "tags": ["formatacao", "data-media", "i18n-pt-br", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 141, "endLine": 144 }
+    },
+    {
+      "id": "function:packages/timeline/src/format-date.ts:relativeDayLabel",
+      "type": "function",
+      "name": "relativeDayLabel",
+      "summary": "Compara um dia civil com o dia de hoje e devolve um rótulo relativo (ontem/hoje/amanhã) ou, fora dessa faixa, o nome do dia da semana.",
+      "tags": ["formatacao", "rotulo-relativo", "agenda", "date-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 150, "endLine": 155 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/group-tasks-by-day.ts:groupTasksByDay",
+      "type": "function",
+      "name": "groupTasksByDay",
+      "summary": "Transforma uma lista de tarefas em `AgendaDay[]`: deduplica por id, expande cada tarefa nos dias que ela ocupa com `taskDayKeysOf` e ordena os dias do mais recente para o mais antigo e as tarefas dentro do dia por `startedAt`.",
+      "tags": ["agrupamento", "agenda", "ordenação", "transformacao", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 10, "endLine": 35 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/month.ts:monthLabel",
+      "type": "function",
+      "name": "monthLabel",
+      "summary": "Extrai o rótulo do mês (nome do mês e ano) de uma chave de dia, usado no cabeçalho do calendário.",
+      "tags": ["calendario", "mes", "formatacao", "month-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 22, "endLine": 25 }
+    },
+    {
+      "id": "function:packages/timeline/src/month.ts:isSameMonth",
+      "type": "function",
+      "name": "isSameMonth",
+      "summary": "Compara duas chaves de dia pelo prefixo ano-mês para saber se caem no mesmo mês, sem depender de objetos `Date`.",
+      "tags": ["calendario", "mes", "comparacao", "month-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 28, "endLine": 30 }
+    },
+    {
+      "id": "function:packages/timeline/src/month.ts:daysInMonthOf",
+      "type": "function",
+      "name": "daysInMonthOf",
+      "summary": "Devolve quantos dias tem o mês da chave informada, usando `Date.UTC(year, month, 0)` para tratar fevereiro e anos bissextos sem tabelas.",
+      "tags": ["calendario", "mes", "dias", "month-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 33, "endLine": 36 }
+    },
+    {
+      "id": "function:packages/timeline/src/month.ts:shiftMonthKey",
+      "type": "function",
+      "name": "shiftMonthKey",
+      "summary": "Avança ou recua `delta` meses a partir de uma chave, preservando o dia do mês e caindo no último dia quando o mês de destino é mais curto.",
+      "tags": ["calendario", "mes", "aritmetica-de-datas", "month-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 43, "endLine": 52 }
+    },
+    {
+      "id": "function:packages/timeline/src/month.ts:firstDayOfMonth",
+      "type": "function",
+      "name": "firstDayOfMonth",
+      "summary": "Normaliza qualquer chave para o primeiro dia do seu mês, ponto de partida da grade do calendário.",
+      "tags": ["calendario", "mes", "primeiro-dia", "month-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 55, "endLine": 58 }
+    },
+    {
+      "id": "function:packages/timeline/src/month.ts:monthGridOf",
+      "type": "function",
+      "name": "monthGridOf",
+      "summary": "Monta a grade fixa de `WEEKS_IN_MONTH_GRID` semanas começando no domingo anterior ao dia 1º, produzindo todas as chaves exibidas no seletor mensal.",
+      "tags": ["calendario", "grade", "mes", "month-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 67, "endLine": 73 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/recurrence.ts:matches",
+      "type": "function",
+      "name": "matches",
+      "summary": "Decide se uma regra de recorrência cai num dia civil, tratando as frequências diária, semanal (bitmask de dias), mensal (dia fixo, pulando meses sem ele) e anual.",
+      "tags": ["recorrencia", "regra", "calendario", "dominio-timeline", "interno"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 21, "endLine": 52 }
+    },
+    {
+      "id": "function:packages/timeline/src/recurrence.ts:expandOccurrences",
+      "type": "function",
+      "name": "expandOccurrences",
+      "summary": "Percorre dia a dia o intervalo pedido, recortado por `startsOn`/`endsOn`, e devolve as chaves que casam com a regra e não estão no conjunto de exceções.",
+      "tags": ["recorrencia", "expansao", "calendario", "dominio-timeline", "exported"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 58, "endLine": 71 }
+    },
+    {
+      "id": "function:packages/timeline/src/recurrence.ts:occurrenceWindow",
+      "type": "function",
+      "name": "occurrenceWindow",
+      "summary": "Calcula o início e o fim planejados de uma ocorrência num dia, convertendo `timeOfDay` no fuso da regra e somando `durationMinutes` quando definida.",
+      "tags": ["recorrencia", "janela", "fuso-horario", "dominio-timeline", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 74, "endLine": 81 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/task-days.ts:taskDayKeysOf",
+      "type": "function",
+      "name": "taskDayKeysOf",
+      "summary": "Determina os dias civis ocupados por uma tarefa: um só dia quando início e fim caem no mesmo dia, ou a sequência de chaves desde o dia de início até o dia de término.",
+      "tags": ["datas", "tarefas", "day-key", "dominio-timeline", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 11, "endLine": 25 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:taskPositionOf",
+      "type": "function",
+      "name": "taskPositionOf",
+      "summary": "Classifica a tarefa em relação a `now` (passada, em andamento ou futura) comparando `startedAt` e `estimatedFinishAt` com o instante atual.",
+      "tags": ["metricas", "posicao-temporal", "tarefas", "dominio-timeline", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 11, "endLine": 19 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:durationMinutesOf",
+      "type": "function",
+      "name": "durationMinutesOf",
+      "summary": "Calcula a duração planejada da tarefa em minutos arredondados a partir da diferença entre início e fim estimado.",
+      "tags": ["metricas", "duracao", "tarefas", "dominio-timeline", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 22, "endLine": 27 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:trackedMinutesOf",
+      "type": "function",
+      "name": "trackedMinutesOf",
+      "summary": "Soma a duração de todas as tarefas recebidas, produzindo o total de minutos rastreados de um dia.",
+      "tags": ["metricas", "total", "tarefas", "agregacao", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 30, "endLine": 32 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:longestDurationOf",
+      "type": "function",
+      "name": "longestDurationOf",
+      "summary": "Reduz a lista ao maior valor de `durationMinutesOf`, servindo de denominador para as barras proporcionais da agenda.",
+      "tags": ["metricas", "duracao", "agregacao", "tarefas", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 42, "endLine": 44 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:durationRatioOf",
+      "type": "function",
+      "name": "durationRatioOf",
+      "summary": "Normaliza a duração da tarefa em relação à maior duração do conjunto, respeitando `MIN_DURATION_RATIO` como piso e 1 como teto para o tamanho visual da barra.",
+      "tags": ["metricas", "proporcao", "visualizacao", "tarefas", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 53, "endLine": 61 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:elapsedSecondsOf",
+      "type": "function",
+      "name": "elapsedSecondsOf",
+      "summary": "Devolve os segundos decorridos desde `startedAt` até `now`, nunca negativos, base do cronômetro ao vivo.",
+      "tags": ["metricas", "cronometro", "tempo-decorrido", "tarefas", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 64, "endLine": 67 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:formatStopwatch",
+      "type": "function",
+      "name": "formatStopwatch",
+      "summary": "Formata um total de segundos como `HH:MM:SS` com zero à esquerda, exibido no cronômetro da tarefa em andamento.",
+      "tags": ["metricas", "cronometro", "formatacao", "tarefas", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 76, "endLine": 85 }
+    },
+    {
+      "id": "function:packages/timeline/src/task-metrics.ts:stopwatchOf",
+      "type": "function",
+      "name": "stopwatchOf",
+      "summary": "Combina `taskPositionOf` e `elapsedSecondsOf` para devolver o cronômetro já formatado — ou nada, quando a tarefa não está em andamento.",
+      "tags": ["metricas", "cronometro", "tarefas", "composicao", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 92, "endLine": 95 }
+    },
+
+    {
+      "id": "function:packages/timeline/src/week.ts:weekdayIndexOf",
+      "type": "function",
+      "name": "weekdayIndexOf",
+      "summary": "Devolve o índice do dia da semana (0 = domingo) de uma chave `YYYY-MM-DD`, interpretando a chave como UTC para não aplicar o fuso duas vezes.",
+      "tags": ["semana", "day-key", "calendario", "week-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 12, "endLine": 15 }
+    },
+    {
+      "id": "function:packages/timeline/src/week.ts:weekOf",
+      "type": "function",
+      "name": "weekOf",
+      "summary": "Devolve as sete chaves de dia da semana que contém a data informada, de domingo a sábado, recuando até o domingo anterior.",
+      "tags": ["semana", "calendario", "seletor-de-data", "week-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 18, "endLine": 21 }
+    },
+    {
+      "id": "function:packages/timeline/src/week.ts:dayKeyRange",
+      "type": "function",
+      "name": "dayKeyRange",
+      "summary": "Gera `count` chaves consecutivas a partir de `startKey`, tratando contagens negativas como zero.",
+      "tags": ["semana", "intervalo", "day-key", "week-utils", "exported"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 24, "endLine": 26 }
+    }
+  ],
+
+  "edges": [
+    { "source": "file:packages/timeline/src/agenda-page.ts", "target": "function:packages/timeline/src/agenda-page.ts:mergeAgendaPage", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/agenda-page.ts", "target": "function:packages/timeline/src/agenda-page.ts:mergeAgendaPage", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/date-window.ts", "target": "function:packages/timeline/src/date-window.ts:dayTasksUrl", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/date-window.ts", "target": "function:packages/timeline/src/date-window.ts:dayTasksUrl", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:timeZoneOffsetMs", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:dayKeyOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:zonedDayStart", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:zonedTimeAt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:zonedDayEnd", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:formatTime", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:shortDate", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:compactDate", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:longDate", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:weekday", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:weekdayInitial", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:dayNumber", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:mediumDate", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:relativeDayLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:dayKeyOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:zonedDayStart", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:zonedTimeAt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:zonedDayEnd", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:formatTime", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:shortDate", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:compactDate", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:longDate", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:weekday", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:weekdayInitial", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:dayNumber", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:mediumDate", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/format-date.ts", "target": "function:packages/timeline/src/format-date.ts:relativeDayLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/group-tasks-by-day.ts", "target": "function:packages/timeline/src/group-tasks-by-day.ts:groupTasksByDay", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/group-tasks-by-day.ts", "target": "function:packages/timeline/src/group-tasks-by-day.ts:groupTasksByDay", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:monthLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:isSameMonth", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:daysInMonthOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:shiftMonthKey", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:firstDayOfMonth", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:monthGridOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:monthLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:isSameMonth", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:daysInMonthOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:shiftMonthKey", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:firstDayOfMonth", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "function:packages/timeline/src/month.ts:monthGridOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "function:packages/timeline/src/recurrence.ts:matches", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "function:packages/timeline/src/recurrence.ts:expandOccurrences", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "function:packages/timeline/src/recurrence.ts:occurrenceWindow", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "function:packages/timeline/src/recurrence.ts:expandOccurrences", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "function:packages/timeline/src/recurrence.ts:occurrenceWindow", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/task-days.ts", "target": "function:packages/timeline/src/task-days.ts:taskDayKeysOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-days.ts", "target": "function:packages/timeline/src/task-days.ts:taskDayKeysOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:taskPositionOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:durationMinutesOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:trackedMinutesOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:longestDurationOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:durationRatioOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:elapsedSecondsOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:formatStopwatch", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:stopwatchOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:taskPositionOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:durationMinutesOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:trackedMinutesOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:longestDurationOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:durationRatioOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:elapsedSecondsOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:formatStopwatch", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "function:packages/timeline/src/task-metrics.ts:stopwatchOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/week.ts", "target": "function:packages/timeline/src/week.ts:weekdayIndexOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.ts", "target": "function:packages/timeline/src/week.ts:weekOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.ts", "target": "function:packages/timeline/src/week.ts:dayKeyRange", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/week.ts", "target": "function:packages/timeline/src/week.ts:weekdayIndexOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.ts", "target": "function:packages/timeline/src/week.ts:weekOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.ts", "target": "function:packages/timeline/src/week.ts:dayKeyRange", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/agenda-page.test.ts", "target": "file:packages/timeline/src/agenda-day.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/agenda-page.test.ts", "target": "file:packages/timeline/src/agenda-page.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/date-window.test.ts", "target": "file:packages/timeline/src/date-window.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/date-window.ts", "target": "file:packages/timeline/src/format-date.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/group-tasks-by-day.test.ts", "target": "file:packages/timeline/src/agenda-day.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/group-tasks-by-day.test.ts", "target": "file:packages/timeline/src/group-tasks-by-day.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/group-tasks-by-day.ts", "target": "file:packages/timeline/src/agenda-day.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/group-tasks-by-day.ts", "target": "file:packages/timeline/src/task-days.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.test.ts", "target": "file:packages/timeline/src/month.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "file:packages/timeline/src/format-date.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "file:packages/timeline/src/week.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.test.ts", "target": "file:packages/timeline/src/recurrence.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "file:packages/timeline/src/format-date.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "file:packages/timeline/src/week.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-days.test.ts", "target": "file:packages/timeline/src/task-days.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-days.ts", "target": "file:packages/timeline/src/format-date.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.test.ts", "target": "file:packages/timeline/src/agenda-day.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.test.ts", "target": "file:packages/timeline/src/task-metrics.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "file:packages/timeline/src/agenda-day.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.test.ts", "target": "file:packages/timeline/src/week.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.ts", "target": "file:packages/timeline/src/format-date.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "function:packages/timeline/src/date-window.ts:dayTasksUrl", "target": "function:packages/timeline/src/format-date.ts:zonedDayStart", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/date-window.ts:dayTasksUrl", "target": "function:packages/timeline/src/format-date.ts:zonedDayEnd", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/group-tasks-by-day.ts:groupTasksByDay", "target": "function:packages/timeline/src/task-days.ts:taskDayKeysOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/task-days.ts:taskDayKeysOf", "target": "function:packages/timeline/src/format-date.ts:dayKeyOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/task-days.ts:taskDayKeysOf", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/week.ts:weekOf", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/week.ts:dayKeyRange", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/month.ts:monthGridOf", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/month.ts:monthGridOf", "target": "function:packages/timeline/src/week.ts:weekdayIndexOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/recurrence.ts:expandOccurrences", "target": "function:packages/timeline/src/format-date.ts:shiftDayKey", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/recurrence.ts:occurrenceWindow", "target": "function:packages/timeline/src/format-date.ts:zonedTimeAt", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:packages/timeline/src/recurrence.ts:matches", "target": "function:packages/timeline/src/week.ts:weekdayIndexOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:packages/timeline/src/agenda-day.ts", "target": "file:packages/timeline/src/agenda-page.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/agenda-page.ts", "target": "file:packages/timeline/src/agenda-page.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/date-window.ts", "target": "file:packages/timeline/src/date-window.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/agenda-day.ts", "target": "file:packages/timeline/src/group-tasks-by-day.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/group-tasks-by-day.ts", "target": "file:packages/timeline/src/group-tasks-by-day.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/month.ts", "target": "file:packages/timeline/src/month.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/recurrence.ts", "target": "file:packages/timeline/src/recurrence.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-days.ts", "target": "file:packages/timeline/src/task-days.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/task-metrics.ts", "target": "file:packages/timeline/src/task-metrics.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/agenda-day.ts", "target": "file:packages/timeline/src/task-metrics.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:packages/timeline/src/week.ts", "target": "file:packages/timeline/src/week.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

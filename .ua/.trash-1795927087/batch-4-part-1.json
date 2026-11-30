@@ -1,0 +1,763 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "type": "file",
+      "name": "TaskChanges.kt",
+      "summary": "Barramento de aviso de mudança de tarefa: um SharedFlow singleton que sinaliza status, prioridade ou exclusão, equivalente ao evento de atualização da agenda do web. Os lembretes releem a fonte quando o sinal chega.",
+      "tags": [
+        "event-bus",
+        "task-domain",
+        "singleton",
+        "data-flow"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt:TaskChanges",
+      "type": "class",
+      "name": "TaskChanges",
+      "summary": "Singleton que expõe o SharedFlow de mudanças e o notifyChanged() chamado depois de alterar ou excluir uma tarefa; quem escuta relê a fonte ao receber o sinal.",
+      "tags": [
+        "data-model",
+        "event-bus",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        24
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "file",
+      "name": "TaskDetail.kt",
+      "summary": "Modelos do detalhe da tarefa (TaskDto do contrato): o cartão que as listas já leem mais prioridade, descrição, local, conclusão, lembretes, recorrência, subtarefas, pedidos de agente e artefatos.",
+      "tags": [
+        "data-model",
+        "task-domain",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt:TaskDetail",
+      "type": "class",
+      "name": "TaskDetail",
+      "summary": "Tarefa completa do detalhe: card, prioridade, descrição, local, conclusão, lembretes, hierarquia, recorrência, pedidos, artefatos e os atalhos actor/status/isDailyReading.",
+      "tags": [
+        "data-model",
+        "data-model",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        20,
+        46
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "file",
+      "name": "TaskDetailRepository.kt",
+      "summary": "Porta de leitura e escrita do detalhe da tarefa: busca por id, altera status, prioridade e artefatos com a revisão esperada e exclui. Traduz 403/404 em TaskNotFoundException para a tela mostrar \"Tarefa não encontrada\".",
+      "tags": [
+        "repository",
+        "task-domain",
+        "contract",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt:TaskDetailRepository",
+      "type": "class",
+      "name": "TaskDetailRepository",
+      "summary": "Interface do detalhe: task(id), changeStatus, changePriority, changeArtifacts e delete, todas com tratamento de tarefa inexistente ou de outro usuário.",
+      "tags": [
+        "data-model",
+        "repository",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        3,
+        32
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "type": "file",
+      "name": "TaskDraft.kt",
+      "summary": "Núcleo do formulário de tarefa: converte tarefa e rascunho editável um no outro, monta CreateTask e o TaskPatch só com o que mudou, valida campo a campo e reaplica o que a pessoa digitou quando a tarefa muda por baixo.",
+      "tags": [
+        "task-domain",
+        "form-model",
+        "validation",
+        "diffing"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskDraft",
+      "type": "class",
+      "name": "TaskDraft",
+      "summary": "Rascunho editável da tarefa, com data e hora separadas, lembretes, tags, hierarquia, artefatos e projeto.",
+      "tags": [
+        "data-model",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        19,
+        51
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskDraftField",
+      "type": "class",
+      "name": "TaskDraftField",
+      "summary": "Enum dos campos do rascunho, usado para mapear validações e erros por campo.",
+      "tags": [
+        "data-model",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        54,
+        71
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:CreateTask",
+      "type": "class",
+      "name": "CreateTask",
+      "summary": "Corpo do POST de criação de tarefa, montado a partir do rascunho.",
+      "tags": [
+        "data-model",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        157,
+        171
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskPatch",
+      "type": "class",
+      "name": "TaskPatch",
+      "summary": "Diferenças a enviar no PATCH da tarefa, com revisão esperada e Clearable para distinguir \"não mexer\" de \"apagar\".",
+      "tags": [
+        "data-model",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        201,
+        229
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:emptyTaskDraft",
+      "type": "function",
+      "name": "emptyTaskDraft",
+      "summary": "Rascunho inicial de uma tarefa nova, com o nome pedido e o resto vazio.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        88,
+        107
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:draftFromTask",
+      "type": "function",
+      "name": "draftFromTask",
+      "summary": "Converte a tarefa do detalhe no rascunho editável, separando instantes em data e hora e normalizando lembretes, tags e artefatos.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        110,
+        132
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:instantFromDraft",
+      "type": "function",
+      "name": "instantFromDraft",
+      "summary": "Junta data e hora do rascunho num Instant no fuso do app; sem hora, usa o começo do dia.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        143,
+        149
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:buildCreateTask",
+      "type": "function",
+      "name": "buildCreateTask",
+      "summary": "Monta o CreateTask a partir do rascunho, aparando textos e preenchendo início, fim estimado e local só quando existem.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        178,
+        195
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:buildTaskPatch",
+      "type": "function",
+      "name": "buildTaskPatch",
+      "summary": "Compara tarefa e rascunho e monta o TaskPatch apenas com o que mudou: status, instantes, lembretes, hierarquia, artefatos e projeto.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        235,
+        290
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:validateTaskDraft",
+      "type": "function",
+      "name": "validateTaskDraft",
+      "summary": "Valida o rascunho campo a campo (nome, período, lembretes) e devolve os erros por TaskDraftField.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        297,
+        316
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:rebaseDraft",
+      "type": "function",
+      "name": "rebaseDraft",
+      "summary": "Reaplica o que a pessoa digitou sobre a versão nova da tarefa, mantendo os campos que ela mexeu e adotando o resto.",
+      "tags": [
+        "function",
+        "task-domain",
+        "form-model"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        322,
+        354
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "type": "file",
+      "name": "TaskEditRepository.kt",
+      "summary": "Porta do formulário de tarefa: cria com chave de idempotência, edita com a revisão lida e consulta sugestões de tags e de locais. Recusas 400/422 viram InvalidInputException.",
+      "tags": [
+        "repository",
+        "task-domain",
+        "idempotency",
+        "form"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt:TaskEditRepository",
+      "type": "class",
+      "name": "TaskEditRepository",
+      "summary": "Interface do que o formulário grava e consulta: create, update, tagSuggestions e placeSuggestions.",
+      "tags": [
+        "data-model",
+        "repository",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        4,
+        35
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "type": "file",
+      "name": "TaskPickerRepository.kt",
+      "summary": "Contrato do seletor de entidade: busca as tarefas acompanhadas pelo nome (GET /api/tasks/tracked?q=&limit=50) e, com a consulta vazia, devolve as primeiras da lista para escolher sem digitar.",
+      "tags": [
+        "repository",
+        "contract",
+        "search",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "type": "file",
+      "name": "TaskRepository.kt",
+      "summary": "Porta da agenda e da lista de acompanhamento: lê os dias por janela de datas e ator, lê as tarefas filtradas por status, muda status e grava a situação. Revisão desatualizada vira StaleRevisionException.",
+      "tags": [
+        "repository",
+        "task-domain",
+        "agenda",
+        "concurrency"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt:TaskRepository",
+      "type": "class",
+      "name": "TaskRepository",
+      "summary": "Interface da agenda e do acompanhamento: agenda, tracked, changeStatus e setSituation.",
+      "tags": [
+        "data-model",
+        "repository",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        5,
+        48
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "file",
+      "name": "TaskSituation.kt",
+      "summary": "Enum da situação de uma tarefa de agente terminada (to_review, reviewed, bookmarked) mais Unknown para códigos que o app não conhece; fromCode nunca derruba a leitura. TASK_SITUATIONS dá a ordem que o menu do web usa.",
+      "tags": [
+        "enum",
+        "task-domain",
+        "contract",
+        "resilience"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt:TaskSituation",
+      "type": "class",
+      "name": "TaskSituation",
+      "summary": "Enum com o código do contrato e fromCode tolerante: ausente continua null e código desconhecido vira Unknown, que nunca é enviado.",
+      "tags": [
+        "data-model",
+        "enum",
+        "task-domain"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        7,
+        20
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "file",
+      "name": "AppClock.kt",
+      "summary": "Fun interface do relógio do app: injeta o instante atual para que telas e testes troquem o relógio do aparelho por um controlado.",
+      "tags": [
+        "time",
+        "dependency-injection",
+        "testability"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "type": "file",
+      "name": "TranscriptionRepository.kt",
+      "summary": "Contrato do pedido de transcrição de um vídeo do YouTube: devolve o pedido gravado (tarefa de agente, artefato e se foi criado agora) e falha como o chat quando a API recusa o link.",
+      "tags": [
+        "repository",
+        "contract",
+        "transcription",
+        "integration"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt:TranscriptionRepository",
+      "type": "class",
+      "name": "TranscriptionRepository",
+      "summary": "Interface com request(url): pede a transcrição e devolve o TranscriptionRequest, reaproveitando o pedido que já existia no dia.",
+      "tags": [
+        "data-model",
+        "repository",
+        "contract"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        21
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "type": "file",
+      "name": "TranscriptionText.kt",
+      "summary": "Textos do pedido de transcrição (spec #39), iguais aos do web e conferidos por fixture: mensagens de fila, link inválido, falha do formulário e o nome 'Leitura diária', com fold() que ignora acento e caixa.",
+      "tags": [
+        "texts",
+        "transcription",
+        "fixtures",
+        "parity"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt:TranscriptionText",
+      "type": "class",
+      "name": "TranscriptionText",
+      "summary": "Constantes dos textos do pedido de transcrição, mantidas iguais às do web (`lib/transcription/texts.ts`).",
+      "tags": [
+        "data-model",
+        "texts",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        30
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt:TaskChanges",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt:TaskChanges",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt:TaskDetail",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt:TaskDetail",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt:TaskDetailRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt:TaskDetailRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskDraftField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskDraftField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:CreateTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:CreateTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskPatch",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:TaskPatch",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:emptyTaskDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:emptyTaskDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:draftFromTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:draftFromTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:instantFromDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:instantFromDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:buildCreateTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:buildCreateTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:buildTaskPatch",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:buildTaskPatch",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:validateTaskDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:validateTaskDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:rebaseDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt:rebaseDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt:TaskEditRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt:TaskEditRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt:TaskRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt:TaskRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt:TaskSituation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt:TaskSituation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt:TranscriptionRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt:TranscriptionRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt:TranscriptionText",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt:TranscriptionText",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TaskSituationTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

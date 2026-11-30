@@ -1,0 +1,4459 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [
+    "apps/mobile/app/src/main/res/drawable/ic_stat_reminder.xml",
+    "apps/mobile/app/src/main/res/raw/reminder_chime.ogg",
+    "apps/mobile/app/src/main/res/values/strings.xml",
+    "apps/mobile/app/src/main/res/values/themes.xml",
+    "apps/mobile/app/src/main/res/xml/voice_interaction_service.xml"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 20,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 17,
+      "functions": [
+        {
+          "name": "OnEntitiesChanged",
+          "startLine": 15,
+          "endLine": 20,
+          "params": [
+            "action"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "OnEntitiesChanged",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "OnEntitiesChanged",
+          "callee": "rememberUpdatedState",
+          "lineNumber": 18
+        },
+        {
+          "caller": "OnEntitiesChanged",
+          "callee": "LaunchedEffect",
+          "lineNumber": 19
+        },
+        {
+          "caller": "OnEntitiesChanged",
+          "callee": "collect",
+          "lineNumber": 19
+        },
+        {
+          "caller": "OnEntitiesChanged",
+          "callee": "current",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 121,
+      "nonEmptyLines": 115,
+      "functions": [
+        {
+          "name": "markOf",
+          "startLine": 41,
+          "endLine": 87,
+          "params": [
+            "provider"
+          ]
+        },
+        {
+          "name": "ProviderMark",
+          "startLine": 93,
+          "endLine": 121,
+          "params": [
+            "provider",
+            "color",
+            "modifier",
+            "fitIn"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "MarkPath",
+          "startLine": 25,
+          "endLine": 28,
+          "methods": [],
+          "properties": [
+            "pathData",
+            "evenOdd"
+          ]
+        },
+        {
+          "name": "Mark",
+          "startLine": 31,
+          "endLine": 39,
+          "methods": [],
+          "properties": [
+            "minX",
+            "minY",
+            "width",
+            "height",
+            "displayWidth",
+            "displayHeight",
+            "paths"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ProviderMark",
+          "line": 93,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "markOf",
+          "callee": "Mark",
+          "lineNumber": 44
+        },
+        {
+          "caller": "markOf",
+          "callee": "listOf",
+          "lineNumber": 51
+        },
+        {
+          "caller": "markOf",
+          "callee": "MarkPath",
+          "lineNumber": 52
+        },
+        {
+          "caller": "markOf",
+          "callee": "MarkPath",
+          "lineNumber": 53
+        },
+        {
+          "caller": "markOf",
+          "callee": "Mark",
+          "lineNumber": 60
+        },
+        {
+          "caller": "markOf",
+          "callee": "listOf",
+          "lineNumber": 67
+        },
+        {
+          "caller": "markOf",
+          "callee": "MarkPath",
+          "lineNumber": 68
+        },
+        {
+          "caller": "markOf",
+          "callee": "Mark",
+          "lineNumber": 74
+        },
+        {
+          "caller": "markOf",
+          "callee": "listOf",
+          "lineNumber": 81
+        },
+        {
+          "caller": "markOf",
+          "callee": "MarkPath",
+          "lineNumber": 82
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "remember",
+          "lineNumber": 100
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "markOf",
+          "lineNumber": 100
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "remember",
+          "lineNumber": 102
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "map",
+          "lineNumber": 103
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "also",
+          "lineNumber": 104
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "toPath",
+          "lineNumber": 104
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "parsePathString",
+          "lineNumber": 104
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "PathParser",
+          "lineNumber": 104
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "Canvas",
+          "lineNumber": 109
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "size",
+          "lineNumber": 109
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "DpSize",
+          "lineNumber": 109
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "minOf",
+          "lineNumber": 110
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "translate",
+          "lineNumber": 113
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "scale",
+          "lineNumber": 114
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "translate",
+          "lineNumber": 115
+        },
+        {
+          "caller": "ProviderMark",
+          "callee": "drawPath",
+          "lineNumber": 116
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "userMessageMeta",
+          "startLine": 18,
+          "endLine": 35,
+          "params": [
+            "messages"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "userMessageMeta",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "userMessageMeta",
+          "callee": "LinkedHashMap",
+          "lineNumber": 19
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "formatTime",
+          "lineNumber": 24
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "between",
+          "lineNumber": 27
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "dayKeyOf",
+          "lineNumber": 28
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "dayKeyOf",
+          "lineNumber": 29
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "lowercase",
+          "lineNumber": 29
+        },
+        {
+          "caller": "userMessageMeta",
+          "callee": "shortDate",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 77,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "YouTubeEmbed",
+          "startLine": 25,
+          "endLine": 66,
+          "params": [
+            "video",
+            "modifier"
+          ]
+        },
+        {
+          "name": "embedPage",
+          "startLine": 71,
+          "endLine": 77,
+          "params": [
+            "src"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "YouTubeEmbed",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "remember",
+          "lineNumber": 31
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "embedPage",
+          "lineNumber": 31
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "youtubeEmbedUrl",
+          "lineNumber": 31
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "remember",
+          "lineNumber": 33
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "apply",
+          "lineNumber": 34
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "WebView",
+          "lineNumber": 34
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "LayoutParams",
+          "lineNumber": 35
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "setBackgroundColor",
+          "lineNumber": 39
+        },
+        {
+          "caller": "shouldOverrideUrlLoading",
+          "callee": "runCatching",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shouldOverrideUrlLoading",
+          "callee": "startActivity",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shouldOverrideUrlLoading",
+          "callee": "Intent",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shouldOverrideUrlLoading",
+          "callee": "parse",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shouldOverrideUrlLoading",
+          "callee": "toString",
+          "lineNumber": 48
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "DisposableEffect",
+          "lineNumber": 54
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "onDispose",
+          "lineNumber": 54
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "destroy",
+          "lineNumber": 54
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "AndroidView",
+          "lineNumber": 55
+        },
+        {
+          "caller": "YouTubeEmbed",
+          "callee": "loadDataWithBaseURL",
+          "lineNumber": 62
+        },
+        {
+          "caller": "embedPage",
+          "callee": "trimIndent",
+          "lineNumber": 72
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/Routes.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 55,
+      "nonEmptyLines": 44,
+      "classes": [
+        {
+          "name": "DocumentDetailRoute",
+          "startLine": 20,
+          "endLine": 23,
+          "methods": [],
+          "properties": [
+            "documentId"
+          ]
+        },
+        {
+          "name": "NewDocumentRoute",
+          "startLine": 26,
+          "endLine": 29,
+          "methods": [],
+          "properties": [
+            "name"
+          ]
+        },
+        {
+          "name": "EditDocumentRoute",
+          "startLine": 32,
+          "endLine": 35,
+          "methods": [],
+          "properties": [
+            "documentId"
+          ]
+        },
+        {
+          "name": "TaskDetailRoute",
+          "startLine": 38,
+          "endLine": 41,
+          "methods": [],
+          "properties": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "TaskEditRoute",
+          "startLine": 47,
+          "endLine": 51,
+          "methods": [],
+          "properties": [
+            "taskId",
+            "name"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DocumentDetailRoute",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "NewDocumentRoute",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "EditDocumentRoute",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "TaskDetailRoute",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "TaskEditRoute",
+          "line": 47,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 0,
+        "classCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 20,
+      "classes": [
+        {
+          "name": "SessionGateViewModel",
+          "startLine": 12,
+          "endLine": 23,
+          "methods": [],
+          "properties": [
+            "session",
+            "state"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "state",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "SessionGateViewModel",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 44,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "refresh",
+          "startLine": 29,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "dismiss",
+          "startLine": 40,
+          "endLine": 43,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ExactAlarmViewModel",
+          "startLine": 17,
+          "endLine": 44,
+          "methods": [
+            "refresh",
+            "dismiss"
+          ],
+          "properties": [
+            "alarms",
+            "schedule",
+            "prompt",
+            "mutableExplain",
+            "explain"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "explain",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "refresh",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "dismiss",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "ExactAlarmViewModel",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "refresh",
+          "callee": "launch",
+          "lineNumber": 30
+        },
+        {
+          "caller": "refresh",
+          "callee": "shouldExplainExactAlarm",
+          "lineNumber": 32
+        },
+        {
+          "caller": "refresh",
+          "callee": "canScheduleExact",
+          "lineNumber": 33
+        },
+        {
+          "caller": "refresh",
+          "callee": "first",
+          "lineNumber": 34
+        },
+        {
+          "caller": "refresh",
+          "callee": "isNotEmpty",
+          "lineNumber": 35
+        },
+        {
+          "caller": "refresh",
+          "callee": "read",
+          "lineNumber": 35
+        },
+        {
+          "caller": "dismiss",
+          "callee": "launch",
+          "lineNumber": 42
+        },
+        {
+          "caller": "dismiss",
+          "callee": "markDismissed",
+          "lineNumber": 42
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 289,
+      "nonEmptyLines": 262,
+      "functions": [
+        {
+          "name": "ReminderPermissionPrompt",
+          "startLine": 48,
+          "endLine": 84,
+          "params": [
+            "modifier",
+            "viewModel"
+          ]
+        },
+        {
+          "name": "ExactAlarmPrompt",
+          "startLine": 94,
+          "endLine": 116,
+          "params": [
+            "modifier",
+            "viewModel"
+          ]
+        },
+        {
+          "name": "FullScreenIntentPrompt",
+          "startLine": 126,
+          "endLine": 146,
+          "params": [
+            "modifier"
+          ]
+        },
+        {
+          "name": "BatteryPrompt",
+          "startLine": 156,
+          "endLine": 176,
+          "params": [
+            "modifier"
+          ]
+        },
+        {
+          "name": "OverlayPrompt",
+          "startLine": 186,
+          "endLine": 206,
+          "params": [
+            "modifier"
+          ]
+        },
+        {
+          "name": "ReminderPrompts",
+          "startLine": 209,
+          "endLine": 218,
+          "params": [
+            "modifier"
+          ]
+        },
+        {
+          "name": "PromptBanner",
+          "startLine": 220,
+          "endLine": 242,
+          "params": [
+            "text",
+            "actionLabel",
+            "onAction",
+            "onDismiss",
+            "modifier"
+          ]
+        },
+        {
+          "name": "notificationsEnabled",
+          "startLine": 244,
+          "endLine": 244,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "notificationSettingsIntent",
+          "startLine": 246,
+          "endLine": 249,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "exactAlarmSettingsIntent",
+          "startLine": 252,
+          "endLine": 254,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "overlaySettingsIntent",
+          "startLine": 256,
+          "endLine": 258,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "canUseFullScreenIntent",
+          "startLine": 260,
+          "endLine": 262,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "fullScreenIntentSettingsIntent",
+          "startLine": 265,
+          "endLine": 267,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "ignoresBatteryOptimizations",
+          "startLine": 269,
+          "endLine": 270,
+          "params": [
+            "context"
+          ]
+        },
+        {
+          "name": "openBatteryExemption",
+          "startLine": 278,
+          "endLine": 289,
+          "params": [
+            "context"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ReminderPermissionPrompt",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "ExactAlarmPrompt",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "FullScreenIntentPrompt",
+          "line": 126,
+          "isDefault": false
+        },
+        {
+          "name": "BatteryPrompt",
+          "line": 156,
+          "isDefault": false
+        },
+        {
+          "name": "OverlayPrompt",
+          "line": 186,
+          "isDefault": false
+        },
+        {
+          "name": "ReminderPrompts",
+          "line": 209,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "hiltViewModel",
+          "lineNumber": 51
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "collectAsStateWithLifecycle",
+          "lineNumber": 54
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "remember",
+          "lineNumber": 55
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 55
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "notificationsEnabled",
+          "lineNumber": 55
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "rememberSaveable",
+          "lineNumber": 56
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "rememberLauncherForActivityResult",
+          "lineNumber": 58
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "RequestPermission",
+          "lineNumber": 58
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "markAsked",
+          "lineNumber": 60
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "LifecycleResumeEffect",
+          "lineNumber": 64
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "notificationsEnabled",
+          "lineNumber": 65
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "onPauseOrDispose",
+          "lineNumber": 66
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "LaunchedEffect",
+          "lineNumber": 68
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "launch",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "PromptBanner",
+          "lineNumber": 76
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "startActivity",
+          "lineNumber": 79
+        },
+        {
+          "caller": "ReminderPermissionPrompt",
+          "callee": "notificationSettingsIntent",
+          "lineNumber": 79
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "hiltViewModel",
+          "lineNumber": 97
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "collectAsStateWithLifecycle",
+          "lineNumber": 100
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "LifecycleResumeEffect",
+          "lineNumber": 103
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "refresh",
+          "lineNumber": 104
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "onPauseOrDispose",
+          "lineNumber": 105
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "PromptBanner",
+          "lineNumber": 108
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "startActivity",
+          "lineNumber": 111
+        },
+        {
+          "caller": "ExactAlarmPrompt",
+          "callee": "exactAlarmSettingsIntent",
+          "lineNumber": 111
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "remember",
+          "lineNumber": 129
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 129
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "canUseFullScreenIntent",
+          "lineNumber": 129
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "rememberSaveable",
+          "lineNumber": 130
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 130
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "LifecycleResumeEffect",
+          "lineNumber": 133
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "canUseFullScreenIntent",
+          "lineNumber": 134
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "onPauseOrDispose",
+          "lineNumber": 135
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "PromptBanner",
+          "lineNumber": 138
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "startActivity",
+          "lineNumber": 141
+        },
+        {
+          "caller": "FullScreenIntentPrompt",
+          "callee": "fullScreenIntentSettingsIntent",
+          "lineNumber": 141
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "remember",
+          "lineNumber": 159
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 159
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "ignoresBatteryOptimizations",
+          "lineNumber": 159
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "rememberSaveable",
+          "lineNumber": 160
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "LifecycleResumeEffect",
+          "lineNumber": 163
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "ignoresBatteryOptimizations",
+          "lineNumber": 164
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "onPauseOrDispose",
+          "lineNumber": 165
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "PromptBanner",
+          "lineNumber": 168
+        },
+        {
+          "caller": "BatteryPrompt",
+          "callee": "openBatteryExemption",
+          "lineNumber": 171
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "remember",
+          "lineNumber": 189
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 189
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "canDrawOverlays",
+          "lineNumber": 189
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "rememberSaveable",
+          "lineNumber": 190
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "mutableStateOf",
+          "lineNumber": 190
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "LifecycleResumeEffect",
+          "lineNumber": 193
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "canDrawOverlays",
+          "lineNumber": 194
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "onPauseOrDispose",
+          "lineNumber": 195
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "PromptBanner",
+          "lineNumber": 198
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "startActivity",
+          "lineNumber": 201
+        },
+        {
+          "caller": "OverlayPrompt",
+          "callee": "overlaySettingsIntent",
+          "lineNumber": 201
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "Column",
+          "lineNumber": 211
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "statusBarsPadding",
+          "lineNumber": 211
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "ReminderPermissionPrompt",
+          "lineNumber": 212
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "ExactAlarmPrompt",
+          "lineNumber": 213
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "BatteryPrompt",
+          "lineNumber": 214
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "FullScreenIntentPrompt",
+          "lineNumber": 215
+        },
+        {
+          "caller": "ReminderPrompts",
+          "callee": "OverlayPrompt",
+          "lineNumber": 216
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "Surface",
+          "lineNumber": 228
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "padding",
+          "lineNumber": 229
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "fillMaxWidth",
+          "lineNumber": 229
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "Column",
+          "lineNumber": 234
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "padding",
+          "lineNumber": 234
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "spacedBy",
+          "lineNumber": 234
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "Text",
+          "lineNumber": 235
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "Row",
+          "lineNumber": 236
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "fillMaxWidth",
+          "lineNumber": 236
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "TextButton",
+          "lineNumber": 237
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "Text",
+          "lineNumber": 237
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "TextButton",
+          "lineNumber": 238
+        },
+        {
+          "caller": "PromptBanner",
+          "callee": "Text",
+          "lineNumber": 238
+        },
+        {
+          "caller": "notificationsEnabled",
+          "callee": "areNotificationsEnabled",
+          "lineNumber": 244
+        },
+        {
+          "caller": "notificationsEnabled",
+          "callee": "from",
+          "lineNumber": 244
+        },
+        {
+          "caller": "notificationSettingsIntent",
+          "callee": "addFlags",
+          "lineNumber": 247
+        },
+        {
+          "caller": "notificationSettingsIntent",
+          "callee": "putExtra",
+          "lineNumber": 247
+        },
+        {
+          "caller": "notificationSettingsIntent",
+          "callee": "Intent",
+          "lineNumber": 247
+        },
+        {
+          "caller": "exactAlarmSettingsIntent",
+          "callee": "addFlags",
+          "lineNumber": 253
+        },
+        {
+          "caller": "exactAlarmSettingsIntent",
+          "callee": "Intent",
+          "lineNumber": 253
+        },
+        {
+          "caller": "exactAlarmSettingsIntent",
+          "callee": "parse",
+          "lineNumber": 253
+        },
+        {
+          "caller": "overlaySettingsIntent",
+          "callee": "addFlags",
+          "lineNumber": 257
+        },
+        {
+          "caller": "overlaySettingsIntent",
+          "callee": "Intent",
+          "lineNumber": 257
+        },
+        {
+          "caller": "overlaySettingsIntent",
+          "callee": "parse",
+          "lineNumber": 257
+        },
+        {
+          "caller": "canUseFullScreenIntent",
+          "callee": "canUseFullScreenIntent",
+          "lineNumber": 262
+        },
+        {
+          "caller": "canUseFullScreenIntent",
+          "callee": "getSystemService",
+          "lineNumber": 262
+        },
+        {
+          "caller": "fullScreenIntentSettingsIntent",
+          "callee": "addFlags",
+          "lineNumber": 266
+        },
+        {
+          "caller": "fullScreenIntentSettingsIntent",
+          "callee": "Intent",
+          "lineNumber": 266
+        },
+        {
+          "caller": "fullScreenIntentSettingsIntent",
+          "callee": "parse",
+          "lineNumber": 266
+        },
+        {
+          "caller": "ignoresBatteryOptimizations",
+          "callee": "isIgnoringBatteryOptimizations",
+          "lineNumber": 270
+        },
+        {
+          "caller": "ignoresBatteryOptimizations",
+          "callee": "getSystemService",
+          "lineNumber": 270
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "addFlags",
+          "lineNumber": 280
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "Intent",
+          "lineNumber": 280
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "parse",
+          "lineNumber": 280
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "startActivity",
+          "lineNumber": 283
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "runCatching",
+          "lineNumber": 285
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "startActivity",
+          "lineNumber": 286
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "addFlags",
+          "lineNumber": 286
+        },
+        {
+          "caller": "openBatteryExemption",
+          "callee": "Intent",
+          "lineNumber": 286
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 15,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "markAsked",
+          "startLine": 23,
+          "endLine": 25,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ReminderPermissionViewModel",
+          "startLine": 14,
+          "endLine": 26,
+          "methods": [
+            "markAsked"
+          ],
+          "properties": [
+            "permission",
+            "asked"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "asked",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "markAsked",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "ReminderPermissionViewModel",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "markAsked",
+          "callee": "launch",
+          "lineNumber": 24
+        },
+        {
+          "caller": "markAsked",
+          "callee": "markAsked",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 56,
+      "functions": [
+        {
+          "name": "request",
+          "startLine": 33,
+          "endLine": 44,
+          "params": []
+        },
+        {
+          "name": "rememberAssistantRole",
+          "startLine": 47,
+          "endLine": 57,
+          "params": []
+        },
+        {
+          "name": "isHeld",
+          "startLine": 59,
+          "endLine": 61,
+          "params": [
+            "context"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "AssistantRole",
+          "startLine": 20,
+          "endLine": 45,
+          "methods": [
+            "request"
+          ],
+          "properties": [
+            "context",
+            "held"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "held",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "request",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "AssistantRole",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "rememberAssistantRole",
+          "line": 47,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "request",
+          "callee": "show",
+          "lineNumber": 34
+        },
+        {
+          "caller": "request",
+          "callee": "makeText",
+          "lineNumber": 34
+        },
+        {
+          "caller": "request",
+          "callee": "listOf",
+          "lineNumber": 35
+        },
+        {
+          "caller": "request",
+          "callee": "startActivity",
+          "lineNumber": 38
+        },
+        {
+          "caller": "request",
+          "callee": "addFlags",
+          "lineNumber": 38
+        },
+        {
+          "caller": "request",
+          "callee": "Intent",
+          "lineNumber": 38
+        },
+        {
+          "caller": "rememberAssistantRole",
+          "callee": "remember",
+          "lineNumber": 50
+        },
+        {
+          "caller": "rememberAssistantRole",
+          "callee": "AssistantRole",
+          "lineNumber": 50
+        },
+        {
+          "caller": "rememberAssistantRole",
+          "callee": "isHeld",
+          "lineNumber": 50
+        },
+        {
+          "caller": "rememberAssistantRole",
+          "callee": "LifecycleResumeEffect",
+          "lineNumber": 51
+        },
+        {
+          "caller": "rememberAssistantRole",
+          "callee": "isHeld",
+          "lineNumber": 53
+        },
+        {
+          "caller": "rememberAssistantRole",
+          "callee": "onPauseOrDispose",
+          "lineNumber": 54
+        },
+        {
+          "caller": "isHeld",
+          "callee": "isRoleHeld",
+          "lineNumber": 61
+        },
+        {
+          "caller": "isHeld",
+          "callee": "getSystemService",
+          "lineNumber": 61
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 29,
+      "classes": [
+        {
+          "name": "SettingsIcons",
+          "startLine": 7,
+          "endLine": 31,
+          "methods": [],
+          "properties": [
+            "moon",
+            "sun",
+            "logOut",
+            "mic"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "moon",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "sun",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "logOut",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "mic",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "SettingsIcons",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 93,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "AddVideo",
+          "startLine": 43,
+          "endLine": 93,
+          "params": [
+            "state",
+            "actions"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "AddVideoActions",
+          "startLine": 29,
+          "endLine": 34,
+          "methods": [],
+          "properties": [
+            "onShow",
+            "onHide",
+            "onType",
+            "onSubmit"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AddVideoActions",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "AddVideo",
+          "line": 43,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "AddVideo",
+          "callee": "Column",
+          "lineNumber": 48
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "spacedBy",
+          "lineNumber": 48
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "FormField",
+          "lineNumber": 50
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "KeyboardOptions",
+          "lineNumber": 57
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "KeyboardActions",
+          "lineNumber": 58
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "onSubmit",
+          "lineNumber": 58
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "let",
+          "lineNumber": 60
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "Text",
+          "lineNumber": 61
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "semantics",
+          "lineNumber": 63
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "Row",
+          "lineNumber": 69
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "spacedBy",
+          "lineNumber": 69
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "BraidPill",
+          "lineNumber": 70
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "onSubmit",
+          "lineNumber": 70
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "BraidPill",
+          "lineNumber": 71
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "Row",
+          "lineNumber": 74
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "defaultMinSize",
+          "lineNumber": 75
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "clickable",
+          "lineNumber": 75
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "spacedBy",
+          "lineNumber": 77
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "AddButton",
+          "lineNumber": 79
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "Text",
+          "lineNumber": 80
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "let",
+          "lineNumber": 83
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "Text",
+          "lineNumber": 84
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "semantics",
+          "lineNumber": 86
+        },
+        {
+          "caller": "AddVideo",
+          "callee": "padding",
+          "lineNumber": 86
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 182,
+      "nonEmptyLines": 175,
+      "functions": [
+        {
+          "name": "timeKey",
+          "startLine": 54,
+          "endLine": 57,
+          "params": [
+            "hour",
+            "minute"
+          ]
+        },
+        {
+          "name": "DatePickerSheet",
+          "startLine": 61,
+          "endLine": 108,
+          "params": [
+            "value",
+            "onPick",
+            "onDismiss"
+          ]
+        },
+        {
+          "name": "TimePickerSheet",
+          "startLine": 111,
+          "endLine": 143,
+          "params": [
+            "value",
+            "onPick",
+            "onDismiss"
+          ]
+        },
+        {
+          "name": "Wheel",
+          "startLine": 145,
+          "endLine": 178,
+          "params": [
+            "label",
+            "values",
+            "selected",
+            "modifier",
+            "onSelect"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "timeKey",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "DatePickerSheet",
+          "line": 61,
+          "isDefault": false
+        },
+        {
+          "name": "TimePickerSheet",
+          "line": 111,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "timeKey",
+          "callee": "format",
+          "lineNumber": 57
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "getOrNull",
+          "lineNumber": 68
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "runCatching",
+          "lineNumber": 68
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "toEpochMilli",
+          "lineNumber": 69
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "toInstant",
+          "lineNumber": 69
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "atStartOfDay",
+          "lineNumber": 69
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "parse",
+          "lineNumber": 69
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "rememberDatePickerState",
+          "lineNumber": 75
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "DatePickerDialog",
+          "lineNumber": 76
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 79
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "onDismiss",
+          "lineNumber": 85
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "onPick",
+          "lineNumber": 87
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "toString",
+          "lineNumber": 88
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "toLocalDate",
+          "lineNumber": 88
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "atZone",
+          "lineNumber": 88
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "ofEpochMilli",
+          "lineNumber": 88
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "Text",
+          "lineNumber": 96
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "Row",
+          "lineNumber": 99
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 100
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "onPick",
+          "lineNumber": 100
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "Text",
+          "lineNumber": 100
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 101
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "onPick",
+          "lineNumber": 101
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "dayKeyOf",
+          "lineNumber": 101
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "now",
+          "lineNumber": 101
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "Text",
+          "lineNumber": 101
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 102
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "Text",
+          "lineNumber": 102
+        },
+        {
+          "caller": "DatePickerSheet",
+          "callee": "DatePicker",
+          "lineNumber": 106
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "mapNotNull",
+          "lineNumber": 117
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "split",
+          "lineNumber": 117
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "toIntOrNull",
+          "lineNumber": 117
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "remember",
+          "lineNumber": 118
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "mutableIntStateOf",
+          "lineNumber": 118
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "getOrNull",
+          "lineNumber": 118
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "remember",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "mutableIntStateOf",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "getOrNull",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "getOrNull",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Dialog",
+          "lineNumber": 120
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Surface",
+          "lineNumber": 121
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "RoundedCornerShape",
+          "lineNumber": 121
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Column",
+          "lineNumber": 122
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "padding",
+          "lineNumber": 122
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "spacedBy",
+          "lineNumber": 122
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Text",
+          "lineNumber": 123
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "format",
+          "lineNumber": 124
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "fillMaxWidth",
+          "lineNumber": 125
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Row",
+          "lineNumber": 131
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "height",
+          "lineNumber": 131
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "fillMaxWidth",
+          "lineNumber": 131
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "spacedBy",
+          "lineNumber": 131
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Wheel",
+          "lineNumber": 132
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "toList",
+          "lineNumber": 132
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "weight",
+          "lineNumber": 132
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Wheel",
+          "lineNumber": 133
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "toList",
+          "lineNumber": 133
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "weight",
+          "lineNumber": 133
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Row",
+          "lineNumber": 135
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "fillMaxWidth",
+          "lineNumber": 135
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 136
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "onPick",
+          "lineNumber": 136
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Text",
+          "lineNumber": 136
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 137
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Text",
+          "lineNumber": 137
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "TextButton",
+          "lineNumber": 138
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "onPick",
+          "lineNumber": 138
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "timeKey",
+          "lineNumber": 138
+        },
+        {
+          "caller": "TimePickerSheet",
+          "callee": "Text",
+          "lineNumber": 138
+        },
+        {
+          "caller": "Wheel",
+          "callee": "rememberLazyListState",
+          "lineNumber": 153
+        },
+        {
+          "caller": "Wheel",
+          "callee": "LaunchedEffect",
+          "lineNumber": 154
+        },
+        {
+          "caller": "Wheel",
+          "callee": "scrollToItem",
+          "lineNumber": 154
+        },
+        {
+          "caller": "Wheel",
+          "callee": "coerceAtLeast",
+          "lineNumber": 154
+        },
+        {
+          "caller": "Wheel",
+          "callee": "indexOf",
+          "lineNumber": 154
+        },
+        {
+          "caller": "Wheel",
+          "callee": "LazyColumn",
+          "lineNumber": 155
+        },
+        {
+          "caller": "Wheel",
+          "callee": "semantics",
+          "lineNumber": 155
+        },
+        {
+          "caller": "Wheel",
+          "callee": "items",
+          "lineNumber": 156
+        },
+        {
+          "caller": "Wheel",
+          "callee": "Box",
+          "lineNumber": 158
+        },
+        {
+          "caller": "Wheel",
+          "callee": "clickable",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Wheel",
+          "callee": "semantics",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Wheel",
+          "callee": "background",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Wheel",
+          "callee": "clip",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Wheel",
+          "callee": "defaultMinSize",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Wheel",
+          "callee": "fillMaxWidth",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Wheel",
+          "callee": "onSelect",
+          "lineNumber": 166
+        },
+        {
+          "caller": "Wheel",
+          "callee": "Text",
+          "lineNumber": 169
+        },
+        {
+          "caller": "Wheel",
+          "callee": "format",
+          "lineNumber": 170
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 50,
+      "nonEmptyLines": 44,
+      "functions": [
+        {
+          "name": "`an image request carries no referer, no auth header and no cookie`",
+          "startLine": 12,
+          "endLine": 35,
+          "params": []
+        },
+        {
+          "name": "`the third party client keeps no cookies from a response`",
+          "startLine": 37,
+          "endLine": 49,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ThirdPartyHttpClientTest",
+          "startLine": 11,
+          "endLine": 50,
+          "methods": [
+            "`an image request carries no referer, no auth header and no cookie`",
+            "`the third party client keeps no cookies from a response`"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "`an image request carries no referer, no auth header and no cookie`",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "`the third party client keeps no cookies from a response`",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "ThirdPartyHttpClientTest",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "use",
+          "lineNumber": 14
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "MockWebServer",
+          "lineNumber": 14
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "enqueue",
+          "lineNumber": 15
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "setBody",
+          "lineNumber": 15
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "MockResponse",
+          "lineNumber": 15
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "start",
+          "lineNumber": 16
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "build",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "header",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "header",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "header",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "header",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "url",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "Builder",
+          "lineNumber": 18
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "url",
+          "lineNumber": 20
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "use",
+          "lineNumber": 27
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "execute",
+          "lineNumber": 27
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "newCall",
+          "lineNumber": 27
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "thirdPartyHttpClient",
+          "lineNumber": 27
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "assertEquals",
+          "lineNumber": 27
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "takeRequest",
+          "lineNumber": 29
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "assertNull",
+          "lineNumber": 30
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "getHeader",
+          "lineNumber": 30
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "assertNull",
+          "lineNumber": 31
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "getHeader",
+          "lineNumber": 31
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "assertNull",
+          "lineNumber": 32
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "getHeader",
+          "lineNumber": 32
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "assertNull",
+          "lineNumber": 33
+        },
+        {
+          "caller": "`an image request carries no referer, no auth header and no cookie`",
+          "callee": "getHeader",
+          "lineNumber": 33
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "use",
+          "lineNumber": 39
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "MockWebServer",
+          "lineNumber": 39
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "enqueue",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "setBody",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "addHeader",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "MockResponse",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "enqueue",
+          "lineNumber": 41
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "setBody",
+          "lineNumber": 41
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "MockResponse",
+          "lineNumber": 41
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "start",
+          "lineNumber": 42
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "thirdPartyHttpClient",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "repeat",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "close",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "execute",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "newCall",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "build",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "url",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "Builder",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "url",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "takeRequest",
+          "lineNumber": 46
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "assertNull",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "getHeader",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`the third party client keeps no cookies from a response`",
+          "callee": "takeRequest",
+          "lineNumber": 47
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "tearDown",
+          "startLine": 25,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "open",
+          "startLine": 28,
+          "endLine": 32,
+          "params": []
+        },
+        {
+          "name": "`with nothing stored free time is off, as in the web`",
+          "startLine": 34,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "`turning free time on survives closing the app, and off again too`",
+          "startLine": 40,
+          "endLine": 51,
+          "params": []
+        },
+        {
+          "name": "`an unreadable stored value is the default`",
+          "startLine": 53,
+          "endLine": 61,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "FreeTimeStoreTest",
+          "startLine": 19,
+          "endLine": 62,
+          "methods": [
+            "tearDown",
+            "open",
+            "`with nothing stored free time is off, as in the web`",
+            "`turning free time on survives closing the app, and off again too`",
+            "`an unreadable stored value is the default`"
+          ],
+          "properties": [
+            "folder",
+            "scopes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "folder",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "tearDown",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "`with nothing stored free time is off, as in the web`",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "`turning free time on survives closing the app, and off again too`",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "`an unreadable stored value is the default`",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "FreeTimeStoreTest",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tearDown",
+          "callee": "runBlocking",
+          "lineNumber": 26
+        },
+        {
+          "caller": "tearDown",
+          "callee": "closeAndJoin",
+          "lineNumber": 26
+        },
+        {
+          "caller": "open",
+          "callee": "create",
+          "lineNumber": 29
+        },
+        {
+          "caller": "open",
+          "callee": "also",
+          "lineNumber": 30
+        },
+        {
+          "caller": "open",
+          "callee": "CoroutineScope",
+          "lineNumber": 30
+        },
+        {
+          "caller": "open",
+          "callee": "SupervisorJob",
+          "lineNumber": 30
+        },
+        {
+          "caller": "open",
+          "callee": "resolve",
+          "lineNumber": 31
+        },
+        {
+          "caller": "`with nothing stored free time is off, as in the web`",
+          "callee": "runBlocking",
+          "lineNumber": 36
+        },
+        {
+          "caller": "`with nothing stored free time is off, as in the web`",
+          "callee": "assertEquals",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored free time is off, as in the web`",
+          "callee": "first",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored free time is off, as in the web`",
+          "callee": "DataStoreFreeTimeRepository",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored free time is off, as in the web`",
+          "callee": "open",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "runBlocking",
+          "lineNumber": 42
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "select",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "DataStoreFreeTimeRepository",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "open",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "closeAndJoin",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "assertEquals",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "first",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "DataStoreFreeTimeRepository",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "open",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "closeAndJoin",
+          "lineNumber": 46
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "select",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "DataStoreFreeTimeRepository",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "open",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "closeAndJoin",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "assertEquals",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "first",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "DataStoreFreeTimeRepository",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`turning free time on survives closing the app, and off again too`",
+          "callee": "open",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "runBlocking",
+          "lineNumber": 55
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "open",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "edit",
+          "lineNumber": 57
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "booleanPreferencesKey",
+          "lineNumber": 57
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "edit",
+          "lineNumber": 58
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "remove",
+          "lineNumber": 58
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "booleanPreferencesKey",
+          "lineNumber": 58
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "assertEquals",
+          "lineNumber": 60
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "first",
+          "lineNumber": 60
+        },
+        {
+          "caller": "`an unreadable stored value is the default`",
+          "callee": "DataStoreFreeTimeRepository",
+          "lineNumber": 60
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 5,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 58,
+      "nonEmptyLines": 48,
+      "functions": [
+        {
+          "name": "tearDown",
+          "startLine": 26,
+          "endLine": 27,
+          "params": []
+        },
+        {
+          "name": "open",
+          "startLine": 29,
+          "endLine": 33,
+          "params": []
+        },
+        {
+          "name": "`with nothing stored the height is three rows`",
+          "startLine": 35,
+          "endLine": 39,
+          "params": []
+        },
+        {
+          "name": "`the chosen height survives closing the app`",
+          "startLine": 41,
+          "endLine": 48,
+          "params": []
+        },
+        {
+          "name": "`an unknown stored value is three rows`",
+          "startLine": 50,
+          "endLine": 57,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ExecutionDrawerModeStoreTest",
+          "startLine": 20,
+          "endLine": 58,
+          "methods": [
+            "tearDown",
+            "open",
+            "`with nothing stored the height is three rows`",
+            "`the chosen height survives closing the app`",
+            "`an unknown stored value is three rows`"
+          ],
+          "properties": [
+            "folder",
+            "scopes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "folder",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "tearDown",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "`with nothing stored the height is three rows`",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "`the chosen height survives closing the app`",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "`an unknown stored value is three rows`",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "ExecutionDrawerModeStoreTest",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tearDown",
+          "callee": "runBlocking",
+          "lineNumber": 27
+        },
+        {
+          "caller": "tearDown",
+          "callee": "closeAndJoin",
+          "lineNumber": 27
+        },
+        {
+          "caller": "open",
+          "callee": "create",
+          "lineNumber": 30
+        },
+        {
+          "caller": "open",
+          "callee": "also",
+          "lineNumber": 31
+        },
+        {
+          "caller": "open",
+          "callee": "CoroutineScope",
+          "lineNumber": 31
+        },
+        {
+          "caller": "open",
+          "callee": "SupervisorJob",
+          "lineNumber": 31
+        },
+        {
+          "caller": "open",
+          "callee": "resolve",
+          "lineNumber": 32
+        },
+        {
+          "caller": "`with nothing stored the height is three rows`",
+          "callee": "runBlocking",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored the height is three rows`",
+          "callee": "assertEquals",
+          "lineNumber": 38
+        },
+        {
+          "caller": "`with nothing stored the height is three rows`",
+          "callee": "first",
+          "lineNumber": 38
+        },
+        {
+          "caller": "`with nothing stored the height is three rows`",
+          "callee": "DataStoreExecutionDrawerModeRepository",
+          "lineNumber": 38
+        },
+        {
+          "caller": "`with nothing stored the height is three rows`",
+          "callee": "open",
+          "lineNumber": 38
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "runBlocking",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "select",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "DataStoreExecutionDrawerModeRepository",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "open",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "closeAndJoin",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "assertEquals",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "first",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "DataStoreExecutionDrawerModeRepository",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`the chosen height survives closing the app`",
+          "callee": "open",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "runBlocking",
+          "lineNumber": 52
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "open",
+          "lineNumber": 53
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "edit",
+          "lineNumber": 54
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "stringPreferencesKey",
+          "lineNumber": 54
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "assertEquals",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "first",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`an unknown stored value is three rows`",
+          "callee": "DataStoreExecutionDrawerModeRepository",
+          "lineNumber": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 5,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 72,
+      "nonEmptyLines": 60,
+      "functions": [
+        {
+          "name": "tearDown",
+          "startLine": 25,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "open",
+          "startLine": 28,
+          "endLine": 32,
+          "params": []
+        },
+        {
+          "name": "`with nothing stored no key was fired`",
+          "startLine": 34,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "`the fired keys and their anchors survive closing the app`",
+          "startLine": 40,
+          "endLine": 52,
+          "params": []
+        },
+        {
+          "name": "`writing replaces what was there`",
+          "startLine": 54,
+          "endLine": 62,
+          "params": []
+        },
+        {
+          "name": "`an unreadable entry is ignored`",
+          "startLine": 64,
+          "endLine": 71,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "FiredKeysStoreTest",
+          "startLine": 19,
+          "endLine": 72,
+          "methods": [
+            "tearDown",
+            "open",
+            "`with nothing stored no key was fired`",
+            "`the fired keys and their anchors survive closing the app`",
+            "`writing replaces what was there`",
+            "`an unreadable entry is ignored`"
+          ],
+          "properties": [
+            "folder",
+            "scopes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "folder",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "tearDown",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "`with nothing stored no key was fired`",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "`the fired keys and their anchors survive closing the app`",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "`writing replaces what was there`",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "`an unreadable entry is ignored`",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "FiredKeysStoreTest",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tearDown",
+          "callee": "runBlocking",
+          "lineNumber": 26
+        },
+        {
+          "caller": "tearDown",
+          "callee": "closeAndJoin",
+          "lineNumber": 26
+        },
+        {
+          "caller": "open",
+          "callee": "create",
+          "lineNumber": 29
+        },
+        {
+          "caller": "open",
+          "callee": "also",
+          "lineNumber": 31
+        },
+        {
+          "caller": "open",
+          "callee": "CoroutineScope",
+          "lineNumber": 31
+        },
+        {
+          "caller": "open",
+          "callee": "SupervisorJob",
+          "lineNumber": 31
+        },
+        {
+          "caller": "open",
+          "callee": "resolve",
+          "lineNumber": 32
+        },
+        {
+          "caller": "`with nothing stored no key was fired`",
+          "callee": "runBlocking",
+          "lineNumber": 36
+        },
+        {
+          "caller": "`with nothing stored no key was fired`",
+          "callee": "assertEquals",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored no key was fired`",
+          "callee": "emptyMap",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored no key was fired`",
+          "callee": "read",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored no key was fired`",
+          "callee": "DataStoreFiredKeysStore",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`with nothing stored no key was fired`",
+          "callee": "open",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "runBlocking",
+          "lineNumber": 42
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "mapOf",
+          "lineNumber": 44
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "parse",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "parse",
+          "lineNumber": 46
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "write",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "DataStoreFiredKeysStore",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "open",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "closeAndJoin",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "assertEquals",
+          "lineNumber": 51
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "read",
+          "lineNumber": 51
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "DataStoreFiredKeysStore",
+          "lineNumber": 51
+        },
+        {
+          "caller": "`the fired keys and their anchors survive closing the app`",
+          "callee": "open",
+          "lineNumber": 51
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "runBlocking",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "DataStoreFiredKeysStore",
+          "lineNumber": 57
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "open",
+          "lineNumber": 57
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "write",
+          "lineNumber": 58
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "mapOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "parse",
+          "lineNumber": 58
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "write",
+          "lineNumber": 59
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "emptyMap",
+          "lineNumber": 59
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "assertEquals",
+          "lineNumber": 61
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "emptyMap",
+          "lineNumber": 61
+        },
+        {
+          "caller": "`writing replaces what was there`",
+          "callee": "read",
+          "lineNumber": 61
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "runBlocking",
+          "lineNumber": 66
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "open",
+          "lineNumber": 67
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "edit",
+          "lineNumber": 68
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "stringSetPreferencesKey",
+          "lineNumber": 68
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "setOf",
+          "lineNumber": 68
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "assertEquals",
+          "lineNumber": 70
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "mapOf",
+          "lineNumber": 70
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "ofEpochMilli",
+          "lineNumber": 70
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "read",
+          "lineNumber": 70
+        },
+        {
+          "caller": "`an unreadable entry is ignored`",
+          "callee": "DataStoreFiredKeysStore",
+          "lineNumber": 70
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 7,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 54,
+      "nonEmptyLines": 45,
+      "functions": [
+        {
+          "name": "setUp",
+          "startLine": 25,
+          "endLine": 29,
+          "params": []
+        },
+        {
+          "name": "`a session survives a round trip`",
+          "startLine": 31,
+          "endLine": 36,
+          "params": []
+        },
+        {
+          "name": "`the stored text never contains a token in the clear`",
+          "startLine": 38,
+          "endLine": 44,
+          "params": []
+        },
+        {
+          "name": "`a tampered envelope is rejected`",
+          "startLine": 46,
+          "endLine": 53,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "SessionCipherTest",
+          "startLine": 14,
+          "endLine": 54,
+          "methods": [
+            "setUp",
+            "`a session survives a round trip`",
+            "`the stored text never contains a token in the clear`",
+            "`a tampered envelope is rejected`"
+          ],
+          "properties": [
+            "aead",
+            "session"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "setUp",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "`a session survives a round trip`",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "`the stored text never contains a token in the clear`",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "`a tampered envelope is rejected`",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "SessionCipherTest",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setUp",
+          "callee": "register",
+          "lineNumber": 27
+        },
+        {
+          "caller": "setUp",
+          "callee": "getPrimitive",
+          "lineNumber": 28
+        },
+        {
+          "caller": "setUp",
+          "callee": "generateNew",
+          "lineNumber": 28
+        },
+        {
+          "caller": "`a session survives a round trip`",
+          "callee": "SessionCipher",
+          "lineNumber": 33
+        },
+        {
+          "caller": "`a session survives a round trip`",
+          "callee": "assertEquals",
+          "lineNumber": 35
+        },
+        {
+          "caller": "`a session survives a round trip`",
+          "callee": "decrypt",
+          "lineNumber": 35
+        },
+        {
+          "caller": "`a session survives a round trip`",
+          "callee": "encrypt",
+          "lineNumber": 35
+        },
+        {
+          "caller": "`the stored text never contains a token in the clear`",
+          "callee": "encrypt",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the stored text never contains a token in the clear`",
+          "callee": "SessionCipher",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the stored text never contains a token in the clear`",
+          "callee": "assertFalse",
+          "lineNumber": 42
+        },
+        {
+          "caller": "`the stored text never contains a token in the clear`",
+          "callee": "contains",
+          "lineNumber": 42
+        },
+        {
+          "caller": "`the stored text never contains a token in the clear`",
+          "callee": "assertFalse",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`the stored text never contains a token in the clear`",
+          "callee": "contains",
+          "lineNumber": 43
+        },
+        {
+          "caller": "`a tampered envelope is rejected`",
+          "callee": "SessionCipher",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`a tampered envelope is rejected`",
+          "callee": "encrypt",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`a tampered envelope is rejected`",
+          "callee": "dropLast",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`a tampered envelope is rejected`",
+          "callee": "endsWith",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`a tampered envelope is rejected`",
+          "callee": "assertThrows",
+          "lineNumber": 52
+        },
+        {
+          "caller": "`a tampered envelope is rejected`",
+          "callee": "decrypt",
+          "lineNumber": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 87,
+      "nonEmptyLines": 72,
+      "functions": [
+        {
+          "name": "tearDown",
+          "startLine": 28,
+          "endLine": 29,
+          "params": []
+        },
+        {
+          "name": "open",
+          "startLine": 31,
+          "endLine": 35,
+          "params": []
+        },
+        {
+          "name": "`with nothing stored the system decides`",
+          "startLine": 37,
+          "endLine": 41,
+          "params": []
+        },
+        {
+          "name": "`the manual choice survives closing the app`",
+          "startLine": 43,
+          "endLine": 50,
+          "params": []
+        },
+        {
+          "name": "`the last choice wins`",
+          "startLine": 52,
+          "endLine": 60,
+          "params": []
+        },
+        {
+          "name": "`the stored value is the one the web writes`",
+          "startLine": 62,
+          "endLine": 69,
+          "params": []
+        },
+        {
+          "name": "`an unknown stored value falls back to the system`",
+          "startLine": 71,
+          "endLine": 78,
+          "params": []
+        },
+        {
+          "name": "`the system decides only until the first choice`",
+          "startLine": 80,
+          "endLine": 86,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ThemeRepositoryTest",
+          "startLine": 22,
+          "endLine": 87,
+          "methods": [
+            "tearDown",
+            "open",
+            "`with nothing stored the system decides`",
+            "`the manual choice survives closing the app`",
+            "`the last choice wins`",
+            "`the stored value is the one the web writes`",
+            "`an unknown stored value falls back to the system`",
+            "`the system decides only until the first choice`"
+          ],
+          "properties": [
+            "folder",
+            "scopes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "folder",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "tearDown",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "`with nothing stored the system decides`",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "`the manual choice survives closing the app`",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "`the last choice wins`",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "`the stored value is the one the web writes`",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "`an unknown stored value falls back to the system`",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "`the system decides only until the first choice`",
+          "line": 80,
+          "isDefault": false
+        },
+        {
+          "name": "ThemeRepositoryTest",
+          "line": 22,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tearDown",
+          "callee": "runBlocking",
+          "lineNumber": 29
+        },
+        {
+          "caller": "tearDown",
+          "callee": "closeAndJoin",
+          "lineNumber": 29
+        },
+        {
+          "caller": "open",
+          "callee": "create",
+          "lineNumber": 32
+        },
+        {
+          "caller": "open",
+          "callee": "also",
+          "lineNumber": 33
+        },
+        {
+          "caller": "open",
+          "callee": "CoroutineScope",
+          "lineNumber": 33
+        },
+        {
+          "caller": "open",
+          "callee": "SupervisorJob",
+          "lineNumber": 33
+        },
+        {
+          "caller": "open",
+          "callee": "resolve",
+          "lineNumber": 34
+        },
+        {
+          "caller": "`with nothing stored the system decides`",
+          "callee": "runBlocking",
+          "lineNumber": 39
+        },
+        {
+          "caller": "`with nothing stored the system decides`",
+          "callee": "assertNull",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`with nothing stored the system decides`",
+          "callee": "first",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`with nothing stored the system decides`",
+          "callee": "DataStoreThemeRepository",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`with nothing stored the system decides`",
+          "callee": "open",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "runBlocking",
+          "lineNumber": 45
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "select",
+          "lineNumber": 46
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "DataStoreThemeRepository",
+          "lineNumber": 46
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "open",
+          "lineNumber": 46
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "closeAndJoin",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "assertEquals",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "first",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "DataStoreThemeRepository",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`the manual choice survives closing the app`",
+          "callee": "open",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "runBlocking",
+          "lineNumber": 54
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "DataStoreThemeRepository",
+          "lineNumber": 55
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "open",
+          "lineNumber": 55
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "select",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "select",
+          "lineNumber": 57
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "assertEquals",
+          "lineNumber": 59
+        },
+        {
+          "caller": "`the last choice wins`",
+          "callee": "first",
+          "lineNumber": 59
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "runBlocking",
+          "lineNumber": 64
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "open",
+          "lineNumber": 65
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "select",
+          "lineNumber": 66
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "DataStoreThemeRepository",
+          "lineNumber": 66
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "assertEquals",
+          "lineNumber": 68
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "first",
+          "lineNumber": 68
+        },
+        {
+          "caller": "`the stored value is the one the web writes`",
+          "callee": "stringPreferencesKey",
+          "lineNumber": 68
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "runBlocking",
+          "lineNumber": 73
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "open",
+          "lineNumber": 74
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "edit",
+          "lineNumber": 75
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "stringPreferencesKey",
+          "lineNumber": 75
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "assertNull",
+          "lineNumber": 77
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "first",
+          "lineNumber": 77
+        },
+        {
+          "caller": "`an unknown stored value falls back to the system`",
+          "callee": "DataStoreThemeRepository",
+          "lineNumber": 77
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "assertEquals",
+          "lineNumber": 82
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "isDark",
+          "lineNumber": 82
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "assertEquals",
+          "lineNumber": 83
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "isDark",
+          "lineNumber": 83
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "assertEquals",
+          "lineNumber": 84
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "isDark",
+          "lineNumber": 84
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "assertEquals",
+          "lineNumber": 85
+        },
+        {
+          "caller": "`the system decides only until the first choice`",
+          "callee": "isDark",
+          "lineNumber": 85
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 9,
+        "functionCount": 8,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 68,
+      "nonEmptyLines": 58,
+      "functions": [
+        {
+          "name": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "startLine": 13,
+          "endLine": 18,
+          "params": []
+        },
+        {
+          "name": "`corpo em markdown e o texto livre mais o roteador`",
+          "startLine": 20,
+          "endLine": 27,
+          "params": []
+        },
+        {
+          "name": "`o roteador tem corpo mas nao e de texto livre`",
+          "startLine": 29,
+          "endLine": 33,
+          "params": []
+        },
+        {
+          "name": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "startLine": 35,
+          "endLine": 43,
+          "params": []
+        },
+        {
+          "name": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "startLine": 45,
+          "endLine": 57,
+          "params": []
+        },
+        {
+          "name": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "startLine": 59,
+          "endLine": 67,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ArtifactTypeGroupsTest",
+          "startLine": 9,
+          "endLine": 68,
+          "methods": [
+            "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+            "`corpo em markdown e o texto livre mais o roteador`",
+            "`o roteador tem corpo mas nao e de texto livre`",
+            "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+            "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+            "`an unknown type shows the markdown of its body, and nothing without one`"
+          ],
+          "properties": [
+            "freeText"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "`corpo em markdown e o texto livre mais o roteador`",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "`o roteador tem corpo mas nao e de texto livre`",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "line": 59,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactTypeGroupsTest",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "callee": "assertEquals",
+          "lineNumber": 15
+        },
+        {
+          "caller": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "callee": "forEach",
+          "lineNumber": 16
+        },
+        {
+          "caller": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "callee": "assertTrue",
+          "lineNumber": 16
+        },
+        {
+          "caller": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "callee": "forEach",
+          "lineNumber": 17
+        },
+        {
+          "caller": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "callee": "filter",
+          "lineNumber": 17
+        },
+        {
+          "caller": "`texto livre e o texto as noticias o resumo de email e a transcricao`",
+          "callee": "assertFalse",
+          "lineNumber": 17
+        },
+        {
+          "caller": "`corpo em markdown e o texto livre mais o roteador`",
+          "callee": "assertEquals",
+          "lineNumber": 22
+        },
+        {
+          "caller": "`corpo em markdown e o texto livre mais o roteador`",
+          "callee": "forEach",
+          "lineNumber": 23
+        },
+        {
+          "caller": "`corpo em markdown e o texto livre mais o roteador`",
+          "callee": "assertTrue",
+          "lineNumber": 23
+        },
+        {
+          "caller": "`corpo em markdown e o texto livre mais o roteador`",
+          "callee": "forEach",
+          "lineNumber": 24
+        },
+        {
+          "caller": "`corpo em markdown e o texto livre mais o roteador`",
+          "callee": "filter",
+          "lineNumber": 24
+        },
+        {
+          "caller": "`corpo em markdown e o texto livre mais o roteador`",
+          "callee": "assertFalse",
+          "lineNumber": 26
+        },
+        {
+          "caller": "`o roteador tem corpo mas nao e de texto livre`",
+          "callee": "assertTrue",
+          "lineNumber": 31
+        },
+        {
+          "caller": "`o roteador tem corpo mas nao e de texto livre`",
+          "callee": "assertFalse",
+          "lineNumber": 32
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "assertEquals",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "fromCode",
+          "lineNumber": 37
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "assertEquals",
+          "lineNumber": 38
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "fromCode",
+          "lineNumber": 38
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "assertEquals",
+          "lineNumber": 39
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "fromCode",
+          "lineNumber": 39
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "forEach",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "listOf",
+          "lineNumber": 40
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "assertEquals",
+          "lineNumber": 41
+        },
+        {
+          "caller": "`os tipos novos sao lidos pelo codigo do contrato e ficam com a pessoa`",
+          "callee": "artifactActor",
+          "lineNumber": 41
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertEquals",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "fromCode",
+          "lineNumber": 47
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertEquals",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "fromCode",
+          "lineNumber": 48
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertFalse",
+          "lineNumber": 49
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertEquals",
+          "lineNumber": 50
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertFalse",
+          "lineNumber": 51
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertFalse",
+          "lineNumber": 52
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertTrue",
+          "lineNumber": 53
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertEquals",
+          "lineNumber": 54
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "artifactTypeLabel",
+          "lineNumber": 54
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertEquals",
+          "lineNumber": 55
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "artifactActor",
+          "lineNumber": 55
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "forEach",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "assertEquals",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`a code the app does not know becomes the unknown type, which is outside the contract list and every group`",
+          "callee": "fromCode",
+          "lineNumber": 56
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "parse",
+          "lineNumber": 61
+        },
+        {
+          "caller": "unknown",
+          "callee": "Artifact",
+          "lineNumber": 63
+        },
+        {
+          "caller": "unknown",
+          "callee": "emptyList",
+          "lineNumber": 63
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "assertEquals",
+          "lineNumber": 65
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "markdownBodyOf",
+          "lineNumber": 65
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "unknown",
+          "lineNumber": 65
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "TextData",
+          "lineNumber": 65
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "assertEquals",
+          "lineNumber": 66
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "markdownBodyOf",
+          "lineNumber": 66
+        },
+        {
+          "caller": "`an unknown type shows the markdown of its body, and nothing without one`",
+          "callee": "unknown",
+          "lineNumber": 66
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 7,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    }
+  ]
+}

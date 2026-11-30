@@ -1,0 +1,491 @@
+{
+  "nodes": [
+    {
+      "id": "file:packages/theme/src/oklch.test.ts",
+      "type": "file",
+      "name": "oklch.test.ts",
+      "summary": "Testes unitários do conversor de cores OKLCH, cobrindo parsing de strings, arredondamento de canais e geração de CSS/hex com alpha.",
+      "tags": ["testes", "vitest", "cores", "conversao"],
+      "complexity": "simple",
+      "filePath": "packages/theme/src/oklch.test.ts"
+    },
+    {
+      "id": "file:packages/theme/src/oklch.ts",
+      "type": "file",
+      "name": "oklch.ts",
+      "summary": "Implementa a conversão de cores OKLCH para sRGB (hex/rgba) e a manipulação de alpha, base visual usada por tokens, temas e pelo gerador do Android.",
+      "tags": ["cores", "conversao", "utility", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "packages/theme/src/oklch.ts"
+    },
+    {
+      "id": "file:packages/theme/src/theme.test.ts",
+      "type": "file",
+      "name": "theme.test.ts",
+      "summary": "Testes unitários do módulo de tema, validando resolução de tokens por esquema (claro/escuro) e a derivação determinística de cores de tag.",
+      "tags": ["testes", "vitest", "tema", "cores"],
+      "complexity": "simple",
+      "filePath": "packages/theme/src/theme.test.ts"
+    },
+    {
+      "id": "file:packages/theme/src/theme.ts",
+      "type": "file",
+      "name": "theme.ts",
+      "summary": "Monta os temas claro e escuro a partir dos tokens OKLCH, expondo resolvedores de tema e a geração de paleta de cores para tags por hash do nome.",
+      "tags": ["tema", "design-tokens", "cores", "api-publica"],
+      "complexity": "moderate",
+      "filePath": "packages/theme/src/theme.ts"
+    },
+    {
+      "id": "file:packages/theme/src/tokens.ts",
+      "type": "file",
+      "name": "tokens.ts",
+      "summary": "Fonte única dos design tokens do projeto: paletas OKLCH para os modos claro e escuro, além das escalas de raio de borda compartilhadas.",
+      "tags": ["design-tokens", "source-of-truth", "cores", "espacamento"],
+      "complexity": "moderate",
+      "filePath": "packages/theme/src/tokens.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/theme.ts",
+      "type": "file",
+      "name": "scripts/mobile/fixtures/theme.ts",
+      "summary": "Gera fixtures de tema para os testes do app Android, convertendo os tokens compartilhados em valores ARGB usados pelo Kotlin.",
+      "tags": ["fixtures", "testes", "android", "gerador"],
+      "complexity": "simple",
+      "filePath": "scripts/mobile/fixtures/theme.ts"
+    },
+    {
+      "id": "file:scripts/mobile/generate-theme.ts",
+      "type": "file",
+      "name": "generate-theme.ts",
+      "summary": "Script de codegen que traduz os tokens do `packages/theme` para um arquivo Kotlin com objetos de cor, garantindo paridade visual entre web e Android.",
+      "tags": ["codegen", "android", "design-tokens", "script"],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/generate-theme.ts"
+    },
+    {
+      "id": "function:packages/theme/src/oklch.ts:parseOklch",
+      "type": "function",
+      "name": "parseOklch",
+      "summary": "Faz o parsing de uma string `oklch(...)` em lightness, chroma, hue e alpha normalizados.",
+      "tags": ["parsing", "cores", "conversao"],
+      "complexity": "simple",
+      "lineRange": [29, 47]
+    },
+    {
+      "id": "function:packages/theme/src/oklch.ts:toRgb",
+      "type": "function",
+      "name": "toRgb",
+      "summary": "Converte OKLCH para canais RGB em espaço linear sRGB e aplica gamma encoding, tratando o matiz e o chroma.",
+      "tags": ["conversao", "cores", "matematica"],
+      "complexity": "simple",
+      "lineRange": [55, 74]
+    },
+    {
+      "id": "function:packages/theme/src/oklch.ts:oklchToCss",
+      "type": "function",
+      "name": "oklchToCss",
+      "summary": "API principal do módulo: transforma um valor OKLCH em `#rrggbb` ou `rgba(...)` quando há transparência.",
+      "tags": ["cores", "css", "api-publica"],
+      "complexity": "simple",
+      "lineRange": [93, 101]
+    },
+    {
+      "id": "function:packages/theme/src/oklch.ts:withAlpha",
+      "type": "function",
+      "name": "withAlpha",
+      "summary": "Aplica ou multiplica um alpha sobre cores em hex ou rgba já resolvidas, sem alterar os canais de cor.",
+      "tags": ["cores", "alpha", "utility"],
+      "complexity": "simple",
+      "lineRange": [113, 129]
+    },
+    {
+      "id": "function:packages/theme/src/theme.ts:themeFor",
+      "type": "function",
+      "name": "themeFor",
+      "summary": "Seleciona e retorna o objeto de tema correspondente ao esquema informado (claro ou escuro).",
+      "tags": ["tema", "api-publica", "selecao"],
+      "complexity": "simple",
+      "lineRange": [30, 32]
+    },
+    {
+      "id": "function:packages/theme/src/theme.ts:hueForTag",
+      "type": "function",
+      "name": "hueForTag",
+      "summary": "Deriva um matiz estável a partir dos códigos de caractere do nome da tag, garantindo cor consistente entre sessões e plataformas.",
+      "tags": ["cores", "hash", "tags"],
+      "complexity": "simple",
+      "lineRange": [40, 46]
+    },
+    {
+      "id": "function:packages/theme/src/theme.ts:tagColors",
+      "type": "function",
+      "name": "tagColors",
+      "summary": "Gera o par de cores (fundo e texto) de uma tag combinando o matiz derivado do nome com o esquema ativo.",
+      "tags": ["cores", "tags", "tema"],
+      "complexity": "simple",
+      "lineRange": [60, 67]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:faintOf",
+      "type": "function",
+      "name": "faintOf",
+      "summary": "Lê o token `--faint` do CSS global do app web, usado como cor base para superfícies esmaecidas no Android.",
+      "tags": ["leitura-arquivo", "tokens", "codigo-css"],
+      "complexity": "simple",
+      "lineRange": [54, 59]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:toArgb",
+      "type": "function",
+      "name": "toArgb",
+      "summary": "Converte um valor OKLCH em literal de cor ARGB aceito pelo Kotlin/Compose, tratando hex e rgba com alpha.",
+      "tags": ["conversao", "android", "cores"],
+      "complexity": "simple",
+      "lineRange": [66, 76]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:renderTokenObject",
+      "type": "function",
+      "name": "renderTokenObject",
+      "summary": "Serializa um conjunto de tokens como objeto Kotlin com propriedades `Color` e um mapa nome→cor.",
+      "tags": ["codegen", "kotlin", "renderizacao"],
+      "complexity": "simple",
+      "lineRange": [78, 97]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:renderColorScheme",
+      "type": "function",
+      "name": "renderColorScheme",
+      "summary": "Monta o bloco Kotlin de um `ColorScheme` do Compose a partir dos tokens de um modo, mapeando cada token para a propriedade correspondente.",
+      "tags": ["codegen", "compose", "tema"],
+      "complexity": "moderate",
+      "lineRange": [99, 135]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:renderThemeKotlin",
+      "type": "function",
+      "name": "renderThemeKotlin",
+      "summary": "Composição central do codegen: gera o arquivo Kotlin completo com tokens claros/escuros e os esquemas de cor derivados.",
+      "tags": ["codegen", "kotlin", "api-publica"],
+      "complexity": "moderate",
+      "lineRange": [137, 155]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:generateTheme",
+      "type": "function",
+      "name": "generateTheme",
+      "summary": "Escreve o arquivo Kotlin gerado em disco, criando diretórios quando necessário.",
+      "tags": ["codegen", "filesystem", "script"],
+      "complexity": "simple",
+      "lineRange": [157, 161]
+    },
+    {
+      "id": "function:scripts/mobile/generate-theme.ts:checkTheme",
+      "type": "function",
+      "name": "checkTheme",
+      "summary": "Modo de verificação do codegen: compara o conteúdo renderizado com o arquivo existente e falha quando há divergência.",
+      "tags": ["verificacao", "ci", "codegen"],
+      "complexity": "simple",
+      "lineRange": [163, 169]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/theme.ts:themeFixtures",
+      "type": "function",
+      "name": "themeFixtures",
+      "summary": "Monta o objeto de fixtures de tema (claro e escuro) consumido pelos testes de contrato do app Android.",
+      "tags": ["fixtures", "testes", "tema"],
+      "complexity": "simple",
+      "lineRange": [16, 18]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:packages/theme/src/oklch.test.ts",
+      "target": "file:packages/theme/src/oklch.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.test.ts",
+      "target": "file:packages/theme/src/theme.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "file:packages/theme/src/oklch.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "file:packages/theme/src/tokens.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/theme.ts",
+      "target": "file:packages/theme/src/tokens.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/theme.ts",
+      "target": "file:scripts/mobile/generate-theme.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "file:packages/theme/src/oklch.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "file:packages/theme/src/tokens.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "file:packages/theme/src/theme.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "file:packages/theme/src/oklch.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:parseOklch",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:toRgb",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:oklchToCss",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:withAlpha",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:parseOklch",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:oklchToCss",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/oklch.ts",
+      "target": "function:packages/theme/src/oklch.ts:withAlpha",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "function:packages/theme/src/theme.ts:themeFor",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "function:packages/theme/src/theme.ts:hueForTag",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "function:packages/theme/src/theme.ts:tagColors",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "function:packages/theme/src/theme.ts:themeFor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "function:packages/theme/src/theme.ts:hueForTag",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/theme.ts",
+      "target": "function:packages/theme/src/theme.ts:tagColors",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:faintOf",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:toArgb",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:renderTokenObject",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:renderColorScheme",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:renderThemeKotlin",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:generateTheme",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:checkTheme",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:faintOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:toArgb",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:renderThemeKotlin",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:generateTheme",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "function:scripts/mobile/generate-theme.ts:checkTheme",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/theme.ts",
+      "target": "function:scripts/mobile/fixtures/theme.ts:themeFixtures",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/theme.ts",
+      "target": "function:scripts/mobile/fixtures/theme.ts:themeFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:packages/theme/src/theme.ts:tagColors",
+      "target": "function:packages/theme/src/oklch.ts:oklchToCss",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:scripts/mobile/generate-theme.ts:toArgb",
+      "target": "function:packages/theme/src/oklch.ts:oklchToCss",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:scripts/mobile/generate-theme.ts:renderThemeKotlin",
+      "target": "function:scripts/mobile/generate-theme.ts:renderColorScheme",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-theme.ts",
+      "target": "file:packages/theme/src/tokens.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

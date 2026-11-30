@@ -1,0 +1,23 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 0,
+  "filesSkipped": [
+    "apps/web/src/components/tasks/agent-status-icon.module.css",
+    "apps/web/src/components/tasks/task-detail-screen.module.css",
+    "apps/web/src/components/tasks/task-glyphs.module.css",
+    "apps/web/src/components/tasks/task-row.module.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 0,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": []
+}

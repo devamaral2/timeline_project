@@ -1,0 +1,33 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/domain/projects/errors/project.errors.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/projects/types/project-name.test.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/projects/types/project-name.ts",
+      "language": "typescript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/domain/projects/errors/project.errors.ts": [],
+    "apps/api/src/domain/projects/types/project-name.test.ts": [
+      "apps/api/src/domain/projects/errors/project.errors.ts",
+      "apps/api/src/domain/projects/types/project-name.ts"
+    ],
+    "apps/api/src/domain/projects/types/project-name.ts": [
+      "apps/api/src/domain/projects/errors/project.errors.ts"
+    ]
+  }
+}

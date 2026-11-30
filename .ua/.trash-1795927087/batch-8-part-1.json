@@ -1,0 +1,721 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt",
+      "type": "file",
+      "name": "AgendaSearchTest.kt",
+      "summary": "Teste de paridade da busca da agenda: garante que filtrar por nome mantém exatamente os mesmos nomes que a busca do web mantém.",
+      "tags": [
+        "test",
+        "unit-test",
+        "search",
+        "domain",
+        "parity-web-mobile"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt:AgendaSearchTest",
+      "type": "class",
+      "name": "AgendaSearchTest",
+      "summary": "Compara o resultado da busca por nome do mobile com o do web sobre as fixtures da agenda.",
+      "tags": [
+        "test",
+        "search",
+        "parity-web-mobile"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        23
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt",
+      "type": "file",
+      "name": "CardTextTest.kt",
+      "summary": "Testa os textos do card da agenda: rótulo de quando, atraso, duração, tempo decorrido, agrupamento por dia e descarte de tarefas longas e steps.",
+      "tags": [
+        "test",
+        "unit-test",
+        "agenda",
+        "formatting",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt:CardTextTest",
+      "type": "class",
+      "name": "CardTextTest",
+      "summary": "Casos que replicam os rótulos e o particionamento por dia do card da agenda do web, inclusive tarefa que cruza a meia-noite.",
+      "tags": [
+        "test",
+        "agenda",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        19,
+        82
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt",
+      "type": "file",
+      "name": "DetailTextTest.kt",
+      "summary": "Testa os textos do detalhe da tarefa: momentos, regras de recorrência, lembretes, links de mapa/geo e as linhas do bloco de informações.",
+      "tags": [
+        "test",
+        "unit-test",
+        "detail",
+        "formatting",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt:DetailTextTest",
+      "type": "class",
+      "name": "DetailTextTest",
+      "summary": "Compara cada rótulo do detalhe (quando, recorrência, lembrete, mapa e linhas de informação) com o que o web exibe.",
+      "tags": [
+        "test",
+        "detail",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        22,
+        115
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "type": "file",
+      "name": "RecurrenceFixturesTest.kt",
+      "summary": "Testa a recorrência de séries com fixtures do web: draft inicial, draft lido da série, validações de criação e edição, corpo de criação e patch mínimo.",
+      "tags": [
+        "test",
+        "unit-test",
+        "recurrence",
+        "fixtures",
+        "validation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt:RecurrenceFixturesTest",
+      "type": "class",
+      "name": "RecurrenceFixturesTest",
+      "summary": "Valida decisões de série (próximo dia, recusa com as mesmas palavras do web) e o corpo/patch enviados ao servidor.",
+      "tags": [
+        "test",
+        "recurrence",
+        "validation"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        21,
+        106
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt",
+      "type": "file",
+      "name": "StatusChangeTest.kt",
+      "summary": "Testa a troca de status: patch por tipo de change, as sete opções do seletor de status de pessoa e a regra de tarefa de agente aberta.",
+      "tags": [
+        "test",
+        "unit-test",
+        "status",
+        "task-card",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt:StatusChangeTest",
+      "type": "class",
+      "name": "StatusChangeTest",
+      "summary": "Compara o patch de status e as opções do picker com o comportamento do web, incluindo tarefa longa que nunca fica perdida.",
+      "tags": [
+        "test",
+        "status",
+        "task-card"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        15,
+        89
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt",
+      "type": "file",
+      "name": "SubtaskNestingTest.kt",
+      "summary": "Testa a árvore de subtarefas: ordem do servidor, ordens embaralhadas, ciclos, aninhamento no pai direto e o tom de atraso da linha do drawer.",
+      "tags": [
+        "test",
+        "unit-test",
+        "subtasks",
+        "tree",
+        "drawers"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt:SubtaskNestingTest",
+      "type": "class",
+      "name": "SubtaskNestingTest",
+      "summary": "Garante que nenhuma tarefa desaparece em ciclos e que o aninhamento visual segue o pai direto, como no web.",
+      "tags": [
+        "test",
+        "subtasks",
+        "tree"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        18,
+        77
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "type": "file",
+      "name": "TaskArtifactDraftFixturesTest.kt",
+      "summary": "Testa os drafts de artefatos de uma tarefa: estado inicial, edição de lista/posições/links, patch que só envia a lista alterada, total da refeição e rebase.",
+      "tags": [
+        "test",
+        "unit-test",
+        "artifacts",
+        "draft",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt:TaskArtifactDraftFixturesTest",
+      "type": "class",
+      "name": "TaskArtifactDraftFixturesTest",
+      "summary": "Replica a construção de lista de artefatos e os corpos de patch do web sobre as fixtures de edição.",
+      "tags": [
+        "test",
+        "artifacts",
+        "draft"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        26,
+        116
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "type": "file",
+      "name": "TaskCardModelTest.kt",
+      "summary": "Testa que o card carrega a escolha de modelo do pedido, o sinalizador do Hermes e continua legível quando o campo não existia.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-card",
+        "model-selection",
+        "serialization"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt:TaskCardModelTest",
+      "type": "class",
+      "name": "TaskCardModelTest",
+      "summary": "Verifica a leitura tolerante do campo de modelo em cards antigos e em cards de chat.",
+      "tags": [
+        "test",
+        "task-card",
+        "model-selection"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        17,
+        53
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "type": "file",
+      "name": "TaskDraftFixturesTest.kt",
+      "summary": "Testa o draft de tarefa: estado inicial, draft vazio, corpo de criação, patch só do que mudou, validação, rebase, lembretes e normalização de tags.",
+      "tags": [
+        "test",
+        "unit-test",
+        "draft",
+        "validation",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt:TaskDraftFixturesTest",
+      "type": "class",
+      "name": "TaskDraftFixturesTest",
+      "summary": "Cobre o ciclo de edição da tarefa comparando cada corpo enviado e cada mensagem de erro com o web.",
+      "tags": [
+        "test",
+        "draft",
+        "validation"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        18,
+        147
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt",
+      "type": "file",
+      "name": "TaskDrawersTest.kt",
+      "summary": "Testa as gavetas da lista (Para agora, Finalizadas e demais): destino por caso, ordem, resumo, pessoa antes de agente e status desconhecido visível.",
+      "tags": [
+        "test",
+        "unit-test",
+        "drawers",
+        "task-list",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt:TaskDrawersTest",
+      "type": "class",
+      "name": "TaskDrawersTest",
+      "summary": "Compara a classificação de cada caso nas gavetas do web e o conteúdo/resumo de cada tela de lista.",
+      "tags": [
+        "test",
+        "drawers",
+        "task-list"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        20,
+        134
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt",
+      "type": "file",
+      "name": "TaskListRulesTest.kt",
+      "summary": "Testa as regras da lista: série como linha única na ocorrência escolhida, rótulo de quando, gavetas, rótulos de recorrência, contagens de filtro e ordenação.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-list",
+        "recurrence",
+        "filters"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt:TaskListRulesTest",
+      "type": "class",
+      "name": "TaskListRulesTest",
+      "summary": "Confere contagens, parâmetros de consulta e ordenação (prioridade, tags por uso e nome) contra o web.",
+      "tags": [
+        "test",
+        "task-list",
+        "filters"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        20,
+        128
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt",
+      "type": "file",
+      "name": "UnknownStatusTest.kt",
+      "summary": "Testa resiliência a status desconhecido: card, request e step continuam legíveis como \"desconhecido\" em vez de falhar.",
+      "tags": [
+        "test",
+        "unit-test",
+        "status",
+        "resilience",
+        "serialization"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt:UnknownStatusTest",
+      "type": "class",
+      "name": "UnknownStatusTest",
+      "summary": "Valida a leitura tolerante de códigos de status que o app ainda não conhece.",
+      "tags": [
+        "test",
+        "status",
+        "resilience"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        20,
+        79
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt:AgendaSearchTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt:AgendaSearchTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgendaSearchTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt:CardTextTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt:CardTextTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/CardTextTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt:DetailTextTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt:DetailTextTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/DetailTextTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt:RecurrenceFixturesTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt:RecurrenceFixturesTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/RecurrenceFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt:StatusChangeTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt:StatusChangeTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/StatusChangeTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt:SubtaskNestingTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt:SubtaskNestingTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/SubtaskNestingTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt:TaskArtifactDraftFixturesTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt:TaskArtifactDraftFixturesTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskArtifactDraftFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt:TaskCardModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt:TaskCardModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskCardModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt:TaskDraftFixturesTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt:TaskDraftFixturesTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDraftFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt:TaskDrawersTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt:TaskDrawersTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskDrawersTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt:TaskListRulesTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt:TaskListRulesTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/TaskListRulesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt:UnknownStatusTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt:UnknownStatusTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/UnknownStatusTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

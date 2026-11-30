@@ -1,0 +1,1253 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "type": "file",
+      "name": "agent-files.bootstrap.ts",
+      "filePath": "apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "summary": "Ponto de entrada da infraestrutura de arquivos de agente: sincroniza os artefatos do router Jev e inicia o serviço de arquivos com o reconciliador de configuração, encerrando tudo no shutdown.",
+      "tags": [
+        "bootstrap",
+        "lifecycle",
+        "agent-config",
+        "reconciliation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.test.ts",
+      "type": "file",
+      "name": "hermes-tool-labels.test.ts",
+      "filePath": "apps/api/src/infrastructure/hermes/hermes-tool-labels.test.ts",
+      "summary": "Teste unitário que valida a tradução dos nomes técnicos de tools do Hermes em rótulos legíveis, incluindo o prefixo mcp_braid_ e as tools de agenda.",
+      "tags": [
+        "test",
+        "unit-test",
+        "hermes",
+        "labels"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "type": "file",
+      "name": "hermes-tool-labels.ts",
+      "filePath": "apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "summary": "Concentra a tradução de nomes técnicos de tools para rótulos exibidos nos traces, compartilhada pelo cliente Hermes e pelo model agent.",
+      "tags": [
+        "utility",
+        "tool-label",
+        "hermes",
+        "trace"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/hermes/hermes-trace.test.ts",
+      "type": "file",
+      "name": "hermes-trace.test.ts",
+      "filePath": "apps/api/src/infrastructure/hermes/hermes-trace.test.ts",
+      "summary": "Testa o HermesTraceTracker: conversão de eventos SSE em entradas de trace, ordenação, tempos relativos e o snapshot final.",
+      "tags": [
+        "test",
+        "unit-test",
+        "trace",
+        "hermes"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "type": "file",
+      "name": "hermes-trace.ts",
+      "filePath": "apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "summary": "Implementa o tracker de traces do Hermes, acumulando eventos de streaming (tools, subagentes e status) e produzindo um snapshot estruturado consumido pela UI.",
+      "tags": [
+        "trace",
+        "observability",
+        "sse",
+        "hermes"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/hermes/hermes.client.test.ts",
+      "type": "file",
+      "name": "hermes.client.test.ts",
+      "filePath": "apps/api/src/infrastructure/hermes/hermes.client.test.ts",
+      "summary": "Testa o HermesClient com um servidor HTTP falso: start do run, streaming SSE, polling de saída, interrupção e timeouts.",
+      "tags": [
+        "test",
+        "unit-test",
+        "hermes",
+        "sse"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "type": "file",
+      "name": "hermes.client.ts",
+      "filePath": "apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "summary": "Cliente HTTP/SSE do runtime Hermes: inicia runs, segue o stream de eventos, faz polling do output e traduz estados em traces, com timeout e cancelamento.",
+      "tags": [
+        "client",
+        "sse",
+        "http",
+        "hermes",
+        "streaming"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "file",
+      "name": "jobs.service.ts",
+      "filePath": "apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "summary": "Serviço de fila de jobs baseado em SQLite: registra handlers, enfileira, executa com heartbeat, retry e cancelamento, e expõe progresso por tarefa.",
+      "tags": [
+        "job-queue",
+        "worker",
+        "retry",
+        "sqlite"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/agenda-tools.test.ts",
+      "type": "file",
+      "name": "agenda-tools.test.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/agenda-tools.test.ts",
+      "summary": "Teste de integração que sobe um servidor MCP falso e valida a descoberta e a chamada de tools de agenda pelo McpAgendaTools.",
+      "tags": [
+        "test",
+        "integration-test",
+        "mcp",
+        "agenda"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "type": "file",
+      "name": "agenda-tools.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "summary": "Adaptador MCP que abre uma sessão com o servidor de agenda, lista as tools disponíveis e executa chamadas devolvendo o texto do resultado.",
+      "tags": [
+        "mcp",
+        "tool-adapter",
+        "agenda",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "type": "file",
+      "name": "anthropic-provider.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "summary": "Provider Anthropic do model agent: converte histórico e tools para a API de mensagens (beta), trata fallback de servidor e emite passos com uso de tokens.",
+      "tags": [
+        "provider",
+        "anthropic",
+        "llm",
+        "model-agent"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/model-agent.test.ts",
+      "type": "file",
+      "name": "model-agent.test.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/model-agent.test.ts",
+      "summary": "Testa o ModelAgent com providers e tools falsos: loop de tool calls, traces emitidos, soma de uso de tokens e encerramento da sessão.",
+      "tags": [
+        "test",
+        "unit-test",
+        "model-agent",
+        "llm"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "file",
+      "name": "model-agent.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "summary": "Loop de conversa do agente de modelo: abre a sessão de tools, itera provider → tool calls → resposta, agrega uso de tokens e alimenta o ModelTraceTracker.",
+      "tags": [
+        "agent",
+        "llm",
+        "tool-calling",
+        "orchestration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/model-trace.ts",
+      "type": "file",
+      "name": "model-trace.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/model-trace.ts",
+      "summary": "Tracker de traces do model agent: registra pensamentos, execução de tools e resultado final, gerando o snapshot consumido pela interface.",
+      "tags": [
+        "trace",
+        "observability",
+        "model-agent",
+        "snapshot"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/openai-provider.test.ts",
+      "type": "file",
+      "name": "openai-provider.test.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/openai-provider.test.ts",
+      "summary": "Testa o OpenAIProvider: montagem do payload de responses, extração de texto, tool calls e reaproveitamento do resumo de raciocínio.",
+      "tags": [
+        "test",
+        "unit-test",
+        "openai",
+        "provider"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "type": "file",
+      "name": "openai-provider.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "summary": "Provider OpenAI (Responses API) do model agent, com mapeamento de histórico e tools, retry quando o resumo de raciocínio é recusado e extração de tool calls.",
+      "tags": [
+        "provider",
+        "openai",
+        "llm",
+        "model-agent"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.test.ts",
+      "type": "file",
+      "name": "openrouter-provider.test.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/openrouter-provider.test.ts",
+      "summary": "Testa o OpenRouterProvider: conversão de mensagens, tool calls, recusas e extração de reasoning.",
+      "tags": [
+        "test",
+        "unit-test",
+        "openrouter",
+        "provider"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "type": "file",
+      "name": "openrouter-provider.ts",
+      "filePath": "apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "summary": "Provider OpenRouter (chat completions) do model agent, convertendo histórico e tools e normalizando mensagens, tool calls e reasoning.",
+      "tags": [
+        "provider",
+        "openrouter",
+        "llm",
+        "model-agent"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "type": "file",
+      "name": "api-database.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "summary": "Abre o banco SQLite da API aplicando as migrations do diretório API_MIGRATIONS_DIR e devolve a conexão pronta para uso.",
+      "tags": [
+        "database",
+        "sqlite",
+        "migrations",
+        "bootstrap"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/database/migrate.cli.ts",
+      "type": "file",
+      "name": "migrate.cli.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/database/migrate.cli.ts",
+      "summary": "CLI que carrega o env raiz, abre o banco da API aplicando as migrations e encerra a conexão, usada por scripts de banco.",
+      "tags": [
+        "cli",
+        "migrations",
+        "database",
+        "entry-point"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/chat-migration.integration.test.ts",
+      "type": "file",
+      "name": "chat-migration.integration.test.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/chat-migration.integration.test.ts",
+      "summary": "Teste de integração que verifica a migration de chat conferindo a contagem de linhas das tabelas após abrir o banco da API.",
+      "tags": [
+        "test",
+        "integration-test",
+        "migrations",
+        "database"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/transcript-type-migration.integration.test.ts",
+      "type": "file",
+      "name": "transcript-type-migration.integration.test.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/transcript-type-migration.integration.test.ts",
+      "summary": "Teste de integração que valida a migration de tipo de transcrição ao abrir o banco da API já migrado.",
+      "tags": [
+        "test",
+        "integration-test",
+        "migrations",
+        "database"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts:AgentFilesBootstrap",
+      "type": "class",
+      "name": "AgentFilesBootstrap",
+      "summary": "Classe de bootstrap que sobe o serviço de arquivos de agente e o reconciliador de artefatos, sincronizando os artefatos do router na inicialização e parando tudo no shutdown.",
+      "tags": [
+        "bootstrap",
+        "lifecycle",
+        "service"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 12,
+        "end": 29
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts:toolLabel",
+      "type": "function",
+      "name": "toolLabel",
+      "summary": "Formata o nome de uma tool do Hermes: remove o prefixo mcp_braid_, troca separadores e devolve um rótulo legível para o trace.",
+      "tags": [
+        "formatting",
+        "tool-label",
+        "trace"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 43
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/hermes/hermes-trace.ts:HermesTraceTracker",
+      "type": "class",
+      "name": "HermesTraceTracker",
+      "summary": "Acumula eventos do run Hermes (início, tools, subagentes, status e fim), aplica cada evento SSE ao trace e gera o snapshot com campos, seções e tempos relativos.",
+      "tags": [
+        "trace",
+        "sse",
+        "observability",
+        "state-machine"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 55,
+        "end": 269
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesRequestError",
+      "type": "class",
+      "name": "HermesRequestError",
+      "summary": "Erro de resposta HTTP inesperada do Hermes, carregando o status e o corpo para diagnóstico.",
+      "tags": [
+        "error",
+        "http",
+        "hermes"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 42
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesRunInterruptedError",
+      "type": "class",
+      "name": "HermesRunInterruptedError",
+      "summary": "Erro que sinaliza que um run do Hermes terminou interrompido ou cancelado, permitindo ao chamador tratar o caso.",
+      "tags": [
+        "error",
+        "hermes",
+        "run"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 45,
+        "end": 50
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesClient",
+      "type": "class",
+      "name": "HermesClient",
+      "summary": "Cliente do Hermes: abre um run, segue o stream SSE aplicando eventos ao trace, faz polling do output até o status terminal e permite interromper o run.",
+      "tags": [
+        "client",
+        "sse",
+        "streaming",
+        "hermes"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 67,
+        "end": 183
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/jobs/jobs.service.ts:WorkerAttemptsExhaustedError",
+      "type": "class",
+      "name": "WorkerAttemptsExhaustedError",
+      "summary": "Erro lançado quando as tentativas de um worker de job se esgotam, preservando a causa original.",
+      "tags": [
+        "error",
+        "jobs",
+        "retry"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 12,
+        "end": 17
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/jobs/jobs.service.ts:jobErrorCode",
+      "type": "function",
+      "name": "jobErrorCode",
+      "summary": "Normaliza o código de erro de um job a partir de exceções conhecidas, para registrar falhas de forma consistente.",
+      "tags": [
+        "error-handling",
+        "jobs",
+        "logging"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 35
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/jobs/jobs.service.ts:isRetryableJobError",
+      "type": "function",
+      "name": "isRetryableJobError",
+      "summary": "Decide se uma falha de job merece retry, percorrendo a cadeia de causas e reconhecendo erros marcados e códigos de rede transitórios.",
+      "tags": [
+        "retry",
+        "error-handling",
+        "jobs"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 54,
+        "end": 68
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/jobs/jobs.service.ts:JobsService",
+      "type": "class",
+      "name": "JobsService",
+      "summary": "Fila de jobs em SQLite com registro de handlers, claim de jobs, execução em contexto assíncrono com heartbeat e abort, retry com backoff e cancelamento por tarefa.",
+      "tags": [
+        "job-queue",
+        "worker",
+        "retry",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 74,
+        "end": 200
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/agenda-tools.ts:McpAgendaTools",
+      "type": "class",
+      "name": "McpAgendaTools",
+      "summary": "Sessão de tools de agenda via MCP: conecta ao servidor, lista e ordena as tools disponíveis e expõe uma função de chamada que fecha a sessão ao final.",
+      "tags": [
+        "mcp",
+        "tool-adapter",
+        "agenda"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 49,
+        "end": 78
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/model-agent/agenda-tools.ts:callTool",
+      "type": "function",
+      "name": "callTool",
+      "summary": "Executa uma tool MCP pelo cliente, extrai os blocos de texto da resposta e recorta o conteúdo a um tamanho máximo.",
+      "tags": [
+        "mcp",
+        "tool-call",
+        "utility"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 80,
+        "end": 96
+      }
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/anthropic-provider.ts:AnthropicProvider",
+      "type": "class",
+      "name": "AnthropicProvider",
+      "summary": "Provider Anthropic que traduz histórico e tools do agente para a API de mensagens beta, controla esforço e fallback de servidor, e devolve passos com texto, reasoning e tool calls.",
+      "tags": [
+        "provider",
+        "anthropic",
+        "llm"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 21,
+        "end": 88
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/model-agent.ts:ModelRequestError",
+      "type": "class",
+      "name": "ModelRequestError",
+      "summary": "Erro de requisição ao provedor de modelo, carregando o status HTTP retornado para diagnóstico.",
+      "tags": [
+        "error",
+        "provider",
+        "llm"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 35,
+        "end": 40
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/model-agent.ts:ModelAgent",
+      "type": "class",
+      "name": "ModelAgent",
+      "summary": "Orquestra a conversa com o modelo: abre a sessão de tools, executa passos do provider, roda tool calls (paralelizando as read-only), soma uso de tokens e fecha a sessão.",
+      "tags": [
+        "agent",
+        "llm",
+        "tool-calling",
+        "orchestration"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 114,
+        "end": 199
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/model-agent/model-agent.ts:toolCallOf",
+      "type": "function",
+      "name": "toolCallOf",
+      "summary": "Converte a resposta bruta de uma tool call em objeto estruturado, tratando JSON inválido sem quebrar o loop do agente.",
+      "tags": [
+        "parsing",
+        "tool-calling",
+        "utility"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 215,
+        "end": 222
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/model-trace.ts:ModelTraceTracker",
+      "type": "class",
+      "name": "ModelTraceTracker",
+      "summary": "Registra pensamentos, início e fim de tools e o resultado final do model agent, mantendo tempos, campos e seções até gerar o snapshot do trace.",
+      "tags": [
+        "trace",
+        "observability",
+        "snapshot"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 50,
+        "end": 170
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/openai-provider.ts:OpenAIProvider",
+      "type": "class",
+      "name": "OpenAIProvider",
+      "summary": "Provider OpenAI baseado na Responses API: monta input e tools, cria respostas com esforço configurado, repete sem resumo de raciocínio em caso de recusa e extrai texto e tool calls.",
+      "tags": [
+        "provider",
+        "openai",
+        "llm"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 17,
+        "end": 99
+      },
+      "exported": true
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/model-agent/openrouter-provider.ts:OpenRouterProvider",
+      "type": "class",
+      "name": "OpenRouterProvider",
+      "summary": "Provider OpenRouter via chat completions: converte histórico e tools, normaliza mensagens com refusal, reasoning e tool calls e devolve passos para o agente.",
+      "tags": [
+        "provider",
+        "openrouter",
+        "llm"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 25,
+        "end": 94
+      },
+      "exported": true
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/database/api-database.ts:openApiDatabase",
+      "type": "function",
+      "name": "openApiDatabase",
+      "summary": "Abre o banco da API aplicando as migrations do diretório padrão e registra no log o caminho migrado.",
+      "tags": [
+        "database",
+        "sqlite",
+        "migrations"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 18,
+        "end": 24
+      },
+      "exported": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "to": "class:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts:AgentFilesBootstrap",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "to": "class:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts:AgentFilesBootstrap",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "to": "function:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts:toolLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "to": "function:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts:toolLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes-trace.ts:HermesTraceTracker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes-trace.ts:HermesTraceTracker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesRequestError",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesRequestError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesRunInterruptedError",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesRunInterruptedError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesClient",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "class:apps/api/src/infrastructure/hermes/hermes.client.ts:HermesClient",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "class:apps/api/src/infrastructure/jobs/jobs.service.ts:WorkerAttemptsExhaustedError",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "class:apps/api/src/infrastructure/jobs/jobs.service.ts:WorkerAttemptsExhaustedError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "function:apps/api/src/infrastructure/jobs/jobs.service.ts:jobErrorCode",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "function:apps/api/src/infrastructure/jobs/jobs.service.ts:jobErrorCode",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "function:apps/api/src/infrastructure/jobs/jobs.service.ts:isRetryableJobError",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "function:apps/api/src/infrastructure/jobs/jobs.service.ts:isRetryableJobError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "class:apps/api/src/infrastructure/jobs/jobs.service.ts:JobsService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "class:apps/api/src/infrastructure/jobs/jobs.service.ts:JobsService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/agenda-tools.ts:McpAgendaTools",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/agenda-tools.ts:McpAgendaTools",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "to": "function:apps/api/src/infrastructure/model-agent/agenda-tools.ts:callTool",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/anthropic-provider.ts:AnthropicProvider",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/anthropic-provider.ts:AnthropicProvider",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/model-agent.ts:ModelRequestError",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/model-agent.ts:ModelRequestError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/model-agent.ts:ModelAgent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/model-agent.ts:ModelAgent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "function:apps/api/src/infrastructure/model-agent/model-agent.ts:toolCallOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "function:apps/api/src/infrastructure/model-agent/model-agent.ts:toolCallOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-trace.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/model-trace.ts:ModelTraceTracker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-trace.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/model-trace.ts:ModelTraceTracker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/openai-provider.ts:OpenAIProvider",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/openai-provider.ts:OpenAIProvider",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/openrouter-provider.ts:OpenRouterProvider",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "to": "class:apps/api/src/infrastructure/model-agent/openrouter-provider.ts:OpenRouterProvider",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "to": "function:apps/api/src/infrastructure/persistence/database/api-database.ts:openApiDatabase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "to": "function:apps/api/src/infrastructure/persistence/database/api-database.ts:openApiDatabase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "to": "file:apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "to": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "to": "file:apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts",
+      "to": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.test.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-trace.test.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.test.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.test.ts",
+      "to": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/agenda-tools.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/anthropic-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-trace.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-trace.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openai-provider.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openai-provider.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.test.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "to": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/migrate.cli.ts",
+      "to": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/migrate.cli.ts",
+      "to": "file:apps/api/src/config/load-env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/migrate.cli.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/integration/chat-migration.integration.test.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/integration/transcript-type-migration.integration.test.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-tool-labels.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes-trace.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes-trace.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "to": "file:apps/api/src/infrastructure/hermes/hermes.client.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/agenda-tools.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/agenda-tools.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/model-agent.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openai-provider.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openai-provider.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.ts",
+      "to": "file:apps/api/src/infrastructure/model-agent/openrouter-provider.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/integration/chat-migration.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/api/src/infrastructure/persistence/database/api-database.ts",
+      "to": "file:apps/api/src/infrastructure/persistence/integration/transcript-type-migration.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "class:apps/api/src/infrastructure/hermes/hermes-trace.ts:HermesTraceTracker",
+      "to": "function:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts:toolLabel",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "class:apps/api/src/infrastructure/model-agent/model-trace.ts:ModelTraceTracker",
+      "to": "function:apps/api/src/infrastructure/hermes/hermes-tool-labels.ts:toolLabel",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

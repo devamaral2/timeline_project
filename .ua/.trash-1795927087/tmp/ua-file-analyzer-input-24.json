@@ -1,0 +1,389 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/features/delete-task/delete-task.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 124,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/format-transcription/format-transcription.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 413,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 120,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/format-transcription/transcription-document.test.ts",
+      "language": "typescript",
+      "sizeLines": 145,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/format-transcription/transcription-document.ts",
+      "language": "typescript",
+      "sizeLines": 116,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "language": "typescript",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 95,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-model-options/get-model-options.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-request/get-request.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-request/get-request.route.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-task/get-task.route.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 192,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/get-task/get-task.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 256,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agent-files/list-agent-files.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-artifacts/list-artifacts.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/features/delete-task/delete-task.usecase.ts": [
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/deliver-transcription/deliver-transcription.route.test.ts": [
+      "apps/api/src/api-core/transcription/transcription-requests.ts",
+      "apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/deliver-transcription/deliver-transcription.route.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/format-transcription/format-transcription.usecase.test.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/format-transcription/format-transcription.usecase.ts",
+      "apps/api/src/features/request-transcription/request-transcription.usecase.ts"
+    ],
+    "apps/api/src/features/format-transcription/format-transcription.usecase.ts": [
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "apps/api/src/api-core/transcription/transcription-requests.ts",
+      "apps/api/src/api-core/transcription/video-article.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/features/format-transcription/transcription-document.ts",
+      "apps/api/src/features/format-transcription/transcription-prompts.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/format-transcription/transcription-document.test.ts": [
+      "apps/api/src/features/format-transcription/transcription-document.ts"
+    ],
+    "apps/api/src/features/format-transcription/transcription-document.ts": [],
+    "apps/api/src/features/format-transcription/transcription-prompts.ts": [
+      "apps/api/src/features/format-transcription/transcription-document.ts"
+    ],
+    "apps/api/src/features/get-artifact/get-artifact.route.test.ts": [
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/get-artifact/get-artifact.route.ts": [
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/get-artifact/get-artifact.usecase.test.ts": [
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/get-artifact/get-artifact.usecase.ts"
+    ],
+    "apps/api/src/features/get-artifact/get-artifact.usecase.ts": [
+      "apps/api/src/api-core/dto/artifact.dto.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/get-model-options/get-model-options.route.test.ts": [
+      "apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/get-model-options/get-model-options.route.ts": [
+      "apps/api/src/api-core/requests/model-catalog.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/get-recurrence/get-recurrence.route.test.ts": [
+      "apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/get-recurrence/get-recurrence.route.ts": [
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/get-recurrence/get-recurrence.usecase.ts": [
+      "apps/api/src/api-core/recurrences/recurrence.dto.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/get-request/get-request.route.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/features/get-request/get-request.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/get-request/get-request.route.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/get-task/get-task.route.ts": [
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/features/get-task/get-task.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/get-task/get-task.usecase.test.ts": [
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "apps/api/src/api-core/tasks/testing/task-fixtures.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/get-task/get-task.usecase.ts"
+    ],
+    "apps/api/src/features/get-task/get-task.usecase.ts": [
+      "apps/api/src/api-core/dto/task.dto.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts": [
+      "apps/api/src/api-core/http-input-validation.ts",
+      "apps/api/src/api-core/list-filters.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.test.ts": [
+      "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts"
+    ],
+    "apps/api/src/features/list-agenda-tasks/list-agenda-tasks.usecase.ts": [
+      "apps/api/src/api-core/dto/task.dto.ts",
+      "apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.test.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts": [
+      "apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/list-agent-files/list-agent-files.route.test.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/list-agent-files/list-agent-files.route.ts": [
+      "apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/http/api-route.ts"
+    ],
+    "apps/api/src/features/list-artifacts/list-artifacts.route.test.ts": [
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/features/list-artifacts/list-artifacts.route.ts": [
+      "apps/api/src/api-core/http-input-validation.ts",
+      "apps/api/src/api-core/list-filters.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "apps/api/src/http/api-route.ts"
+    ]
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-calories.json",
+      "type": "config",
+      "name": "task-artifacts-calories.json",
+      "summary": "Fixture de teste do app Android que descreve uma tarefa do tipo refeição ('Almoço') com artefatos de comida e seus valores calóricos, usada para validar o cálculo de calorias exibido no detalhe da tarefa.",
+      "tags": ["test-fixture", "mobile", "artifacts", "meals", "calories"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-calories.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-empty.json",
+      "type": "config",
+      "name": "task-artifacts-common-empty.json",
+      "summary": "Fixture que representa uma tarefa comum sem artefatos, subtarefas ou requests, servindo de caso-base vazio nos testes de carregamento e serialização do detalhe da tarefa.",
+      "tags": ["test-fixture", "mobile", "artifacts", "empty-state", "task"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-linked.json",
+      "type": "config",
+      "name": "task-artifacts-common-linked.json",
+      "summary": "Fixture de tarefa comum com artefatos vinculados por relação (uses, creates e afins), usada para validar a renderização das associações entre tarefa e documento.",
+      "tags": ["test-fixture", "mobile", "artifacts", "relations", "task"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-linked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-drafts.json",
+      "type": "config",
+      "name": "task-artifacts-drafts.json",
+      "summary": "Fixture com rascunhos de estado por tipo de tarefa (chave de rascunho mais tarefa correspondente), cobrindo refeição e outras variações para testar a persistência de drafts no app Android.",
+      "tags": ["test-fixture", "mobile", "artifacts", "drafts", "state"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-drafts.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-meal-linked.json",
+      "type": "config",
+      "name": "task-artifacts-meal-linked.json",
+      "summary": "Fixture de tarefa do tipo refeição com artefatos alimentares já vinculados, usada para verificar vínculos de comida em tarefas de alimentação.",
+      "tags": ["test-fixture", "mobile", "artifacts", "meals", "relations"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-meal-linked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-operations.json",
+      "type": "config",
+      "name": "task-artifacts-operations.json",
+      "summary": "Fixture extensa com casos nomeados de operações sobre artefatos (add, remove, patch, entre outras), cada um trazendo lista atual e payload, para testar o motor de redução de operações de artefatos no Android.",
+      "tags": ["test-fixture", "mobile", "artifacts", "operations", "reducer"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-operations.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-patch-cases.json",
+      "type": "config",
+      "name": "task-artifacts-patch-cases.json",
+      "summary": "Fixture volumosa com casos de patch de tarefa (casos como 'unchanged'), cada um trazendo a tarefa original e a esperada, para validar a aplicação de alterações parciais e a estabilidade da revisão.",
+      "tags": ["test-fixture", "mobile", "artifacts", "patch", "diff"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-patch-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-exercises.json",
+      "type": "config",
+      "name": "task-artifacts-picker-exercises.json",
+      "summary": "Fixture com dois exercícios globais (corrida e supino) no formato de artefato workout, usada para testar o seletor de exercícios em tarefas de treino.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "workout"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-exercises.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global-filtered.json",
+      "type": "config",
+      "name": "task-artifacts-picker-foods-global-filtered.json",
+      "summary": "Fixture com o resultado já filtrado da busca por alimentos globais, usada para conferir o filtro do seletor de comidas globais no app Android.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "filter"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global-filtered.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global.json",
+      "type": "config",
+      "name": "task-artifacts-picker-foods-global.json",
+      "summary": "Fixture com a lista completa de alimentos globais disponíveis no seletor, servindo de entrada antes da aplicação do filtro de busca.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "foods"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own-filtered.json",
+      "type": "config",
+      "name": "task-artifacts-picker-foods-own-filtered.json",
+      "summary": "Fixture mínima (lista vazia) que representa a busca filtrada sem resultados entre os alimentos próprios do usuário, usada para testar o estado vazio do seletor.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "empty-state"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own-filtered.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own.json",
+      "type": "config",
+      "name": "task-artifacts-picker-foods-own.json",
+      "summary": "Fixture com os alimentos criados pelo próprio usuário no seletor de comidas, usada para validar a separação entre acervo pessoal e global.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "foods"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-free-text.json",
+      "type": "config",
+      "name": "task-artifacts-picker-free-text.json",
+      "summary": "Fixture do fluxo de entrada livre do seletor de artefatos, permitindo criar um artefato por texto sem escolher um item existente da lista.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "free-text"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-free-text.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own-filtered.json",
+      "type": "config",
+      "name": "task-artifacts-picker-own-filtered.json",
+      "summary": "Fixture reduzida com o resultado filtrado de itens próprios no seletor genérico de artefatos, usada para checar a busca por termo.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "filter"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own-filtered.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own.json",
+      "type": "config",
+      "name": "task-artifacts-picker-own.json",
+      "summary": "Fixture com itens próprios disponíveis no seletor genérico de artefatos, servindo de entrada antes do filtro de busca.",
+      "tags": ["test-fixture", "mobile", "artifacts", "picker", "list"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-reloaded.json",
+      "type": "config",
+      "name": "task-artifacts-reloaded.json",
+      "summary": "Fixture de tarefa recarregada do backend, sem artefatos, usada para verificar que o estado local é substituído corretamente após um reload.",
+      "tags": ["test-fixture", "mobile", "artifacts", "reload", "sync"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-reloaded.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-artifacts-tasks.json",
+      "type": "config",
+      "name": "task-artifacts-tasks.json",
+      "summary": "Fixture agregada com oito tarefas rotuladas (meal, mealEmpty, training, common, commonEmpty, reference, freeText e futureTask) que alimenta os testes de detalhe e de artefatos no app Android.",
+      "tags": ["test-fixture", "mobile", "artifacts", "tasks", "dataset"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-tasks.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-agent-done.json",
+      "type": "config",
+      "name": "task-detail-agent-done.json",
+      "summary": "Fixture de tarefa concluída por um agente, incluindo o campo finishedAt, usada para validar a exibição do detalhe de tarefas finalizadas.",
+      "tags": ["test-fixture", "mobile", "task-detail", "agent", "completed"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-agent-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-agent-linked.json",
+      "type": "config",
+      "name": "task-detail-agent-linked.json",
+      "summary": "Fixture de tarefa de agente vinculada a uma tarefa pai via parentTaskId, usada para testar a hierarquia e a navegação entre tarefas no detalhe.",
+      "tags": ["test-fixture", "mobile", "task-detail", "agent", "hierarchy"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-agent-linked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-agent.json",
+      "type": "config",
+      "name": "task-detail-agent.json",
+      "summary": "Fixture base de uma tarefa criada por agente, sem artefatos, usada como referência nos testes da tela de detalhe da tarefa no Android.",
+      "tags": ["test-fixture", "mobile", "task-detail", "agent", "baseline"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-agent.json"
+    }
+  ],
+  "edges": []
+}

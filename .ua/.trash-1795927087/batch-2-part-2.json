@@ -1,0 +1,429 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt",
+      "type": "file",
+      "name": "AndroidSpeechRecognizer.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt",
+      "summary": "Implementação do SpeechRecognizer do Android em pt-BR: como o reconhecedor do sistema encerra na primeira pausa, a classe reabre a sessão logo em seguida e acumula as frases finais, reportando também as parciais. Quem decide o fim da fala é o SpeechDictation do domínio, com o silêncio de 1,8 s.",
+      "tags": ["android", "speech-recognition", "audio", "adapter"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:AndroidSpeechRecognizer",
+      "type": "class",
+      "name": "AndroidSpeechRecognizer",
+      "summary": "Encapsula o RecognitionListener da plataforma, roda tudo na thread principal e mantém o estado de sessão, frases acumuladas e parciais entre as reaberturas do reconhecedor.",
+      "tags": ["android", "speech-recognition", "audio", "adapter"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 33, "endLine": 193 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:recognizerService",
+      "type": "function",
+      "name": "recognizerService",
+      "summary": "Descobre o serviço de reconhecimento instalado, preferindo o do Google quando há mais de um, e devolve null quando o aparelho não tem nenhum.",
+      "tags": ["android", "speech-recognition", "service-discovery", "audio"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 83, "endLine": 98 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:finish",
+      "type": "function",
+      "name": "finish",
+      "summary": "Encerra a ditada de vez: reporta o texto final acumulado quando existe e destrói o reconhecedor, mantendo a sessão viva se a parada ainda está em curso.",
+      "tags": ["android", "speech-recognition", "lifecycle", "audio"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 129, "endLine": 138 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt",
+      "type": "file",
+      "name": "SpeechBindings.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt",
+      "summary": "Módulo Hilt mínimo da fala: liga o AndroidSpeechRecognizer à porta SpeechRecognizer e expõe a permissão de microfone da plataforma.",
+      "tags": ["dependency-injection", "hilt", "speech-recognition", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt:SpeechBindings",
+      "type": "class",
+      "name": "SpeechBindings",
+      "summary": "Módulo abstrato com os dois @Binds que prendem reconhecedor e permissão de microfone às portas do domínio.",
+      "tags": ["dependency-injection", "hilt", "speech-recognition", "bindings"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 11, "endLine": 19 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt",
+      "type": "file",
+      "name": "DefaultHumanTaskSearch.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt",
+      "summary": "Busca de tarefas de pessoa do seletor de artefato: consulta /api/tasks/tracked com actor=human e junta com a agenda de 14 dias antes a 14 dias depois de hoje, lida uma vez e reaproveitada por um minuto enquanto a pessoa digita. Uma leitura de agenda que falha não fica em cache.",
+      "tags": ["search", "task-picker", "caching", "repository"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt:DefaultHumanTaskSearch",
+      "type": "class",
+      "name": "DefaultHumanTaskSearch",
+      "summary": "Combina busca textual paginada do seletor com a agenda próxima e mescla os resultados por mergeHumanTaskChoices, sob Mutex para evitar corrida no cache.",
+      "tags": ["search", "task-picker", "caching", "concurrency"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 32, "endLine": 68 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt:nearbyAgenda",
+      "type": "function",
+      "name": "nearbyAgenda",
+      "summary": "Devolve a agenda de pessoa das duas semanas em volta de hoje, reaproveitando a leitura em cache por 60 s e regravando-a quando o relógio expira.",
+      "tags": ["search", "caching", "agenda", "performance"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 49, "endLine": 67 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "type": "file",
+      "name": "DefaultRecurrenceRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "summary": "Repositório de séries de recorrência sobre a RecurrenceApi: lê, cria com chave de idempotência, atualiza com revisão esperada e apaga, notificando TaskChanges a cada escrita. Recusas de entrada e revisões velhas viram exceções de domínio.",
+      "tags": ["repository", "recurrence", "retrofit", "data-layer"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt:DefaultRecurrenceRepository",
+      "type": "class",
+      "name": "DefaultRecurrenceRepository",
+      "summary": "Traduz DTOs de série em RecurrenceSeries, emite TaskChanges depois de cada escrita e converte conflito de revisão em StaleRevisionException.",
+      "tags": ["repository", "recurrence", "retrofit", "error-mapping"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 17, "endLine": 61 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "file",
+      "name": "DefaultTaskDetailRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "summary": "Repositório do detalhe da tarefa: carrega a tarefa e altera status, prioridade e artefatos com revisão esperada, além de apagar e atualizar o corpo completo. Avisa TaskChanges em cada escrita.",
+      "tags": ["repository", "task-detail", "retrofit", "data-layer"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt:DefaultTaskDetailRepository",
+      "type": "class",
+      "name": "DefaultTaskDetailRepository",
+      "summary": "Converte TaskDetailDto em TaskDetail, mapeia 404 em TaskNotFoundException e revisão vencida em StaleRevisionException, e publica as mudanças no TaskChanges.",
+      "tags": ["repository", "task-detail", "retrofit", "error-mapping"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 21, "endLine": 87 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "type": "file",
+      "name": "DefaultTaskEditRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "summary": "Repositório de criação e edição de tarefa: cria com chave de idempotência, atualiza com revisão esperada e busca sugestões de tags e de lugares. Notifica TaskChanges nas escritas e delega o update real ao repositório de detalhe.",
+      "tags": ["repository", "task-edit", "retrofit", "data-layer"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt:DefaultTaskEditRepository",
+      "type": "class",
+      "name": "DefaultTaskEditRepository",
+      "summary": "Junta a TaskEditApi (criação e sugestões) com o repositório de detalhe (update por revisão), convertendo recusas de entrada em InvalidInputException.",
+      "tags": ["repository", "task-edit", "retrofit", "error-mapping"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 14, "endLine": 56 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "type": "file",
+      "name": "DefaultTaskPickerRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "summary": "Implementação mínima do TaskPickerRepository: repassa a busca do TaskPickerApi convertendo cada DTO em TaskCard, com query vazia virando null.",
+      "tags": ["repository", "task-picker", "adapter", "task-card"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt:DefaultTaskPickerRepository",
+      "type": "class",
+      "name": "DefaultTaskPickerRepository",
+      "summary": "Adaptador fino entre a busca do seletor de tarefas e o domínio, sem cache nem regra própria.",
+      "tags": ["repository", "task-picker", "adapter", "task-card"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 10, "endLine": 17 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "type": "file",
+      "name": "DefaultTaskRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "summary": "Repositório da agenda e das tarefas acompanhadas: pagina /api/tasks/agenda deduplicando por id, monta a consulta de tracked com filtros e status, define a situação e altera status com revisão esperada.",
+      "tags": ["repository", "agenda", "tasks", "data-layer"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt:DefaultTaskRepository",
+      "type": "class",
+      "name": "DefaultTaskRepository",
+      "summary": "Cumpre a porta TaskRepository usando a TasksApi, converte DTOs em TaskCard e notifica TaskChanges nas mutações.",
+      "tags": ["repository", "agenda", "tasks", "pagination"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 19, "endLine": 75 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt:agenda",
+      "type": "function",
+      "name": "agenda",
+      "summary": "Percorre as páginas da agenda entre dois instantes, guardando os cartões num mapa por id para eliminar duplicatas recorrentes antes de devolver a lista.",
+      "tags": ["agenda", "pagination", "deduplication", "tasks"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 25, "endLine": 38 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "type": "file",
+      "name": "RecurrenceApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "summary": "Interface Retrofit das séries de recorrência em /api/recurrences, com os DTOs de criação e de série e a conversão para RecurrenceSeries/RecurrenceRule do domínio.",
+      "tags": ["retrofit", "recurrence", "api-client", "dto"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt:RecurrenceApi",
+      "type": "class",
+      "name": "RecurrenceApi",
+      "summary": "Contrato HTTP de leitura, criação idempotente, atualização e remoção de séries de recorrência.",
+      "tags": ["retrofit", "recurrence", "api-client", "interface"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 17, "endLine": 42 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt",
+      "type": "file",
+      "name": "RecurrenceModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt",
+      "summary": "Módulo Hilt que cria a RecurrenceApi pelo ApiClientFactory para o repositório de recorrência consumir.",
+      "tags": ["dependency-injection", "hilt", "recurrence", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "file",
+      "name": "TaskDetailApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "summary": "Interface Retrofit do detalhe da tarefa: GET, PUT e DELETE em /api/tasks/{id}.",
+      "tags": ["retrofit", "task-detail", "api-client", "http"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt",
+      "type": "file",
+      "name": "TaskDetailDtos.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt",
+      "summary": "DTOs do detalhe da tarefa, incluindo artefatos e pedidos vinculados, e a conversão toDomain que reconstrói TaskDetail e TaskCard a partir do JSON tolerando campos ausentes.",
+      "tags": ["dto", "task-detail", "serialization", "mapping"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt:TaskDetailDto",
+      "type": "class",
+      "name": "TaskDetailDto",
+      "summary": "Formato JSON completo de uma tarefa, com horários, recorrência, subtarefas, pedidos, artefatos, modelo e Hermes.",
+      "tags": ["dto", "task-detail", "serialization", "data-model"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 25, "endLine": 55 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt:toDomain",
+      "type": "function",
+      "name": "toDomain",
+      "summary": "Monta o TaskDetail do domínio a partir do DTO, convertendo instantes, situação, artefatos e pedidos com fallbacks para valores ilegíveis.",
+      "tags": ["dto", "task-detail", "mapping", "parsing"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 75, "endLine": 106 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt",
+      "type": "file",
+      "name": "TaskDetailModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt",
+      "summary": "Módulo Hilt que cria a TaskDetailApi pelo ApiClientFactory.",
+      "tags": ["dependency-injection", "hilt", "task-detail", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt",
+      "type": "file",
+      "name": "TaskDtos.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt",
+      "summary": "DTOs de cartão de tarefa, recorrência e página de agenda, com toDomain e toBody: o contrato JSON que o repositório de tarefas usa para ler cartões e montar patches.",
+      "tags": ["dto", "tasks", "serialization", "mapping"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt:TaskCardDto",
+      "type": "class",
+      "name": "TaskCardDto",
+      "summary": "Formato JSON resumido de tarefa usado na agenda e nas listas, com tipo, status, situação, recorrência, revisão e modelo.",
+      "tags": ["dto", "tasks", "serialization", "data-model"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 29, "endLine": 56 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt:toDomain",
+      "type": "function",
+      "name": "toDomain",
+      "summary": "Converte o TaskCardDto em TaskCard, resolvendo tipo, status e situação pelos códigos e tolerando recorrência e instantes ausentes.",
+      "tags": ["dto", "mapping", "tasks", "parsing"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 91, "endLine": 111 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "type": "file",
+      "name": "TaskEditApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "summary": "Interface Retrofit de criação e edição de tarefa: POST com chave de idempotência, sugestão de tags e sugestão de lugares, com os DTOs de resposta correspondentes.",
+      "tags": ["retrofit", "task-edit", "api-client", "dto"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt",
+      "type": "file",
+      "name": "TaskEditModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt",
+      "summary": "Módulo Hilt que cria a TaskEditApi pelo ApiClientFactory para o repositório de edição de tarefa.",
+      "tags": ["dependency-injection", "hilt", "task-edit", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "type": "file",
+      "name": "TaskPickerApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "summary": "Interface Retrofit da busca do seletor de tarefas, filtrando por ator e limite.",
+      "tags": ["retrofit", "task-picker", "api-client", "http"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt",
+      "type": "file",
+      "name": "TaskPickerModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt",
+      "summary": "Módulo Hilt que liga o DefaultTaskPickerRepository e o DefaultHumanTaskSearch às portas do domínio e cria a TaskPickerApi.",
+      "tags": ["dependency-injection", "hilt", "task-picker", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "type": "file",
+      "name": "TasksApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "summary": "Interface Retrofit de /api/tasks: agenda paginada por cursor, lista de acompanhadas com filtros, update de campos e definição de situação.",
+      "tags": ["retrofit", "tasks", "api-client", "http"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt:TasksApi",
+      "type": "class",
+      "name": "TasksApi",
+      "summary": "Contrato HTTP que sustenta a agenda, a lista de acompanhadas e as mutações de situação e status das tarefas.",
+      "tags": ["retrofit", "tasks", "api-client", "interface"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 11, "endLine": 46 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt",
+      "type": "file",
+      "name": "TasksModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt",
+      "summary": "Módulo Hilt que liga o DefaultTaskRepository à porta TaskRepository e cria a TasksApi.",
+      "tags": ["dependency-injection", "hilt", "tasks", "configuration"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:AndroidSpeechRecognizer", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:AndroidSpeechRecognizer", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:recognizerService", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt:finish", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt:SpeechBindings", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt:SpeechBindings", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt:DefaultHumanTaskSearch", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt:DefaultHumanTaskSearch", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt:nearbyAgenda", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt:DefaultRecurrenceRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt:DefaultRecurrenceRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt:DefaultTaskDetailRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt:DefaultTaskDetailRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt:DefaultTaskEditRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt:DefaultTaskEditRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt:DefaultTaskPickerRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt:DefaultTaskPickerRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt:DefaultTaskRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt:DefaultTaskRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt:agenda", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt:RecurrenceApi", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt:RecurrenceApi", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt:TaskDetailDto", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt:TaskDetailDto", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt:toDomain", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt:toDomain", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt:TaskCardDto", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt:TaskCardDto", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt:toDomain", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt:toDomain", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt:TasksApi", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt:TasksApi", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidSpeechRecognizer.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/speech/SpeechBindings.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/HumanTaskSearch.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/RecurrenceRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/RecurrenceRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/HumanTaskSearch.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultHumanTaskSearch.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt", "type": "configures", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt", "type": "configures", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt", "type": "configures", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt", "type": "configures", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt", "type": "configures", "weight": 0.6, "direction": "forward" }
+  ]
+}

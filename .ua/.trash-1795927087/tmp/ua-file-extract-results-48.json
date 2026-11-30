@@ -1,0 +1,1899 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 13,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 13,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 13,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/extension/src/api.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 208,
+      "nonEmptyLines": 178,
+      "functions": [
+        {
+          "name": "fakeFetch",
+          "startLine": 20,
+          "endLine": 35,
+          "params": [
+            "...responses"
+          ]
+        },
+        {
+          "name": "json",
+          "startLine": 37,
+          "endLine": 37,
+          "params": [
+            "body",
+            "status"
+          ]
+        },
+        {
+          "name": "empty",
+          "startLine": 38,
+          "endLine": 38,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "articleOnTab",
+          "startLine": 150,
+          "endLine": 150,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "fakeFetch",
+          "callee": "calls.push",
+          "lineNumber": 23
+        },
+        {
+          "caller": "fakeFetch",
+          "callee": "String",
+          "lineNumber": 24
+        },
+        {
+          "caller": "fakeFetch",
+          "callee": "JSON.parse",
+          "lineNumber": 27
+        },
+        {
+          "caller": "fakeFetch",
+          "callee": "responses.shift",
+          "lineNumber": 29
+        },
+        {
+          "caller": "json",
+          "callee": "JSON.stringify",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/api.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 100,
+      "nonEmptyLines": 88,
+      "functions": [
+        {
+          "name": "request",
+          "startLine": 34,
+          "endLine": 36,
+          "params": [
+            "fetchImpl",
+            "url",
+            "init"
+          ]
+        },
+        {
+          "name": "withSession",
+          "startLine": 43,
+          "endLine": 51,
+          "params": [
+            "fetchImpl",
+            "baseUrl",
+            "call"
+          ]
+        },
+        {
+          "name": "postJson",
+          "startLine": 54,
+          "endLine": 64,
+          "params": [
+            "fetchImpl",
+            "baseUrl",
+            "path",
+            "body"
+          ]
+        },
+        {
+          "name": "saveReading",
+          "startLine": 67,
+          "endLine": 77,
+          "params": [
+            "baseUrl",
+            "page",
+            "fetchImpl"
+          ]
+        },
+        {
+          "name": "requestTranscription",
+          "startLine": 84,
+          "endLine": 87,
+          "params": [
+            "baseUrl",
+            "videoUrl",
+            "fetchImpl"
+          ]
+        },
+        {
+          "name": "currentUser",
+          "startLine": 90,
+          "endLine": 100,
+          "params": [
+            "baseUrl",
+            "fetchImpl"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SignedOutError",
+          "startLine": 13,
+          "endLine": 18,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ApiError",
+          "startLine": 20,
+          "endLine": 25,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SignedOutError",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "ApiError",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "saveReading",
+          "line": 67,
+          "isDefault": false
+        },
+        {
+          "name": "requestTranscription",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "currentUser",
+          "line": 90,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 15
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 22
+        },
+        {
+          "caller": "request",
+          "callee": "fetchImpl",
+          "lineNumber": 35
+        },
+        {
+          "caller": "request",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 35
+        },
+        {
+          "caller": "withSession",
+          "callee": "call",
+          "lineNumber": 44
+        },
+        {
+          "caller": "withSession",
+          "callee": "request",
+          "lineNumber": 46
+        },
+        {
+          "caller": "withSession",
+          "callee": "call",
+          "lineNumber": 48
+        },
+        {
+          "caller": "postJson",
+          "callee": "withSession",
+          "lineNumber": 55
+        },
+        {
+          "caller": "postJson",
+          "callee": "request",
+          "lineNumber": 56
+        },
+        {
+          "caller": "postJson",
+          "callee": "JSON.stringify",
+          "lineNumber": 59
+        },
+        {
+          "caller": "postJson",
+          "callee": "response.json",
+          "lineNumber": 63
+        },
+        {
+          "caller": "saveReading",
+          "callee": "postJson",
+          "lineNumber": 76
+        },
+        {
+          "caller": "requestTranscription",
+          "callee": "postJson",
+          "lineNumber": 86
+        },
+        {
+          "caller": "currentUser",
+          "callee": "withSession",
+          "lineNumber": 92
+        },
+        {
+          "caller": "currentUser",
+          "callee": "request",
+          "lineNumber": 92
+        },
+        {
+          "caller": "currentUser",
+          "callee": "response.json",
+          "lineNumber": 94
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 6,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/extension/src/background.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 132,
+      "nonEmptyLines": 116,
+      "functions": [
+        {
+          "name": "setBadge",
+          "startLine": 35,
+          "endLine": 42,
+          "params": [
+            "tabId",
+            "state",
+            "title"
+          ]
+        },
+        {
+          "name": "capture",
+          "startLine": 45,
+          "endLine": 54,
+          "params": [
+            "tabId"
+          ]
+        },
+        {
+          "name": "toast",
+          "startLine": 56,
+          "endLine": 58,
+          "params": [
+            "tabId",
+            "message"
+          ]
+        },
+        {
+          "name": "taskUrl",
+          "startLine": 61,
+          "endLine": 74,
+          "params": [
+            "baseUrl",
+            "taskId"
+          ]
+        },
+        {
+          "name": "saveTab",
+          "startLine": 76,
+          "endLine": 113,
+          "params": [
+            "tab"
+          ]
+        },
+        {
+          "name": "savedMessage",
+          "startLine": 115,
+          "endLine": 118,
+          "params": [
+            "baseUrl",
+            "saved"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setBadge",
+          "callee": "Promise.all([\n    chrome.action.setBadgeText({ tabId, text: badge.text }),\n    chrome.action.setBadgeBackgroundColor({ tabId, color: badge.color }),\n    chrome.action.setTitle({ tabId, title }),\n  ]).catch",
+          "lineNumber": 37
+        },
+        {
+          "caller": "setBadge",
+          "callee": "Promise.all",
+          "lineNumber": 37
+        },
+        {
+          "caller": "setBadge",
+          "callee": "chrome.action.setBadgeText",
+          "lineNumber": 38
+        },
+        {
+          "caller": "setBadge",
+          "callee": "chrome.action.setBadgeBackgroundColor",
+          "lineNumber": 39
+        },
+        {
+          "caller": "setBadge",
+          "callee": "chrome.action.setTitle",
+          "lineNumber": 40
+        },
+        {
+          "caller": "capture",
+          "callee": "chrome.scripting.executeScript",
+          "lineNumber": 46
+        },
+        {
+          "caller": "capture",
+          "callee": "chrome.scripting.executeScript",
+          "lineNumber": 47
+        },
+        {
+          "caller": "capture",
+          "callee": "globalThis.__candeiaCapture",
+          "lineNumber": 49
+        },
+        {
+          "caller": "toast",
+          "callee": "chrome.scripting.executeScript({ target: { tabId }, func: showToast, args: [message] }).catch",
+          "lineNumber": 57
+        },
+        {
+          "caller": "toast",
+          "callee": "chrome.scripting.executeScript",
+          "lineNumber": 57
+        },
+        {
+          "caller": "taskUrl",
+          "callee": "chrome.storage.session.get",
+          "lineNumber": 63
+        },
+        {
+          "caller": "taskUrl",
+          "callee": "currentUser",
+          "lineNumber": 66
+        },
+        {
+          "caller": "taskUrl",
+          "callee": "chrome.storage.session.set",
+          "lineNumber": 67
+        },
+        {
+          "caller": "taskUrl",
+          "callee": "encodeURIComponent",
+          "lineNumber": 69
+        },
+        {
+          "caller": "taskUrl",
+          "callee": "encodeURIComponent",
+          "lineNumber": 69
+        },
+        {
+          "caller": "saveTab",
+          "callee": "readSettings",
+          "lineNumber": 80
+        },
+        {
+          "caller": "saveTab",
+          "callee": "chrome.permissions.contains",
+          "lineNumber": 81
+        },
+        {
+          "caller": "saveTab",
+          "callee": "hostPermissionOf",
+          "lineNumber": 81
+        },
+        {
+          "caller": "saveTab",
+          "callee": "chrome.runtime.openOptionsPage",
+          "lineNumber": 82
+        },
+        {
+          "caller": "saveTab",
+          "callee": "youtubeLinkOf",
+          "lineNumber": 87
+        },
+        {
+          "caller": "saveTab",
+          "callee": "setBadge",
+          "lineNumber": 89
+        },
+        {
+          "caller": "read",
+          "callee": "capture",
+          "lineNumber": 93
+        },
+        {
+          "caller": "saveTab",
+          "callee": "saveFromTab",
+          "lineNumber": 101
+        },
+        {
+          "caller": "saveTab",
+          "callee": "setBadge",
+          "lineNumber": 102
+        },
+        {
+          "caller": "saveTab",
+          "callee": "toast",
+          "lineNumber": 103
+        },
+        {
+          "caller": "saveTab",
+          "callee": "savedMessage",
+          "lineNumber": 103
+        },
+        {
+          "caller": "saveTab",
+          "callee": "setBadge",
+          "lineNumber": 106
+        },
+        {
+          "caller": "saveTab",
+          "callee": "failureToast",
+          "lineNumber": 109
+        },
+        {
+          "caller": "saveTab",
+          "callee": "setBadge",
+          "lineNumber": 110
+        },
+        {
+          "caller": "saveTab",
+          "callee": "toast",
+          "lineNumber": 111
+        },
+        {
+          "caller": "savedMessage",
+          "callee": "taskUrl",
+          "lineNumber": 116
+        },
+        {
+          "caller": "savedMessage",
+          "callee": "transcriptionToast",
+          "lineNumber": 117
+        },
+        {
+          "caller": "savedMessage",
+          "callee": "savedToast",
+          "lineNumber": 117
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/capture/index.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 12,
+      "nonEmptyLines": 10,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/capture/markdown.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 160,
+      "nonEmptyLines": 144,
+      "functions": [
+        {
+          "name": "absoluteUrl",
+          "startLine": 20,
+          "endLine": 28,
+          "params": [
+            "value",
+            "base"
+          ]
+        },
+        {
+          "name": "linkDestination",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "url"
+          ]
+        },
+        {
+          "name": "linkLabel",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "largestOf",
+          "startLine": 41,
+          "endLine": 50,
+          "params": [
+            "srcset"
+          ]
+        },
+        {
+          "name": "imageSource",
+          "startLine": 52,
+          "endLine": 65,
+          "params": [
+            "image",
+            "base"
+          ]
+        },
+        {
+          "name": "isTrackingPixel",
+          "startLine": 68,
+          "endLine": 72,
+          "params": [
+            "image"
+          ]
+        },
+        {
+          "name": "imageMarkdown",
+          "startLine": 74,
+          "endLine": 80,
+          "params": [
+            "image",
+            "base"
+          ]
+        },
+        {
+          "name": "block",
+          "startLine": 82,
+          "endLine": 84,
+          "params": [
+            "markdown"
+          ]
+        },
+        {
+          "name": "embedMarkdown",
+          "startLine": 87,
+          "endLine": 96,
+          "params": [
+            "node",
+            "base"
+          ]
+        },
+        {
+          "name": "mediaMarkdown",
+          "startLine": 98,
+          "endLine": 102,
+          "params": [
+            "node",
+            "base"
+          ]
+        },
+        {
+          "name": "linkMarkdown",
+          "startLine": 104,
+          "endLine": 112,
+          "params": [
+            "content",
+            "node",
+            "base"
+          ]
+        },
+        {
+          "name": "toMarkdown",
+          "startLine": 115,
+          "endLine": 160,
+          "params": [
+            "root",
+            "base"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "absoluteUrl",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "linkDestination",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "linkLabel",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "toMarkdown",
+          "line": 115,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "absoluteUrl",
+          "callee": "value?.trim",
+          "lineNumber": 21
+        },
+        {
+          "caller": "absoluteUrl",
+          "callee": "value.trim",
+          "lineNumber": 23
+        },
+        {
+          "caller": "linkDestination",
+          "callee": "url.replace(/ /g, \"%20\").replace(/\\(/g, \"%28\").replace(/\\)/g, \"%29\").replace(/</g, \"%3C\").replace",
+          "lineNumber": 32
+        },
+        {
+          "caller": "linkDestination",
+          "callee": "url.replace(/ /g, \"%20\").replace(/\\(/g, \"%28\").replace(/\\)/g, \"%29\").replace",
+          "lineNumber": 32
+        },
+        {
+          "caller": "linkDestination",
+          "callee": "url.replace(/ /g, \"%20\").replace(/\\(/g, \"%28\").replace",
+          "lineNumber": 32
+        },
+        {
+          "caller": "linkDestination",
+          "callee": "url.replace(/ /g, \"%20\").replace",
+          "lineNumber": 32
+        },
+        {
+          "caller": "linkDestination",
+          "callee": "url.replace",
+          "lineNumber": 32
+        },
+        {
+          "caller": "linkLabel",
+          "callee": "text.replace(/\\s+/g, \" \").trim().replace",
+          "lineNumber": 37
+        },
+        {
+          "caller": "linkLabel",
+          "callee": "text.replace(/\\s+/g, \" \").trim",
+          "lineNumber": 37
+        },
+        {
+          "caller": "linkLabel",
+          "callee": "text.replace",
+          "lineNumber": 37
+        },
+        {
+          "caller": "largestOf",
+          "callee": "srcset\n    .split(/,\\s+/)\n    .map((entry) => entry.trim().split(/\\s+/))\n    .filter(([url]) => Boolean(url))\n    .map",
+          "lineNumber": 43
+        },
+        {
+          "caller": "largestOf",
+          "callee": "srcset\n    .split(/,\\s+/)\n    .map((entry) => entry.trim().split(/\\s+/))\n    .filter",
+          "lineNumber": 43
+        },
+        {
+          "caller": "largestOf",
+          "callee": "srcset\n    .split(/,\\s+/)\n    .map",
+          "lineNumber": 43
+        },
+        {
+          "caller": "largestOf",
+          "callee": "srcset\n    .split",
+          "lineNumber": 43
+        },
+        {
+          "caller": "largestOf",
+          "callee": "entry.trim().split",
+          "lineNumber": 45
+        },
+        {
+          "caller": "largestOf",
+          "callee": "entry.trim",
+          "lineNumber": 45
+        },
+        {
+          "caller": "largestOf",
+          "callee": "Boolean",
+          "lineNumber": 46
+        },
+        {
+          "caller": "largestOf",
+          "callee": "Number.parseFloat",
+          "lineNumber": 47
+        },
+        {
+          "caller": "largestOf",
+          "callee": "candidates.reduce",
+          "lineNumber": 49
+        },
+        {
+          "caller": "imageSource",
+          "callee": "image.getAttribute",
+          "lineNumber": 54
+        },
+        {
+          "caller": "imageSource",
+          "callee": "LAZY_SOURCES.map",
+          "lineNumber": 55
+        },
+        {
+          "caller": "imageSource",
+          "callee": "image.getAttribute",
+          "lineNumber": 55
+        },
+        {
+          "caller": "imageSource",
+          "callee": "largestOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "imageSource",
+          "callee": "image.getAttribute",
+          "lineNumber": 56
+        },
+        {
+          "caller": "imageSource",
+          "callee": "image.getAttribute",
+          "lineNumber": 56
+        },
+        {
+          "caller": "imageSource",
+          "callee": "largestOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "imageSource",
+          "callee": "image.parentElement.querySelector(\"source[srcset]\")?.getAttribute",
+          "lineNumber": 58
+        },
+        {
+          "caller": "imageSource",
+          "callee": "image.parentElement.querySelector",
+          "lineNumber": 58
+        },
+        {
+          "caller": "imageSource",
+          "callee": "absoluteUrl",
+          "lineNumber": 61
+        },
+        {
+          "caller": "isTrackingPixel",
+          "callee": "Number.parseInt",
+          "lineNumber": 69
+        },
+        {
+          "caller": "isTrackingPixel",
+          "callee": "image.getAttribute",
+          "lineNumber": 69
+        },
+        {
+          "caller": "isTrackingPixel",
+          "callee": "Number.parseInt",
+          "lineNumber": 70
+        },
+        {
+          "caller": "isTrackingPixel",
+          "callee": "image.getAttribute",
+          "lineNumber": 70
+        },
+        {
+          "caller": "imageMarkdown",
+          "callee": "isTrackingPixel",
+          "lineNumber": 75
+        },
+        {
+          "caller": "imageMarkdown",
+          "callee": "imageSource",
+          "lineNumber": 76
+        },
+        {
+          "caller": "imageMarkdown",
+          "callee": "linkLabel",
+          "lineNumber": 78
+        },
+        {
+          "caller": "imageMarkdown",
+          "callee": "image.getAttribute",
+          "lineNumber": 78
+        },
+        {
+          "caller": "imageMarkdown",
+          "callee": "image.getAttribute",
+          "lineNumber": 78
+        },
+        {
+          "caller": "imageMarkdown",
+          "callee": "linkDestination",
+          "lineNumber": 79
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "absoluteUrl",
+          "lineNumber": 88
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 88
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 88
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 88
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "youtubeLinkOf",
+          "lineNumber": 90
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "/^https?:\\/\\/player\\.vimeo\\.com\\/video\\/(\\d+)/.exec",
+          "lineNumber": 92
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "linkLabel",
+          "lineNumber": 94
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 94
+        },
+        {
+          "caller": "embedMarkdown",
+          "callee": "linkDestination",
+          "lineNumber": 95
+        },
+        {
+          "caller": "mediaMarkdown",
+          "callee": "absoluteUrl",
+          "lineNumber": 99
+        },
+        {
+          "caller": "mediaMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 99
+        },
+        {
+          "caller": "mediaMarkdown",
+          "callee": "node.querySelector(\"source[src]\")?.getAttribute",
+          "lineNumber": 99
+        },
+        {
+          "caller": "mediaMarkdown",
+          "callee": "node.querySelector",
+          "lineNumber": 99
+        },
+        {
+          "caller": "mediaMarkdown",
+          "callee": "linkDestination",
+          "lineNumber": 101
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "content.trim",
+          "lineNumber": 105
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "node.querySelector",
+          "lineNumber": 108
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "node.textContent?.trim",
+          "lineNumber": 108
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 109
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "/^mailto:/i.test",
+          "lineNumber": 110
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "absoluteUrl",
+          "lineNumber": 110
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "text.replace",
+          "lineNumber": 111
+        },
+        {
+          "caller": "linkMarkdown",
+          "callee": "linkDestination",
+          "lineNumber": 111
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.use",
+          "lineNumber": 123
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.remove",
+          "lineNumber": 124
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.remove",
+          "lineNumber": 125
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "node.nodeName.toLowerCase",
+          "lineNumber": 125
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.addRule",
+          "lineNumber": 128
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "Number.parseInt",
+          "lineNumber": 134
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "list.getAttribute",
+          "lineNumber": 134
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "Array.prototype.indexOf.call",
+          "lineNumber": 135
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "content.replace(/^\\n+/, \"\").replace(/\\n+$/, \"\\n\").replace",
+          "lineNumber": 137
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "content.replace(/^\\n+/, \"\").replace",
+          "lineNumber": 137
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "content.replace",
+          "lineNumber": 137
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "\" \".repeat",
+          "lineNumber": 137
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "/\\n$/.test",
+          "lineNumber": 138
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.addRule",
+          "lineNumber": 141
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "imageMarkdown",
+          "lineNumber": 141
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.addRule",
+          "lineNumber": 142
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "block",
+          "lineNumber": 144
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "content.trim",
+          "lineNumber": 144
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "content.trim().replace",
+          "lineNumber": 144
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "content.trim",
+          "lineNumber": 144
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.addRule",
+          "lineNumber": 146
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "block",
+          "lineNumber": 148
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "embedMarkdown",
+          "lineNumber": 148
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.addRule",
+          "lineNumber": 150
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "block",
+          "lineNumber": 152
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "mediaMarkdown",
+          "lineNumber": 152
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.addRule",
+          "lineNumber": 154
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "Boolean",
+          "lineNumber": 155
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "node.getAttribute",
+          "lineNumber": 155
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "linkMarkdown",
+          "lineNumber": 156
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.turndown(root).replace(/\\n{3,}/g, \"\\n\\n\").trim",
+          "lineNumber": 159
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.turndown(root).replace",
+          "lineNumber": 159
+        },
+        {
+          "caller": "toMarkdown",
+          "callee": "service.turndown",
+          "lineNumber": 159
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 12,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/capture/page.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 153,
+      "nonEmptyLines": 133,
+      "functions": [
+        {
+          "name": "documentOf",
+          "startLine": 10,
+          "endLine": 12,
+          "params": [
+            "html"
+          ]
+        },
+        {
+          "name": "markdownOf",
+          "startLine": 14,
+          "endLine": 16,
+          "params": [
+            "body"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "documentOf",
+          "callee": "new DOMParser().parseFromString",
+          "lineNumber": 11
+        },
+        {
+          "caller": "markdownOf",
+          "callee": "toMarkdown",
+          "lineNumber": 15
+        },
+        {
+          "caller": "markdownOf",
+          "callee": "documentOf",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/capture/page.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 83,
+      "nonEmptyLines": 74,
+      "functions": [
+        {
+          "name": "oneLine",
+          "startLine": 23,
+          "endLine": 26,
+          "params": [
+            "text",
+            "max"
+          ]
+        },
+        {
+          "name": "meta",
+          "startLine": 28,
+          "endLine": 34,
+          "params": [
+            "doc",
+            "...selectors"
+          ]
+        },
+        {
+          "name": "hostOf",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "url"
+          ]
+        },
+        {
+          "name": "fitMarkdown",
+          "startLine": 41,
+          "endLine": 46,
+          "params": [
+            "markdown",
+            "max"
+          ]
+        },
+        {
+          "name": "capturePage",
+          "startLine": 52,
+          "endLine": 83,
+          "params": [
+            "doc",
+            "pageUrl"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MARKDOWN_MAX",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "fitMarkdown",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "capturePage",
+          "line": 52,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "oneLine",
+          "callee": "text?.replace(/\\s+/g, \" \").trim().slice(0, max).trim",
+          "lineNumber": 24
+        },
+        {
+          "caller": "oneLine",
+          "callee": "text?.replace(/\\s+/g, \" \").trim().slice",
+          "lineNumber": 24
+        },
+        {
+          "caller": "oneLine",
+          "callee": "text?.replace(/\\s+/g, \" \").trim",
+          "lineNumber": 24
+        },
+        {
+          "caller": "oneLine",
+          "callee": "text?.replace",
+          "lineNumber": 24
+        },
+        {
+          "caller": "meta",
+          "callee": "oneLine",
+          "lineNumber": 30
+        },
+        {
+          "caller": "meta",
+          "callee": "doc.querySelector(selector)?.getAttribute",
+          "lineNumber": 30
+        },
+        {
+          "caller": "meta",
+          "callee": "doc.querySelector",
+          "lineNumber": 30
+        },
+        {
+          "caller": "hostOf",
+          "callee": "new URL(url).hostname.replace",
+          "lineNumber": 37
+        },
+        {
+          "caller": "fitMarkdown",
+          "callee": "markdown.slice",
+          "lineNumber": 43
+        },
+        {
+          "caller": "fitMarkdown",
+          "callee": "room.lastIndexOf",
+          "lineNumber": 44
+        },
+        {
+          "caller": "fitMarkdown",
+          "callee": "(paragraphEnd > room.length / 2 ? room.slice(0, paragraphEnd) : room).trimEnd",
+          "lineNumber": 45
+        },
+        {
+          "caller": "fitMarkdown",
+          "callee": "room.slice",
+          "lineNumber": 45
+        },
+        {
+          "caller": "capturePage",
+          "callee": "oneLine",
+          "lineNumber": 53
+        },
+        {
+          "caller": "capturePage",
+          "callee": "meta",
+          "lineNumber": 53
+        },
+        {
+          "caller": "capturePage",
+          "callee": "oneLine",
+          "lineNumber": 54
+        },
+        {
+          "caller": "capturePage",
+          "callee": "meta",
+          "lineNumber": 54
+        },
+        {
+          "caller": "capturePage",
+          "callee": "hostOf",
+          "lineNumber": 54
+        },
+        {
+          "caller": "capturePage",
+          "callee": "new Readability(doc.cloneNode(true) as Document).parse",
+          "lineNumber": 56
+        },
+        {
+          "caller": "capturePage",
+          "callee": "doc.cloneNode",
+          "lineNumber": 56
+        },
+        {
+          "caller": "capturePage",
+          "callee": "(article.textContent ?? \"\").trim",
+          "lineNumber": 57
+        },
+        {
+          "caller": "capturePage",
+          "callee": "new DOMParser().parseFromString",
+          "lineNumber": 58
+        },
+        {
+          "caller": "capturePage",
+          "callee": "toMarkdown",
+          "lineNumber": 60
+        },
+        {
+          "caller": "capturePage",
+          "callee": "oneLine",
+          "lineNumber": 62
+        },
+        {
+          "caller": "capturePage",
+          "callee": "oneLine",
+          "lineNumber": 63
+        },
+        {
+          "caller": "capturePage",
+          "callee": "oneLine",
+          "lineNumber": 67
+        },
+        {
+          "caller": "capturePage",
+          "callee": "fitMarkdown",
+          "lineNumber": 68
+        },
+        {
+          "caller": "capturePage",
+          "callee": "meta",
+          "lineNumber": 75
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/capture/youtube.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 18,
+      "functions": [
+        {
+          "name": "youtubeLinkOf",
+          "startLine": 15,
+          "endLine": 20,
+          "params": [
+            "href"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "youtubeLinkOf",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "youtubeLinkOf",
+          "callee": "youtubeVideoLinkOf",
+          "lineNumber": 16
+        },
+        {
+          "caller": "youtubeLinkOf",
+          "callee": "/^[0-9hms]+$/.test",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/messages.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 67,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "savedToast",
+          "startLine": 8,
+          "endLine": 20,
+          "params": [
+            "page",
+            "result",
+            "taskUrl"
+          ]
+        },
+        {
+          "name": "transcriptionToast",
+          "startLine": 23,
+          "endLine": 39,
+          "params": [
+            "result",
+            "taskUrl"
+          ]
+        },
+        {
+          "name": "failureToast",
+          "startLine": 42,
+          "endLine": 67,
+          "params": [
+            "error",
+            "baseUrl",
+            "content"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "savedToast",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionToast",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "failureToast",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "savedToast",
+          "callee": "[\n    page.kind === \"link\" ? \"Não havia um texto principal nesta página: ficou só o endereço.\" : page.title,\n    result.taskCreated ? \"A tarefa de hoje foi criada agora.\" : undefined,\n  ]\n    .filter(Boolean)\n    .join",
+          "lineNumber": 13
+        },
+        {
+          "caller": "savedToast",
+          "callee": "[\n    page.kind === \"link\" ? \"Não havia um texto principal nesta página: ficou só o endereço.\" : page.title,\n    result.taskCreated ? \"A tarefa de hoje foi criada agora.\" : undefined,\n  ]\n    .filter",
+          "lineNumber": 13
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/options/options.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "say",
+          "startLine": 9,
+          "endLine": 20,
+          "params": [
+            "tone",
+            "text",
+            "link"
+          ]
+        },
+        {
+          "name": "checkSession",
+          "startLine": 23,
+          "endLine": 32,
+          "params": [
+            "baseUrl"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "say",
+          "callee": "document.createElement",
+          "lineNumber": 13
+        },
+        {
+          "caller": "say",
+          "callee": "status.append",
+          "lineNumber": 18
+        },
+        {
+          "caller": "checkSession",
+          "callee": "say",
+          "lineNumber": 24
+        },
+        {
+          "caller": "checkSession",
+          "callee": "currentUser",
+          "lineNumber": 26
+        },
+        {
+          "caller": "checkSession",
+          "callee": "say",
+          "lineNumber": 27
+        },
+        {
+          "caller": "checkSession",
+          "callee": "say",
+          "lineNumber": 28
+        },
+        {
+          "caller": "checkSession",
+          "callee": "say",
+          "lineNumber": 30
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/save.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "saveFromTab",
+          "startLine": 21,
+          "endLine": 25,
+          "params": [
+            "baseUrl",
+            "video",
+            "capture",
+            "fetchImpl"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "saveFromTab",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "saveFromTab",
+          "callee": "requestTranscription",
+          "lineNumber": 22
+        },
+        {
+          "caller": "saveFromTab",
+          "callee": "capture",
+          "lineNumber": 23
+        },
+        {
+          "caller": "saveFromTab",
+          "callee": "saveReading",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/settings.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 33,
+      "functions": [
+        {
+          "name": "normalizeBaseUrl",
+          "startLine": 14,
+          "endLine": 23,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "hostPermissionOf",
+          "startLine": 26,
+          "endLine": 29,
+          "params": [
+            "baseUrl"
+          ]
+        },
+        {
+          "name": "readSettings",
+          "startLine": 31,
+          "endLine": 34,
+          "params": []
+        },
+        {
+          "name": "writeSettings",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "settings"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "normalizeBaseUrl",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "hostPermissionOf",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "readSettings",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "writeSettings",
+          "line": 36,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "normalizeBaseUrl",
+          "callee": "input.trim",
+          "lineNumber": 15
+        },
+        {
+          "caller": "normalizeBaseUrl",
+          "callee": "/^[a-z][a-z0-9+.-]*:\\/\\//i.test",
+          "lineNumber": 18
+        },
+        {
+          "caller": "readSettings",
+          "callee": "chrome.storage.sync.get",
+          "lineNumber": 32
+        },
+        {
+          "caller": "writeSettings",
+          "callee": "chrome.storage.sync.set",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/toast.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 82,
+      "nonEmptyLines": 76,
+      "functions": [
+        {
+          "name": "showToast",
+          "startLine": 17,
+          "endLine": 82,
+          "params": [
+            "toast"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "showToast",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "showToast",
+          "callee": "document.getElementById(HOST_ID)?.remove",
+          "lineNumber": 19
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.getElementById",
+          "lineNumber": 19
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 21
+        },
+        {
+          "caller": "showToast",
+          "callee": "host.attachShadow",
+          "lineNumber": 24
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 26
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 45
+        },
+        {
+          "caller": "showToast",
+          "callee": "card.setAttribute",
+          "lineNumber": 48
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 50
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 52
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 54
+        },
+        {
+          "caller": "showToast",
+          "callee": "text.append",
+          "lineNumber": 57
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 59
+        },
+        {
+          "caller": "showToast",
+          "callee": "text.append",
+          "lineNumber": 62
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.createElement",
+          "lineNumber": 65
+        },
+        {
+          "caller": "showToast",
+          "callee": "text.append",
+          "lineNumber": 70
+        },
+        {
+          "caller": "showToast",
+          "callee": "card.append",
+          "lineNumber": 72
+        },
+        {
+          "caller": "showToast",
+          "callee": "shadow.append",
+          "lineNumber": 73
+        },
+        {
+          "caller": "showToast",
+          "callee": "document.documentElement.append",
+          "lineNumber": 74
+        },
+        {
+          "caller": "showToast",
+          "callee": "setTimeout",
+          "lineNumber": 77
+        },
+        {
+          "caller": "showToast",
+          "callee": "host.remove",
+          "lineNumber": 77
+        },
+        {
+          "caller": "showToast",
+          "callee": "card.addEventListener",
+          "lineNumber": 78
+        },
+        {
+          "caller": "showToast",
+          "callee": "clearTimeout",
+          "lineNumber": 78
+        },
+        {
+          "caller": "showToast",
+          "callee": "card.addEventListener",
+          "lineNumber": 79
+        },
+        {
+          "caller": "showToast",
+          "callee": "setTimeout",
+          "lineNumber": 80
+        },
+        {
+          "caller": "showToast",
+          "callee": "host.remove",
+          "lineNumber": 80
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

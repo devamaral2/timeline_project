@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/AndroidManifest.xml",
+      "language": "xml",
+      "sizeLines": 109,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt",
+      "language": "kotlin",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt",
+      "language": "kotlin",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "language": "kotlin",
+      "sizeLines": 216,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "language": "kotlin",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt",
+      "language": "kotlin",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt",
+      "language": "kotlin",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt",
+      "language": "kotlin",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Shape.kt",
+      "language": "kotlin",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "language": "kotlin",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "language": "kotlin",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt",
+      "language": "kotlin",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt",
+      "language": "kotlin",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt",
+      "language": "kotlin",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt",
+      "language": "kotlin",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt",
+      "language": "kotlin",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFileDtos.kt",
+      "language": "kotlin",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt",
+      "language": "kotlin",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt",
+      "language": "kotlin",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/http/HttpStatus.kt",
+      "language": "kotlin",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "language": "kotlin",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt",
+      "language": "kotlin",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "language": "kotlin",
+      "sizeLines": 100,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt",
+      "language": "kotlin",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt",
+      "language": "kotlin",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/AndroidManifest.xml": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Shape.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFileDtos.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/http/HttpStatus.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt": []
+  }
+}

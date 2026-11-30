@@ -1,0 +1,204 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/worktree/caddy.sh",
+      "type": "file",
+      "name": "caddy.sh",
+      "summary": "CLI de Caddy para worktrees: regenera o Caddyfile da worktree principal com um domínio por serviço de cada worktree (<slug>.braid.local em HTTPS na 8443 e web/api/auth.<slug>.localhost em HTTP) e recarrega o servidor. Também lista worktrees, sinaliza conflito de portas e permite confiar na CA local do Caddy.",
+      "tags": ["script", "caddy", "worktree", "reverse-proxy", "https"],
+      "complexity": "moderate",
+      "filePath": "scripts/worktree/caddy.sh"
+    },
+    {
+      "id": "file:scripts/worktree/hosts-install.sh",
+      "type": "file",
+      "name": "hosts-install.sh",
+      "summary": "Instalador de pré-requisito único por máquina: adiciona uma entrada curinga no /etc/hosts para que qualquer *.braid.local resolva para 127.0.0.1. Executado com sudo, normalmente chamado por hosts.sh quando o alias ainda não existe.",
+      "tags": ["script", "hosts", "prerequisite", "sudo", "worktree"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/hosts-install.sh"
+    },
+    {
+      "id": "file:scripts/worktree/hosts.sh",
+      "type": "file",
+      "name": "hosts.sh",
+      "summary": "Gerenciador do /etc/hosts para as worktrees: verifica se o alias <slug>.braid.local resolve (ready/check) e, quando falta, aciona o hosts-install.sh com sudo. É a porta de entrada que o setup e o provisionamento usam antes de subir qualquer coisa.",
+      "tags": ["script", "hosts", "dns-local", "worktree", "prerequisite"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/hosts.sh"
+    },
+    {
+      "id": "file:scripts/worktree/lib.sh",
+      "type": "file",
+      "name": "lib.sh",
+      "summary": "Biblioteca compartilhada (sourced) dos scripts de worktree: resolve raízes e slugs das worktrees, lê variáveis do .env.local e aloca portas livres evitando as já reservadas por outras worktrees. Também aponta para o certificado raiz do Caddy.",
+      "tags": ["script", "library", "shared", "worktree", "ports"],
+      "complexity": "moderate",
+      "filePath": "scripts/worktree/lib.sh"
+    },
+    {
+      "id": "file:scripts/worktree/open-app.sh",
+      "type": "file",
+      "name": "open-app.sh",
+      "summary": "Abre a aplicação da worktree no navegador: garante os servidores de dev no ar, gera um link de login de teste via login-link.mjs (com o ambiente do 1Password) e abre a URL https://<slug>.braid.local:8443.",
+      "tags": ["script", "dev-server", "browser", "login", "worktree"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/open-app.sh"
+    },
+    {
+      "id": "file:scripts/worktree/provision-env.sh",
+      "type": "file",
+      "name": "provision-env.sh",
+      "summary": "Provisiona de forma idempotente o ambiente isolado de uma worktree em oito passos obrigatórios: .env.local com portas livres, alias no /etc/hosts e Caddy, node_modules íntegros, bancos SQLite próprios (.data/api.sqlite e .data/auth.sqlite), migrations, usuário admin, sonda de saúde e servidores de dev.",
+      "tags": ["script", "provisioning", "environment", "sqlite", "worktree"],
+      "complexity": "moderate",
+      "filePath": "scripts/worktree/provision-env.sh"
+    },
+    {
+      "id": "file:scripts/worktree/setup.sh",
+      "type": "file",
+      "name": "setup.sh",
+      "summary": "Ponto de entrada de criação de worktree: valida pré-requisitos, roda `git worktree add`, instala dependências com pnpm e delega o restante ao `pnpm worktree:provision`. Ao final imprime o `cd` para a pasta nova.",
+      "tags": ["script", "entry-point", "worktree", "setup", "git"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/setup.sh"
+    },
+    {
+      "id": "file:scripts/worktree/start-dev.sh",
+      "type": "file",
+      "name": "start-dev.sh",
+      "summary": "Sobe os servidores de desenvolvimento da worktree em background, gravando logs e PIDs, e espera as portas de web, api e auth responderem. Idempotente: não reinicia o que já está escutando.",
+      "tags": ["script", "dev-server", "background", "worktree", "ports"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/start-dev.sh"
+    },
+    {
+      "id": "file:scripts/worktree/stop-dev.sh",
+      "type": "file",
+      "name": "stop-dev.sh",
+      "summary": "Derruba os servidores de desenvolvimento da worktree: lê as portas do .env.local, encerra os processos associados e limpa os arquivos de PID. Usado no teardown e em reinícios manuais.",
+      "tags": ["script", "dev-server", "shutdown", "worktree", "processes"],
+      "complexity": "moderate",
+      "filePath": "scripts/worktree/stop-dev.sh"
+    },
+    {
+      "id": "file:scripts/worktree/teardown.sh",
+      "type": "file",
+      "name": "teardown.sh",
+      "summary": "Remove uma worktree e seus recursos locais: para os servidores de dev, apaga o diretório da worktree e ressincroniza Caddy e /etc/hosts para retirar o domínio daquela slug.",
+      "tags": ["script", "teardown", "cleanup", "worktree", "caddy"],
+      "complexity": "moderate",
+      "filePath": "scripts/worktree/teardown.sh"
+    },
+    {
+      "id": "function:scripts/worktree/caddy.sh:list_worktrees",
+      "type": "function",
+      "name": "list_worktrees",
+      "summary": "Enumera as worktrees do repositório com `git worktree list`, derivando slug, caminho, portas de web/api/auth a partir do .env.local de cada uma e o estado (principal, provisionada ou não-provisionada).",
+      "tags": ["shell-function", "enumeration", "worktree", "git"],
+      "complexity": "moderate",
+      "lineRange": { "start": 28, "end": 64 }
+    },
+    {
+      "id": "function:scripts/worktree/caddy.sh:flag_port_conflicts",
+      "type": "function",
+      "name": "flag_port_conflicts",
+      "summary": "Detecta quando duas worktrees declaram a mesma porta em seus .env.local e emite aviso, evitando que o Caddyfile aponte dois domínios para o mesmo processo.",
+      "tags": ["shell-function", "validation", "ports", "worktree"],
+      "complexity": "moderate",
+      "lineRange": { "start": 68, "end": 80 }
+    },
+    {
+      "id": "function:scripts/worktree/caddy.sh:render_sites",
+      "type": "function",
+      "name": "render_sites",
+      "summary": "Gera os blocos de site do Caddyfile para cada worktree, incluindo o domínio HTTPS principal e os subdomínios *.localhost em HTTP com proxy reverso para as portas correspondentes.",
+      "tags": ["shell-function", "template", "caddyfile", "reverse-proxy"],
+      "complexity": "moderate",
+      "lineRange": { "start": 91, "end": 108 }
+    },
+    {
+      "id": "function:scripts/worktree/caddy.sh:cmd_sync",
+      "type": "function",
+      "name": "cmd_sync",
+      "summary": "Comando `sync`: escreve o Caddyfile na raiz da worktree principal a partir do template e recarrega o Caddy, garantindo que qualquer chamada de uma worktree secundária atualize sempre a principal.",
+      "tags": ["shell-function", "caddyfile", "sync", "reload"],
+      "complexity": "moderate",
+      "lineRange": { "start": 110, "end": 142 }
+    },
+    {
+      "id": "function:scripts/worktree/caddy.sh:cmd_status",
+      "type": "function",
+      "name": "cmd_status",
+      "summary": "Comando `status`: monta uma tabela em que cada worktree aparece com suas portas e o estado de escuta de cada serviço, servindo de diagnóstico rápido do ambiente local.",
+      "tags": ["shell-function", "diagnostics", "status", "ports"],
+      "complexity": "moderate",
+      "lineRange": { "start": 153, "end": 162 }
+    },
+    {
+      "id": "function:scripts/worktree/hosts.sh:cmd_sync",
+      "type": "function",
+      "name": "cmd_sync",
+      "summary": "Comando `sync`: verifica o alias <slug>.braid.local no /etc/hosts e, se estiver ausente, executa o hosts-install.sh com sudo, imprimindo a instrução de repetir o comando depois.",
+      "tags": ["shell-function", "hosts", "sudo", "sync"],
+      "complexity": "moderate",
+      "lineRange": { "start": 25, "end": 36 }
+    },
+    {
+      "id": "function:scripts/worktree/hosts.sh:cmd_check",
+      "type": "function",
+      "name": "cmd_check",
+      "summary": "Comando `check`: valida para uma slug específica se o domínio já resolve em /etc/hosts e falha com mensagem de correção quando o pré-requisito não está instalado.",
+      "tags": ["shell-function", "validation", "hosts", "prerequisite"],
+      "complexity": "moderate",
+      "lineRange": { "start": 38, "end": 47 }
+    },
+    {
+      "id": "function:scripts/worktree/lib.sh:worktree_slugs",
+      "type": "function",
+      "name": "worktree_slugs",
+      "summary": "Lista as slugs normalizadas de todas as worktrees registradas no git, base para reservar portas e gerar domínios sem colisão entre ambientes paralelos.",
+      "tags": ["shell-function", "enumeration", "worktree", "slug"],
+      "complexity": "moderate",
+      "lineRange": { "start": 42, "end": 54 }
+    },
+    {
+      "id": "function:scripts/worktree/lib.sh:find_unreserved_port",
+      "type": "function",
+      "name": "find_unreserved_port",
+      "summary": "Procura a próxima porta livre que não esteja reservada por nenhuma outra worktree nem em uso na máquina, evitando que duas worktrees subam serviços na mesma porta.",
+      "tags": ["shell-function", "ports", "allocation", "worktree"],
+      "complexity": "moderate",
+      "lineRange": { "start": 69, "end": 78 }
+    }
+  ],
+  "edges": [
+    { "source": "file:scripts/worktree/caddy.sh", "target": "function:scripts/worktree/caddy.sh:list_worktrees", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/caddy.sh", "target": "function:scripts/worktree/caddy.sh:flag_port_conflicts", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/caddy.sh", "target": "function:scripts/worktree/caddy.sh:render_sites", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/caddy.sh", "target": "function:scripts/worktree/caddy.sh:cmd_sync", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/caddy.sh", "target": "function:scripts/worktree/caddy.sh:cmd_status", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/hosts.sh", "target": "function:scripts/worktree/hosts.sh:cmd_sync", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/hosts.sh", "target": "function:scripts/worktree/hosts.sh:cmd_check", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/lib.sh", "target": "function:scripts/worktree/lib.sh:worktree_slugs", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:scripts/worktree/lib.sh", "target": "function:scripts/worktree/lib.sh:find_unreserved_port", "type": "contains", "direction": "forward", "weight": 1.0 },
+
+    { "source": "file:scripts/worktree/caddy.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/hosts.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/setup.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/provision-env.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/open-app.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/start-dev.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/stop-dev.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/teardown.sh", "target": "file:scripts/worktree/lib.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+
+    { "source": "file:scripts/worktree/setup.sh", "target": "file:scripts/worktree/hosts.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/provision-env.sh", "target": "file:scripts/worktree/hosts.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/provision-env.sh", "target": "file:scripts/worktree/caddy.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/provision-env.sh", "target": "file:scripts/worktree/start-dev.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/teardown.sh", "target": "file:scripts/worktree/caddy.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/teardown.sh", "target": "file:scripts/worktree/hosts.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/open-app.sh", "target": "file:scripts/worktree/start-dev.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 },
+    { "source": "file:scripts/worktree/hosts.sh", "target": "file:scripts/worktree/hosts-install.sh", "type": "depends_on", "direction": "forward", "weight": 0.6 }
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/onepassword/check-one.mjs",
+      "type": "file",
+      "name": "check-one.mjs",
+      "summary": "Script de linha de comando que valida a resolução de uma única variável do 1Password, por padrão `AUTH_KEY_ENCRYPTION_KEY`, e imprime se ela foi encontrada. Serve como diagnóstico rápido quando `pnpm dev` falha por causa de um segredo específico.",
+      "tags": ["cli", "secrets", "onepassword", "diagnostico", "entry-point"],
+      "complexity": "simple",
+      "filePath": "scripts/onepassword/check-one.mjs"
+    },
+    {
+      "id": "file:scripts/onepassword/check.mjs",
+      "type": "file",
+      "name": "check.mjs",
+      "summary": "Script de verificação que carrega o Environment inteiro do 1Password e lista quantas e quais variáveis foram resolvidas. Funciona como teste de fumaça de acesso ao cofre antes de subir os servidores de desenvolvimento.",
+      "tags": ["cli", "secrets", "onepassword", "diagnostico", "entry-point"],
+      "complexity": "simple",
+      "filePath": "scripts/onepassword/check.mjs"
+    },
+    {
+      "id": "file:scripts/onepassword/exec.mjs",
+      "type": "file",
+      "name": "exec.mjs",
+      "summary": "Executa um comando arbitrário com o ambiente já resolvido pelo 1Password, repassando `SIGINT`/`SIGTERM` e o código de saída ao processo filho. É o motor por trás do `pnpm secrets:exec -- <comando>`.",
+      "tags": ["cli", "secrets", "process-spawn", "onepassword", "entry-point"],
+      "complexity": "simple",
+      "filePath": "scripts/onepassword/exec.mjs"
+    },
+    {
+      "id": "file:scripts/onepassword/loader.mjs",
+      "type": "file",
+      "name": "loader.mjs",
+      "summary": "Núcleo do carregamento de variáveis de ambiente do monorepo: lê o contrato de `.env.example`, consulta um 1Password Environment via SDK, aplica valores padrão e overrides por worktree (`.env.local`) e valida as chaves obrigatórias de cada scope (`api-runtime`, `auth-runtime`, `web-build`, entre outros).",
+      "tags": ["secrets", "configuration", "onepassword", "environment-variables", "worktree"],
+      "complexity": "complex",
+      "filePath": "scripts/onepassword/loader.mjs"
+    },
+    {
+      "id": "file:scripts/onepassword/loader.test.mjs",
+      "type": "file",
+      "name": "loader.test.mjs",
+      "summary": "Suíte de testes do loader, cobrindo leitura do contrato `.env.example`, overrides locais, detecção de chaves obrigatórias ausentes e resolução do Environment com um cliente falso. Garante que as regras de configuração por scope e por worktree continuem estáveis.",
+      "tags": ["testes", "secrets", "onepassword", "configuration", "validacao"],
+      "complexity": "complex",
+      "filePath": "scripts/onepassword/loader.test.mjs"
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:readEnvKeys",
+      "type": "function",
+      "name": "readEnvKeys",
+      "summary": "Extrai os nomes das variáveis declaradas no arquivo de contrato (`.env.example` por padrão), ignorando comentários e linhas vazias, e falha se o arquivo não existir.",
+      "tags": ["parsing", "contrato", "environment-variables", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 149, "end": 158 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:readLocalOverrides",
+      "type": "function",
+      "name": "readLocalOverrides",
+      "summary": "Lê o `.env.local` da raiz e devolve apenas as chaves permitidas em `LOCAL_OVERRIDE_KEYS`, que são os valores que cada worktree pode sobrescrever localmente sem tocar no 1Password.",
+      "tags": ["configuration", "worktree", "environment-variables", "parsing"],
+      "complexity": "simple",
+      "lineRange": { "start": 160, "end": 168 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:missingRequired",
+      "type": "function",
+      "name": "missingRequired",
+      "summary": "Determina quais chaves obrigatórias de um scope não foram resolvidas nem pelo Environment nem pelos overrides, padrões iniciais ou valores derivados da worktree.",
+      "tags": ["validacao", "configuration", "environment-variables", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 178, "end": 184 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:applyLocalOverrides",
+      "type": "function",
+      "name": "applyLocalOverrides",
+      "summary": "Combina o ambiente resolvido com os overrides locais e recalcula as URLs entre serviços (`API_SERVICE_URL`, `AUTH_ISSUER`, `BACKEND_URL`, `AUTH_WEB_APP_URL`) conforme as portas da worktree, incluindo a URL do Postgres legado usada por `db:copy-from-postgres`.",
+      "tags": ["configuration", "worktree", "urls", "environment-variables"],
+      "complexity": "moderate",
+      "lineRange": { "start": 186, "end": 211 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:resolveEnvironmentWithClient",
+      "type": "function",
+      "name": "resolveEnvironmentWithClient",
+      "summary": "Consulta um Environment do 1Password com um cliente já criado e resolve um conjunto de chaves, aplicando fallbacks e acumulando as ausências numa mensagem de erro única. Também é a base usada pelos testes com cliente falso.",
+      "tags": ["secrets", "onepassword", "api-client", "validacao"],
+      "complexity": "moderate",
+      "lineRange": { "start": 235, "end": 259 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:defaultScope",
+      "type": "function",
+      "name": "defaultScope",
+      "summary": "Monta o scope padrão a partir de todas as chaves do contrato, separando em obrigatórias e opcionais segundo `DEFAULT_SCOPE_OPTIONAL_KEYS` (chaves de provedores de IA, MCP, transcrição e Postgres legado).",
+      "tags": ["configuration", "scope", "environment-variables", "secrets"],
+      "complexity": "simple",
+      "lineRange": { "start": 261, "end": 267 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:scopeKeys",
+      "type": "function",
+      "name": "scopeKeys",
+      "summary": "Resolve a definição de um scope nomeado (`api-runtime`, `auth-runtime`, `hermes-runtime`, `mcp-runtime`, `transcriber-runtime`, `web-build`) e lança erro explicativo quando o nome é desconhecido.",
+      "tags": ["configuration", "scope", "validacao", "secrets"],
+      "complexity": "simple",
+      "lineRange": { "start": 269, "end": 273 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:resolveOnePasswordSecret",
+      "type": "function",
+      "name": "resolveOnePasswordSecret",
+      "summary": "Resolve uma única variável declarada no contrato, validando o formato do nome e a presença do token e do id do Environment antes de consultar o 1Password. É a função consumida pelo script `check-one.mjs`.",
+      "tags": ["secrets", "onepassword", "diagnostico", "validacao"],
+      "complexity": "moderate",
+      "lineRange": { "start": 275, "end": 290 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:loadOnePasswordEnvironment",
+      "type": "function",
+      "name": "loadOnePasswordEnvironment",
+      "summary": "Ponto de entrada principal do loader: escolhe o scope (explícito ou padrão), consulta o Environment, aplica overrides e padrões iniciais, valida as chaves obrigatórias e devolve `env`, `keys` e `environmentId` prontos para subir os serviços.",
+      "tags": ["secrets", "onepassword", "configuration", "entry-point", "environment-variables"],
+      "complexity": "complex",
+      "lineRange": { "start": 292, "end": 338 }
+    },
+    {
+      "id": "function:scripts/onepassword/loader.mjs:rootPath",
+      "type": "function",
+      "name": "rootPath",
+      "summary": "Expõe a raiz resolvida do monorepo calculada a partir de `import.meta.url`, usada por scripts que precisam montar caminhos relativos ao repositório.",
+      "tags": ["utility", "paths", "configuration"],
+      "complexity": "simple",
+      "lineRange": { "start": 340, "end": 342 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:scripts/onepassword/check-one.mjs",
+      "target": "file:scripts/onepassword/loader.mjs",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/check.mjs",
+      "target": "file:scripts/onepassword/loader.mjs",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/exec.mjs",
+      "target": "file:scripts/onepassword/loader.mjs",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.test.mjs",
+      "target": "file:scripts/onepassword/loader.mjs",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "file:scripts/onepassword/loader.test.mjs",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:readEnvKeys",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:readEnvKeys",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:readLocalOverrides",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:readLocalOverrides",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:missingRequired",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:missingRequired",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:applyLocalOverrides",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:applyLocalOverrides",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:resolveEnvironmentWithClient",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:resolveEnvironmentWithClient",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:defaultScope",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:defaultScope",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:scopeKeys",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:scopeKeys",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:resolveOnePasswordSecret",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:resolveOnePasswordSecret",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:loadOnePasswordEnvironment",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:loadOnePasswordEnvironment",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:rootPath",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/onepassword/loader.mjs",
+      "target": "function:scripts/onepassword/loader.mjs:rootPath",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

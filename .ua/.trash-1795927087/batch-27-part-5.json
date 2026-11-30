@@ -1,0 +1,765 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/server/declared-operations.ts",
+      "type": "file",
+      "name": "declared-operations.ts",
+      "filePath": "apps/api/src/server/declared-operations.ts",
+      "summary": "Lista canônica das operações da API declaradas pelas rotas e valida, na inicialização, que o registrado e o documentado coincidem exatamente.",
+      "complexity": "moderate",
+      "tags": [
+        "openapi",
+        "registry",
+        "validation",
+        "server"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/server/route-registrar.test.ts",
+      "type": "file",
+      "name": "route-registrar.test.ts",
+      "filePath": "apps/api/src/server/route-registrar.test.ts",
+      "summary": "Testa o registrador de rotas: CORS, parsers de corpo, tratamento de erros, autenticação e comportamento idempotente.",
+      "complexity": "complex",
+      "tags": [
+        "test",
+        "server",
+        "http",
+        "idempotency"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/server/route-registrar.ts",
+      "type": "file",
+      "name": "route-registrar.ts",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "summary": "Registrador Fastify que transforma ApiRoute em rotas reais, aplica CORS, limites de corpo, autenticação, idempotência e converte erros de domínio em respostas HTTP.",
+      "complexity": "moderate",
+      "tags": [
+        "server",
+        "http",
+        "fastify",
+        "middleware"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/server/runtime-lifecycle.test.ts",
+      "type": "file",
+      "name": "runtime-lifecycle.test.ts",
+      "filePath": "apps/api/src/server/runtime-lifecycle.test.ts",
+      "summary": "Testa a ordem de start e stop do lifecycle do runtime, garantindo shutdown de jobs, watchers, Fastify e banco na sequência correta.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "lifecycle",
+        "shutdown",
+        "server"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/server/runtime-lifecycle.ts",
+      "type": "file",
+      "name": "runtime-lifecycle.ts",
+      "filePath": "apps/api/src/server/runtime-lifecycle.ts",
+      "summary": "Cria o lifecycle do runtime com start e close, subindo handlers, watchers e jobs e derrubando os recursos em ordem segura.",
+      "complexity": "moderate",
+      "tags": [
+        "lifecycle",
+        "server",
+        "shutdown",
+        "bootstrap"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/declared-operations.ts:assertDeclaredOperations",
+      "type": "function",
+      "name": "assertDeclaredOperations",
+      "filePath": "apps/api/src/server/declared-operations.ts",
+      "lineRange": [
+        103,
+        113
+      ],
+      "summary": "Compara as operações declaradas, registradas e documentadas e falha na inicialização quando divergem.",
+      "complexity": "moderate",
+      "tags": [
+        "validation",
+        "openapi",
+        "startup"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/route-registrar.ts:createFastifyInstance",
+      "type": "function",
+      "name": "createFastifyInstance",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "lineRange": [
+        48,
+        71
+      ],
+      "summary": "Cria a instância Fastify com hook de CORS, preflight tratado e resposta 404 em JSON.",
+      "complexity": "moderate",
+      "tags": [
+        "server",
+        "fastify",
+        "cors"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/route-registrar.ts:configureBodyParsers",
+      "type": "function",
+      "name": "configureBodyParsers",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "lineRange": [
+        78,
+        91
+      ],
+      "summary": "Reconfigura os parsers de corpo para aplicar os limites de payload e responder 413 fora do padrão.",
+      "complexity": "moderate",
+      "tags": [
+        "http",
+        "body-parser",
+        "limits"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/route-registrar.ts:registerApiRoutes",
+      "type": "function",
+      "name": "registerApiRoutes",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "lineRange": [
+        107,
+        138
+      ],
+      "summary": "Registra as ApiRoutes no Fastify, com parsers, error handler e adaptação da requisição para o contrato interno.",
+      "complexity": "moderate",
+      "tags": [
+        "http",
+        "route-registration",
+        "fastify"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/route-registrar.ts:registerDocumentation",
+      "type": "function",
+      "name": "registerDocumentation",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "lineRange": [
+        145,
+        156
+      ],
+      "summary": "Publica as rotas de documentação (openapi.json e página HTML) a partir das rotas registradas.",
+      "complexity": "moderate",
+      "tags": [
+        "documentation",
+        "openapi",
+        "route-registration"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/route-registrar.ts:handleRoute",
+      "type": "function",
+      "name": "handleRoute",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "lineRange": [
+        158,
+        181
+      ],
+      "summary": "Autentica a requisição, monta o ApiRequest e executa o handler, com ou sem idempotência.",
+      "complexity": "moderate",
+      "tags": [
+        "http",
+        "authentication",
+        "request-handling"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/route-registrar.ts:runIdempotent",
+      "type": "function",
+      "name": "runIdempotent",
+      "filePath": "apps/api/src/server/route-registrar.ts",
+      "lineRange": [
+        183,
+        217
+      ],
+      "summary": "Executa o handler sob Idempotency-Key, reivindicando, liberando ou completando o registro no store conforme o resultado.",
+      "complexity": "moderate",
+      "tags": [
+        "idempotency",
+        "http",
+        "error-handling"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/runtime-lifecycle.ts:createRuntimeLifecycle",
+      "type": "function",
+      "name": "createRuntimeLifecycle",
+      "filePath": "apps/api/src/server/runtime-lifecycle.ts",
+      "lineRange": [
+        28,
+        61
+      ],
+      "summary": "Devolve start e close que sobem handlers, watchers e jobs e derrubam os recursos na ordem correta.",
+      "complexity": "moderate",
+      "tags": [
+        "lifecycle",
+        "shutdown",
+        "startup"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/common/openapi-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/cancel-request/cancel-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/create-artifact/create-artifact.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/create-project/create-project.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/create-recurrence/create-recurrence.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/create-task/create-task.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/delete-artifact/delete-artifact.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/delete-recurrence/delete-recurrence.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/delete-task/delete-task.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/deliver-transcription/deliver-transcription.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-agenda-tasks/list-agenda-tasks.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-agent-file-backups/list-agent-file-backups.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-agent-files/list-agent-files.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/start-edit-request/start-edit-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/start-hermes-request/start-hermes-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/start-model-request/start-model-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/start-request/start-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/suggest-tags/suggest-tags.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.test.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.test.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.test.ts",
+      "target": "file:apps/api/src/http/idempotency/idempotency-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/common/http-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/config/body-limits.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/http/idempotency/idempotency-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/http/request-identity/gateway-identity.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/server/api-documentation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/runtime-lifecycle.test.ts",
+      "target": "file:apps/api/src/server/runtime-lifecycle.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "function:apps/api/src/server/declared-operations.ts:assertDeclaredOperations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/declared-operations.ts",
+      "target": "function:apps/api/src/server/declared-operations.ts:assertDeclaredOperations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:createFastifyInstance",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:createFastifyInstance",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:configureBodyParsers",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:registerApiRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:registerApiRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:registerDocumentation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:registerDocumentation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:handleRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "function:apps/api/src/server/route-registrar.ts:runIdempotent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/runtime-lifecycle.ts",
+      "target": "function:apps/api/src/server/runtime-lifecycle.ts:createRuntimeLifecycle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/runtime-lifecycle.ts",
+      "target": "function:apps/api/src/server/runtime-lifecycle.ts:createRuntimeLifecycle",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/route-registrar.ts",
+      "target": "file:apps/api/src/server/route-registrar.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/runtime-lifecycle.ts",
+      "target": "file:apps/api/src/server/runtime-lifecycle.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/route-registrar.ts:registerApiRoutes",
+      "target": "function:apps/api/src/server/route-registrar.ts:handleRoute",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/route-registrar.ts:registerApiRoutes",
+      "target": "function:apps/api/src/server/route-registrar.ts:configureBodyParsers",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/route-registrar.ts:handleRoute",
+      "target": "function:apps/api/src/server/route-registrar.ts:runIdempotent",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/route-registrar.ts:registerDocumentation",
+      "target": "function:apps/api/src/server/api-documentation.ts:documentationFor",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

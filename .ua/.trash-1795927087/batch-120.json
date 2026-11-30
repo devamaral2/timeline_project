@@ -1,0 +1,455 @@
+{
+  "nodes": [
+    {
+      "id": "document:.agents/adapters/README.md",
+      "type": "document",
+      "name": "README.md (adapters)",
+      "summary": "Nota curta que explica por que o diretório `.agents/adapters` fica vazio: o Codex consome as skills direto do caminho canônico `.agents/skills/` e o diretório só reserva espaço para futuras integrações que exijam outro formato. Também proíbe cópias e symlinks de skills nesse local.",
+      "tags": ["documentation", "agents", "adapters", "skills", "convention"],
+      "complexity": "simple",
+      "filePath": ".agents/adapters/README.md"
+    },
+    {
+      "id": "document:.agents/browser/README.md",
+      "type": "document",
+      "name": "README.md (browser)",
+      "summary": "Documenta o smoke test headless de Playwright usado pelos agentes para abrir uma URL e capturar screenshot, descrevendo como o runner recebe `TARGET_URL` e para onde vão os artefatos. Serve de porta de entrada para a verificação visual automatizada do projeto.",
+      "tags": ["documentation", "playwright", "smoke-test", "browser", "automation"],
+      "complexity": "simple",
+      "filePath": ".agents/browser/README.md"
+    },
+    {
+      "id": "file:.agents/browser/runner.mjs",
+      "type": "file",
+      "name": "runner.mjs",
+      "summary": "Script ESM que sobe um Chromium headless via Playwright, navega até `TARGET_URL` e falha se a resposta não for OK; opcionalmente grava `smoke.png` e `url.txt` em `ARTIFACT_DIR`. É o smoke test de browser que valida que a aplicação responde antes de o agente seguir com verificações visuais.",
+      "tags": ["smoke-test", "playwright", "headless-browser", "automation", "script"],
+      "complexity": "simple",
+      "filePath": ".agents/browser/runner.mjs"
+    },
+    {
+      "id": "config:.agents/hooks/events.yaml",
+      "type": "config",
+      "name": "events.yaml",
+      "summary": "Declara o contrato de hooks de agente do repositório: `schemaVersion`, o runner que executa os eventos, o modo de falha e a lista de eventos suportados (session-start, user-prompt-submit, pre/post-tool-use, pre-compact, stop, session-end). `validate.sh` verifica que esse conjunto de eventos permanece exatamente esse.",
+      "tags": ["configuration", "hooks", "agent-lifecycle", "contract", "agents"],
+      "complexity": "simple",
+      "filePath": ".agents/hooks/events.yaml"
+    },
+    {
+      "id": "config:.agents/mcp/examples/server.example.yaml",
+      "type": "config",
+      "name": "server.example.yaml",
+      "summary": "Exemplo de configuração de servidores MCP no schema versionado do `.agents`, mostrando como declarar entradas em `servers`. Funciona como modelo para registrar novos servidores MCP no repositório e é exigido pelo script de validação da infraestrutura de agentes.",
+      "tags": ["configuration", "mcp", "example", "agents", "schema"],
+      "complexity": "simple",
+      "filePath": ".agents/mcp/examples/server.example.yaml"
+    },
+    {
+      "id": "file:.agents/scripts/ai-memory-hook.sh",
+      "type": "file",
+      "name": "ai-memory-hook.sh",
+      "summary": "Wrapper de contrato para hooks de agentes (Codex e outros) que repassa o evento recebido ao binário `ai-memory hook`, com diretório de dados e URL do servidor configuráveis por variável de ambiente. O fail-open é intencional: se o serviço de memória estiver indisponível o script avisa em stderr e sai com sucesso para não bloquear o trabalho.",
+      "tags": ["script", "hooks", "ai-memory", "fail-open", "shell"],
+      "complexity": "simple",
+      "filePath": ".agents/scripts/ai-memory-hook.sh"
+    },
+    {
+      "id": "file:.agents/scripts/validate.sh",
+      "type": "file",
+      "name": "validate.sh",
+      "summary": "Script de validação da infraestrutura de agentes: confere a existência dos arquivos obrigatórios, roda `bash -n` e `node --check`, e usa um bloco Python com PyYAML para checar o manifest, o conjunto de plugins, o conjunto de eventos de hook, a ausência do diretório legado `.ia` e o frontmatter/metadata de cada skill. Ao final valida o compose de ambientes com Docker (quando disponível) e `git diff --check`.",
+      "tags": ["script", "validation", "ci-cd", "agents", "yaml-schema"],
+      "complexity": "moderate",
+      "filePath": ".agents/scripts/validate.sh"
+    },
+    {
+      "id": "document:.agents/skills/abrir-app/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (abrir-app)",
+      "summary": "Skill que ensina o agente a abrir a aplicação já autenticada, descrevendo o caminho para subir/abrir a app e chegar ao estado logado antes de inspecionar telas. Apoia fluxos de verificação visual e depuração manual no browser.",
+      "tags": ["documentation", "skill", "browser", "authentication", "agents"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/abrir-app/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/abrir-app/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (abrir-app)",
+      "summary": "Metadata de interface para o Codex da skill `abrir-app`: nome de exibição, descrição curta e prompt padrão. `validate.sh` exige esse arquivo e valida o comprimento da descrição e a presença de `$abrir-app` no prompt.",
+      "tags": ["configuration", "skill-metadata", "codex", "agents", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/abrir-app/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/bug-investigator/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (bug-investigator)",
+      "summary": "Skill que delega a investigação de um bug a um agente isolado e somente leitura, com procedimento, modelo de brief de delegação e regras para só editar depois de reunir evidência e ranquear hipóteses. É usada quando a causa de uma falha é ambígua entre apps e packages do monorepo.",
+      "tags": ["documentation", "skill", "debugging", "delegation", "read-only"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/bug-investigator/SKILL.md"
+    },
+    {
+      "id": "document:.agents/skills/db-migrations/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (db-migrations)",
+      "summary": "Skill que documenta como alterar o schema SQLite das bases da API e do Auth: onde ficam as migrations, como aplicá-las e como preparar os bancos locais de desenvolvimento. Fecha com uma regra não negociável sobre o fluxo de migration do projeto.",
+      "tags": ["documentation", "skill", "database", "migrations", "sqlite"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/db-migrations/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/db-migrations/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (db-migrations)",
+      "summary": "Metadata de interface para o Codex da skill `db-migrations`, com display name, descrição curta e prompt padrão exigidos pela validação da infraestrutura de agentes.",
+      "tags": ["configuration", "skill-metadata", "codex", "agents", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/db-migrations/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/e2e-tests/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (e2e-tests)",
+      "summary": "Skill curta que orienta a adicionar cenários Playwright de ponta a ponta pela cadeia real de web, Auth e API com as dependências externas mockadas. Direciona o agente para o padrão de e2e do monorepo.",
+      "tags": ["documentation", "skill", "e2e-tests", "playwright", "testing"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/e2e-tests/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/e2e-tests/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (e2e-tests)",
+      "summary": "Metadata de interface para o Codex da skill `e2e-tests`, registrando nome de exibição, descrição curta e prompt padrão com o nome da skill.",
+      "tags": ["configuration", "skill-metadata", "codex", "agents", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/e2e-tests/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/entidades/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (entidades)",
+      "summary": "Skill mais extensa do lote: define o agente de entidades da timeline, com o contrato do plano em JSON, os comandos `log-training`, `log-meal`, `log-routine`, `log-sleep` e `log-task`, as regras de dedução e fusão de eventos e o formato de resposta. É a especificação operacional para registrar treinos, refeições, sono e rotinas a partir de linguagem natural.",
+      "tags": ["documentation", "skill", "timeline", "entities", "nlp"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/entidades/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/entidades/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (entidades)",
+      "summary": "Metadata de interface para o Codex da skill `entidades`, com display name, descrição curta e prompt padrão que referencia `$entidades`.",
+      "tags": ["configuration", "skill-metadata", "codex", "agents", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/entidades/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/frontend-design/LICENSE.txt",
+      "type": "document",
+      "name": "LICENSE.txt (frontend-design)",
+      "summary": "Arquivo de licença da skill de design de frontend, anexado ao diretório da skill para registrar a origem e os termos de uso do conteúdo. Não contém instruções executáveis; foi ignorado pela extração estrutural.",
+      "tags": ["documentation", "license", "legal", "skill", "frontend"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/frontend-design/LICENSE.txt"
+    },
+    {
+      "id": "document:.agents/skills/frontend-design/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (frontend-design)",
+      "summary": "Skill que estabelece princípios de design de frontend — ancorar no assunto, hero como tese, tipografia com personalidade, estrutura como informação, movimento com intenção e copy como material de design — além de um processo em duas passadas (plano compacto e crítica antes de codar). Serve para orientar interfaces distintas em vez de layouts genéricos.",
+      "tags": ["documentation", "skill", "frontend", "design", "ux"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/frontend-design/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/frontend-design/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (frontend-design)",
+      "summary": "Metadata de interface e política para o Codex da skill `frontend-design`, incluindo display name, descrição curta e prompt padrão validados por `validate.sh`.",
+      "tags": ["configuration", "skill-metadata", "codex", "policy", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/frontend-design/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/grill-me/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (grill-me)",
+      "summary": "Skill mínima que ativa o modo de interrogatório: o agente questiona o usuário repetidamente sobre um plano, decisão ou ideia para testar o raciocínio antes de implementar. Funciona como atalho fino para a skill de grilling.",
+      "tags": ["documentation", "skill", "planning", "critique", "agents"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/grill-me/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/grill-me/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (grill-me)",
+      "summary": "Metadata de interface e política para o Codex da skill `grill-me`, com nome de exibição, descrição curta e prompt padrão no formato exigido pela validação.",
+      "tags": ["configuration", "skill-metadata", "codex", "policy", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/grill-me/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/grill-with-docs/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (grill-with-docs)",
+      "summary": "Variante do modo de interrogatório que confronta o plano com a documentação do projeto antes de responder. Também é uma skill curta de atalho, apoiando revisão crítica baseada em docs.",
+      "tags": ["documentation", "skill", "planning", "documentation", "critique"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/grill-with-docs/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/grill-with-docs/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (grill-with-docs)",
+      "summary": "Metadata de interface e política para o Codex da skill `grill-with-docs`, registrando display name, descrição curta e prompt padrão.",
+      "tags": ["configuration", "skill-metadata", "codex", "policy", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/grill-with-docs/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/install-dependencies/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (install-dependencies)",
+      "summary": "Skill que explica como instalar, adicionar ou reparar dependências no monorepo pnpm: instalação/reparo, adição de um pacote, falhas comuns e passos de verificação. Orienta o agente a usar os comandos corretos a partir da raiz do repositório.",
+      "tags": ["documentation", "skill", "dependencies", "pnpm", "monorepo"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/install-dependencies/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/install-dependencies/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (install-dependencies)",
+      "summary": "Metadata de interface para o Codex da skill `install-dependencies`, com display name, descrição curta e prompt padrão com o nome da skill.",
+      "tags": ["configuration", "skill-metadata", "codex", "agents", "interface"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/install-dependencies/agents/openai.yaml"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/hooks/events.yaml",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "file:.agents/browser/runner.mjs",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "file:.agents/scripts/ai-memory-hook.sh",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/adapters/README.md",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/mcp/examples/server.example.yaml",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/hooks/events.yaml",
+      "target": "file:.agents/scripts/ai-memory-hook.sh",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/browser/README.md",
+      "target": "file:.agents/browser/runner.mjs",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/abrir-app/agents/openai.yaml",
+      "target": "document:.agents/skills/abrir-app/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/db-migrations/agents/openai.yaml",
+      "target": "document:.agents/skills/db-migrations/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/e2e-tests/agents/openai.yaml",
+      "target": "document:.agents/skills/e2e-tests/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/entidades/agents/openai.yaml",
+      "target": "document:.agents/skills/entidades/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/frontend-design/agents/openai.yaml",
+      "target": "document:.agents/skills/frontend-design/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/grill-me/agents/openai.yaml",
+      "target": "document:.agents/skills/grill-me/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/grill-with-docs/agents/openai.yaml",
+      "target": "document:.agents/skills/grill-with-docs/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/install-dependencies/agents/openai.yaml",
+      "target": "document:.agents/skills/install-dependencies/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/abrir-app/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/bug-investigator/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/db-migrations/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/e2e-tests/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/entidades/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/frontend-design/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/grill-me/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/grill-with-docs/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "document:.agents/skills/install-dependencies/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/abrir-app/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/db-migrations/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/e2e-tests/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/entidades/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/frontend-design/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/grill-me/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/grill-with-docs/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:.agents/scripts/validate.sh",
+      "target": "config:.agents/skills/install-dependencies/agents/openai.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

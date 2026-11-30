@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-failed.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-list-with-first.json",
+      "language": "json",
+      "sizeLines": 36,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-list.json",
+      "language": "json",
+      "sizeLines": 92,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-query.json",
+      "language": "json",
+      "sizeLines": 42,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-queued.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-running.json",
+      "language": "json",
+      "sizeLines": 37,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-review-bookmarked.json",
+      "language": "json",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-review-reviewed.json",
+      "language": "json",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-review-to-review.json",
+      "language": "json",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-request.json",
+      "language": "json",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-with-tasks-request.json",
+      "language": "json",
+      "sizeLines": 9,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-request.json",
+      "language": "json",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-unnamed-request.json",
+      "language": "json",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-with-tasks-request.json",
+      "language": "json",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-response.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-human-agenda.json",
+      "language": "json",
+      "sizeLines": 68,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked-filtered.json",
+      "language": "json",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked.json",
+      "language": "json",
+      "sizeLines": 46,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-reread-news.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-reread.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-list-with-first.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-list.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-query.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-queued.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-review-bookmarked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-review-reviewed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-review-to-review.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-with-tasks-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-unnamed-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-with-tasks-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-create-response.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-human-agenda.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked-filtered.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-reread-news.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-reread.json": []
+  }
+}

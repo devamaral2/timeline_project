@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt",
+      "language": "kotlin",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt",
+      "language": "kotlin",
+      "sizeLines": 374,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 174,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt",
+      "language": "kotlin",
+      "sizeLines": 129,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt",
+      "language": "kotlin",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt",
+      "language": "kotlin",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt",
+      "language": "kotlin",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt",
+      "language": "kotlin",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt",
+      "language": "kotlin",
+      "sizeLines": 182,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt",
+      "language": "kotlin",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt",
+      "language": "kotlin",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt",
+      "language": "kotlin",
+      "sizeLines": 140,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt",
+      "language": "kotlin",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt",
+      "language": "kotlin",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt",
+      "language": "kotlin",
+      "sizeLines": 86,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt",
+      "language": "kotlin",
+      "sizeLines": 95,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/build.gradle.kts",
+      "language": "kotlin",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/gradle/gradle-daemon-jvm.properties",
+      "language": "properties",
+      "sizeLines": 13,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/gradle/libs.versions.toml",
+      "language": "toml",
+      "sizeLines": 64,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/gradle/wrapper/gradle-wrapper.jar",
+      "language": "jar",
+      "sizeLines": 287,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/gradle/wrapper/gradle-wrapper.properties",
+      "language": "properties",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/gradlew",
+      "language": "unknown",
+      "sizeLines": 88,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt": [],
+    "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt": [],
+    "apps/mobile/build.gradle.kts": [],
+    "apps/mobile/gradle/gradle-daemon-jvm.properties": [],
+    "apps/mobile/gradle/libs.versions.toml": [],
+    "apps/mobile/gradle/wrapper/gradle-wrapper.jar": [],
+    "apps/mobile/gradle/wrapper/gradle-wrapper.properties": [],
+    "apps/mobile/gradlew": []
+  }
+}

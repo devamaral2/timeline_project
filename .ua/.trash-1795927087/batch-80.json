@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    {
+      "id": "document:apps/auth/FEATURE-ORGANIZATION-PLAN.md",
+      "type": "document",
+      "name": "FEATURE-ORGANIZATION-PLAN.md",
+      "summary": "Documento histórico que planeja reorganizar `apps/auth` em features independentes (login, refresh token, logout), cada uma com seu controller e caso de uso, sem mudar rotas nem payloads. O próprio texto avisa que as partes sobre controllers/modules do Nest foram superadas pela migração para Fastify.",
+      "tags": ["documentation", "auth", "arquitetura", "feature-organization", "historico"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/FEATURE-ORGANIZATION-PLAN.md"
+    },
+    {
+      "id": "config:apps/auth/biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração do Biome para o app de autenticação, herdando o preset do repositório e ajustando o linter local do pacote `@repo/auth`.",
+      "tags": ["configuration", "linter", "biome", "auth", "qualidade-de-codigo"],
+      "complexity": "simple",
+      "filePath": "apps/auth/biome.json"
+    },
+    {
+      "id": "config:apps/auth/package.json",
+      "type": "config",
+      "name": "package.json (@repo/auth)",
+      "summary": "Manifesto do pacote `@repo/auth`: expõe scripts de dev, build, migrations e CLIs de administração (bootstrap, rotação de chave, device key, senha) e declara as dependências Fastify, SQLite, contratos e zod usadas pelo serviço de identidade.",
+      "tags": ["configuration", "manifesto", "scripts", "auth", "dependencias"],
+      "complexity": "simple",
+      "filePath": "apps/auth/package.json"
+    },
+    {
+      "id": "config:apps/auth/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Variante de build do TypeScript do app de auth: estende o `tsconfig.json` local e exclui arquivos de teste da compilação de produção.",
+      "tags": ["configuration", "typescript", "build", "auth"],
+      "complexity": "simple",
+      "filePath": "apps/auth/tsconfig.build.json"
+    },
+    {
+      "id": "config:apps/auth/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript do app de auth, herdando `tsconfig.base.json` com módulo e resolução Node16, saída em `dist` e raiz em `src`, usada tanto no typecheck quanto nos scripts tsx.",
+      "tags": ["configuration", "typescript", "compilacao", "auth"],
+      "complexity": "simple",
+      "filePath": "apps/auth/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/auth/tsconfig.build.json",
+      "target": "config:apps/auth/tsconfig.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/auth/tsconfig.json",
+      "target": "config:tsconfig.base.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/auth/package.json",
+      "target": "file:apps/auth/src/main.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/auth/FEATURE-ORGANIZATION-PLAN.md",
+      "target": "file:apps/auth/src/main.ts",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/auth/FEATURE-ORGANIZATION-PLAN.md",
+      "target": "config:apps/auth/package.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "language": "kotlin",
+      "sizeLines": 165,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "language": "kotlin",
+      "sizeLines": 108,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "language": "kotlin",
+      "sizeLines": 166,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "language": "kotlin",
+      "sizeLines": 212,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "language": "kotlin",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "language": "kotlin",
+      "sizeLines": 147,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "language": "kotlin",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "language": "kotlin",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "language": "kotlin",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt",
+      "language": "kotlin",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/time/ClockModule.kt",
+      "language": "kotlin",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "language": "kotlin",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "language": "kotlin",
+      "sizeLines": 272,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "language": "kotlin",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 96,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt",
+      "language": "kotlin",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "language": "kotlin",
+      "sizeLines": 96,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 104,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectMapping.kt",
+      "language": "kotlin",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "language": "kotlin",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "language": "kotlin",
+      "sizeLines": 150,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "language": "kotlin",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "language": "kotlin",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/core/time/ClockModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTimeRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectMapping.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt": []
+  }
+}

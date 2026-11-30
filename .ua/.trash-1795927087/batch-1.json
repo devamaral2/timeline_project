@@ -1,0 +1,1629 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "type": "file",
+      "name": "BraidApp.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "summary": "Classe `Application` anotada com `@HiltAndroidApp`: ponto de entrada do processo Android. No `onCreate` dispara, em corrotina de escopo próprio, a limpeza dos alarmes de quem saiu e a releitura da fonte de lembretes com o app fechado.",
+      "tags": [
+        "entry-point",
+        "hilt",
+        "android",
+        "reminder-sync"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "type": "file",
+      "name": "BraidVoiceInteractionSession.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "summary": "Sessão de `VoiceInteractionSession` que atende ao gesto do assistente do sistema sem abrir o app: desenha o `AssistantPanel` numa janela própria (sobre o bloqueio), abre o microfone e mostra a resposta com um cartão por registro criado. Faz as vezes de `LifecycleOwner`, `SavedStateRegistryOwner` e `ViewModelStoreOwner` para o Compose.",
+      "tags": [
+        "assistant",
+        "voice-interaction",
+        "android-service",
+        "compose"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "type": "file",
+      "name": "MainActivity.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "summary": "Activity principal do app: aplica edge-to-edge, resolve o tema salvo antes do primeiro quadro e monta o `AppNavHost`. Traduz os extras do `Intent` (tarefa a abrir e pedido do assistente) em navegação e mantém os lembretes frescos enquanto a tela está visível.",
+      "tags": [
+        "entry-point",
+        "navigation",
+        "android-activity",
+        "deep-link"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "type": "file",
+      "name": "ReminderAlertActivity.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "summary": "Tela cheia de lembrete usada como `fullScreenIntent` da notificação: acende a tela, fica por cima do bloqueio e se fecha quando a tela apaga de novo. Sabe dispensar o lembrete e abrir o detalhe da tarefa, pedindo desbloqueio quando necessário.",
+      "tags": [
+        "reminder",
+        "android-activity",
+        "full-screen-intent",
+        "notification"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "file",
+      "name": "BraidIcons.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "summary": "Catálogo de ícones do app como dados: cada ícone é uma lista de `SvgPart` na grade 24, copiada dos SVGs do web (`nav-icons`, `type-icons`, `task-kind-mark` e lucide). Inclui `taskKind`, que escolhe o ícone pela espécie da tarefa.",
+      "tags": [
+        "design-system",
+        "icons",
+        "svg",
+        "compose"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "file",
+      "name": "Motion.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "summary": "Arquivo gerado por `scripts/theme/generate-motion.ts` com os tempos de todas as transições, os mesmos do web já multiplicados por `SCALE`. Expõe constantes por animação e conversores (`ms`, `delayMs`, `stiffness`) para o que só existe no app.",
+      "tags": [
+        "design-system",
+        "motion",
+        "generated",
+        "tokens"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "type": "file",
+      "name": "ProjectMark.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "summary": "Reproduz a marca de projeto do `packages/theme`: iniciais calculadas a partir do nome e cor derivada do matiz do nome, com componentes `ProjectMark` (quadrado com iniciais) e `ProjectLine` (marca + nome).",
+      "tags": [
+        "design-system",
+        "component",
+        "project",
+        "parity-web"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "file",
+      "name": "SvgIcon.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "summary": "Desenha ícones SVG do web em Compose: converte `circle`, `rect` e `line` em `pathData` e renderiza uma lista de `SvgPart` num `Canvas` na grade 24. É a base de todos os ícones do app.",
+      "tags": [
+        "design-system",
+        "svg",
+        "compose",
+        "canvas"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "type": "file",
+      "name": "ApiClientFactory.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "summary": "Monta os clientes Retrofit do app: um para a API, com bearer, renovação em 401 e repetição única, e outro para o Auth, sem token. Centraliza `baseUrl`, conversor kotlinx.serialization e o `OkHttpClient`.",
+      "tags": [
+        "network",
+        "retrofit",
+        "dependency-injection",
+        "http-client"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "file",
+      "name": "BraidJson.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "summary": "Configuração única do `Json` de fio compartilhada por Auth e API: ignora campos desconhecidos e omite nulos, para que campos novos do servidor não quebrem o app.",
+      "tags": [
+        "network",
+        "serialization",
+        "configuration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt",
+      "type": "file",
+      "name": "TokenProvider.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt",
+      "summary": "Contrato que o cliente HTTP usa para falar com a sessão: entrega o token atual e renova o token recusado num 401, com as chamadas concorrentes colapsadas numa renovação só.",
+      "tags": [
+        "network",
+        "authentication",
+        "contract",
+        "session"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/time/ClockModule.kt",
+      "type": "file",
+      "name": "ClockModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/time/ClockModule.kt",
+      "summary": "Módulo Hilt que fornece o `AppClock` (relógio injetável sobre `Instant.now()`) e o `ZoneId` do aparelho, para o app formatar horários no fuso de quem olha, como o web.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "time",
+        "configuration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "type": "file",
+      "name": "DataStoreFreeTimeRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "summary": "Guarda no DataStore a preferência \"Tempo livre\" da Agenda (chave `agenda_free_time`), espelhando a única preferência de visualização que o web persiste. O módulo `FreeTimeModule` liga a implementação ao contrato de domínio.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "agenda",
+        "repository"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "type": "file",
+      "name": "AgentFilesApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "summary": "Interface Retrofit de `/api/ai/config`: lê o texto de um arquivo de skill/agente do Hermes, lista backups, restaura um backup e abre um pedido de edição. Só o dono acessa; os demais recebem 403.",
+      "tags": [
+        "network",
+        "retrofit",
+        "agent-files",
+        "api-client"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesModule.kt",
+      "type": "file",
+      "name": "AgentFilesModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesModule.kt",
+      "summary": "Módulo Hilt que liga `DefaultAgentFileRepository` ao contrato `AgentFileRepository` e fornece a `AgentFilesApi` a partir do `ApiClientFactory`.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "agent-files",
+        "bindings"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "type": "file",
+      "name": "DefaultAgentFileRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "summary": "Implementação de `AgentFileRepository`: lê texto, backups e restaura versões de arquivos do Hermes e abre pedidos de edição, traduzindo 403 em `AgentFileForbiddenException` e 404 em `HermesOffException`.",
+      "tags": [
+        "repository",
+        "agent-files",
+        "error-handling",
+        "network"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "type": "file",
+      "name": "ArtifactDtos.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "summary": "DTOs de `@Serializable` do artefato conforme `artifactSchema` do `packages/contracts` e os mapeadores para o domínio. Como o `data` só ganha forma depois de olhar o `type`, concentra o `decodeData` de texto, arquivo de agente, sono, treino e alimentação.",
+      "tags": [
+        "data-model",
+        "serialization",
+        "artifacts",
+        "mapper"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "file",
+      "name": "ArtifactsApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "summary": "Interface Retrofit de `/api/artifacts`: lista com filtros (tipo, escopo, tag, busca, limite), busca por id, cria com chave de idempotência, atualiza com revisão esperada e apaga.",
+      "tags": [
+        "network",
+        "retrofit",
+        "artifacts",
+        "api-client"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt",
+      "type": "file",
+      "name": "ArtifactsModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt",
+      "summary": "Módulo Hilt que liga `DefaultArtifactRepository` ao contrato `ArtifactRepository` e fornece a `ArtifactsApi` a partir do `ApiClientFactory`.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "artifacts",
+        "bindings"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "file",
+      "name": "DefaultArtifactRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "summary": "Implementação de `ArtifactRepository`: traduz os filtros para a consulta, monta o corpo JSON de criação/edição de artefatos de texto e de refeição e converte 404/403 em `ArtifactNotFoundException` e 409 em `StaleRevisionException`.",
+      "tags": [
+        "repository",
+        "artifacts",
+        "error-handling",
+        "json"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "type": "file",
+      "name": "AssistantEntryPoint.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "summary": "`@EntryPoint` do Hilt que entrega as dependências do chat a quem não é tela — a sessão do assistente é um serviço do sistema e monta a própria conversa com as mesmas peças do app.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "assistant",
+        "entry-point"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt",
+      "type": "file",
+      "name": "ChatModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt",
+      "summary": "Módulo Hilt do chat: liga `DefaultChatRepository` e `DataStoreModelSelectionStore` aos contratos de domínio e fornece o `ChatPolling` compartilhado.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "chat",
+        "bindings"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "type": "file",
+      "name": "DataStoreModelSelectionStore.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "summary": "Persiste no DataStore a escolha de modelo do chat (provedor, modelo, esforço) e os favoritos, no mesmo formato JSON do web. A leitura é tolerante: texto ausente, quebrado ou com provedor desconhecido vale estado vazio.",
+      "tags": [
+        "data-store",
+        "chat",
+        "serialization",
+        "repository"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "file",
+      "name": "DefaultChatRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "summary": "Implementação de `ChatRepository` sobre as rotas de pedido: inicia conversa (agente ou modelo escolhido), consulta e cancela pedidos, lista recentes e registra a escolha de revisão. Traduz 404 em `HermesOffException`/`ModelOffException`.",
+      "tags": [
+        "repository",
+        "chat",
+        "network",
+        "error-handling"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "type": "file",
+      "name": "DataStoreExecutionDrawerModeRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "summary": "Guarda no DataStore a altura da gaveta de execução (chave `execution_drawer_mode`); valor ausente ou ilegível vale três linhas, como no web. O módulo `ExecutionDrawerProvider` expõe a implementação.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "execution",
+        "repository"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "type": "file",
+      "name": "DataStoreViewModeRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "summary": "Guarda no DataStore a escolha de executor (chave `view_mode`); valor ausente ou ilegível vale \"Todos\", como no web. O módulo `SettingsProvider` expõe a implementação.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "executor",
+        "repository"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "type": "file",
+      "name": "DefaultProjectRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "summary": "Implementação de `ProjectRepository`: lista e cria projetos pela API, traduzindo 409 em `ProjectNameTakenException` e 400 em `InvalidProjectNameException` para a interface mostrar a mensagem certa.",
+      "tags": [
+        "repository",
+        "projects",
+        "network",
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectMapping.kt",
+      "type": "file",
+      "name": "ProjectMapping.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectMapping.kt",
+      "summary": "Extensão de uma linha que converte `ProjectDto` no `Project` de domínio (`id`, `name`, `personal`).",
+      "tags": [
+        "mapper",
+        "projects",
+        "data-model"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "type": "file",
+      "name": "ProjectsApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "summary": "Interface Retrofit de `GET/POST /api/projects`, as mesmas rotas do web, com o `ProjectDto` de `{ id, name, personal }` do `packages/contracts`.",
+      "tags": [
+        "network",
+        "retrofit",
+        "projects",
+        "api-client"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt",
+      "type": "file",
+      "name": "ProjectsModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt",
+      "summary": "Módulo Hilt que liga `DefaultProjectRepository` ao contrato `ProjectRepository` e fornece a `ProjectsApi` a partir do `ApiClientFactory`.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "projects",
+        "bindings"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "type": "file",
+      "name": "AndroidReminderNotifier.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "summary": "Publica a notificação de lembrete (canal `reminders_chime`, som do Braid, texto \"Tarefa · 30 minutos antes\") já com tela cheia via `ReminderAlertActivity`. Cuida das permissões, do despertar da tela e da criação do canal.",
+      "tags": [
+        "reminder",
+        "notification",
+        "android",
+        "permissions"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "type": "file",
+      "name": "DataStoreExactAlarmPromptRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "summary": "Guarda no DataStore se o aviso de permissão de alarme exato já foi dispensado (chave `exact_alarm_prompt_dismissed`), para não repeti-lo.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "reminder",
+        "permissions"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "type": "file",
+      "name": "DataStoreFiredKeysStore.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "summary": "Implementa `FiredKeysStore` sobre o DataStore na chave `reminders_fired`, guardando o instante em que cada lembrete disparou para não tocar duas vezes.",
+      "tags": [
+        "data-store",
+        "reminder",
+        "state",
+        "repository"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "type": "file",
+      "name": "DataStoreNotificationPermissionRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "summary": "Guarda no DataStore se a permissão de notificação já foi pedida (chave `notification_permission_asked`), evitando pedidos repetidos na abertura.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "reminder",
+        "permissions"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "type": "file",
+      "name": "DataStoreReadKeysStore.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "summary": "Implementa `ReadKeysStore` sobre o DataStore na chave `notifications_read`, o equivalente ao `braid:notifications:read` do web, para marcar notificações já lidas.",
+      "tags": [
+        "data-store",
+        "reminder",
+        "state",
+        "repository"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt:BraidApp",
+      "type": "class",
+      "name": "BraidApp",
+      "summary": "Classe `Application` do app: injeta `ReminderSync`, `SessionRepository` e `BackgroundRefresh` e, na abertura do processo, cancela alarmes de quem saiu e mantém a releitura da fonte de lembretes.",
+      "tags": [
+        "entry-point",
+        "hilt",
+        "android",
+        "application"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 14,
+        "end": 31
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt:BraidVoiceInteractionSession",
+      "type": "class",
+      "name": "BraidVoiceInteractionSession",
+      "summary": "Sessão do assistente do sistema: cria janela transparente sobre o bloqueio, monta `ChatViewModel` e `AssistantRecordsViewModel` por `ViewModelProvider` próprio e abre uma conversa nova com o microfone a cada chamada.",
+      "tags": [
+        "assistant",
+        "voice-interaction",
+        "viewmodel-owner",
+        "compose"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 44,
+        "end": 165
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt:MainActivity",
+      "type": "class",
+      "name": "MainActivity",
+      "summary": "Activity única do app: lê o tema salvo antes do primeiro quadro, aplica edge-to-edge e entrega ao `AppNavHost` a tarefa a abrir e o pedido de chat vindos do `Intent`.",
+      "tags": [
+        "entry-point",
+        "navigation",
+        "android-activity",
+        "theme"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 33,
+        "end": 108
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt:ReminderAlertActivity",
+      "type": "class",
+      "name": "ReminderAlertActivity",
+      "summary": "Tela cheia do lembrete: reconstrói o lembrete do `Intent`, acende a tela e se sobrepõe ao bloqueio, fecha na tela apagada e abre o detalhe da tarefa só depois do desbloqueio.",
+      "tags": [
+        "reminder",
+        "android-activity",
+        "full-screen-intent",
+        "theme"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 44,
+        "end": 166
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt:BraidIcons",
+      "type": "class",
+      "name": "BraidIcons",
+      "summary": "Objeto com todos os ícones do app em `SvgPart` e o helper `taskKind`, que mapeia a espécie da tarefa para o traço correspondente.",
+      "tags": [
+        "design-system",
+        "icons",
+        "svg",
+        "tokens"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 8,
+        "end": 212
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt:Motion",
+      "type": "class",
+      "name": "Motion",
+      "summary": "Objeto gerado com as constantes de tempo de cada transição, já multiplicadas por `SCALE`, mais `ms`, `delayMs` e `stiffness` para converter tempos de desenho.",
+      "tags": [
+        "design-system",
+        "motion",
+        "generated",
+        "tokens"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 13,
+        "end": 157
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt:SvgIcon",
+      "type": "function",
+      "name": "SvgIcon",
+      "summary": "Composable que desenha uma lista de `SvgPart` num `Canvas` de 24, com cor, espessura de traço e escala configuráveis; é o renderizador usado por todos os ícones do app.",
+      "tags": [
+        "design-system",
+        "svg",
+        "compose",
+        "canvas"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 70,
+        "end": 102
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt:ProjectMark",
+      "type": "function",
+      "name": "ProjectMark",
+      "summary": "Composable da marca do projeto: quadrado arredondado com as iniciais em cima da cor derivada do nome, com descrição de acessibilidade quando rotulado.",
+      "tags": [
+        "design-system",
+        "component",
+        "project",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 83,
+        "end": 116
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt:ApiClientFactory",
+      "type": "class",
+      "name": "ApiClientFactory",
+      "summary": "Fábrica de serviços Retrofit da API: monta o `OkHttpClient` com `BearerInterceptor` e `TokenAuthenticator` e cria o serviço pedido sobre a `baseUrl` configurada.",
+      "tags": [
+        "network",
+        "retrofit",
+        "http-client",
+        "authentication"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 32,
+        "end": 47
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt:TokenProvider",
+      "type": "class",
+      "name": "TokenProvider",
+      "summary": "Contrato entre o cliente HTTP e a sessão: `accessToken` devolve o token atual e `renew` troca o token recusado, devolvendo `null` quando não há como renovar.",
+      "tags": [
+        "network",
+        "authentication",
+        "contract",
+        "session"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 4,
+        "end": 13
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt:DataStoreFreeTimeRepository",
+      "type": "class",
+      "name": "DataStoreFreeTimeRepository",
+      "summary": "Implementa `FreeTimeRepository` sobre o DataStore: expõe a preferência \"Tempo livre\" como `Flow` distinto e a grava em `select`.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "agenda",
+        "repository"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 25,
+        "end": 40
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt:AgentFilesApi",
+      "type": "class",
+      "name": "AgentFilesApi",
+      "summary": "Contrato Retrofit dos arquivos do Hermes: `text`, `backups`, `restore` e `editRequest`, com os corpos de requisição definidos no próprio pacote.",
+      "tags": [
+        "network",
+        "retrofit",
+        "agent-files",
+        "api-client"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 10,
+        "end": 33
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt:DefaultAgentFileRepository",
+      "type": "class",
+      "name": "DefaultAgentFileRepository",
+      "summary": "Traduz a `AgentFilesApi` para o domínio: mapeia texto, backups e versões restauradas e converte os erros HTTP em exceções de domínio (`AgentFileForbiddenException`, `HermesOffException`).",
+      "tags": [
+        "repository",
+        "agent-files",
+        "error-handling",
+        "mapper"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 17,
+        "end": 54
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt:ArtifactDto.toDomain",
+      "type": "function",
+      "name": "ArtifactDto.toDomain",
+      "summary": "Converte o `ArtifactDto` no `Artifact` de domínio, resolvendo o tipo pelo código e delegando o `data` ao `decodeData`.",
+      "tags": [
+        "mapper",
+        "artifacts",
+        "data-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 166,
+        "end": 181
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt:decodeData",
+      "type": "function",
+      "name": "decodeData",
+      "summary": "Escolhe o DTO de `data` pelo `ArtifactType` (texto, arquivo de agente, sono, treino, alimentação) e cai em `unknownData` para tipos que o app ainda não conhece.",
+      "tags": [
+        "mapper",
+        "artifacts",
+        "deserialization",
+        "polymorphism"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 194,
+        "end": 220
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt:ArtifactsApi",
+      "type": "class",
+      "name": "ArtifactsApi",
+      "summary": "Contrato Retrofit dos artefatos: `list` com filtros opcionais, `get`, `create` com `Idempotency-Key`, `update` por `PATCH` e `delete`.",
+      "tags": [
+        "network",
+        "retrofit",
+        "artifacts",
+        "api-client"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 13,
+        "end": 48
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt:DefaultArtifactRepository",
+      "type": "class",
+      "name": "DefaultArtifactRepository",
+      "summary": "Implementa `ArtifactRepository`: converte filtros em parâmetros de consulta, monta o JSON de criação (texto ou refeição) e de edição de texto e mapeia 404/403/409 nas exceções de domínio.",
+      "tags": [
+        "repository",
+        "artifacts",
+        "json",
+        "error-handling"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 21,
+        "end": 96
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt:AssistantEntryPoint",
+      "type": "class",
+      "name": "AssistantEntryPoint",
+      "summary": "`@EntryPoint` que expõe repositórios, relógio, polling, modelos, transcrição, reconhecedor de fala e tema para a sessão do assistente montar o chat fora de uma `Activity`.",
+      "tags": [
+        "dependency-injection",
+        "hilt",
+        "assistant",
+        "entry-point"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 21,
+        "end": 46
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt:DataStoreModelSelectionStore",
+      "type": "class",
+      "name": "DataStoreModelSelectionStore",
+      "summary": "Implementa `ModelSelectionStore` sobre o DataStore: lê e grava a escolha de modelo em JSON e os favoritos em `model_favorites`, descartando dados ilegíveis em vez de falhar.",
+      "tags": [
+        "data-store",
+        "chat",
+        "serialization",
+        "repository"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 71,
+        "end": 96
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt:DefaultChatRepository",
+      "type": "class",
+      "name": "DefaultChatRepository",
+      "summary": "Implementa `ChatRepository` sobre a `RequestsApi`: inicia conversas com agente ou modelo, trata 404 como modo desligado, lista recentes, cancela e define a escolha de revisão.",
+      "tags": [
+        "repository",
+        "chat",
+        "network",
+        "error-handling"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 29,
+        "end": 104
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt:DataStoreExecutionDrawerModeRepository",
+      "type": "class",
+      "name": "DataStoreExecutionDrawerModeRepository",
+      "summary": "Implementa `ExecutionDrawerModeRepository` sobre o DataStore: lê a altura da gaveta como `Flow` distinto e a grava pelo código do enum.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "execution",
+        "repository"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 38
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt:DataStoreViewModeRepository",
+      "type": "class",
+      "name": "DataStoreViewModeRepository",
+      "summary": "Implementa `ViewModeRepository` sobre o DataStore: expõe a escolha de executor como `Flow` distinto, com valor padrão quando o texto é ilegível.",
+      "tags": [
+        "data-store",
+        "preferences",
+        "executor",
+        "repository"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 38
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt:DefaultProjectRepository",
+      "type": "class",
+      "name": "DefaultProjectRepository",
+      "summary": "Implementa `ProjectRepository`: lista projetos pela API e cria com corpo `{ name }`, traduzindo 409 e 400 em exceções de domínio nomeadas.",
+      "tags": [
+        "repository",
+        "projects",
+        "network",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 14,
+        "end": 31
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt:ProjectsApi",
+      "type": "class",
+      "name": "ProjectsApi",
+      "summary": "Contrato Retrofit de `GET /api/projects` e `POST /api/projects`, com o `ProjectDto` serializável do contrato compartilhado.",
+      "tags": [
+        "network",
+        "retrofit",
+        "projects",
+        "api-client"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 10,
+        "end": 19
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt:AndroidReminderNotifier",
+      "type": "class",
+      "name": "AndroidReminderNotifier",
+      "summary": "Implementa `ReminderNotifier`: cria o canal, publica a notificação com `PendingIntent` para o detalhe da tarefa, agenda a tela cheia, acorda a tela e respeita as permissões de notificação e de sobreposição.",
+      "tags": [
+        "reminder",
+        "notification",
+        "android",
+        "permissions"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 38,
+        "end": 150
+      },
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt"
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt:BraidApp",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt:BraidApp",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt:BraidVoiceInteractionSession",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt:BraidVoiceInteractionSession",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt:MainActivity",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt:MainActivity",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt:ReminderAlertActivity",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt:ReminderAlertActivity",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt:BraidIcons",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt:BraidIcons",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt:Motion",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt:Motion",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt:SvgIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt:SvgIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt:ProjectMark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt:ProjectMark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt:ApiClientFactory",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt:ApiClientFactory",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt:TokenProvider",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt:TokenProvider",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt:DataStoreFreeTimeRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt:DataStoreFreeTimeRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt:AgentFilesApi",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt:AgentFilesApi",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt:DefaultAgentFileRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt:DefaultAgentFileRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt:ArtifactDto.toDomain",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt:decodeData",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt:ArtifactsApi",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt:ArtifactsApi",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt:DefaultArtifactRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt:DefaultArtifactRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt:AssistantEntryPoint",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt:AssistantEntryPoint",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt:DataStoreModelSelectionStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt:DataStoreModelSelectionStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt:DefaultChatRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt:DefaultChatRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt:DataStoreExecutionDrawerModeRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt:DataStoreExecutionDrawerModeRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt:DataStoreViewModeRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt:DataStoreViewModeRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt:DefaultProjectRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt:DefaultProjectRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt:ProjectsApi",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt:ProjectsApi",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt:AndroidReminderNotifier",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt:AndroidReminderNotifier",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/time/ClockModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTimeRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectMapping.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "to": "file:packages/theme/src/motion.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "to": "file:packages/theme/src/project-mark.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ProjectMarkTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderAlertScreen.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

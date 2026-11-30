@@ -1,0 +1,343 @@
+{
+  "nodes": [
+    {
+      "id": "file:design system/Marca e ícone do app-html/Marca-Icone.dc.html",
+      "type": "file",
+      "name": "Marca e ícone do app (artboard)",
+      "summary": "Artboard exportado da ferramenta de design que apresenta a marca do Braid e as variantes do ícone do app nos temas Névoa e Noite, com todos os valores visuais em atributos style inline. Serve como referência de mockup a ser replicada nos componentes reais, não como código de produção.",
+      "tags": ["design-reference", "mockup", "artboard", "branding", "inline-styles"],
+      "complexity": "moderate",
+      "filePath": "design system/Marca e ícone do app-html/Marca-Icone.dc.html"
+    },
+    {
+      "id": "document:design system/Marca e ícone do app-html/README.md",
+      "type": "document",
+      "name": "README — Marca e ícone do app",
+      "summary": "Explica que a pasta é um mockup exportado de uma ferramenta visual, lista os arquivos do export (artboard, assets, runtime) e ensina a abrir a página com um servidor local, já que navegadores bloqueiam os scripts em file://.",
+      "tags": ["documentation", "design-reference", "mockup", "design-system"],
+      "complexity": "simple",
+      "filePath": "design system/Marca e ícone do app-html/README.md"
+    },
+    {
+      "id": "file:design system/Marca e ícone do app-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Bundle minificado que implementa o runtime do Design Component: localiza o template `<x-dc>`, interpreta os estilos inline, instancia as classes de lógica e monta a árvore React do artboard no navegador. É infraestrutura gerada pela ferramenta de design, não faz parte do design em si.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Marca e ícone do app-html/support.js"
+    },
+    {
+      "id": "file:design system/Marca-html/Main.dc.html",
+      "type": "file",
+      "name": "Marca (artboard principal)",
+      "summary": "Artboard de referência da marca Braid: apresenta o símbolo da trança, a tipografia Newsreader, as variantes do logo em Névoa e Noite e uma faixa com as medidas de desenho do fio, tudo em markup estático com estilos inline. Define a linguagem visual que os componentes do produto devem replicar.",
+      "tags": ["design-reference", "mockup", "artboard", "branding", "typography"],
+      "complexity": "moderate",
+      "filePath": "design system/Marca-html/Main.dc.html"
+    },
+    {
+      "id": "document:design system/Marca-html/README.md",
+      "type": "document",
+      "name": "README — Marca",
+      "summary": "Documenta o export do mockup da marca, descrevendo que `Main.dc.html` é o artboard (template `<x-dc>` com uma classe de lógica), que `assets/` guarda imagens e fontes enviadas e que `support.js` e `vendor/react*.js` são apenas o runtime de visualização.",
+      "tags": ["documentation", "design-reference", "mockup", "design-system"],
+      "complexity": "simple",
+      "filePath": "design system/Marca-html/README.md"
+    },
+    {
+      "id": "file:design system/Marca-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Runtime minificado compartilhado pelos exports da ferramenta de design: resolve o template `<x-dc>`, converte estilos e atributos em props React e renderiza o artboard. Gerado automaticamente, funciona apenas como andaime de visualização.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Marca-html/support.js"
+    },
+    {
+      "id": "file:design system/Nota · detalhe · celular · Noite-html/Nota-Detalhe-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Nota · detalhe · celular · Noite (artboard)",
+      "summary": "Mockup da tela de detalhe de uma nota no celular, no tema escuro Noite, exportado como página estática com estilos inline. Serve de referência visual para a versão mobile do detalhe da nota.",
+      "tags": ["design-reference", "mockup", "mobile", "theme-noite", "inline-styles"],
+      "complexity": "simple",
+      "filePath": "design system/Nota · detalhe · celular · Noite-html/Nota-Detalhe-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Nota · detalhe · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README — Nota · detalhe · celular · Noite",
+      "summary": "Aviso curto de que a pasta contém um mockup de referência (tela de detalhe da nota no celular, tema Noite) e instruções para servi-la via HTTP e abrir o artboard no navegador.",
+      "tags": ["documentation", "design-reference", "mockup", "mobile"],
+      "complexity": "simple",
+      "filePath": "design system/Nota · detalhe · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Nota · detalhe · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Cópia do runtime minificado da ferramenta de design, necessária para renderizar o artboard de detalhe da nota no navegador. Não contém lógica de produto.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Nota · detalhe · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Nota · detalhe · desktop · Névoa-html/Nota-Detalhe-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Nota · detalhe · desktop · Névoa (artboard)",
+      "summary": "Mockup da tela de detalhe de uma nota em desktop, no tema claro Névoa, com todo o layout descrito por estilos inline. Referência visual para a composição do detalhe da nota em telas largas.",
+      "tags": ["design-reference", "mockup", "desktop", "theme-nevoa", "inline-styles"],
+      "complexity": "simple",
+      "filePath": "design system/Nota · detalhe · desktop · Névoa-html/Nota-Detalhe-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Nota · detalhe · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README — Nota · detalhe · desktop · Névoa",
+      "summary": "Documenta o export do mockup de detalhe da nota em desktop no tema Névoa: descreve o artboard, a pasta de assets e o runtime de visualização, e explica como abrir a página localmente.",
+      "tags": ["documentation", "design-reference", "mockup", "desktop"],
+      "complexity": "simple",
+      "filePath": "design system/Nota · detalhe · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Nota · detalhe · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Runtime minificado do Design Component usado para renderizar o artboard de detalhe da nota em desktop no navegador; infraestrutura gerada pela ferramenta de design.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Nota · detalhe · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Notas · celular · Noite-html/Notas-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Notas · celular · Noite (artboard)",
+      "summary": "Mockup da listagem de notas no celular sob o tema escuro Noite, com cartões, tipografia e cores definidos em atributos style inline. Referência para a tela de notas na versão mobile.",
+      "tags": ["design-reference", "mockup", "mobile", "theme-noite", "list-view"],
+      "complexity": "simple",
+      "filePath": "design system/Notas · celular · Noite-html/Notas-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Notas · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README — Notas · celular · Noite",
+      "summary": "Nota de contexto do export: identifica a pasta como mockup de referência da lista de notas no celular (tema Noite) e indica servir a pasta via HTTP para visualizar o artboard.",
+      "tags": ["documentation", "design-reference", "mockup", "mobile"],
+      "complexity": "simple",
+      "filePath": "design system/Notas · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Notas · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Cópia do runtime minificado da ferramenta de design que monta o artboard da lista de notas no navegador; não contém regras de negócio.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Notas · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Notas · desktop · Névoa-html/Notas-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Notas · desktop · Névoa (artboard)",
+      "summary": "Mockup da listagem de notas em desktop no tema claro Névoa, desenhado com estilos inline sobre uma grade de cartões. Referência visual para a tela de notas em telas largas.",
+      "tags": ["design-reference", "mockup", "desktop", "theme-nevoa", "list-view"],
+      "complexity": "simple",
+      "filePath": "design system/Notas · desktop · Névoa-html/Notas-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Notas · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README — Notas · desktop · Névoa",
+      "summary": "Explica o conteúdo da pasta de export (artboard de notas em desktop no tema Névoa, assets enviados e runtime) e como servi-la para abrir a página sem bloqueio de scripts.",
+      "tags": ["documentation", "design-reference", "mockup", "desktop"],
+      "complexity": "simple",
+      "filePath": "design system/Notas · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Notas · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Runtime minificado do Design Component que renderiza o artboard da lista de notas em desktop; gerado pela ferramenta de design e sem lógica de produto.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Notas · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Névoa e Noite-html/Cores-Temas.dc.html",
+      "type": "file",
+      "name": "Névoa e Noite — cores dos temas (artboard)",
+      "summary": "Artboard que documenta as paletas dos dois temas do produto, Névoa (claro) e Noite (escuro), exibindo amostras de cor, tokens e contrastes em markup estático. É a referência de cores que o pacote de tema e as telas devem seguir.",
+      "tags": ["design-reference", "mockup", "design-tokens", "color-palette", "theming"],
+      "complexity": "simple",
+      "filePath": "design system/Névoa e Noite-html/Cores-Temas.dc.html"
+    },
+    {
+      "id": "document:design system/Névoa e Noite-html/README.md",
+      "type": "document",
+      "name": "README — Névoa e Noite",
+      "summary": "Descreve o export do artboard de cores dos temas, listando artboard, assets e runtime, e reforça que o mockup é referência de valores e não código a ser copiado.",
+      "tags": ["documentation", "design-reference", "theming", "design-tokens"],
+      "complexity": "simple",
+      "filePath": "design system/Névoa e Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Névoa e Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Runtime minificado necessário para exibir o artboard de cores dos temas no navegador; parte do andaime gerado pela ferramenta de design.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Névoa e Noite-html/support.js"
+    },
+    {
+      "id": "document:design system/Serifa · opções-html/README.md",
+      "type": "document",
+      "name": "README — Serifa · opções",
+      "summary": "Nota de contexto do export do estudo tipográfico de fontes serifadas, reiterando que os valores do mockup devem ser replicados nos componentes reais e explicando como visualizar a página.",
+      "tags": ["documentation", "design-reference", "typography", "mockup"],
+      "complexity": "simple",
+      "filePath": "design system/Serifa · opções-html/README.md"
+    },
+    {
+      "id": "file:design system/Serifa · opções-html/Serifa-Opcoes.dc.html",
+      "type": "file",
+      "name": "Serifa — opções tipográficas (artboard)",
+      "summary": "Artboard comparativo de opções de fonte serifada para títulos e textos de destaque, mostrando amostras, tamanhos e entrelinhas por meio de estilos inline. Serve para decidir e documentar a tipografia serifada do design system.",
+      "tags": ["design-reference", "mockup", "typography", "font-specimen", "design-system"],
+      "complexity": "moderate",
+      "filePath": "design system/Serifa · opções-html/Serifa-Opcoes.dc.html"
+    },
+    {
+      "id": "file:design system/Serifa · opções-html/support.js",
+      "type": "file",
+      "name": "support.js (runtime do Design Component)",
+      "summary": "Runtime minificado do Design Component que renderiza o estudo tipográfico no navegador; infraestrutura gerada, sem lógica de produto.",
+      "tags": ["runtime", "bundled", "generated", "design-canvas", "renderer"],
+      "complexity": "simple",
+      "filePath": "design system/Serifa · opções-html/support.js"
+    },
+    {
+      "id": "document:design system/Tarefa · detalhe · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README — Tarefa · detalhe · celular · Noite",
+      "summary": "Documento de referência do mockup de detalhe de tarefa no celular sob o tema Noite, descrevendo o artboard exportado, a pasta de assets e o runtime usado apenas para visualização.",
+      "tags": ["documentation", "design-reference", "mockup", "mobile"],
+      "complexity": "simple",
+      "filePath": "design system/Tarefa · detalhe · celular · Noite-html/README.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:design system/Marca e ícone do app-html/README.md",
+      "target": "file:design system/Marca e ícone do app-html/Marca-Icone.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Marca-html/README.md",
+      "target": "file:design system/Marca-html/Main.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Nota · detalhe · celular · Noite-html/README.md",
+      "target": "file:design system/Nota · detalhe · celular · Noite-html/Nota-Detalhe-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Nota · detalhe · desktop · Névoa-html/README.md",
+      "target": "file:design system/Nota · detalhe · desktop · Névoa-html/Nota-Detalhe-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Notas · celular · Noite-html/README.md",
+      "target": "file:design system/Notas · celular · Noite-html/Notas-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Notas · desktop · Névoa-html/README.md",
+      "target": "file:design system/Notas · desktop · Névoa-html/Notas-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Névoa e Noite-html/README.md",
+      "target": "file:design system/Névoa e Noite-html/Cores-Temas.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Serifa · opções-html/README.md",
+      "target": "file:design system/Serifa · opções-html/Serifa-Opcoes.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Marca e ícone do app-html/Marca-Icone.dc.html",
+      "target": "file:design system/Marca e ícone do app-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Marca-html/Main.dc.html",
+      "target": "file:design system/Marca-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Nota · detalhe · celular · Noite-html/Nota-Detalhe-Celular-Noite.dc.html",
+      "target": "file:design system/Nota · detalhe · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Nota · detalhe · desktop · Névoa-html/Nota-Detalhe-Desktop-Nevoa.dc.html",
+      "target": "file:design system/Nota · detalhe · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Notas · celular · Noite-html/Notas-Celular-Noite.dc.html",
+      "target": "file:design system/Notas · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Notas · desktop · Névoa-html/Notas-Desktop-Nevoa.dc.html",
+      "target": "file:design system/Notas · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Névoa e Noite-html/Cores-Temas.dc.html",
+      "target": "file:design system/Névoa e Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Serifa · opções-html/Serifa-Opcoes.dc.html",
+      "target": "file:design system/Serifa · opções-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

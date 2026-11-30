@@ -1,0 +1,313 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/agent-chat/model-favorites.test.ts",
+      "type": "file",
+      "name": "model-favorites.test.ts",
+      "summary": "Testes do módulo de favoritos de modelos do chat de agente, cobrindo marcação, alternância e filtragem da lista de modelos oferecidos.",
+      "tags": ["testes", "modelos", "favoritos", "chat-agente"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/model-favorites.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/model-favorites.ts",
+      "type": "file",
+      "name": "model-favorites.ts",
+      "summary": "Gerencia os modelos favoritos do chat de agente: verificação, alternância, filtro por busca e persistência em localStorage, além de montar as linhas da lista de modelos por aba.",
+      "tags": ["favoritos", "modelos", "local-storage", "filtro", "chat-agente"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/model-favorites.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "type": "file",
+      "name": "model-selection-store.ts",
+      "summary": "Store externo consumido via useSyncExternalStore que centraliza provedor, modelo e esforço escolhidos no chat de agente, carregando as opções da API e persistindo a seleção.",
+      "tags": ["store", "estado-global", "hook", "modelos", "persistencia"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/model-selection-store.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/model-selection.ts",
+      "type": "file",
+      "name": "model-selection.ts",
+      "summary": "Funções puras de seleção de modelo: leitura e escrita no localStorage, resolução de uma seleção válida para as opções atuais e rótulos exibidos na interface.",
+      "tags": ["selecao", "modelos", "local-storage", "helper", "rotulos"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/model-selection.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/pending-step.test.ts",
+      "type": "file",
+      "name": "pending-step.test.ts",
+      "summary": "Testes do rótulo da etapa pendente exibida enquanto um request do agente está em execução.",
+      "tags": ["testes", "chat-agente", "steps"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/pending-step.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/pending-step.ts",
+      "type": "file",
+      "name": "pending-step.ts",
+      "summary": "Deriva o rótulo da etapa pendente a partir das mensagens e dos steps do request em andamento, priorizando steps abertos e o último step conhecido.",
+      "tags": ["chat-agente", "steps", "rotulos", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/pending-step.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/review-choice.test.ts",
+      "type": "file",
+      "name": "review-choice.test.ts",
+      "summary": "Testes das escolhas de revisão (aprovar/descartar) associadas a um request do agente.",
+      "tags": ["testes", "chat-agente", "revisao"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/review-choice.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/review-choice.ts",
+      "type": "file",
+      "name": "review-choice.ts",
+      "summary": "Resolve e alterna a escolha de revisão de um request do agente, definindo o que acontece quando o usuário toca novamente a mesma opção.",
+      "tags": ["chat-agente", "revisao", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/review-choice.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts",
+      "type": "file",
+      "name": "use-agent-chat-background.test.ts",
+      "summary": "Testes do comportamento de requests do agente executados em background enquanto o usuário navega para outra conversa.",
+      "tags": ["testes", "hook", "chat-agente", "background"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts",
+      "type": "file",
+      "name": "use-agent-chat-hermes.test.ts",
+      "summary": "Testes do fluxo Hermes do chat de agente, verificando posts de mensagens, steps e estados de pensamento contra a API falsa.",
+      "tags": ["testes", "hook", "hermes", "chat-agente"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts",
+      "type": "file",
+      "name": "use-agent-chat-model.test.ts",
+      "summary": "Testes do fluxo de modelo do chat de agente, cobrindo comandos, seleção persistida, posts de modelo e opções carregadas da API.",
+      "tags": ["testes", "hook", "modelos", "chat-agente"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts",
+      "type": "file",
+      "name": "use-agent-chat-open.test.ts",
+      "summary": "Testes da abertura e retomada de conversas do agente a partir de requests persistidos na API falsa.",
+      "tags": ["testes", "hook", "chat-agente", "conversas"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts",
+      "type": "file",
+      "name": "use-agent-chat-process.test.ts",
+      "summary": "Testes do acompanhamento do processamento de requests do agente, cobrindo polling, steps e corpo enviado ao iniciar a execução.",
+      "tags": ["testes", "hook", "chat-agente", "polling"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts",
+      "type": "file",
+      "name": "use-agent-chat-transcription.test.ts",
+      "summary": "Testes do envio de links de vídeo no chat, verificando que o pedido de transcrição é disparado antes dos demais fluxos.",
+      "tags": ["testes", "hook", "transcricao", "chat-agente"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-favorites.ts:filterModels",
+      "type": "function",
+      "name": "filterModels",
+      "summary": "Filtra modelos por busca textual normalizada (sem acentos e minúscula), exigindo que todas as palavras do termo apareçam no nome ou no provedor.",
+      "tags": ["filtro", "busca", "modelos"],
+      "complexity": "simple",
+      "lineRange": { "start": 50, "end": 57 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-favorites.ts:modelRows",
+      "type": "function",
+      "name": "modelRows",
+      "summary": "Monta as linhas da lista de modelos conforme a aba ativa (favoritos ou provedor), aplicando o filtro de busca e marcando cada linha como favorita ou selecionada.",
+      "tags": ["modelos", "lista", "favoritos", "ui-data"],
+      "complexity": "simple",
+      "lineRange": { "start": 63, "end": 81 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-favorites.ts:readStoredFavorites",
+      "type": "function",
+      "name": "readStoredFavorites",
+      "summary": "Lê e valida os favoritos salvos em localStorage, descartando entradas de provedores desconhecidos ou duplicadas.",
+      "tags": ["local-storage", "favoritos", "persistencia"],
+      "complexity": "simple",
+      "lineRange": { "start": 84, "end": 100 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:loadModelOptions",
+      "type": "function",
+      "name": "loadModelOptions",
+      "summary": "Carrega as opções de modelos da API (com cache), resolve a seleção guardada contra elas e publica o novo estado do store, registrando erro em caso de falha.",
+      "tags": ["store", "api", "modelos", "cache"],
+      "complexity": "moderate",
+      "lineRange": { "start": 57, "end": 81 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:modelSelectionForRequest",
+      "type": "function",
+      "name": "modelSelectionForRequest",
+      "summary": "Garante que as opções estejam carregadas e devolve a seleção de modelo a ser enviada em um request do agente.",
+      "tags": ["store", "modelos", "request"],
+      "complexity": "simple",
+      "lineRange": { "start": 96, "end": 103 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:chooseModel",
+      "type": "function",
+      "name": "chooseModel",
+      "summary": "Define o modelo escolhido (opcionalmente junto do provedor) apenas quando ele existe nas opções oferecidas, persistindo a mudança.",
+      "tags": ["store", "modelos", "selecao"],
+      "complexity": "simple",
+      "lineRange": { "start": 118, "end": 124 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:useModelSelection",
+      "type": "function",
+      "name": "useModelSelection",
+      "summary": "Hook que expõe o estado do store de seleção de modelo e ações memorizadas para trocar provedor e recarregar as opções.",
+      "tags": ["hook", "store", "modelos"],
+      "complexity": "moderate",
+      "lineRange": { "start": 167, "end": 183 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection.ts:modelFooter",
+      "type": "function",
+      "name": "modelFooter",
+      "summary": "Monta o rodapé em minúsculas com nome do modelo, rótulo de esforço e provedor, usado na interface do chat.",
+      "tags": ["rotulos", "modelos", "ui-text"],
+      "complexity": "simple",
+      "lineRange": { "start": 40, "end": 42 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection.ts:readStoredSelection",
+      "type": "function",
+      "name": "readStoredSelection",
+      "summary": "Lê a seleção de modelo salva em localStorage, validando provedor e esforço antes de aceitá-la.",
+      "tags": ["local-storage", "selecao", "validacao"],
+      "complexity": "simple",
+      "lineRange": { "start": 53, "end": 70 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/model-selection.ts:resolveSelection",
+      "type": "function",
+      "name": "resolveSelection",
+      "summary": "Ajusta uma seleção possivelmente obsoleta às opções atuais, caindo para o primeiro provedor, modelo e esforço disponíveis.",
+      "tags": ["selecao", "modelos", "fallback"],
+      "complexity": "simple",
+      "lineRange": { "start": 84, "end": 92 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/pending-step.ts:pendingStepLabel",
+      "type": "function",
+      "name": "pendingStepLabel",
+      "summary": "Escolhe qual rótulo de step exibir como pendente, preferindo um step aberto e recorrendo ao último step do request.",
+      "tags": ["chat-agente", "steps", "rotulos"],
+      "complexity": "simple",
+      "lineRange": { "start": 13, "end": 28 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/review-choice.ts:reviewChoiceOf",
+      "type": "function",
+      "name": "reviewChoiceOf",
+      "summary": "Extrai a escolha de revisão já registrada em um request, ou nulo quando ainda não houve decisão.",
+      "tags": ["revisao", "request", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 8, "end": 12 }
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/review-choice.ts:toggledReviewChoice",
+      "type": "function",
+      "name": "toggledReviewChoice",
+      "summary": "Calcula a nova escolha de revisão ao tocar uma opção, removendo a escolha quando a mesma opção é acionada de novo.",
+      "tags": ["revisao", "toggle", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 15, "end": 17 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.test.ts", "target": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "file:apps/web/src/lib/agent-chat/model-selection.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "file:apps/web/src/lib/agent-chat/model-selection.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "file:apps/web/src/lib/api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/pending-step.test.ts", "target": "file:apps/web/src/lib/agent-chat/pending-step.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/pending-step.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/pending-step.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/review-choice.test.ts", "target": "file:apps/web/src/lib/agent-chat/review-choice.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts", "target": "file:apps/web/src/test/fake-api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts", "target": "file:apps/web/src/lib/api/authed-fetch.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts", "target": "file:apps/web/src/test/fake-api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts", "target": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts", "target": "file:apps/web/src/lib/agent-chat/model-selection.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts", "target": "file:apps/web/src/test/fake-api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts", "target": "file:apps/web/src/test/fake-api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts", "target": "file:apps/web/src/lib/api/authed-fetch.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts", "target": "file:apps/web/src/test/fake-api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts", "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts", "target": "file:apps/web/src/test/fake-api/requests.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts", "target": "file:apps/web/src/test/fake-api/transcription.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "function:apps/web/src/lib/agent-chat/model-favorites.ts:filterModels", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "function:apps/web/src/lib/agent-chat/model-favorites.ts:modelRows", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "function:apps/web/src/lib/agent-chat/model-favorites.ts:readStoredFavorites", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:loadModelOptions", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:modelSelectionForRequest", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:chooseModel", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:useModelSelection", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection.ts:modelFooter", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection.ts:readStoredSelection", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection.ts:resolveSelection", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/pending-step.ts", "target": "function:apps/web/src/lib/agent-chat/pending-step.ts:pendingStepLabel", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/review-choice.ts", "target": "function:apps/web/src/lib/agent-chat/review-choice.ts:reviewChoiceOf", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/web/src/lib/agent-chat/review-choice.ts", "target": "function:apps/web/src/lib/agent-chat/review-choice.ts:toggledReviewChoice", "type": "contains", "direction": "forward", "weight": 1.0 },
+
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "function:apps/web/src/lib/agent-chat/model-favorites.ts:filterModels", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "function:apps/web/src/lib/agent-chat/model-favorites.ts:modelRows", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "target": "function:apps/web/src/lib/agent-chat/model-favorites.ts:readStoredFavorites", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:loadModelOptions", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:modelSelectionForRequest", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:chooseModel", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection-store.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection-store.ts:useModelSelection", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection.ts:modelFooter", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection.ts:readStoredSelection", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/model-selection.ts", "target": "function:apps/web/src/lib/agent-chat/model-selection.ts:resolveSelection", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/pending-step.ts", "target": "function:apps/web/src/lib/agent-chat/pending-step.ts:pendingStepLabel", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/review-choice.ts", "target": "function:apps/web/src/lib/agent-chat/review-choice.ts:reviewChoiceOf", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/web/src/lib/agent-chat/review-choice.ts", "target": "function:apps/web/src/lib/agent-chat/review-choice.ts:toggledReviewChoice", "type": "exports", "direction": "forward", "weight": 0.8 },
+
+    { "source": "file:apps/web/src/lib/agent-chat/model-favorites.test.ts", "target": "file:apps/web/src/lib/agent-chat/model-favorites.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/web/src/lib/agent-chat/pending-step.ts", "target": "file:apps/web/src/lib/agent-chat/pending-step.test.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/web/src/lib/agent-chat/review-choice.ts", "target": "file:apps/web/src/lib/agent-chat/review-choice.test.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 }
+  ]
+}

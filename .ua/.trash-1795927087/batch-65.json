@@ -1,0 +1,40 @@
+{
+  "nodes": [
+    {
+      "id": "config:.agents/.skill-lock.json",
+      "type": "config",
+      "name": ".skill-lock.json",
+      "summary": "Registro de estado das skills instaladas na camada `.agents/`: guarda versão do formato, hash de conteúdo, datas de instalação/atualização, agentes de destino e método de cópia. Serve para detectar divergências entre a skill instalada e a fonte canônica antes de reinstalar ou sincronizar.",
+      "tags": ["configuration", "skills", "lockfile", "estado-local", "ai-infra"],
+      "complexity": "simple",
+      "filePath": ".agents/.skill-lock.json"
+    },
+    {
+      "id": "document:.agents/README.md",
+      "type": "document",
+      "name": "README.md (.agents)",
+      "summary": "Documenta a infraestrutura compartilhada de IA versionada em `.agents/`: o que pode entrar (skills, hooks portáveis, exemplos sanitizados de MCP, scripts de validação), o que fica fora do Git (segredos, bancos, caches, worktrees), a ordem de descoberta e precedência e as convenções de `kebab-case` e exemplos `.example.*` validadas por `pnpm agents:validate`.",
+      "tags": ["documentation", "ai-infra", "convencoes", "skills", "governanca"],
+      "complexity": "simple",
+      "filePath": ".agents/README.md"
+    },
+    {
+      "id": "config:.agents/manifest.yaml",
+      "type": "config",
+      "name": "manifest.yaml",
+      "summary": "Manifesto declarativo (schemaVersion 2) que descreve o contrato da camada `.agents/`: lista os componentes (`skills`, `hooks`, `mcp`, `plugins`, `browser`, `environments`, `adapters`, `worktrees`, `scripts`, `docs`), o modo de carregamento de cada um e as regras de segurança, como segredos apenas externos, diretórios de estado local ignorados e exigência de exemplos sanitizados. Não executa nada, apenas descreve o contrato consumido pelos agentes.",
+      "tags": ["configuration", "manifest", "contrato", "ai-infra", "security"],
+      "complexity": "simple",
+      "filePath": ".agents/manifest.yaml"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.agents/README.md",
+      "target": "config:.agents/manifest.yaml",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

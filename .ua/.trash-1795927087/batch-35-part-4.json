@@ -1,0 +1,814 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "file",
+      "name": "request-step-common.ts",
+      "summary": "Utilitários compartilhados pelos workers: envelope runStep com marcação de status, falha tipada e validação de instantes.",
+      "tags": [
+        "utility",
+        "worker",
+        "error-handling",
+        "shared"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-step-common.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "file",
+      "name": "request-steps.ts",
+      "summary": "Constantes e predicados do fluxo: agentes por etapa, rotas de dispatch, tipos de job e reconhecimento do comando fallback.",
+      "tags": [
+        "constants",
+        "dispatch",
+        "typology",
+        "shared"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-steps.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "file",
+      "name": "request-store.ts",
+      "summary": "Contratos de dados do fluxo de pedidos (registro, dispatch, saída, alvo e vínculos) e o helper askedAt usado por toda a camada.",
+      "tags": [
+        "data-model",
+        "types",
+        "request-flow",
+        "shared"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-store.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "type": "file",
+      "name": "request-target-edit-worker.test.ts",
+      "summary": "Testes das edições pontuais por alvo: alimentação, sono, treino e arquivos de configuração de agente.",
+      "tags": [
+        "test",
+        "worker",
+        "artifact",
+        "vitest"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-target-edit-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "type": "file",
+      "name": "request-target-edit-worker.ts",
+      "summary": "Worker que aplica edições pontuais em artefatos (refeição, sono, treino) e em arquivos de configuração de agente, recusando o que não se encaixa.",
+      "tags": [
+        "worker",
+        "artifact",
+        "food",
+        "agent-config"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-target-edit-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "type": "file",
+      "name": "request-target-edit.ts",
+      "summary": "Helper askTarget que consulta o agente com o esquema do alvo e garante que alguma edição foi proposta.",
+      "tags": [
+        "helper",
+        "agent",
+        "edit",
+        "schema"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-target-edit.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-trace.test.ts",
+      "type": "file",
+      "name": "request-trace.test.ts",
+      "summary": "Testes da montagem do rastro legível do pedido: entradas de roteamento, passos, durações e veredictos.",
+      "tags": [
+        "test",
+        "trace",
+        "observability",
+        "vitest"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-trace.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "type": "file",
+      "name": "request-trace.ts",
+      "summary": "Monta o rastro textual do pedido para a UI: roteamento, passos, pensamentos, uso de tokens e resposta final.",
+      "tags": [
+        "trace",
+        "observability",
+        "formatting",
+        "agent"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-trace.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "file",
+      "name": "request-view.ts",
+      "summary": "Converte o registro do pedido no DTO consumido pelo cliente, reunindo mensagem de falha, passos, rastro e entidades gravadas.",
+      "tags": [
+        "dto",
+        "view-model",
+        "request-flow",
+        "api-handler"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-view.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-step-common.ts:StepFailure",
+      "type": "class",
+      "name": "StepFailure",
+      "summary": "Erro tipado de passo, carregando o código de falha que o store grava e a UI exibe.",
+      "tags": [
+        "error-handling",
+        "step",
+        "shared"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-step-common.ts",
+      "lineRange": {
+        "start": 12,
+        "end": 17
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-step-common.ts:runStep",
+      "type": "function",
+      "name": "runStep",
+      "summary": "Envelope comum dos workers: valida o passo em andamento, marca como executando, roda o corpo e registra a falha.",
+      "tags": [
+        "wrapper",
+        "step",
+        "worker"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-step-common.ts",
+      "lineRange": {
+        "start": 36,
+        "end": 57
+      }
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-target-edit-worker.ts:RequestTargetEditWorker",
+      "type": "class",
+      "name": "RequestTargetEditWorker",
+      "summary": "Aplica edições pontuais por tipo de alvo (refeição, sono, treino, arquivo de agente) e confirma o lote no banco.",
+      "tags": [
+        "worker",
+        "artifact",
+        "food",
+        "agent-config"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "lineRange": {
+        "start": 41,
+        "end": 200
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-target-edit.ts:askTarget",
+      "type": "function",
+      "name": "askTarget",
+      "summary": "Consulta o agente com o esquema do alvo e falha quando nenhuma edição foi proposta.",
+      "tags": [
+        "helper",
+        "agent",
+        "edit"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-target-edit.ts",
+      "lineRange": {
+        "start": 11,
+        "end": 28
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-trace.ts:formatDuration",
+      "type": "function",
+      "name": "formatDuration",
+      "summary": "Formata uma duração em milissegundos para segundos legíveis.",
+      "tags": [
+        "formatting",
+        "duration",
+        "trace"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-trace.ts",
+      "lineRange": {
+        "start": 60,
+        "end": 63
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-trace.ts:routingEntry",
+      "type": "function",
+      "name": "routingEntry",
+      "summary": "Monta a entrada de roteamento do rastro: respostas do JEV, escolha final, dúvidas e passos chamados.",
+      "tags": [
+        "trace",
+        "routing",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-trace.ts",
+      "lineRange": {
+        "start": 108,
+        "end": 149
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-trace.ts:stepEntry",
+      "type": "function",
+      "name": "stepEntry",
+      "summary": "Monta a entrada de um passo, com duração, tokens, entrada e resultado resumidos.",
+      "tags": [
+        "trace",
+        "step",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-trace.ts",
+      "lineRange": {
+        "start": 161,
+        "end": 230
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-trace.ts:answerEntry",
+      "type": "function",
+      "name": "answerEntry",
+      "summary": "Monta a entrada da resposta final, listando entidades gravadas e passos que falharam.",
+      "tags": [
+        "trace",
+        "answer",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-trace.ts",
+      "lineRange": {
+        "start": 253,
+        "end": 282
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-trace.ts:toRequestTrace",
+      "type": "function",
+      "name": "toRequestTrace",
+      "summary": "Costura todas as entradas na ordem do pedido e devolve o rastro completo com métricas agregadas.",
+      "tags": [
+        "trace",
+        "aggregation",
+        "observability"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-trace.ts",
+      "lineRange": {
+        "start": 289,
+        "end": 320
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-view.ts:toRequestDto",
+      "type": "function",
+      "name": "toRequestDto",
+      "summary": "Converte o registro do pedido em DTO de tela, com mensagem, passos, passo em execução, rastro e entidades.",
+      "tags": [
+        "dto",
+        "view-model",
+        "request-flow"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-view.ts",
+      "lineRange": {
+        "start": 39,
+        "end": 87
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "class:apps/api/src/api-core/requests/request-step-common.ts:StepFailure",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "class:apps/api/src/api-core/requests/request-step-common.ts:StepFailure",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "function:apps/api/src/api-core/requests/request-step-common.ts:runStep",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "function:apps/api/src/api-core/requests/request-step-common.ts:runStep",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-store.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-store.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-store.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-store.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-store.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-target-edit-worker.ts:RequestTargetEditWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-target-edit-worker.ts:RequestTargetEditWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "target": "function:apps/api/src/api-core/requests/request-target-edit.ts:askTarget",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "target": "function:apps/api/src/api-core/requests/request-target-edit.ts:askTarget",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:formatDuration",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:formatDuration",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:routingEntry",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:stepEntry",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:answerEntry",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:toRequestTrace",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "function:apps/api/src/api-core/requests/request-trace.ts:toRequestTrace",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "function:apps/api/src/api-core/requests/request-view.ts:toRequestDto",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "function:apps/api/src/api-core/requests/request-view.ts:toRequestDto",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-view.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-trace.ts",
+      "target": "file:apps/api/src/api-core/requests/request-trace.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

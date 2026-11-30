@@ -1,0 +1,408 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "language": "kotlin",
+      "sizeLines": 93,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "language": "kotlin",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 111,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "language": "kotlin",
+      "sizeLines": 590,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "language": "kotlin",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "language": "kotlin",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "language": "kotlin",
+      "sizeLines": 93,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "language": "kotlin",
+      "sizeLines": 189,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt",
+      "language": "kotlin",
+      "sizeLines": 182,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt",
+      "language": "kotlin",
+      "sizeLines": 206,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "language": "kotlin",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 605,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 407,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "language": "kotlin",
+      "sizeLines": 219,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt",
+      "language": "kotlin",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 920,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 295,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt",
+      "language": "kotlin",
+      "sizeLines": 468,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt",
+      "language": "kotlin",
+      "sizeLines": 832,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditIcons.kt",
+      "language": "kotlin",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt",
+      "language": "kotlin",
+      "sizeLines": 125,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 296,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 586,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt",
+      "language": "kotlin",
+      "sizeLines": 282,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt",
+      "language": "kotlin",
+      "sizeLines": 357,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt",
+      "language": "kotlin",
+      "sizeLines": 128,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "language": "kotlin",
+      "sizeLines": 363,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt",
+      "language": "kotlin",
+      "sizeLines": 320,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt",
+      "language": "kotlin",
+      "sizeLines": 160,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt",
+      "language": "kotlin",
+      "sizeLines": 154,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "language": "kotlin",
+      "sizeLines": 245,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt",
+      "language": "kotlin",
+      "sizeLines": 98,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt",
+      "language": "kotlin",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskMealContent.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ChatConversation.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/RecurrenceRow.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditFields.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditIcons.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditProjectField.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskEditArtifactsSection.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/RecurrenceRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchyEditor.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestFollow.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskHierarchySection.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskProjectPicker.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/SubtaskDrawer.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskGlyphs.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskPriority.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRowLayout.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskSituation.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ]
+  }
+}

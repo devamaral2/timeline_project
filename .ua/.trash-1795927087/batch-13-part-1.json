@@ -1,0 +1,948 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "file",
+      "name": "ChatReviewTest.kt",
+      "summary": "Testes do fluxo de revisão das conversas: o ChatViewModel lê, alterna e persiste a escolha Revisada/Guardada de cada turno, inclusive quando a API falha e ao sair da tela.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "review",
+        "view-model"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt:ChatReviewTest",
+      "type": "class",
+      "name": "ChatReviewTest",
+      "summary": "Suíte que monta o ChatViewModel com um backend de teste e verifica os ícones de revisão sob a última resposta, o PUT da escolha e o retorno ao estado anterior em caso de erro.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "review"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "lineRange": [
+        47,
+        209
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "file",
+      "name": "ChatTranscriptionTest.kt",
+      "summary": "Testes do pedido de transcrição disparado quando a mensagem é apenas um link de vídeo: aviso de fila, status do envio, duplicidade e precedência sobre os modos Hermes e model.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "transcription",
+        "youtube"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt:ChatTranscriptionTest",
+      "type": "class",
+      "name": "ChatTranscriptionTest",
+      "summary": "Suíte do ChatViewModel focada em transcrição, cobrindo link solto versus link dentro de frase e as mensagens de erro exibidas para o usuário.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "transcription"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "lineRange": [
+        49,
+        260
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "file",
+      "name": "ChatViewModelTest.kt",
+      "summary": "Maior suíte do chat: cobre envio e acompanhamento de requests, polling, cancelamento, retry, modos Hermes/model, seleção de modelo, conversas paralelas na strip e o estado animado do bot.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "polling",
+        "view-model"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt:ChatViewModelTest",
+      "type": "class",
+      "name": "ChatViewModelTest",
+      "summary": "Suíte extensa do ChatViewModel que valida payloads HTTP, mapeamento de status para textos do web, expiração de sessão, limites de polling e a relação entre picker de modelo e cada turno.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "view-model"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "lineRange": [
+        64,
+        1285
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "file",
+      "name": "ChatVoiceTest.kt",
+      "summary": "Testes do ditado por voz no chat: início automático do microfone, envio por silêncio de 1800 ms, comandos falados, permissões e convivência com o campo de texto.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "voice",
+        "permissions"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt:ChatVoiceTest",
+      "type": "class",
+      "name": "ChatVoiceTest",
+      "summary": "Suíte que simula um reconhecedor de fala e verifica transcrições cumulativas, descarte de comandos como \"para\", erros silenciosos e o fluxo de permissão do microfone.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "voice"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "lineRange": [
+        51,
+        553
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "type": "file",
+      "name": "DocumentDetailViewModelTest.kt",
+      "summary": "Testes da tela de detalhe de documento: leitura por tipo, ações de edição e exclusão conforme a origem, polling de alimento em cálculo e pull-to-refresh.",
+      "tags": [
+        "test",
+        "unit-test",
+        "documents",
+        "view-model",
+        "pull-to-refresh"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt:DocumentDetailViewModelTest",
+      "type": "class",
+      "name": "DocumentDetailViewModelTest",
+      "summary": "Suíte do DocumentDetailViewModel que distingue documento próprio, global e de tipo desconhecido, além de validar confirmação de exclusão e re-leitura após edição por IA.",
+      "tags": [
+        "test",
+        "unit-test",
+        "documents",
+        "detail"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "lineRange": [
+        42,
+        599
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt:ChatReviewTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt:ChatReviewTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatReviewTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt:ChatTranscriptionTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt:ChatTranscriptionTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatTranscriptionTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt:ChatViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt:ChatViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt:ChatVoiceTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt:ChatVoiceTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatVoiceTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt:DocumentDetailViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt:DocumentDetailViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/documents/DocumentDetailViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

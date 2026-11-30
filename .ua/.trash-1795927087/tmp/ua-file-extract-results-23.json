@@ -1,0 +1,1551 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 31,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 31,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 31,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/api-core/transcription/video-article.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "provisionalVideoTitle",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "videoId"
+          ]
+        },
+        {
+          "name": "videoDocumentTitle",
+          "startLine": 8,
+          "endLine": 8,
+          "params": [
+            "title"
+          ]
+        },
+        {
+          "name": "composeVideoArticle",
+          "startLine": 14,
+          "endLine": 28,
+          "params": [
+            "video",
+            "markdown",
+            "extra"
+          ]
+        },
+        {
+          "name": "composeRequestArticle",
+          "startLine": 31,
+          "endLine": 39,
+          "params": [
+            "data",
+            "markdown",
+            "extra"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "provisionalVideoTitle",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "videoDocumentTitle",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "composeVideoArticle",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "composeRequestArticle",
+          "line": 31,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "composeVideoArticle",
+          "callee": "extra.title?.trim",
+          "lineNumber": 19
+        },
+        {
+          "caller": "composeVideoArticle",
+          "callee": "composeReadingArticle",
+          "lineNumber": 20
+        },
+        {
+          "caller": "composeVideoArticle",
+          "callee": "videoDocumentTitle",
+          "lineNumber": 22
+        },
+        {
+          "caller": "composeVideoArticle",
+          "callee": "provisionalVideoTitle",
+          "lineNumber": 22
+        },
+        {
+          "caller": "composeRequestArticle",
+          "callee": "composeVideoArticle",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/common/http-errors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 37,
+      "classes": [
+        {
+          "name": "HttpError",
+          "startLine": 9,
+          "endLine": 17,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "BadRequestError",
+          "startLine": 19,
+          "endLine": 23,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ForbiddenError",
+          "startLine": 25,
+          "endLine": 29,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "NotFoundError",
+          "startLine": 31,
+          "endLine": 35,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ConflictError",
+          "startLine": 37,
+          "endLine": 41,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "HttpError",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "BadRequestError",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "ForbiddenError",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "NotFoundError",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "ConflictError",
+          "line": 37,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 14
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 21
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 27
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 33
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 39
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 0,
+        "classCount": 5
+      }
+    },
+    {
+      "path": "apps/api/src/common/http-status.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 71,
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/common/http-status.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 58,
+      "functions": [
+        {
+          "name": "httpStatusFor",
+          "startLine": 34,
+          "endLine": 59,
+          "params": [
+            "error"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "httpStatusFor",
+          "line": 34,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/common/openapi-operations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 528,
+      "nonEmptyLines": 510,
+      "functions": [
+        {
+          "name": "instant",
+          "startLine": 156,
+          "endLine": 156,
+          "params": [
+            "description"
+          ]
+        },
+        {
+          "name": "limit",
+          "startLine": 157,
+          "endLine": 160,
+          "params": [
+            "max",
+            "fallback"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "documentedSchemas",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "documentedTags",
+          "line": 115,
+          "isDefault": false
+        },
+        {
+          "name": "documentedOperations",
+          "line": 173,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/config/body-limits.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 8,
+      "exports": [
+        {
+          "name": "DAILY_READING_BODY_LIMIT_BYTES",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "API_BODY_LIMIT_BYTES",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/index.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 29,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/ports.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 18,
+      "nonEmptyLines": 18,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/cancel-request/cancel-request.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 59,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 11,
+          "endLine": 34,
+          "params": [
+            "kind"
+          ]
+        },
+        {
+          "name": "post",
+          "startLine": 36,
+          "endLine": 39,
+          "params": [
+            "app"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 15
+        },
+        {
+          "caller": "setup",
+          "callee": "order.push",
+          "lineNumber": 16
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 21
+        },
+        {
+          "caller": "setup",
+          "callee": "order.push",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 26
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 27
+        },
+        {
+          "caller": "setup",
+          "callee": "cancelRequestRoute",
+          "lineNumber": 28
+        },
+        {
+          "caller": "post",
+          "callee": "app.inject",
+          "lineNumber": 37
+        },
+        {
+          "caller": "post",
+          "callee": "JSON.parse",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/cancel-request/cancel-request.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 29,
+      "functions": [
+        {
+          "name": "cancelRequestRoute",
+          "startLine": 17,
+          "endLine": 31,
+          "params": [
+            "requests",
+            "transcription"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "cancelRequestOperation",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "cancelRequestRoute",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cancelRequestRoute",
+          "callee": "requests.view",
+          "lineNumber": 26
+        },
+        {
+          "caller": "cancelRequestRoute",
+          "callee": "transcription.execute",
+          "lineNumber": 27
+        },
+        {
+          "caller": "cancelRequestRoute",
+          "callee": "requests.cancel",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-artifact/create-artifact.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 97,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 12,
+          "endLine": 21,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "id",
+            "userId"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 13
+        },
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 15
+        },
+        {
+          "caller": "setup",
+          "callee": "createArtifactRoute",
+          "lineNumber": 17
+        },
+        {
+          "caller": "task",
+          "callee": "Task.create",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-artifact/create-artifact.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "createArtifactRoute",
+          "startLine": 15,
+          "endLine": 23,
+          "params": [
+            "createArtifact"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createArtifactOperation",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "createArtifactRoute",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createArtifactRoute",
+          "callee": "assertArtifactRequest",
+          "lineNumber": 19
+        },
+        {
+          "caller": "createArtifactRoute",
+          "callee": "createArtifact.execute",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-artifact/create-artifact.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 153,
+      "nonEmptyLines": 123,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 10,
+          "endLine": 14,
+          "params": [
+            "options"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 16,
+          "endLine": 18,
+          "params": [
+            "id",
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 11
+        },
+        {
+          "caller": "task",
+          "callee": "Task.create",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-artifact/create-artifact.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 40,
+      "nonEmptyLines": 37,
+      "classes": [
+        {
+          "name": "CreateArtifactUseCase",
+          "startLine": 9,
+          "endLine": 40,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "CreateArtifactUseCase",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "youtubeSaveOf",
+          "lineNumber": 25
+        },
+        {
+          "caller": "execute",
+          "callee": "this.transcribe.execute",
+          "lineNumber": 28
+        },
+        {
+          "caller": "execute",
+          "callee": "planArtifactLinks",
+          "lineNumber": 29
+        },
+        {
+          "caller": "execute",
+          "callee": "uniqueIds",
+          "lineNumber": 29
+        },
+        {
+          "caller": "execute",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 30
+        },
+        {
+          "caller": "execute",
+          "callee": "this.artifactBuilder.fromCreateInput",
+          "lineNumber": 33
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock",
+          "lineNumber": 33
+        },
+        {
+          "caller": "execute",
+          "callee": "planArtifactLinks",
+          "lineNumber": 35
+        },
+        {
+          "caller": "execute",
+          "callee": "uniqueIds",
+          "lineNumber": 35
+        },
+        {
+          "caller": "execute",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-project/create-project.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 11,
+          "endLine": 19,
+          "params": []
+        },
+        {
+          "name": "post",
+          "startLine": 21,
+          "endLine": 24,
+          "params": [
+            "app",
+            "body"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 13
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "createProjectRoute",
+          "lineNumber": 14
+        },
+        {
+          "caller": "post",
+          "callee": "app.inject",
+          "lineNumber": 22
+        },
+        {
+          "caller": "post",
+          "callee": "JSON.parse",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-project/create-project.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 20,
+      "functions": [
+        {
+          "name": "createProjectRoute",
+          "startLine": 14,
+          "endLine": 22,
+          "params": [
+            "createProject"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createProjectOperation",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "createProjectRoute",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createProjectRoute",
+          "callee": "assertProjectFields",
+          "lineNumber": 18
+        },
+        {
+          "caller": "createProjectRoute",
+          "callee": "createProject.execute",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-project/create-project.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 15,
+      "nonEmptyLines": 13,
+      "classes": [
+        {
+          "name": "CreateProjectUseCase",
+          "startLine": 6,
+          "endLine": 15,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "CreateProjectUseCase",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "normalizeProjectName",
+          "lineNumber": 11
+        },
+        {
+          "caller": "execute",
+          "callee": "this.projects.create",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-recurrence/create-recurrence.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 92,
+      "nonEmptyLines": 80,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 21,
+          "endLine": 31,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 25
+        },
+        {
+          "caller": "setup",
+          "callee": "createRecurrenceRoute",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-recurrence/create-recurrence.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "createRecurrenceRoute",
+          "startLine": 15,
+          "endLine": 23,
+          "params": [
+            "createRecurrence"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createRecurrenceOperation",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "createRecurrenceRoute",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createRecurrenceRoute",
+          "callee": "assertRecurrenceTemplate",
+          "lineNumber": 19
+        },
+        {
+          "caller": "createRecurrenceRoute",
+          "callee": "createRecurrence.execute",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-recurrence/create-recurrence.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 21,
+      "classes": [
+        {
+          "name": "CreateRecurrenceUseCase",
+          "startLine": 7,
+          "endLine": 23,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "CreateRecurrenceUseCase",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "prepareRecurrence",
+          "lineNumber": 15
+        },
+        {
+          "caller": "execute",
+          "callee": "this.recurrences.save",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-recurrence/recurrences.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 376,
+      "nonEmptyLines": 320,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 27,
+          "endLine": 41,
+          "params": [
+            "clock",
+            "options"
+          ]
+        },
+        {
+          "name": "daysOf",
+          "startLine": 53,
+          "endLine": 55,
+          "params": [
+            "database"
+          ]
+        },
+        {
+          "name": "on",
+          "startLine": 57,
+          "endLine": 59,
+          "params": [
+            "database",
+            "day"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 28
+        },
+        {
+          "caller": "daysOf",
+          "callee": "database.tasks.map((task) => task.occurrence?.occurrenceOn).sort",
+          "lineNumber": 54
+        },
+        {
+          "caller": "daysOf",
+          "callee": "database.tasks.map",
+          "lineNumber": 54
+        },
+        {
+          "caller": "on",
+          "callee": "database.tasks.find",
+          "lineNumber": 58
+        },
+        {
+          "caller": "hourOf",
+          "callee": "on(database, day).startedAt?.toISOString",
+          "lineNumber": 183
+        },
+        {
+          "caller": "hourOf",
+          "callee": "on",
+          "lineNumber": 183
+        }
+      ],
+      "metrics": {
+        "importCount": 10,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/create-task/create-task.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "createTaskRoute",
+          "startLine": 15,
+          "endLine": 23,
+          "params": [
+            "createTask"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createTaskOperation",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "createTaskRoute",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createTaskRoute",
+          "callee": "assertTaskFields",
+          "lineNumber": 19
+        },
+        {
+          "caller": "createTaskRoute",
+          "callee": "createTask.execute",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-artifact/delete-artifact.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 66,
+      "nonEmptyLines": 54,
+      "functions": [
+        {
+          "name": "note",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "id",
+            "userId"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 16,
+          "endLine": 24,
+          "params": [
+            "artifacts"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "note",
+          "callee": "Artifact.create",
+          "lineNumber": 13
+        },
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 17
+        },
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 18
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 19
+        },
+        {
+          "caller": "setup",
+          "callee": "deleteArtifactRoute",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-artifact/delete-artifact.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 17,
+      "functions": [
+        {
+          "name": "deleteArtifactRoute",
+          "startLine": 12,
+          "endLine": 19,
+          "params": [
+            "deleteArtifact"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "deleteArtifactOperation",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "deleteArtifactRoute",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "deleteArtifactRoute",
+          "callee": "deleteArtifact.execute",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-artifact/delete-artifact.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 85,
+      "nonEmptyLines": 69,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 11,
+          "endLine": 15,
+          "params": [
+            "artifacts",
+            "tasks"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-artifact/delete-artifact.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 18,
+      "classes": [
+        {
+          "name": "DeleteArtifactUseCase",
+          "startLine": 5,
+          "endLine": 20,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "DeleteArtifactUseCase",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.artifactRepository.findById",
+          "lineNumber": 9
+        },
+        {
+          "caller": "execute",
+          "callee": "isAgentFileArtifactType",
+          "lineNumber": 12
+        },
+        {
+          "caller": "execute",
+          "callee": "isRouterArtifactType",
+          "lineNumber": 15
+        },
+        {
+          "caller": "execute",
+          "callee": "this.artifactRepository.delete",
+          "lineNumber": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-recurrence/delete-recurrence.route.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 50,
+      "functions": [
+        {
+          "name": "recurrence",
+          "startLine": 21,
+          "endLine": 23,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "setup",
+          "startLine": 25,
+          "endLine": 35,
+          "params": [
+            "recurrencesToSeed"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "recurrence",
+          "callee": "Recurrence.create",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 26
+        },
+        {
+          "caller": "setup",
+          "callee": "repository.save",
+          "lineNumber": 28
+        },
+        {
+          "caller": "setup",
+          "callee": "createFastifyInstance",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setup",
+          "callee": "registerApiRoutes",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "deleteRecurrenceRoute",
+          "lineNumber": 30
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-recurrence/delete-recurrence.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 17,
+      "functions": [
+        {
+          "name": "deleteRecurrenceRoute",
+          "startLine": 12,
+          "endLine": 19,
+          "params": [
+            "deleteRecurrence"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "deleteRecurrenceOperation",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "deleteRecurrenceRoute",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "deleteRecurrenceRoute",
+          "callee": "deleteRecurrence.execute",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-recurrence/delete-recurrence.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 17,
+      "classes": [
+        {
+          "name": "DeleteRecurrenceUseCase",
+          "startLine": 7,
+          "endLine": 19,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "DeleteRecurrenceUseCase",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.recurrences.findById",
+          "lineNumber": 14
+        },
+        {
+          "caller": "execute",
+          "callee": "this.recurrences.delete",
+          "lineNumber": 17
+        },
+        {
+          "caller": "execute",
+          "callee": "todayOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-task/delete-task.route.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 15,
+      "functions": [
+        {
+          "name": "deleteTaskRoute",
+          "startLine": 12,
+          "endLine": 17,
+          "params": [
+            "deleteTask"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "deleteTaskOperation",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "deleteTaskRoute",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "deleteTaskRoute",
+          "callee": "deleteTask.execute",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/delete-task/delete-task.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 69,
+      "nonEmptyLines": 53,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 9,
+          "endLine": 13,
+          "params": [
+            "tasks"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

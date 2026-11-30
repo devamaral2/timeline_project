@@ -1,0 +1,864 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/notes/MarkdownEditor.test.tsx",
+      "type": "file",
+      "name": "MarkdownEditor.test.tsx",
+      "summary": "Testes do editor de markdown, cobrindo atalhos de formatação, continuação de listas e a alternância entre edição e pré-visualização.",
+      "tags": [
+        "test",
+        "markdown",
+        "component",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/MarkdownEditor.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "type": "file",
+      "name": "MarkdownEditor.tsx",
+      "summary": "Editor de markdown com abas de modo, barra de ferramentas, atalhos de teclado (negrito, itálico, links, listas) e pré-visualização embutida via MarkdownView.",
+      "tags": [
+        "notes",
+        "markdown",
+        "editor",
+        "component",
+        "keyboard"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/MarkdownEditor.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/MarkdownEditor.tsx:MarkdownEditor",
+      "type": "function",
+      "name": "MarkdownEditor",
+      "summary": "Gerencia seleção do textarea, aplica transformações de formatação e alterna entre os modos de edição e leitura.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        33,
+        140
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/MarkdownView.test.tsx",
+      "type": "file",
+      "name": "MarkdownView.test.tsx",
+      "summary": "Testes da renderização de markdown, incluindo links externos, imagens, embeds do YouTube e âncoras internas.",
+      "tags": [
+        "test",
+        "markdown",
+        "component",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/MarkdownView.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "file",
+      "name": "MarkdownView.tsx",
+      "summary": "Renderiza markdown das notas com componentes próprios: links externos seguros, imagens resolvidas, player de YouTube para links isolados e navegação por âncoras internas.",
+      "tags": [
+        "notes",
+        "markdown",
+        "renderer",
+        "component",
+        "youtube"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/MarkdownView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/MarkdownView.tsx:MarkdownImage",
+      "type": "function",
+      "name": "MarkdownImage",
+      "summary": "Renderiza imagens remotas ou locais, resolvendo o caminho pelo contexto da nota.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        49
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/MarkdownView.tsx:YouTubePlayer",
+      "type": "function",
+      "name": "YouTubePlayer",
+      "summary": "Transforma um link do YouTube em um embed com título, canal e fallback quando o vídeo não é reconhecido.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        78,
+        99
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/MarkdownView.tsx:MarkdownView",
+      "type": "function",
+      "name": "MarkdownView",
+      "summary": "Memoiza a árvore markdown, intercepta cliques em âncoras internas e renderiza o conteúdo com as classes do módulo.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        128,
+        156
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "type": "file",
+      "name": "MealGenerationStatus.tsx",
+      "summary": "Indicador compacto do estado de geração automática de uma refeição (pendente, pronta ou com falha).",
+      "tags": [
+        "notes",
+        "meal",
+        "status",
+        "component"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/notes/MealGenerationStatus.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/MealGenerationStatus.tsx:MealGenerationStatus",
+      "type": "function",
+      "name": "MealGenerationStatus",
+      "summary": "Lê o estado de geração da refeição e exibe o rótulo e o tom visual correspondentes.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        4,
+        14
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/MealRecipeView.test.tsx",
+      "type": "file",
+      "name": "MealRecipeView.test.tsx",
+      "summary": "Testes da visualização de receita de refeição, verificando ingredientes, porções e passos de preparo.",
+      "tags": [
+        "test",
+        "meal",
+        "component",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/notes/MealRecipeView.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "type": "file",
+      "name": "MealRecipeView.tsx",
+      "summary": "Renderiza a receita gerada para uma refeição: metadados de porções e tempo, ingredientes e modo de preparo em listas numeradas.",
+      "tags": [
+        "notes",
+        "meal",
+        "recipe",
+        "component"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/MealRecipeView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/MealRecipeView.tsx:MealRecipeView",
+      "type": "function",
+      "name": "MealRecipeView",
+      "summary": "Monta as seções da receita e usa chaves estáveis para ingredientes e passos repetidos.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        21,
+        57
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/NoteBody.test.tsx",
+      "type": "file",
+      "name": "NoteBody.test.tsx",
+      "summary": "Testes dos corpos de nota por tipo (refeição, treino, sono), conferindo totais, macros e resumos exibidos.",
+      "tags": [
+        "test",
+        "notes",
+        "component",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/NoteBody.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "type": "file",
+      "name": "NoteBody.tsx",
+      "summary": "Corpos especializados das notas de saúde: refeição com macros e calorias, treino com séries por exercício e sono com comparação da agenda. Inclui blocos recolhíveis e métricas.",
+      "tags": [
+        "notes",
+        "health",
+        "nutrition",
+        "training",
+        "component"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/notes/NoteBody.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:Collapsible",
+      "type": "function",
+      "name": "Collapsible",
+      "summary": "Seção recolhível com título, resumo e conteúdo, controlando o estado aberto/fechado.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        21,
+        46
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:macroShares",
+      "type": "function",
+      "name": "macroShares",
+      "summary": "Converte os totais de macros em percentuais de calorias arredondados para a barra de distribuição.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        88,
+        94
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:Macros",
+      "type": "function",
+      "name": "Macros",
+      "summary": "Desenha a barra de distribuição de macronutrientes com rótulos acessíveis e valores em gramas.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        96,
+        123
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:MealNote",
+      "type": "function",
+      "name": "MealNote",
+      "summary": "Resume uma refeição com calorias, itens consumidos e a distribuição de macros.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        128,
+        163
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:workoutSummary",
+      "type": "function",
+      "name": "workoutSummary",
+      "summary": "Monta o texto de resumo de um treino com duração, distância, pace e número de exercícios.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        165,
+        174
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:TrainingNote",
+      "type": "function",
+      "name": "TrainingNote",
+      "summary": "Exibe totais do dia de treino e detalha cada sessão com séries agrupadas por exercício.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        176,
+        212
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteBody.tsx:SleepNote",
+      "type": "function",
+      "name": "SleepNote",
+      "summary": "Compara as horas dormidas com o tempo registrado na agenda e destaca a diferença.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        214,
+        226
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "type": "file",
+      "name": "NoteDetailScreen.tsx",
+      "summary": "Tela de detalhe de uma nota: carrega o artefato, trata estados de carregamento e ausência, oferece ações de editar/excluir e pull-to-refresh.",
+      "tags": [
+        "notes",
+        "screen",
+        "detail",
+        "component",
+        "routing"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/NoteDetailScreen.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/notes/NoteDetailScreen.tsx:NoteDetailScreen",
+      "type": "function",
+      "name": "NoteDetailScreen",
+      "summary": "Orquestra busca, refresh, exclusão e navegação para edição, compondo cabeçalho, conteúdo e tarefas vinculadas.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        37,
+        190
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/notes/NoteSheet.test.tsx",
+      "type": "file",
+      "name": "NoteSheet.test.tsx",
+      "summary": "Testes do sheet/ícone de nota, verificando a quantidade de traços e o glifo renderizado para cada tipo.",
+      "tags": [
+        "test",
+        "notes",
+        "component",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/notes/NoteSheet.test.tsx"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.test.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.test.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownEditor.tsx:MarkdownEditor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownEditor.tsx:MarkdownEditor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "target": "file:apps/web/src/components/tasks/new-task-forms/field-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "target": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.test.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownView.tsx:MarkdownImage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownView.tsx:YouTubePlayer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownView.tsx:YouTubePlayer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownView.tsx:MarkdownView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "function:apps/web/src/components/notes/MarkdownView.tsx:MarkdownView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "file:apps/web/src/components/notes/markdown.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "file:apps/web/src/lib/notes/anchors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "target": "function:apps/web/src/components/notes/MealGenerationStatus.tsx:MealGenerationStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "target": "function:apps/web/src/components/notes/MealGenerationStatus.tsx:MealGenerationStatus",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "target": "file:apps/web/src/lib/notes/meal-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealRecipeView.test.tsx",
+      "target": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "target": "function:apps/web/src/components/notes/MealRecipeView.tsx:MealRecipeView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "target": "function:apps/web/src/components/notes/MealRecipeView.tsx:MealRecipeView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "target": "file:apps/web/src/components/notes/meal-recipe.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-detail-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.test.tsx",
+      "target": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:Collapsible",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:Collapsible",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:macroShares",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:macroShares",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:Macros",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:MealNote",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:MealNote",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:workoutSummary",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:TrainingNote",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:TrainingNote",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:SleepNote",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "function:apps/web/src/components/notes/NoteBody.tsx:SleepNote",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "file:apps/web/src/components/notes/note-body.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-detail-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "function:apps/web/src/components/notes/NoteDetailScreen.tsx:NoteDetailScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "function:apps/web/src/components/notes/NoteDetailScreen.tsx:NoteDetailScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/components/notes/DeleteNoteDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/notes/meal-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.test.tsx",
+      "target": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownEditor.test.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MarkdownView.test.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/MealRecipeView.test.tsx",
+      "target": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteBody.test.tsx",
+      "target": "file:apps/web/src/components/notes/NoteBody.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/NoteSheet.test.tsx",
+      "target": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

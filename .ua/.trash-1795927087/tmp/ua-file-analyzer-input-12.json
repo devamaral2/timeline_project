@@ -1,0 +1,373 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 6,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "language": "typescript",
+      "sizeLines": 32,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "language": "typescript",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "language": "typescript",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts",
+      "language": "typescript",
+      "sizeLines": 3,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "language": "typescript",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/rate-limit-key.ts",
+      "language": "typescript",
+      "sizeLines": 6,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts",
+      "language": "typescript",
+      "sizeLines": 3,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 110,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/logout-all/http/logout-all.routes.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/logout-all/usecases/logout-all.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/logout/http/logout.routes.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/logout/usecases/logout.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/refresh-token/http/refresh-token.routes.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/api-gateway.upgrade.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 178,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/api-gateway.forward.ts",
+      "language": "typescript",
+      "sizeLines": 42,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/api-upgrade-proxy.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/device-gateway.test.ts",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/gateway-policy.test.ts",
+      "language": "typescript",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/gateway-policy.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/auth-error-response.test.ts",
+      "language": "typescript",
+      "sizeLines": 155,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/auth-error-response.ts",
+      "language": "typescript",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/feature-routing.test.ts",
+      "language": "typescript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts": [
+      "apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "apps/auth/src/http/validation.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts"
+    ],
+    "apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts": [
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/testing/create-test-app.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts",
+      "apps/auth/src/testing/test-user.ts"
+    ],
+    "apps/auth/src/features/login-with-password/http/login-with-password.routes.ts": [
+      "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "apps/auth/src/http/validation.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/login-with-password/postgres-login.repository.test.ts": [
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/features/login-with-password/postgres-login.repository.ts"
+    ],
+    "apps/auth/src/features/login-with-password/postgres-login.repository.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/auth-core/persistence/postgres-access.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts": [
+      "apps/auth/src/features/login-with-password/services/login-credential-checker.ts"
+    ],
+    "apps/auth/src/features/login-with-password/services/login-credential-checker.ts": [
+      "apps/auth/src/auth-core/password/password-hasher.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts": [
+      "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts",
+      "apps/auth/src/features/login-with-password/services/rate-limit/rate-limit-key.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts": [
+      "apps/auth/src/features/login-with-password/services/rate-limit/rate-limit-key.ts",
+      "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts"
+    ],
+    "apps/auth/src/features/login-with-password/services/rate-limit/rate-limit-key.ts": [
+      "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts"
+    ],
+    "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts": [],
+    "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.test.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/domain/users/user.ts",
+      "apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "apps/auth/src/testing/authentication-repository.double.ts"
+    ],
+    "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/domain/users/user.ts",
+      "apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts"
+    ],
+    "apps/auth/src/features/logout-all/http/logout-all.routes.ts": [
+      "apps/auth/src/features/logout-all/usecases/logout-all.usecase.ts",
+      "apps/auth/src/server/guards.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/logout-all/usecases/logout-all.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/logout/http/logout.routes.ts": [
+      "apps/auth/src/features/logout/usecases/logout.usecase.ts",
+      "apps/auth/src/http/validation.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/logout/usecases/logout.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/features/refresh-token/http/refresh-token.routes.ts": [
+      "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts",
+      "apps/auth/src/http/validation.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.test.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts"
+    ],
+    "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/domain/sessions/session.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/http/api-gateway.upgrade.integration.test.ts": [
+      "apps/auth/src/testing/create-test-app.ts"
+    ],
+    "apps/auth/src/http/api-proxy/api-gateway.forward.ts": [
+      "apps/auth/src/config/env.ts"
+    ],
+    "apps/auth/src/http/api-proxy/api-upgrade-proxy.ts": [],
+    "apps/auth/src/http/api-proxy/device-gateway.test.ts": [
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "apps/auth/src/testing/create-test-app.ts",
+      "apps/auth/src/testing/fake-http-server.ts",
+      "apps/auth/src/testing/in-memory-device-key.repository.ts"
+    ],
+    "apps/auth/src/http/api-proxy/gateway-policy.test.ts": [
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/http/api-proxy/gateway-policy.ts"
+    ],
+    "apps/auth/src/http/api-proxy/gateway-policy.ts": [],
+    "apps/auth/src/http/auth-error-response.test.ts": [
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/http/auth-error-response.ts"
+    ],
+    "apps/auth/src/http/auth-error-response.ts": [
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/logger.ts"
+    ],
+    "apps/auth/src/http/feature-routing.test.ts": [
+      "apps/auth/src/testing/create-test-app.ts"
+    ]
+  }
+}

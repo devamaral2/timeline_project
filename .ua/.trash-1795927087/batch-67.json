@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "config:.agents/environments/local/.env.example",
+      "type": "config",
+      "name": ".env.example",
+      "summary": "Modelo de variáveis de ambiente do ambiente local efêmero de testes de IA: nome do projeto Compose, portas de PostgreSQL e Grafana, senhas e tags das imagens de auth, api e web. Todos os valores são placeholders; o .env real fica fora do Git.",
+      "tags": ["configuration", "environment-variables", "docker-compose", "local-development"],
+      "complexity": "simple",
+      "filePath": ".agents/environments/local/.env.example"
+    },
+    {
+      "id": "document:.agents/environments/local/README.md",
+      "type": "document",
+      "name": "README.md",
+      "summary": "Documenta o ambiente local efêmero de IA: explica que o Compose sobe PostgreSQL, Grafana e placeholders de auth, api e web, que a fila de jobs de IA é uma tabela do próprio PostgreSQL (sem broker) e mostra os comandos de up/down por profile.",
+      "tags": ["documentation", "local-development", "docker-compose", "ai-testing", "setup-guide"],
+      "complexity": "simple",
+      "filePath": ".agents/environments/local/README.md"
+    },
+    {
+      "id": "service:.agents/environments/local/compose.yaml",
+      "type": "service",
+      "name": "compose.yaml",
+      "summary": "Define o ambiente Compose isolado para testes de IA, com PostgreSQL 16 e Grafana 11 sob o profile ia-staging e serviços auth, api e web sob o profile ia-staging-app; portas presas a 127.0.0.1 e volumes nomeados para dados.",
+      "tags": ["infra", "containerization", "docker-compose", "postgresql", "observability"],
+      "complexity": "simple",
+      "filePath": ".agents/environments/local/compose.yaml"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.agents/environments/local/README.md",
+      "target": "service:.agents/environments/local/compose.yaml",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/environments/local/README.md",
+      "target": "config:.agents/environments/local/.env.example",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "service:.agents/environments/local/compose.yaml",
+      "target": "config:.agents/environments/local/.env.example",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,718 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "type": "file",
+      "name": "http-contract.integration.test.ts",
+      "summary": "Teste de integração do contrato HTTP do auth: sobe o app real e percorre login, refresh, convites, chaves de dispositivo, proxy para a API e limites de corpo, conferindo status e corpo vazio conforme o inventário.",
+      "tags": [
+        "integration-test",
+        "http-contract",
+        "openapi",
+        "auth",
+        "fastify"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/auth/src/http/http-contract.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/http-contract.inventory.ts",
+      "type": "file",
+      "name": "http-contract.inventory.ts",
+      "summary": "Inventário declarativo das operações HTTP documentadas do auth, com método, rota, autenticação e schema de resposta, consumido pelos testes de contrato e pela documentação.",
+      "tags": [
+        "http-contract",
+        "inventory",
+        "openapi",
+        "data-model"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/http-contract.inventory.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/openapi.ts",
+      "type": "file",
+      "name": "openapi.ts",
+      "summary": "Monta o documento OpenAPI 3 do serviço de autenticação com builders de schema e resposta, exportado como authOpenApiDocument para a rota de documentação e os testes de contrato.",
+      "tags": [
+        "openapi",
+        "documentation",
+        "api-contract",
+        "schema"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/openapi.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "type": "file",
+      "name": "signing-key-startup.integration.test.ts",
+      "summary": "Teste de integração que valida a inicialização da chave de assinatura: JWKS público disponível, ETag respondido e garantia de chave ativa no boot do runtime.",
+      "tags": [
+        "integration-test",
+        "jwks",
+        "jwt",
+        "startup",
+        "security"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/signing-key-startup.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/validation.ts",
+      "type": "file",
+      "name": "validation.ts",
+      "summary": "Utilitário de validação de entrada HTTP que aplica um schema Zod ao corpo da requisição e converte falhas em RequestValidationError com status 400.",
+      "tags": [
+        "validation",
+        "zod",
+        "http",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/http/validation.ts"
+    },
+    {
+      "id": "file:apps/auth/src/main.ts",
+      "type": "file",
+      "name": "main.ts",
+      "summary": "Ponto de entrada do processo de autenticação: carrega o .env do monorepo, inicia o runtime via startAuth e registra shutdown gracioso em SIGINT e SIGTERM.",
+      "tags": [
+        "entry-point",
+        "bootstrap",
+        "lifecycle",
+        "signals"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/main.ts"
+    },
+    {
+      "id": "file:apps/auth/src/production-chain.integration.test.ts",
+      "type": "file",
+      "name": "production-chain.integration.test.ts",
+      "summary": "Teste de integração que sobe processos reais de auth e API em portas livres e exercita a cadeia de produção completa, incluindo seed no SQLite e conferência das requisições de agentes.",
+      "tags": [
+        "integration-test",
+        "process-orchestration",
+        "auth",
+        "e2e"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/auth/src/production-chain.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/auth-server.test.ts",
+      "type": "file",
+      "name": "auth-server.test.ts",
+      "summary": "Testes do factory createAuthHttpServer com dependências falsas, cobrindo correlation id, tratamento central de erros, rotas de health/JWKS/documentação e 404.",
+      "tags": [
+        "test",
+        "http-server",
+        "fastify",
+        "error-handling"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/server/auth-server.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/auth-server.ts",
+      "type": "file",
+      "name": "auth-server.ts",
+      "summary": "Factory do servidor Fastify do auth: parsers de conteúdo, hook de contexto de requisição, handler de erro padronizado e registro das rotas de feature, health, JWKS, documentação e proxy.",
+      "tags": [
+        "http-server",
+        "fastify",
+        "composition",
+        "middleware",
+        "security"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/server/auth-server.ts"
+    },
+    {
+      "id": "function:apps/auth/src/http/validation.ts:parseRequest",
+      "type": "function",
+      "name": "parseRequest",
+      "summary": "Executa safeParse do schema Zod no valor recebido e lança RequestValidationError com a mensagem do primeiro problema quando a validação falha.",
+      "tags": [
+        "validation",
+        "zod",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        22,
+        26
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/main.ts:bootstrap",
+      "type": "function",
+      "name": "bootstrap",
+      "summary": "Lê o ambiente do runtime, carrega o .env da raiz do monorepo, chama startAuth, imprime a porta e amarra o shutdown gracioso aos sinais do processo.",
+      "tags": [
+        "entry-point",
+        "bootstrap",
+        "lifecycle"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        5,
+        22
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/production-chain.integration.test.ts:startProcess",
+      "type": "function",
+      "name": "startProcess",
+      "summary": "Spawn de um processo de app com ambiente customizado, acumulando stdout/stderr e devolvendo um stop que encerra o processo com fallback de kill.",
+      "tags": [
+        "test-helper",
+        "process",
+        "orchestration"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        66
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/production-chain.integration.test.ts:freePorts",
+      "type": "function",
+      "name": "freePorts",
+      "summary": "Reserva N portas livres abrindo servidores efêmeros em paralelo e devolvendo os números antes de fechá-los.",
+      "tags": [
+        "test-helper",
+        "network",
+        "ports"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        69,
+        79
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/production-chain.integration.test.ts:waitForHttp",
+      "type": "function",
+      "name": "waitForHttp",
+      "summary": "Faz polling em uma URL até receber resposta HTTP ou estourar o timeout, usado para esperar os processos subirem.",
+      "tags": [
+        "test-helper",
+        "polling",
+        "http"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        81,
+        95
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/production-chain.integration.test.ts:isPortFree",
+      "type": "function",
+      "name": "isPortFree",
+      "summary": "Verifica se uma porta está disponível tentando escutar nela e fechando o servidor em seguida.",
+      "tags": [
+        "test-helper",
+        "network",
+        "ports"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        98,
+        111
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/auth-server.test.ts:dependencies",
+      "type": "function",
+      "name": "dependencies",
+      "summary": "Monta o conjunto de dependências falsas do servidor de auth, permitindo sobrescrever banco, serviços de crypto e canais de log.",
+      "tags": [
+        "test-helper",
+        "fixtures",
+        "dependencies"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        37,
+        56
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/auth-server.ts:parseProxyJsonBody",
+      "type": "function",
+      "name": "parseProxyJsonBody",
+      "summary": "Parser de corpo application/json do escopo de proxy: lê o buffer, trata corpo vazio e responde 400 em JSON inválido.",
+      "tags": [
+        "http-server",
+        "body-parser",
+        "proxy"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        66,
+        86
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/auth-server.ts:registerProxyRoutes",
+      "type": "function",
+      "name": "registerProxyRoutes",
+      "summary": "Cria um escopo Fastify encapsulado com parsers próprios e registra nele as rotas de autenticação e de proxy da API.",
+      "tags": [
+        "http-server",
+        "fastify",
+        "proxy"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        93,
+        105
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/auth-server.ts:addMigratedBodyParsers",
+      "type": "function",
+      "name": "addMigratedBodyParsers",
+      "summary": "Registra parsers de corpo para os content-types migrados (json, text e form), garantindo o formato esperado pelas rotas.",
+      "tags": [
+        "http-server",
+        "body-parser",
+        "fastify"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        123,
+        137
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/auth-server.ts:createAuthHttpServer",
+      "type": "function",
+      "name": "createAuthHttpServer",
+      "summary": "Cria a instância Fastify do auth, instala o hook de contexto e correlation id, o error handler padronizado, os guards e todos os grupos de rotas, retornando listen e close.",
+      "tags": [
+        "http-server",
+        "composition",
+        "middleware",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        148,
+        213
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/auth/src/http/validation.ts",
+      "target": "function:apps/auth/src/http/validation.ts:parseRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/validation.ts",
+      "target": "function:apps/auth/src/http/validation.ts:parseRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/main.ts",
+      "target": "function:apps/auth/src/main.ts:bootstrap",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/production-chain.integration.test.ts",
+      "target": "function:apps/auth/src/production-chain.integration.test.ts:startProcess",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/production-chain.integration.test.ts",
+      "target": "function:apps/auth/src/production-chain.integration.test.ts:freePorts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/production-chain.integration.test.ts",
+      "target": "function:apps/auth/src/production-chain.integration.test.ts:waitForHttp",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/production-chain.integration.test.ts",
+      "target": "function:apps/auth/src/production-chain.integration.test.ts:isPortFree",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "function:apps/auth/src/server/auth-server.test.ts:dependencies",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "function:apps/auth/src/server/auth-server.ts:parseProxyJsonBody",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "function:apps/auth/src/server/auth-server.ts:registerProxyRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "function:apps/auth/src/server/auth-server.ts:addMigratedBodyParsers",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "function:apps/auth/src/server/auth-server.ts:createAuthHttpServer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "function:apps/auth/src/server/auth-server.ts:createAuthHttpServer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/common/secret-generator.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/config/security-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/http/http-contract.inventory.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/http/openapi.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/testing/create-test-app.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/testing/fake-http-server.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "target": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "target": "file:apps/auth/src/auth-core/security/jwt.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "target": "file:apps/auth/src/testing/create-test-app.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/main.ts",
+      "target": "file:apps/auth/src/composition-root.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/main.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/main.ts",
+      "target": "file:apps/auth/src/config/load-env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/production-chain.integration.test.ts",
+      "target": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/production-chain.integration.test.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/db/readiness.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/domain/crypto/jwk.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/http/openapi.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.test.ts",
+      "target": "file:apps/auth/src/server/auth-server.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/config/security-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/http/auth-error-response.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/documentation.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/feature.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/health.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/jwks.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/proxy.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/http-contract.inventory.ts",
+      "target": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/http/openapi.ts",
+      "target": "file:apps/auth/src/http/http-contract.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/auth-server.ts",
+      "target": "file:apps/auth/src/server/auth-server.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/notifications/due-notifications.test.ts",
+      "type": "file",
+      "name": "due-notifications.test.ts",
+      "summary": "Testes do cálculo de notificações devidas e do feed, cobrindo janela de recuperação, antecedências e chaves já disparadas.",
+      "tags": [
+        "testes",
+        "notificacoes",
+        "agenda",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notifications/due-notifications.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "file",
+      "name": "due-notifications.ts",
+      "summary": "Motor das notificações locais: determina quais itens estão devidos dentro da janela de recuperação, gera chaves estáveis, persiste as chaves disparadas e lidas no localStorage e monta o feed de recentes e próximos.",
+      "tags": [
+        "notificacoes",
+        "agenda",
+        "localstorage",
+        "persistencia"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notifications/due-notifications.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notifications/due-notifications.ts:dueNotificationsOf",
+      "type": "function",
+      "name": "dueNotificationsOf",
+      "summary": "Filtra as fontes cujo horário de lembrete já passou e ainda não foram disparadas, separando as que expiraram.",
+      "tags": [
+        "notificacoes",
+        "filtro",
+        "lembretes"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 68,
+        "end": 96
+      },
+      "filePath": "apps/web/src/lib/notifications/due-notifications.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notifications/due-notifications.ts:readFiredKeys",
+      "type": "function",
+      "name": "readFiredKeys",
+      "summary": "Lê do localStorage o mapa de chaves já disparadas.",
+      "tags": [
+        "localstorage",
+        "persistencia",
+        "notificacoes"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 114,
+        "end": 116
+      },
+      "filePath": "apps/web/src/lib/notifications/due-notifications.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notifications/due-notifications.ts:recordFiredKeys",
+      "type": "function",
+      "name": "recordFiredKeys",
+      "summary": "Registra no localStorage as chaves recém-disparadas, descartando entradas inválidas.",
+      "tags": [
+        "localstorage",
+        "persistencia",
+        "notificacoes"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 119,
+        "end": 129
+      },
+      "filePath": "apps/web/src/lib/notifications/due-notifications.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notifications/due-notifications.ts:notificationFeedOf",
+      "type": "function",
+      "name": "notificationFeedOf",
+      "summary": "Monta o feed combinando notificações recentes e próximas, ordenando e limitando os itens futuros.",
+      "tags": [
+        "notificacoes",
+        "feed",
+        "ordenacao"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 154,
+        "end": 184
+      },
+      "filePath": "apps/web/src/lib/notifications/due-notifications.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notifications/load-notification-sources.ts",
+      "type": "file",
+      "name": "load-notification-sources.ts",
+      "summary": "Carrega em paralelo a agenda e as tarefas rastreadas dentro da janela de histórico e antecedência, deduplicando por id para alimentar as notificações.",
+      "tags": [
+        "notificacoes",
+        "carregamento",
+        "agenda",
+        "tarefas"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notifications/load-notification-sources.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notifications/load-notification-sources.ts:loadNotificationSources",
+      "type": "function",
+      "name": "loadNotificationSources",
+      "summary": "Busca agenda e tarefas rastreadas com tolerância a falhas e devolve as fontes únicas por id.",
+      "tags": [
+        "notificacoes",
+        "carregamento",
+        "deduplicacao"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 14,
+        "end": 29
+      },
+      "filePath": "apps/web/src/lib/notifications/load-notification-sources.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notifications/use-due-notifications.ts",
+      "type": "file",
+      "name": "use-due-notifications.ts",
+      "summary": "Hook que avalia as notificações devidas a cada mudança de fonte ou relógio, registra as chaves disparadas e entrega a lista para o callback.",
+      "tags": [
+        "notificacoes",
+        "hook",
+        "agendamento",
+        "efeito"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notifications/use-due-notifications.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notifications/use-due-notifications.ts:useDueNotifications",
+      "type": "function",
+      "name": "useDueNotifications",
+      "summary": "Encapsula refs, estado das devidas e o efeito que dispara o callback `onDue` com as notificações prontas.",
+      "tags": [
+        "hook",
+        "notificacoes",
+        "efeito"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 20,
+        "end": 55
+      },
+      "filePath": "apps/web/src/lib/notifications/use-due-notifications.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/projects/project-mark.test.ts",
+      "type": "file",
+      "name": "project-mark.test.ts",
+      "summary": "Teste que valida a cor (matiz) gerada para a marca visual de um projeto a partir do seu identificador.",
+      "tags": [
+        "testes",
+        "projetos",
+        "marca",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/projects/project-mark.test.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.test.ts",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:dueNotificationsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:dueNotificationsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:readFiredKeys",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:readFiredKeys",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:recordFiredKeys",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:recordFiredKeys",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:notificationFeedOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/due-notifications.ts:notificationFeedOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/load-notification-sources.ts",
+      "target": "function:apps/web/src/lib/notifications/load-notification-sources.ts:loadNotificationSources",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/load-notification-sources.ts",
+      "target": "function:apps/web/src/lib/notifications/load-notification-sources.ts:loadNotificationSources",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/load-notification-sources.ts",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/load-notification-sources.ts",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/use-due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/use-due-notifications.ts:useDueNotifications",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/use-due-notifications.ts",
+      "target": "function:apps/web/src/lib/notifications/use-due-notifications.ts:useDueNotifications",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/use-due-notifications.ts",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/projects/project-mark.test.ts",
+      "target": "file:apps/web/src/lib/projects/project-mark.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notifications/due-notifications.ts",
+      "target": "file:apps/web/src/lib/notifications/due-notifications.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/projects/project-mark.test.ts",
+      "target": "file:apps/web/src/lib/projects/project-mark.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/lib/notifications/load-notification-sources.ts:loadNotificationSources",
+      "target": "function:apps/web/src/lib/api/tasks.ts:listAgenda",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

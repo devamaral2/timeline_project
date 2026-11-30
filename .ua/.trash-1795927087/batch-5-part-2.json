@@ -1,0 +1,1029 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "type": "file",
+      "name": "ArtifactContent.kt",
+      "summary": "Renderiza o conteúdo específico de cada tipo de artefato — nota de texto, refeição com macros e receita e treino com séries — na tela de detalhe.",
+      "tags": [
+        "compose",
+        "documents",
+        "artifact",
+        "ui",
+        "nutrition"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:ArtifactContent",
+      "type": "function",
+      "name": "ArtifactContent",
+      "summary": "Despacha o desenho do artefato conforme o tipo e o conteúdo disponível.",
+      "tags": [
+        "documents",
+        "artifact",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        94,
+        135
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:MealContent",
+      "type": "function",
+      "name": "MealContent",
+      "summary": "Ficha da refeição com macros, lista de alimentos e a receita quando existe.",
+      "tags": [
+        "nutrition",
+        "artifact",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        284,
+        312
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:Macros",
+      "type": "function",
+      "name": "Macros",
+      "summary": "Barras e números dos macros totais da refeição.",
+      "tags": [
+        "nutrition",
+        "chart",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        314,
+        381
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:RecipeView",
+      "type": "function",
+      "name": "RecipeView",
+      "summary": "Receita do artefato de alimento, com ingredientes, passos e tempos.",
+      "tags": [
+        "nutrition",
+        "recipe",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        421,
+        499
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:TrainingContent",
+      "type": "function",
+      "name": "TrainingContent",
+      "summary": "Ficha do treino com o resumo e as séries de cada exercício.",
+      "tags": [
+        "training",
+        "artifact",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        518,
+        541
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:WorkoutRow",
+      "type": "function",
+      "name": "WorkoutRow",
+      "summary": "Linha de um exercício do treino com séries, carga e repetições.",
+      "tags": [
+        "training",
+        "list",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        543,
+        672
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "type": "file",
+      "name": "DocumentDetailScreen.kt",
+      "summary": "Tela de leitura de um artefato: barra superior com ações, blocos de fatos, seções de tarefas ligadas e de registros, além do diálogo de exclusão.",
+      "tags": [
+        "compose",
+        "documents",
+        "screen",
+        "ui",
+        "navigation"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DocumentDetailPage",
+      "type": "function",
+      "name": "DocumentDetailPage",
+      "summary": "Página do detalhe do artefato, com ViewModel Hilt e navegação de volta, edição e exclusão.",
+      "tags": [
+        "documents",
+        "screen",
+        "hilt"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        70,
+        100
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DocumentDetailContent",
+      "type": "function",
+      "name": "DocumentDetailContent",
+      "summary": "Conteúdo do detalhe com os estados de carregamento, erro, ausência e pronto.",
+      "tags": [
+        "documents",
+        "screen",
+        "state"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        118,
+        170
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:TopBar",
+      "type": "function",
+      "name": "TopBar",
+      "summary": "Barra superior com voltar, menu de ações e o disparo do diálogo de exclusão.",
+      "tags": [
+        "documents",
+        "toolbar",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        178,
+        244
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DeleteDialog",
+      "type": "function",
+      "name": "DeleteDialog",
+      "summary": "Diálogo de confirmação de exclusão da nota, com progresso e erro.",
+      "tags": [
+        "documents",
+        "dialog",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        246,
+        286
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:TaskLinkRow",
+      "type": "function",
+      "name": "TaskLinkRow",
+      "summary": "Linha de uma tarefa ligada ao artefato, com tempo relativo e abertura do detalhe.",
+      "tags": [
+        "documents",
+        "task-link",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        413,
+        439
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "type": "file",
+      "name": "DocumentDetailViewModel.kt",
+      "summary": "ViewModel Hilt do detalhe do artefato: carrega a nota, faz polling enquanto a refeição é gerada, recarrega ao puxar e exclui com confirmação.",
+      "tags": [
+        "viewmodel",
+        "documents",
+        "hilt",
+        "polling",
+        "state"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:DocumentDetailViewModel",
+      "type": "class",
+      "name": "DocumentDetailViewModel",
+      "summary": "ViewModel do detalhe: estados da tela, polling da refeição e exclusão do artefato.",
+      "tags": [
+        "viewmodel",
+        "documents",
+        "hilt"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        81,
+        225
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:DocumentDetailUiState",
+      "type": "class",
+      "name": "DocumentDetailUiState",
+      "summary": "Estados do detalhe: carregando, ausente, erro e pronto com o artefato e o diálogo.",
+      "tags": [
+        "state",
+        "documents",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        38,
+        79
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:pull",
+      "type": "function",
+      "name": "pull",
+      "summary": "Puxar para recarregar o artefato, mantendo o conteúdo em caso de falha.",
+      "tags": [
+        "documents",
+        "refresh",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        116,
+        131
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:confirmDelete",
+      "type": "function",
+      "name": "confirmDelete",
+      "summary": "Confirma a exclusão do artefato e devolve a mensagem quando falha.",
+      "tags": [
+        "documents",
+        "delete",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        189,
+        203
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:syncPolling",
+      "type": "function",
+      "name": "syncPolling",
+      "summary": "Liga ou desliga o polling enquanto uma refeição está sendo gerada.",
+      "tags": [
+        "documents",
+        "polling",
+        "lifecycle"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        214,
+        224
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "type": "file",
+      "name": "DocumentEditScreen.kt",
+      "summary": "Formulário de criação e edição de artefato de texto, com escolha de tipo, tags sugeridas, vínculo de tarefas e pré-visualização markdown.",
+      "tags": [
+        "compose",
+        "documents",
+        "form",
+        "ui",
+        "editor"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditPage",
+      "type": "function",
+      "name": "DocumentEditPage",
+      "summary": "Página do formulário com ViewModel Hilt, saída ao salvar e voltar.",
+      "tags": [
+        "documents",
+        "form",
+        "hilt"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        85,
+        97
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditScreen",
+      "type": "function",
+      "name": "DocumentEditScreen",
+      "summary": "Estrutura do formulário com cabeçalho, corpo do formulário e rodapé de salvar.",
+      "tags": [
+        "documents",
+        "form",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        99,
+        140
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditActions",
+      "type": "class",
+      "name": "DocumentEditActions",
+      "summary": "Contrato das ações do formulário que o ViewModel implementa e a pré-visualização substitui.",
+      "tags": [
+        "form",
+        "contract",
+        "documents"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        143,
+        175
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:KindSelect",
+      "type": "function",
+      "name": "KindSelect",
+      "summary": "Seletor do tipo de artefato (nota ou alimento) com o formulário específico de cada um.",
+      "tags": [
+        "form",
+        "selection",
+        "documents"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        248,
+        586
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "type": "file",
+      "name": "DocumentEditViewModel.kt",
+      "summary": "ViewModel Hilt do editor de artefato: carrega a nota, mantém o rascunho, sugere tags, busca tarefas para ligar e salva ou cria tratando revisão desatualizada.",
+      "tags": [
+        "viewmodel",
+        "documents",
+        "form",
+        "hilt",
+        "state"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:DocumentEditViewModel",
+      "type": "class",
+      "name": "DocumentEditViewModel",
+      "summary": "ViewModel do editor: rascunho, tags, vínculo de tarefas, salvamento e criação de nota ou alimento.",
+      "tags": [
+        "viewmodel",
+        "documents",
+        "form"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        125,
+        387
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:DocumentEditUiState",
+      "type": "class",
+      "name": "DocumentEditUiState",
+      "summary": "Estados do editor: carregando, falha, não editável e o formulário com rascunho e revisão.",
+      "tags": [
+        "state",
+        "documents",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        75,
+        119
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:save",
+      "type": "function",
+      "name": "save",
+      "summary": "Salva a nota existente ou cria a nova, tratando conflito de revisão e mensagens de erro.",
+      "tags": [
+        "documents",
+        "save",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        317,
+        356
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:suggestTags",
+      "type": "function",
+      "name": "suggestTags",
+      "summary": "Sugere tags a partir do nome e do texto, com espera depois da última tecla.",
+      "tags": [
+        "documents",
+        "tags",
+        "search"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        244,
+        266
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:openTaskPicker",
+      "type": "function",
+      "name": "openTaskPicker",
+      "summary": "Abre a folha de tarefas para ligar ao artefato.",
+      "tags": [
+        "documents",
+        "task-link",
+        "picker"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        269,
+        282
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:form",
+      "type": "function",
+      "name": "form",
+      "summary": "Converte o artefato carregado no rascunho do formulário.",
+      "tags": [
+        "documents",
+        "form",
+        "mapping"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        192,
+        211
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:ArtifactContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:ArtifactContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:MealContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:MealContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:Macros",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:Macros",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:RecipeView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:RecipeView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:TrainingContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:TrainingContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:WorkoutRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt:WorkoutRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DocumentDetailPage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DocumentDetailPage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DocumentDetailContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DocumentDetailContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:TopBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:TopBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DeleteDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:DeleteDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:TaskLinkRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt:TaskLinkRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:DocumentDetailViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:DocumentDetailViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:DocumentDetailUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:DocumentDetailUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:pull",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:pull",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:confirmDelete",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:confirmDelete",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:syncPolling",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt:syncPolling",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditPage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditPage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:DocumentEditActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:KindSelect",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt:KindSelect",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:DocumentEditViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:DocumentEditViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:DocumentEditUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:DocumentEditUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:save",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:save",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:suggestTags",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:suggestTags",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:openTaskPicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:openTaskPicker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:form",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt:form",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/ArtifactContent.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/HumanTaskSearch.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

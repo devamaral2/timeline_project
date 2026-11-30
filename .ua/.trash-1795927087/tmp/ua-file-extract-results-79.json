@@ -1,0 +1,419 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 10,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 10,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 10
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/api-core/requests/agents/agent-file-edit.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 37,
+      "nonEmptyLines": 28,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 33
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/artifact-edit.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 43,
+      "nonEmptyLines": 34,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/chat-title.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 33,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/entity.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 152,
+      "nonEmptyLines": 127,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "`tasks`: tarefas novas",
+          "level": 2,
+          "line": 75
+        },
+        {
+          "heading": "`artifacts`: artefatos de texto novos",
+          "level": 2,
+          "line": 91
+        },
+        {
+          "heading": "`series`: séries novas",
+          "level": 2,
+          "line": 100
+        },
+        {
+          "heading": "`taskEdits`: mudanças em tarefas que já existem",
+          "level": 2,
+          "line": 111
+        },
+        {
+          "heading": "`artifactEdits`: mudanças em artefatos de texto que já existem",
+          "level": 2,
+          "line": 121
+        },
+        {
+          "heading": "`seriesEdits`: mudanças em séries que já existem",
+          "level": 2,
+          "line": 127
+        },
+        {
+          "heading": "`query`: consulta de leitura",
+          "level": 2,
+          "line": 132
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 136
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/failure-explainer.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 44,
+      "nonEmptyLines": 34,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Significado dos códigos",
+          "level": 1,
+          "line": 26
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 39
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/food-edit.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 38,
+      "nonEmptyLines": 29,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/query.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 31,
+      "nonEmptyLines": 23,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/sleep-edit.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 38,
+      "nonEmptyLines": 29,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/task-edit.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 76,
+      "nonEmptyLines": 67,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 66
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/training-edit.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 49,
+      "nonEmptyLines": 40,
+      "sections": [
+        {
+          "heading": "Papel",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Entrada",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "Saída",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "Regras",
+          "level": 1,
+          "line": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    }
+  ]
+}

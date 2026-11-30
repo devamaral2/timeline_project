@@ -1,0 +1,360 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "packages/contracts/src/schemas.ts",
+      "language": "typescript",
+      "sizeLines": 494,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/index.ts",
+      "language": "typescript",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/index.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/agenda.ts",
+      "language": "typescript",
+      "sizeLines": 168,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/agent-files.ts",
+      "language": "typescript",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/agent-request.ts",
+      "language": "typescript",
+      "sizeLines": 286,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/document-edit.ts",
+      "language": "typescript",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/documents.ts",
+      "language": "typescript",
+      "sizeLines": 273,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/entity-edit.ts",
+      "language": "typescript",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/execution.ts",
+      "language": "typescript",
+      "sizeLines": 101,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/executor.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/model-favorites.ts",
+      "language": "typescript",
+      "sizeLines": 147,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/notifications.ts",
+      "language": "typescript",
+      "sizeLines": 148,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/project.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/projects.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/recurrence.ts",
+      "language": "typescript",
+      "sizeLines": 161,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/session.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/summary-cards.ts",
+      "language": "typescript",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-artifacts.ts",
+      "language": "typescript",
+      "sizeLines": 253,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-detail.ts",
+      "language": "typescript",
+      "sizeLines": 234,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-drawers.ts",
+      "language": "typescript",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-edit.ts",
+      "language": "typescript",
+      "sizeLines": 308,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-hierarchy.ts",
+      "language": "typescript",
+      "sizeLines": 143,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-list.ts",
+      "language": "typescript",
+      "sizeLines": 251,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/tasks.ts",
+      "language": "typescript",
+      "sizeLines": 159,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/timeline.ts",
+      "language": "typescript",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/transcription.ts",
+      "language": "typescript",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/youtube.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/generate-fixtures.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "packages/contracts/src/schemas.ts": [
+      "packages/contracts/src/tasks/agent-status-groups.ts"
+    ],
+    "packages/theme/src/index.ts": [],
+    "packages/timeline/src/index.ts": [],
+    "scripts/mobile/fixtures/agenda.ts": [
+      "apps/web/src/components/agenda/agenda-data.ts",
+      "apps/web/src/components/agenda/agenda-timing.ts",
+      "apps/web/src/components/agenda/free-time.ts",
+      "packages/contracts/src/schemas.ts",
+      "packages/timeline/src/index.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/agent-files.ts": [
+      "packages/contracts/src/schemas.ts",
+      "packages/timeline/src/index.ts",
+      "scripts/mobile/fixtures/project.ts",
+      "scripts/mobile/generate-fixtures.ts"
+    ],
+    "scripts/mobile/fixtures/agent-request.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts",
+      "apps/web/src/lib/tasks/chat-conversation.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts",
+      "scripts/mobile/fixtures/task-detail.ts"
+    ],
+    "scripts/mobile/fixtures/document-edit.ts": [
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/documents.ts": [
+      "apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "apps/web/src/lib/artifacts/artifact-model.ts",
+      "apps/web/src/lib/notes/meal-generation.ts",
+      "apps/web/src/lib/notes/notes-model.ts",
+      "apps/web/src/lib/tasks/task-detail-format.ts",
+      "packages/contracts/src/schemas.ts"
+    ],
+    "scripts/mobile/fixtures/entity-edit.ts": [
+      "apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "apps/web/src/lib/notes/meal-generation.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/execution.ts": [
+      "apps/web/src/lib/tasks/execution-runs.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/executor.ts": [
+      "apps/web/src/lib/artifacts/artifact-model.ts",
+      "apps/web/src/lib/tasks/view-mode.ts"
+    ],
+    "scripts/mobile/fixtures/model-favorites.ts": [
+      "apps/web/src/lib/agent-chat/model-favorites.ts",
+      "packages/contracts/src/schemas.ts"
+    ],
+    "scripts/mobile/fixtures/notifications.ts": [
+      "apps/web/src/components/tasks/task-visuals.ts",
+      "apps/web/src/lib/notifications/due-notifications.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/project.ts": [],
+    "scripts/mobile/fixtures/projects.ts": [
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/recurrence.ts": [
+      "apps/web/src/components/task-detail/task-draft.ts",
+      "apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/session.ts": [
+      "scripts/mobile/generate-fixtures.ts"
+    ],
+    "scripts/mobile/fixtures/summary-cards.ts": [
+      "apps/web/src/lib/notes/summary-cards.samples.ts",
+      "apps/web/src/lib/notes/summary-cards.ts"
+    ],
+    "scripts/mobile/fixtures/task-artifacts.ts": [
+      "apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "apps/web/src/components/task-detail/task-draft.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/task-detail.ts": [
+      "apps/web/src/lib/tasks/card-text.ts",
+      "apps/web/src/lib/tasks/maps-link.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/task-drawers.ts": [
+      "apps/web/src/lib/tasks/task-drawers.ts",
+      "apps/web/src/lib/tasks/task-groups.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts",
+      "scripts/mobile/fixtures/tasks.ts"
+    ],
+    "scripts/mobile/fixtures/task-edit.ts": [
+      "apps/web/src/components/task-detail/task-draft.ts",
+      "apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/task-hierarchy.ts": [
+      "apps/web/src/components/task-detail/task-draft.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/task-list.ts": [
+      "apps/web/src/components/tasks/task-situation.tsx",
+      "apps/web/src/lib/tasks/card-text.ts",
+      "apps/web/src/lib/tasks/task-drawers.ts",
+      "apps/web/src/lib/tasks/task-filters.ts",
+      "apps/web/src/lib/tasks/task-groups.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/fixtures/project.ts",
+      "scripts/mobile/fixtures/tasks.ts"
+    ],
+    "scripts/mobile/fixtures/tasks.ts": [
+      "apps/web/src/components/agenda/agenda-data.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts",
+      "apps/web/src/lib/tasks/card-text.ts",
+      "apps/web/src/lib/tasks/task-read-model.ts",
+      "packages/contracts/src/schemas.ts",
+      "packages/timeline/src/index.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/timeline.ts": [
+      "apps/web/src/lib/dates/day-labels.ts",
+      "packages/theme/src/index.ts",
+      "packages/timeline/src/index.ts"
+    ],
+    "scripts/mobile/fixtures/transcription.ts": [
+      "apps/web/src/lib/notes/youtube.ts",
+      "apps/web/src/lib/tasks/daily-reading.ts",
+      "apps/web/src/lib/transcription/texts.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/css-stub.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/youtube.ts": [
+      "apps/web/src/lib/notes/youtube.ts"
+    ],
+    "scripts/mobile/generate-fixtures.ts": [
+      "scripts/mobile/fixtures/agenda.ts",
+      "scripts/mobile/fixtures/agent-files.ts",
+      "scripts/mobile/fixtures/agent-request.ts",
+      "scripts/mobile/fixtures/chat.ts",
+      "scripts/mobile/fixtures/document-edit.ts",
+      "scripts/mobile/fixtures/documents.ts",
+      "scripts/mobile/fixtures/entity-edit.ts",
+      "scripts/mobile/fixtures/execution.ts",
+      "scripts/mobile/fixtures/executor.ts",
+      "scripts/mobile/fixtures/model-favorites.ts",
+      "scripts/mobile/fixtures/notifications.ts",
+      "scripts/mobile/fixtures/projects.ts",
+      "scripts/mobile/fixtures/recurrence.ts",
+      "scripts/mobile/fixtures/session.ts",
+      "scripts/mobile/fixtures/speech.ts",
+      "scripts/mobile/fixtures/summary-cards.ts",
+      "scripts/mobile/fixtures/task-artifacts.ts",
+      "scripts/mobile/fixtures/task-detail.ts",
+      "scripts/mobile/fixtures/task-drawers.ts",
+      "scripts/mobile/fixtures/task-edit.ts",
+      "scripts/mobile/fixtures/task-hierarchy.ts",
+      "scripts/mobile/fixtures/task-list.ts",
+      "scripts/mobile/fixtures/tasks.ts",
+      "scripts/mobile/fixtures/theme.ts",
+      "scripts/mobile/fixtures/timeline.ts",
+      "scripts/mobile/fixtures/transcription.ts",
+      "scripts/mobile/fixtures/youtube.ts"
+    ]
+  }
+}

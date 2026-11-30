@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-failed.json",
+      "type": "config",
+      "name": "chat-request-failed.json",
+      "summary": "Fixture JSON de teste do app Android que representa uma solicitação de chat com status de falha, incluindo steps executados, lista de entidades e errorCode. Serve para validar como a UI mobile renderiza um pedido de IA que terminou em erro.",
+      "tags": ["fixture", "test-data", "chat-request", "error-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-list-with-first.json",
+      "type": "config",
+      "name": "chat-request-list-with-first.json",
+      "summary": "Fixture JSON com uma lista curta de solicitações de chat em que o primeiro item é destacado, usada nos testes Android para exercitar a leitura da lista de pedidos e a seleção do primeiro elemento.",
+      "tags": ["fixture", "test-data", "chat-request", "list-payload", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-list-with-first.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-list.json",
+      "type": "config",
+      "name": "chat-request-list.json",
+      "summary": "Fixture JSON com cinco solicitações de chat variadas (rotas `steps`, `hermes` e `voice`; status running, completed e waiting) do projeto pessoal `diario`. É o payload principal para testar a listagem e o filtro de pedidos de IA no app Android.",
+      "tags": ["fixture", "test-data", "chat-request", "list-payload", "state-machine"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-list.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-query.json",
+      "type": "config",
+      "name": "chat-request-query.json",
+      "summary": "Fixture JSON de uma solicitação de chat com `steps` detalhados e campo `message`, representando um pedido que exige resposta em texto livre. Usada para validar a tela de detalhe de pedido de IA com mensagem.",
+      "tags": ["fixture", "test-data", "chat-request", "detail-payload", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-query.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-queued.json",
+      "type": "config",
+      "name": "chat-request-queued.json",
+      "summary": "Fixture JSON mínima de uma solicitação de chat no estado enfileirado, sem steps e sem entidades. Serve para testar o tratamento do estado inicial de um pedido antes de começar a execução.",
+      "tags": ["fixture", "test-data", "chat-request", "queued-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-queued.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-request-running.json",
+      "type": "config",
+      "name": "chat-request-running.json",
+      "summary": "Fixture JSON de uma solicitação de chat em execução, com steps parciais e campo `progress`. Usada nos testes Android para verificar o acompanhamento de progresso de um pedido ativo.",
+      "tags": ["fixture", "test-data", "chat-request", "progress-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-request-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-review-bookmarked.json",
+      "type": "config",
+      "name": "chat-review-bookmarked.json",
+      "summary": "Fixture JSON pequena que descreve o resultado de uma revisão de chat marcada como favorita (`bookmarked`), com choice, situation e message. Serve para testar o fluxo de revisão de respostas de IA no app Android.",
+      "tags": ["fixture", "test-data", "chat-review", "bookmark", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-review-bookmarked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-review-reviewed.json",
+      "type": "config",
+      "name": "chat-review-reviewed.json",
+      "summary": "Fixture JSON que representa uma revisão de chat já concluída, com `skipReview` desligado e choice/situation/message preenchidos. Usada para validar o estado final do fluxo de revisão no app Android.",
+      "tags": ["fixture", "test-data", "chat-review", "reviewed-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-review-reviewed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/chat-review-to-review.json",
+      "type": "config",
+      "name": "chat-review-to-review.json",
+      "summary": "Fixture JSON de uma revisão de chat pendente, com `skipReview` indicando que a resposta ainda precisa ser avaliada. Complementa as fixtures de revisão para cobrir o estado inicial do fluxo.",
+      "tags": ["fixture", "test-data", "chat-review", "pending-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/chat-review-to-review.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-request.json",
+      "type": "config",
+      "name": "document-edit-create-food-request.json",
+      "summary": "Fixture JSON com o payload de criação de um documento do tipo refeição (`type` + `data`), usada nos testes Android do editor de documentos. Representa o caso mais simples de criação de artefato.",
+      "tags": ["fixture", "test-data", "document-edit", "create-request", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-with-tasks-request.json",
+      "type": "config",
+      "name": "document-edit-create-food-with-tasks-request.json",
+      "summary": "Fixture JSON de criação de documento de refeição já vinculado a tarefas existentes via `taskIds`. Serve para testar o vínculo entre artefatos e tarefas no fluxo de edição mobile.",
+      "tags": ["fixture", "test-data", "document-edit", "task-link", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-food-with-tasks-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-request.json",
+      "type": "config",
+      "name": "document-edit-create-note-request.json",
+      "summary": "Fixture JSON do payload de criação de uma nota nomeada, com `name`, `tags`, `type` e `data`. É o caso de referência para criação de documentos do tipo nota no editor Android.",
+      "tags": ["fixture", "test-data", "document-edit", "note", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-unnamed-request.json",
+      "type": "config",
+      "name": "document-edit-create-note-unnamed-request.json",
+      "summary": "Fixture JSON de criação de nota sem `name`, apenas com tags, type e data. Exercita o caminho em que o nome do documento é derivado pelo sistema em vez de informado pelo usuário.",
+      "tags": ["fixture", "test-data", "document-edit", "note", "edge-case"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-unnamed-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-with-tasks-request.json",
+      "type": "config",
+      "name": "document-edit-create-note-with-tasks-request.json",
+      "summary": "Fixture JSON de criação de nota com `taskIds`, combinando tags e vínculo com tarefas. Cobre a criação de documento e associação de tarefas em um único payload de teste Android.",
+      "tags": ["fixture", "test-data", "document-edit", "note", "task-link"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-note-with-tasks-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-create-response.json",
+      "type": "config",
+      "name": "document-edit-create-response.json",
+      "summary": "Fixture JSON com a resposta esperada da API para criação de documento: um único campo `artifactId`. Usada como retorno mockado nos testes do fluxo de criação no app Android.",
+      "tags": ["fixture", "test-data", "document-edit", "api-response", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-create-response.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-human-agenda.json",
+      "type": "config",
+      "name": "document-edit-human-agenda.json",
+      "summary": "Fixture JSON com um envelope `items` contendo três tarefas humanas (comum, refeição e treino) com datas e prioridades, simulando a agenda que alimenta o editor de documentos. Serve para testar a leitura da agenda ao criar ou editar um artefato no app Android.",
+      "tags": ["fixture", "test-data", "document-edit", "agenda", "android"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-human-agenda.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked-filtered.json",
+      "type": "config",
+      "name": "document-edit-human-tracked-filtered.json",
+      "summary": "Fixture JSON vazia (array sem itens) que representa o resultado de um filtro de tarefas rastreadas sem correspondências. Usada para testar o estado vazio no editor de documentos do app Android.",
+      "tags": ["fixture", "test-data", "document-edit", "empty-state", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked-filtered.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked.json",
+      "type": "config",
+      "name": "document-edit-human-tracked.json",
+      "summary": "Fixture JSON com duas tarefas humanas rastreadas (reunião de planejamento e compra de presentes) em formato de array plano. Serve de base para os testes de seleção de tarefas vinculadas a documentos no app Android.",
+      "tags": ["fixture", "test-data", "document-edit", "tracked-tasks", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-human-tracked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-reread-news.json",
+      "type": "config",
+      "name": "document-edit-reread-news.json",
+      "summary": "Fixture JSON de um documento já existente do tipo notícia, retornado após releitura, com schemaVersion, tags, revision e data. Usada para testar a reabertura de um documento com tipo diferente de texto no editor Android.",
+      "tags": ["fixture", "test-data", "document-edit", "reread", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-reread-news.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-reread.json",
+      "type": "config",
+      "name": "document-edit-reread.json",
+      "summary": "Fixture JSON de um documento de texto existente relido pelo editor, com tags `trabalho` e `ideias`, revision 4 e corpo já alterado em outro lugar. Serve para testar conflito de revisão e recarga de conteúdo no app Android.",
+      "tags": ["fixture", "test-data", "document-edit", "reread", "conflict"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-reread.json"
+    }
+  ],
+  "edges": []
+}

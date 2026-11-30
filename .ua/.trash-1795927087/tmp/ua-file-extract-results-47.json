@@ -1,0 +1,1835 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 18,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 18,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 18,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "packages/timeline/src/agenda-day.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 12,
+      "nonEmptyLines": 10,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/agenda-page.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "anTask",
+          "startLine": 5,
+          "endLine": 24,
+          "params": [
+            "id"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/agenda-page.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 32,
+      "nonEmptyLines": 28,
+      "functions": [
+        {
+          "name": "mergeAgendaPage",
+          "startLine": 18,
+          "endLine": 32,
+          "params": [
+            "current",
+            "page"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "mergeAgendaPage",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "mergeAgendaPage",
+          "callee": "current.map",
+          "lineNumber": 23
+        },
+        {
+          "caller": "mergeAgendaPage",
+          "callee": "seen.has",
+          "lineNumber": 26
+        },
+        {
+          "caller": "mergeAgendaPage",
+          "callee": "seen.add",
+          "lineNumber": 27
+        },
+        {
+          "caller": "mergeAgendaPage",
+          "callee": "merged.push",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/date-window.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 33,
+      "nonEmptyLines": 26,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/date-window.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "dayTasksUrl",
+          "startLine": 23,
+          "endLine": 34,
+          "params": [
+            "dayKey",
+            "query"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "dayTasksUrl",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "dayTasksUrl",
+          "callee": "zonedDayStart(dayKey).toISOString",
+          "lineNumber": 25
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "zonedDayStart",
+          "lineNumber": 25
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "zonedDayEnd(dayKey).toISOString",
+          "lineNumber": 26
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "zonedDayEnd",
+          "lineNumber": 26
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "parameters.set",
+          "lineNumber": 30
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "parameters.set",
+          "lineNumber": 31
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "parameters.set",
+          "lineNumber": 32
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "String",
+          "lineNumber": 32
+        },
+        {
+          "caller": "dayTasksUrl",
+          "callee": "parameters.toString",
+          "lineNumber": 33
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/format-date.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 155,
+      "nonEmptyLines": 136,
+      "functions": [
+        {
+          "name": "timeZoneOffsetMs",
+          "startLine": 22,
+          "endLine": 44,
+          "params": [
+            "instant",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "dayKeyOf",
+          "startLine": 47,
+          "endLine": 55,
+          "params": [
+            "instant",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "zonedDayStart",
+          "startLine": 58,
+          "endLine": 64,
+          "params": [
+            "dayKey",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "zonedTimeAt",
+          "startLine": 71,
+          "endLine": 77,
+          "params": [
+            "dayKey",
+            "timeOfDay",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "zonedDayEnd",
+          "startLine": 80,
+          "endLine": 82,
+          "params": [
+            "dayKey",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "shiftDayKey",
+          "startLine": 85,
+          "endLine": 89,
+          "params": [
+            "dayKey",
+            "days"
+          ]
+        },
+        {
+          "name": "formatTime",
+          "startLine": 92,
+          "endLine": 99,
+          "params": [
+            "instant",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "partsOf",
+          "startLine": 101,
+          "endLine": 103,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "shortDate",
+          "startLine": 106,
+          "endLine": 109,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "compactDate",
+          "startLine": 112,
+          "endLine": 115,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "longDate",
+          "startLine": 118,
+          "endLine": 121,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "weekday",
+          "startLine": 124,
+          "endLine": 127,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "weekdayInitial",
+          "startLine": 130,
+          "endLine": 132,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dayNumber",
+          "startLine": 135,
+          "endLine": 138,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "mediumDate",
+          "startLine": 141,
+          "endLine": 144,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "relativeDayLabel",
+          "startLine": 150,
+          "endLine": 155,
+          "params": [
+            "dayKey",
+            "todayKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TIMELINE_TIME_ZONE",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "dayKeyOf",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "zonedDayStart",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "zonedTimeAt",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "zonedDayEnd",
+          "line": 80,
+          "isDefault": false
+        },
+        {
+          "name": "shiftDayKey",
+          "line": 85,
+          "isDefault": false
+        },
+        {
+          "name": "formatTime",
+          "line": 92,
+          "isDefault": false
+        },
+        {
+          "name": "shortDate",
+          "line": 106,
+          "isDefault": false
+        },
+        {
+          "name": "compactDate",
+          "line": 112,
+          "isDefault": false
+        },
+        {
+          "name": "longDate",
+          "line": 118,
+          "isDefault": false
+        },
+        {
+          "name": "weekday",
+          "line": 124,
+          "isDefault": false
+        },
+        {
+          "name": "weekdayInitial",
+          "line": 130,
+          "isDefault": false
+        },
+        {
+          "name": "dayNumber",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "mediumDate",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "relativeDayLabel",
+          "line": 150,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "new Intl.DateTimeFormat(\"en-US\", {\n    timeZone,\n    hour12: false,\n    year: \"numeric\",\n    month: \"2-digit\",\n    day: \"2-digit\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n    second: \"2-digit\",\n  }).formatToParts",
+          "lineNumber": 23
+        },
+        {
+          "caller": "partValue",
+          "callee": "Number",
+          "lineNumber": 34
+        },
+        {
+          "caller": "partValue",
+          "callee": "parts.find",
+          "lineNumber": 34
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "Date.UTC",
+          "lineNumber": 35
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "partValue",
+          "lineNumber": 36
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "partValue",
+          "lineNumber": 37
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "partValue",
+          "lineNumber": 38
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "partValue",
+          "lineNumber": 39
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "partValue",
+          "lineNumber": 40
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "partValue",
+          "lineNumber": 41
+        },
+        {
+          "caller": "timeZoneOffsetMs",
+          "callee": "instant.getTime",
+          "lineNumber": 43
+        },
+        {
+          "caller": "dayKeyOf",
+          "callee": "new Intl.DateTimeFormat(\"en-CA\", {\n    timeZone,\n    year: \"numeric\",\n    month: \"2-digit\",\n    day: \"2-digit\",\n  }).format",
+          "lineNumber": 49
+        },
+        {
+          "caller": "zonedDayStart",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 59
+        },
+        {
+          "caller": "zonedDayStart",
+          "callee": "dayKey.split",
+          "lineNumber": 59
+        },
+        {
+          "caller": "zonedDayStart",
+          "callee": "Date.UTC",
+          "lineNumber": 60
+        },
+        {
+          "caller": "zonedDayStart",
+          "callee": "timeZoneOffsetMs",
+          "lineNumber": 62
+        },
+        {
+          "caller": "zonedDayStart",
+          "callee": "timeZoneOffsetMs",
+          "lineNumber": 63
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 72
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "dayKey.split",
+          "lineNumber": 72
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "timeOfDay.split(\":\").map",
+          "lineNumber": 73
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "timeOfDay.split",
+          "lineNumber": 73
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "Date.UTC",
+          "lineNumber": 74
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "timeZoneOffsetMs",
+          "lineNumber": 75
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "timeZoneOffsetMs",
+          "lineNumber": 76
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "zonedDayStart(shiftDayKey(dayKey, 1), timeZone).getTime",
+          "lineNumber": 81
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "zonedDayStart",
+          "lineNumber": 81
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "shiftDayKey",
+          "lineNumber": 81
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 86
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "dayKey.split",
+          "lineNumber": 86
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "Date.UTC",
+          "lineNumber": 87
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "shifted.toISOString().slice",
+          "lineNumber": 88
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "shifted.toISOString",
+          "lineNumber": 88
+        },
+        {
+          "caller": "formatTime",
+          "callee": "new Intl.DateTimeFormat(\"pt-BR\", {\n    timeZone,\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n    hour12: false,\n  }).format",
+          "lineNumber": 93
+        },
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 102
+        },
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split",
+          "lineNumber": 102
+        },
+        {
+          "caller": "shortDate",
+          "callee": "partsOf",
+          "lineNumber": 107
+        },
+        {
+          "caller": "shortDate",
+          "callee": "MONTHS_SHORT[month - 1]?.toUpperCase",
+          "lineNumber": 108
+        },
+        {
+          "caller": "compactDate",
+          "callee": "partsOf",
+          "lineNumber": 113
+        },
+        {
+          "caller": "longDate",
+          "callee": "partsOf",
+          "lineNumber": 119
+        },
+        {
+          "caller": "weekday",
+          "callee": "partsOf",
+          "lineNumber": 125
+        },
+        {
+          "caller": "weekday",
+          "callee": "new Date(Date.UTC(year, month - 1, day)).getUTCDay",
+          "lineNumber": 126
+        },
+        {
+          "caller": "weekday",
+          "callee": "Date.UTC",
+          "lineNumber": 126
+        },
+        {
+          "caller": "weekdayInitial",
+          "callee": "weekday(dayKey).charAt(0).toUpperCase",
+          "lineNumber": 131
+        },
+        {
+          "caller": "weekdayInitial",
+          "callee": "weekday(dayKey).charAt",
+          "lineNumber": 131
+        },
+        {
+          "caller": "weekdayInitial",
+          "callee": "weekday",
+          "lineNumber": 131
+        },
+        {
+          "caller": "dayNumber",
+          "callee": "partsOf",
+          "lineNumber": 136
+        },
+        {
+          "caller": "dayNumber",
+          "callee": "String",
+          "lineNumber": 137
+        },
+        {
+          "caller": "mediumDate",
+          "callee": "partsOf",
+          "lineNumber": 142
+        },
+        {
+          "caller": "mediumDate",
+          "callee": "weekday(dayKey).toLowerCase",
+          "lineNumber": 143
+        },
+        {
+          "caller": "mediumDate",
+          "callee": "weekday",
+          "lineNumber": 143
+        },
+        {
+          "caller": "relativeDayLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 152
+        },
+        {
+          "caller": "relativeDayLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 153
+        },
+        {
+          "caller": "relativeDayLabel",
+          "callee": "weekday",
+          "lineNumber": 154
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 15,
+        "functionCount": 16,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/group-tasks-by-day.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 94,
+      "nonEmptyLines": 83,
+      "functions": [
+        {
+          "name": "anTask",
+          "startLine": 5,
+          "endLine": 25,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/group-tasks-by-day.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "groupTasksByDay",
+          "startLine": 10,
+          "endLine": 35,
+          "params": [
+            "tasks",
+            "todayKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "groupTasksByDay",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "groupTasksByDay",
+          "callee": "uniqueTasks.has",
+          "lineNumber": 16
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "uniqueTasks.set",
+          "lineNumber": 16
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "uniqueTasks.values",
+          "lineNumber": 20
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "taskDayKeysOf",
+          "lineNumber": 21
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "tasksByDay.get",
+          "lineNumber": 22
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "bucket.push",
+          "lineNumber": 23
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "tasksByDay.set",
+          "lineNumber": 24
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "[...tasksByDay.entries()]\n    .sort(([left], [right]) => right.localeCompare(left))\n    .map",
+          "lineNumber": 28
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "[...tasksByDay.entries()]\n    .sort",
+          "lineNumber": 28
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "tasksByDay.entries",
+          "lineNumber": 28
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "right.localeCompare",
+          "lineNumber": 29
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "dayTasks.sort",
+          "lineNumber": 33
+        },
+        {
+          "caller": "groupTasksByDay",
+          "callee": "right.startedAt.localeCompare",
+          "lineNumber": 33
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/month.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 47,
+      "nonEmptyLines": 40,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/month.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 73,
+      "nonEmptyLines": 63,
+      "functions": [
+        {
+          "name": "partsOf",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "keyOf",
+          "startLine": 16,
+          "endLine": 19,
+          "params": [
+            "year",
+            "month",
+            "day"
+          ]
+        },
+        {
+          "name": "monthLabel",
+          "startLine": 22,
+          "endLine": 25,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "isSameMonth",
+          "startLine": 28,
+          "endLine": 30,
+          "params": [
+            "dayKey",
+            "other"
+          ]
+        },
+        {
+          "name": "daysInMonthOf",
+          "startLine": 33,
+          "endLine": 36,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "shiftMonthKey",
+          "startLine": 43,
+          "endLine": 52,
+          "params": [
+            "dayKey",
+            "delta"
+          ]
+        },
+        {
+          "name": "firstDayOfMonth",
+          "startLine": 55,
+          "endLine": 58,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "monthGridOf",
+          "startLine": 67,
+          "endLine": 73,
+          "params": [
+            "dayKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "WEEKS_IN_MONTH_GRID",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "monthLabel",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "isSameMonth",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "daysInMonthOf",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "shiftMonthKey",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "firstDayOfMonth",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "monthGridOf",
+          "line": 67,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 13
+        },
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split",
+          "lineNumber": 13
+        },
+        {
+          "caller": "padded",
+          "callee": "String(value).padStart",
+          "lineNumber": 17
+        },
+        {
+          "caller": "padded",
+          "callee": "String",
+          "lineNumber": 17
+        },
+        {
+          "caller": "keyOf",
+          "callee": "padded",
+          "lineNumber": 18
+        },
+        {
+          "caller": "keyOf",
+          "callee": "padded",
+          "lineNumber": 18
+        },
+        {
+          "caller": "monthLabel",
+          "callee": "partsOf",
+          "lineNumber": 23
+        },
+        {
+          "caller": "isSameMonth",
+          "callee": "dayKey.slice",
+          "lineNumber": 29
+        },
+        {
+          "caller": "isSameMonth",
+          "callee": "other.slice",
+          "lineNumber": 29
+        },
+        {
+          "caller": "daysInMonthOf",
+          "callee": "partsOf",
+          "lineNumber": 34
+        },
+        {
+          "caller": "daysInMonthOf",
+          "callee": "new Date(Date.UTC(year, month, 0)).getUTCDate",
+          "lineNumber": 35
+        },
+        {
+          "caller": "daysInMonthOf",
+          "callee": "Date.UTC",
+          "lineNumber": 35
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "partsOf",
+          "lineNumber": 44
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "Date.UTC",
+          "lineNumber": 45
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "keyOf",
+          "lineNumber": 46
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "target.getUTCFullYear",
+          "lineNumber": 46
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "target.getUTCMonth",
+          "lineNumber": 46
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "keyOf",
+          "lineNumber": 47
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "target.getUTCFullYear",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "target.getUTCMonth",
+          "lineNumber": 49
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "Math.min",
+          "lineNumber": 50
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "daysInMonthOf",
+          "lineNumber": 50
+        },
+        {
+          "caller": "firstDayOfMonth",
+          "callee": "partsOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "firstDayOfMonth",
+          "callee": "keyOf",
+          "lineNumber": 57
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "firstDayOfMonth",
+          "lineNumber": 68
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 69
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 69
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "Array.from",
+          "lineNumber": 70
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 71
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 7,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/recurrence.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 94,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "rule",
+          "startLine": 5,
+          "endLine": 14,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/recurrence.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 81,
+      "nonEmptyLines": 70,
+      "functions": [
+        {
+          "name": "partsOf",
+          "startLine": 7,
+          "endLine": 9,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dayNumberOf",
+          "startLine": 11,
+          "endLine": 14,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "monthNumberOf",
+          "startLine": 16,
+          "endLine": 19,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "matches",
+          "startLine": 21,
+          "endLine": 52,
+          "params": [
+            "rule",
+            "dayKey"
+          ]
+        },
+        {
+          "name": "expandOccurrences",
+          "startLine": 58,
+          "endLine": 71,
+          "params": [
+            "rule",
+            "fromDay",
+            "toDay",
+            "exceptions"
+          ]
+        },
+        {
+          "name": "occurrenceWindow",
+          "startLine": 74,
+          "endLine": 81,
+          "params": [
+            "rule",
+            "dayKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "expandOccurrences",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "occurrenceWindow",
+          "line": 74,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 8
+        },
+        {
+          "caller": "partsOf",
+          "callee": "dayKey.split",
+          "lineNumber": 8
+        },
+        {
+          "caller": "dayNumberOf",
+          "callee": "partsOf",
+          "lineNumber": 12
+        },
+        {
+          "caller": "dayNumberOf",
+          "callee": "Math.round",
+          "lineNumber": 13
+        },
+        {
+          "caller": "dayNumberOf",
+          "callee": "Date.UTC",
+          "lineNumber": 13
+        },
+        {
+          "caller": "monthNumberOf",
+          "callee": "partsOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "matches",
+          "callee": "partsOf",
+          "lineNumber": 22
+        },
+        {
+          "caller": "matches",
+          "callee": "partsOf",
+          "lineNumber": 23
+        },
+        {
+          "caller": "matches",
+          "callee": "dayNumberOf",
+          "lineNumber": 27
+        },
+        {
+          "caller": "matches",
+          "callee": "dayNumberOf",
+          "lineNumber": 27
+        },
+        {
+          "caller": "matches",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 30
+        },
+        {
+          "caller": "matches",
+          "callee": "dayNumberOf",
+          "lineNumber": 32
+        },
+        {
+          "caller": "matches",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 32
+        },
+        {
+          "caller": "matches",
+          "callee": "dayNumberOf",
+          "lineNumber": 33
+        },
+        {
+          "caller": "matches",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 33
+        },
+        {
+          "caller": "matches",
+          "callee": "monthNumberOf",
+          "lineNumber": 42
+        },
+        {
+          "caller": "matches",
+          "callee": "monthNumberOf",
+          "lineNumber": 42
+        },
+        {
+          "caller": "expandOccurrences",
+          "callee": "shiftDayKey",
+          "lineNumber": 67
+        },
+        {
+          "caller": "expandOccurrences",
+          "callee": "matches",
+          "lineNumber": 68
+        },
+        {
+          "caller": "expandOccurrences",
+          "callee": "exceptions.has",
+          "lineNumber": 68
+        },
+        {
+          "caller": "expandOccurrences",
+          "callee": "days.push",
+          "lineNumber": 68
+        },
+        {
+          "caller": "occurrenceWindow",
+          "callee": "zonedTimeAt",
+          "lineNumber": 78
+        },
+        {
+          "caller": "occurrenceWindow",
+          "callee": "startedAt.getTime",
+          "lineNumber": 80
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/task-days.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 32,
+      "nonEmptyLines": 27,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/task-days.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "taskDayKeysOf",
+          "startLine": 11,
+          "endLine": 25,
+          "params": [
+            "startedAt",
+            "estimatedFinishAt"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskDayKeysOf",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 12
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "new Date(estimatedFinishAt).getTime",
+          "lineNumber": 15
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "new Date(startedAt).getTime",
+          "lineNumber": 16
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 18
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 21
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "keys.push",
+          "lineNumber": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/task-metrics.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 105,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "task",
+          "startLine": 14,
+          "endLine": 33,
+          "params": [
+            "startedAt",
+            "estimatedFinishAt"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/task-metrics.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 95,
+      "nonEmptyLines": 85,
+      "functions": [
+        {
+          "name": "taskPositionOf",
+          "startLine": 11,
+          "endLine": 19,
+          "params": [
+            "task",
+            "now"
+          ]
+        },
+        {
+          "name": "durationMinutesOf",
+          "startLine": 22,
+          "endLine": 27,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "trackedMinutesOf",
+          "startLine": 30,
+          "endLine": 32,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "longestDurationOf",
+          "startLine": 42,
+          "endLine": 44,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "durationRatioOf",
+          "startLine": 53,
+          "endLine": 61,
+          "params": [
+            "task",
+            "longestMinutes"
+          ]
+        },
+        {
+          "name": "elapsedSecondsOf",
+          "startLine": 64,
+          "endLine": 67,
+          "params": [
+            "startedAt",
+            "now"
+          ]
+        },
+        {
+          "name": "formatStopwatch",
+          "startLine": 76,
+          "endLine": 85,
+          "params": [
+            "totalSeconds"
+          ]
+        },
+        {
+          "name": "stopwatchOf",
+          "startLine": 92,
+          "endLine": 95,
+          "params": [
+            "task",
+            "now"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskPositionOf",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "durationMinutesOf",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "trackedMinutesOf",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "MIN_DURATION_RATIO",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "longestDurationOf",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "durationRatioOf",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "elapsedSecondsOf",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "formatStopwatch",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "stopwatchOf",
+          "line": 92,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "taskPositionOf",
+          "callee": "new Date(task.startedAt).getTime",
+          "lineNumber": 15
+        },
+        {
+          "caller": "taskPositionOf",
+          "callee": "now.getTime",
+          "lineNumber": 16
+        },
+        {
+          "caller": "taskPositionOf",
+          "callee": "new Date(task.estimatedFinishAt).getTime",
+          "lineNumber": 18
+        },
+        {
+          "caller": "taskPositionOf",
+          "callee": "now.getTime",
+          "lineNumber": 18
+        },
+        {
+          "caller": "durationMinutesOf",
+          "callee": "new Date(task.startedAt).getTime",
+          "lineNumber": 24
+        },
+        {
+          "caller": "durationMinutesOf",
+          "callee": "new Date(task.estimatedFinishAt).getTime",
+          "lineNumber": 25
+        },
+        {
+          "caller": "durationMinutesOf",
+          "callee": "Math.round",
+          "lineNumber": 26
+        },
+        {
+          "caller": "trackedMinutesOf",
+          "callee": "tasks.reduce",
+          "lineNumber": 31
+        },
+        {
+          "caller": "trackedMinutesOf",
+          "callee": "durationMinutesOf",
+          "lineNumber": 31
+        },
+        {
+          "caller": "longestDurationOf",
+          "callee": "tasks.reduce",
+          "lineNumber": 43
+        },
+        {
+          "caller": "longestDurationOf",
+          "callee": "Math.max",
+          "lineNumber": 43
+        },
+        {
+          "caller": "longestDurationOf",
+          "callee": "durationMinutesOf",
+          "lineNumber": 43
+        },
+        {
+          "caller": "durationRatioOf",
+          "callee": "durationMinutesOf",
+          "lineNumber": 57
+        },
+        {
+          "caller": "durationRatioOf",
+          "callee": "Math.min",
+          "lineNumber": 60
+        },
+        {
+          "caller": "durationRatioOf",
+          "callee": "Math.max",
+          "lineNumber": 60
+        },
+        {
+          "caller": "elapsedSecondsOf",
+          "callee": "new Date(startedAt).getTime",
+          "lineNumber": 65
+        },
+        {
+          "caller": "elapsedSecondsOf",
+          "callee": "Math.max",
+          "lineNumber": 66
+        },
+        {
+          "caller": "elapsedSecondsOf",
+          "callee": "Math.floor",
+          "lineNumber": 66
+        },
+        {
+          "caller": "elapsedSecondsOf",
+          "callee": "now.getTime",
+          "lineNumber": 66
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "Math.max",
+          "lineNumber": 77
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "Math.floor",
+          "lineNumber": 77
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "Math.floor",
+          "lineNumber": 78
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "Math.floor",
+          "lineNumber": 79
+        },
+        {
+          "caller": "padded",
+          "callee": "String(value).padStart",
+          "lineNumber": 81
+        },
+        {
+          "caller": "padded",
+          "callee": "String",
+          "lineNumber": 81
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "padded",
+          "lineNumber": 83
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "padded",
+          "lineNumber": 83
+        },
+        {
+          "caller": "formatStopwatch",
+          "callee": "padded",
+          "lineNumber": 84
+        },
+        {
+          "caller": "stopwatchOf",
+          "callee": "taskPositionOf",
+          "lineNumber": 93
+        },
+        {
+          "caller": "stopwatchOf",
+          "callee": "formatStopwatch",
+          "lineNumber": 94
+        },
+        {
+          "caller": "stopwatchOf",
+          "callee": "elapsedSecondsOf",
+          "lineNumber": 94
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 9,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/week.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 33,
+      "nonEmptyLines": 28,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/week.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "weekdayIndexOf",
+          "startLine": 12,
+          "endLine": 15,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "weekOf",
+          "startLine": 18,
+          "endLine": 21,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dayKeyRange",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "startKey",
+            "count"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DAYS_IN_WEEK",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "weekdayIndexOf",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "weekOf",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "dayKeyRange",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "weekdayIndexOf",
+          "callee": "dayKey.split(\"-\").map",
+          "lineNumber": 13
+        },
+        {
+          "caller": "weekdayIndexOf",
+          "callee": "dayKey.split",
+          "lineNumber": 13
+        },
+        {
+          "caller": "weekdayIndexOf",
+          "callee": "new Date(Date.UTC(year, month - 1, day)).getUTCDay",
+          "lineNumber": 14
+        },
+        {
+          "caller": "weekdayIndexOf",
+          "callee": "Date.UTC",
+          "lineNumber": 14
+        },
+        {
+          "caller": "weekOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 19
+        },
+        {
+          "caller": "weekOf",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 19
+        },
+        {
+          "caller": "weekOf",
+          "callee": "Array.from",
+          "lineNumber": 20
+        },
+        {
+          "caller": "weekOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 20
+        },
+        {
+          "caller": "dayKeyRange",
+          "callee": "Array.from",
+          "lineNumber": 25
+        },
+        {
+          "caller": "dayKeyRange",
+          "callee": "Math.max",
+          "lineNumber": 25
+        },
+        {
+          "caller": "dayKeyRange",
+          "callee": "shiftDayKey",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    }
+  ]
+}

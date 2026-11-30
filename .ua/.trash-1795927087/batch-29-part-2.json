@@ -1,0 +1,1383 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/edit/calendar.ts",
+      "type": "file",
+      "name": "calendar.ts",
+      "summary": "Utilitários puros de calendário usados pelos campos de data: validação de day keys, navegação entre meses e montagem da grade semanal do mês.",
+      "tags": [
+        "utility",
+        "calendario",
+        "datas",
+        "grade"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "type": "file",
+      "name": "edit-test-helpers.ts",
+      "summary": "Helpers compartilhados pelos testes de formulários de edição: localizam campos por rótulo e simulam escolha de valor, data e hora como um usuário faria.",
+      "tags": [
+        "teste",
+        "helpers",
+        "formulario",
+        "acessibilidade"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/edit-test-helpers.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "type": "file",
+      "name": "task-create-actions.tsx",
+      "summary": "Ações de criação de tarefa ao final do formulário: criam direto com chave de idempotência ou delegam ao agente e acompanham o pedido até as tarefas criadas aparecerem.",
+      "tags": [
+        "componente",
+        "criacao",
+        "agente",
+        "idempotencia",
+        "polling"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/task-create-actions.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-chat-panel-listen.test.tsx",
+      "type": "file",
+      "name": "agent-chat-panel-listen.test.tsx",
+      "summary": "Teste do modo de escuta contínua do painel de chat do agente, verificando a abertura automática e os parâmetros passados ao hook de chat.",
+      "tags": [
+        "teste",
+        "chat",
+        "voz",
+        "escuta"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/agent-chat-panel-listen.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-chat-panel-open.test.tsx",
+      "type": "file",
+      "name": "agent-chat-panel-open.test.tsx",
+      "summary": "Teste da abertura de uma conversa já existente no painel de chat a partir de um pedido armazenado na fake-api.",
+      "tags": [
+        "teste",
+        "chat",
+        "conversa",
+        "fake-api"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/agent-chat-panel-open.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-chat-panel-review.test.tsx",
+      "type": "file",
+      "name": "agent-chat-panel-review.test.tsx",
+      "summary": "Teste do fluxo de revisão do painel de chat: marcar trechos, revisar e gravar a versão revisada do pedido.",
+      "tags": [
+        "teste",
+        "chat",
+        "revisao",
+        "fake-api"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/agent-chat-panel-review.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "type": "file",
+      "name": "agent-chat-panel.test.tsx",
+      "summary": "Suíte principal do painel de chat do agente: envio de mensagens, comandos, microfone, troca de modelo e revisão, com uma implementação falsa de SpeechRecognition para simular a fala.",
+      "tags": [
+        "teste",
+        "chat",
+        "agente",
+        "voz",
+        "comandos"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/hub/agent-chat-panel.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "type": "file",
+      "name": "agent-chat-panel.tsx",
+      "summary": "Painel de conversa com o agente Hermes na agenda: renderiza mensagens, comandos, traços de execução e escolha de modelo, aceita ditado por voz e expõe o hook useAgendaChat usado pela tela.",
+      "tags": [
+        "componente",
+        "chat",
+        "agente",
+        "voz",
+        "comandos"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/hub/agent-chat-panel.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-trace.test.tsx",
+      "type": "file",
+      "name": "agent-trace.test.tsx",
+      "summary": "Teste da visualização dos passos de execução de um pedido do agente, incluindo tempos e detalhes de cada entrada.",
+      "tags": [
+        "teste",
+        "trace",
+        "agente",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/agent-trace.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "type": "file",
+      "name": "agent-trace.tsx",
+      "summary": "Componente que mostra o trace de um pedido do agente: lista de turnos, timeline proporcional das etapas e detalhe de cada entrada com campos e seções.",
+      "tags": [
+        "componente",
+        "trace",
+        "agente",
+        "timeline",
+        "visualizacao"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/hub/agent-trace.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/chat-answer.test.tsx",
+      "type": "file",
+      "name": "chat-answer.test.tsx",
+      "summary": "Teste da renderização de respostas do chat, cobrindo escolhas clicáveis e links.",
+      "tags": [
+        "teste",
+        "chat",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/hub/chat-answer.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "type": "file",
+      "name": "chat-answer.tsx",
+      "summary": "Renderiza o texto da resposta do agente como markdown, transformando escolhas em botões e encurtando URLs nuas em links.",
+      "tags": [
+        "componente",
+        "chat",
+        "markdown",
+        "links"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/chat-answer.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/conversation-link.tsx",
+      "type": "file",
+      "name": "conversation-link.tsx",
+      "summary": "Link compacto que abre outra conversa do agente dentro do painel de chat.",
+      "tags": [
+        "componente",
+        "chat",
+        "navegacao",
+        "link"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/hub/conversation-link.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "type": "file",
+      "name": "entity-rows.tsx",
+      "summary": "Lista as entidades afetadas por um pedido do agente, com rótulo da mudança e navegação para cada entidade.",
+      "tags": [
+        "componente",
+        "entidades",
+        "agente",
+        "lista"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/entity-rows.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/hub-commands.test.ts",
+      "type": "file",
+      "name": "hub-commands.test.ts",
+      "summary": "Teste do parser de comandos do hub, cobrindo o reconhecimento e a filtragem dos comandos disponíveis para o chat.",
+      "tags": [
+        "teste",
+        "comandos",
+        "parser"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/hub/hub-commands.test.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/calendar.ts:isDayKey",
+      "type": "function",
+      "name": "isDayKey",
+      "summary": "Valida se um valor é uma day key AAAA-MM-DD que corresponde a uma data real, descartando dias inexistentes.",
+      "tags": [
+        "utility",
+        "validacao",
+        "datas"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        19,
+        25
+      ],
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/calendar.ts:dayKeyFrom",
+      "type": "function",
+      "name": "dayKeyFrom",
+      "summary": "Monta uma day key a partir de ano, mês e dia, preenchendo os números com zeros à esquerda.",
+      "tags": [
+        "utility",
+        "datas",
+        "formatacao"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        27,
+        29
+      ],
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/calendar.ts:shiftDayByMonths",
+      "type": "function",
+      "name": "shiftDayByMonths",
+      "summary": "Desloca uma day key por um número de meses, preservando o dia quando possível e caindo no último dia do mês de destino.",
+      "tags": [
+        "utility",
+        "datas",
+        "navegacao"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        47,
+        52
+      ],
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/calendar.ts:daysInMonth",
+      "type": "function",
+      "name": "daysInMonth",
+      "summary": "Retorna a quantidade de dias do mês apontado pelo cursor do calendário.",
+      "tags": [
+        "utility",
+        "datas",
+        "calendario"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        54,
+        56
+      ],
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/calendar.ts:monthGrid",
+      "type": "function",
+      "name": "monthGrid",
+      "summary": "Monta a grade do mês em semanas, completando os espaços vazios antes do primeiro dia com células nulas.",
+      "tags": [
+        "utility",
+        "calendario",
+        "grade"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        64,
+        72
+      ],
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/calendar.ts:todayKey",
+      "type": "function",
+      "name": "todayKey",
+      "summary": "Devolve a day key do dia atual a partir de uma data informada.",
+      "tags": [
+        "utility",
+        "datas",
+        "hoje"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        74,
+        76
+      ],
+      "filePath": "apps/web/src/components/edit/calendar.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-test-helpers.ts:getField",
+      "type": "function",
+      "name": "getField",
+      "summary": "Localiza o campo de formulário pelo rótulo, tentando input, select/combobox e fallback por label.",
+      "tags": [
+        "teste",
+        "helpers",
+        "formulario"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        19
+      ],
+      "filePath": "apps/web/src/components/edit/edit-test-helpers.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-test-helpers.ts:pickDate",
+      "type": "function",
+      "name": "pickDate",
+      "summary": "Simula a escolha de uma data no date picker, navegando nos meses até o dia desejado e confirmando no diálogo.",
+      "tags": [
+        "teste",
+        "helpers",
+        "data",
+        "dialogo"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        52
+      ],
+      "filePath": "apps/web/src/components/edit/edit-test-helpers.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-test-helpers.ts:pickTime",
+      "type": "function",
+      "name": "pickTime",
+      "summary": "Simula a escolha de hora e minuto nos listboxes do seletor de horário.",
+      "tags": [
+        "teste",
+        "helpers",
+        "hora"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        54,
+        63
+      ],
+      "filePath": "apps/web/src/components/edit/edit-test-helpers.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-test-helpers.ts:setField",
+      "type": "function",
+      "name": "setField",
+      "summary": "Preenche um campo conforme o seu tipo, roteando para seleção, date picker, seletor de hora ou digitação simples.",
+      "tags": [
+        "teste",
+        "helpers",
+        "formulario",
+        "roteamento"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        66,
+        77
+      ],
+      "filePath": "apps/web/src/components/edit/edit-test-helpers.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/task-create-actions.tsx:TaskCreateActions",
+      "type": "function",
+      "name": "TaskCreateActions",
+      "summary": "Botões de criação: criam a tarefa direto com idempotência ou abrem um pedido para o agente e fazem polling até identificar as tarefas criadas, então fecham o formulário.",
+      "tags": [
+        "componente",
+        "criacao",
+        "agente",
+        "polling"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        42,
+        123
+      ],
+      "filePath": "apps/web/src/components/edit/task-create-actions.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-chat-panel.tsx:agentEntityHref",
+      "type": "function",
+      "name": "agentEntityHref",
+      "summary": "Gera o href de detalhe de uma entidade a partir do usuário e do tipo/id da entidade.",
+      "tags": [
+        "utility",
+        "navegacao",
+        "entidades"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        71,
+        74
+      ],
+      "filePath": "apps/web/src/components/hub/agent-chat-panel.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-chat-panel.tsx:requestWithWindow",
+      "type": "function",
+      "name": "requestWithWindow",
+      "summary": "Monta o texto do pedido anexando a janela livre de horário escolhida na agenda, com data e duração legíveis.",
+      "tags": [
+        "utility",
+        "agenda",
+        "texto"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        92,
+        95
+      ],
+      "filePath": "apps/web/src/components/hub/agent-chat-panel.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-chat-panel.tsx:useAgendaChat",
+      "type": "function",
+      "name": "useAgendaChat",
+      "summary": "Hook que combina o estado da sessão com useAgentChat, entregando ao painel o chat já ligado ao usuário logado.",
+      "tags": [
+        "hook",
+        "chat",
+        "sessao"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        108,
+        118
+      ],
+      "filePath": "apps/web/src/components/hub/agent-chat-panel.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-chat-panel.tsx:AgentChatPanel",
+      "type": "function",
+      "name": "AgentChatPanel",
+      "summary": "Painel completo de conversa com o agente: lista mensagens e traces, autocompleta comandos, trata envio por teclado ou voz, permite trocar de modelo e revisar respostas.",
+      "tags": [
+        "componente",
+        "chat",
+        "agente",
+        "voz"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        155,
+        526
+      ],
+      "filePath": "apps/web/src/components/hub/agent-chat-panel.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-trace.tsx:traceDuration",
+      "type": "function",
+      "name": "traceDuration",
+      "summary": "Formata uma duração em milissegundos para segundos ou minutos legíveis.",
+      "tags": [
+        "utility",
+        "formatacao",
+        "tempo"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        64,
+        69
+      ],
+      "filePath": "apps/web/src/components/hub/agent-trace.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-trace.tsx:timelineBars",
+      "type": "function",
+      "name": "timelineBars",
+      "summary": "Calcula a posição e a largura relativas de cada etapa do trace para desenhar a timeline, tratando entradas ainda em andamento.",
+      "tags": [
+        "utility",
+        "trace",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        90,
+        108
+      ],
+      "filePath": "apps/web/src/components/hub/agent-trace.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-trace.tsx:AgentTrace",
+      "type": "function",
+      "name": "AgentTrace",
+      "summary": "Componente raiz do trace: controla qual entrada está aberta, rola até a última e renderiza um TraceTurn por turno do agente.",
+      "tags": [
+        "componente",
+        "trace",
+        "agente"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        119,
+        159
+      ],
+      "filePath": "apps/web/src/components/hub/agent-trace.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/agent-trace.tsx:TraceTimeline",
+      "type": "function",
+      "name": "TraceTimeline",
+      "summary": "Desenha as faixas da timeline agrupando as barras por lane e permitindo abrir o detalhe de cada etapa.",
+      "tags": [
+        "componente",
+        "timeline",
+        "trace"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        228,
+        262
+      ],
+      "filePath": "apps/web/src/components/hub/agent-trace.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/chat-answer.tsx:ChatAnswer",
+      "type": "function",
+      "name": "ChatAnswer",
+      "summary": "Renderiza a resposta do agente em markdown, criando botões para as escolhas, links curtos para URLs e área de rolagem acessível.",
+      "tags": [
+        "componente",
+        "chat",
+        "markdown"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        32,
+        88
+      ],
+      "filePath": "apps/web/src/components/hub/chat-answer.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/conversation-link.tsx:ConversationLink",
+      "type": "function",
+      "name": "ConversationLink",
+      "summary": "Exibe o título de uma conversa como link que, ao ser aberto, troca a conversa exibida no painel via onOpen.",
+      "tags": [
+        "componente",
+        "chat",
+        "link"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        14,
+        24
+      ],
+      "filePath": "apps/web/src/components/hub/conversation-link.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/entity-rows.tsx:requestEntityRef",
+      "type": "function",
+      "name": "requestEntityRef",
+      "summary": "Converte uma entidade de pedido em uma referência com tipo, id e href de navegação.",
+      "tags": [
+        "utility",
+        "entidades",
+        "navegacao"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        21,
+        29
+      ],
+      "filePath": "apps/web/src/components/hub/entity-rows.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/hub/entity-rows.tsx:EntityRows",
+      "type": "function",
+      "name": "EntityRows",
+      "summary": "Lista as entidades de um pedido com o rótulo da mudança e um botão que abre o detalhe da entidade.",
+      "tags": [
+        "componente",
+        "entidades",
+        "lista"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        41,
+        72
+      ],
+      "filePath": "apps/web/src/components/hub/entity-rows.tsx"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:isDayKey",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:isDayKey",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:dayKeyFrom",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:dayKeyFrom",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:shiftDayByMonths",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:shiftDayByMonths",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:daysInMonth",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:daysInMonth",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:monthGrid",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:monthGrid",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:todayKey",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/calendar.ts",
+      "target": "function:apps/web/src/components/edit/calendar.ts:todayKey",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:getField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:getField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:pickDate",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:pickDate",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:pickTime",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:pickTime",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:setField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "function:apps/web/src/components/edit/edit-test-helpers.ts:setField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "function:apps/web/src/components/edit/task-create-actions.tsx:TaskCreateActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "function:apps/web/src/components/edit/task-create-actions.tsx:TaskCreateActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:agentEntityHref",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:agentEntityHref",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:requestWithWindow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:requestWithWindow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:useAgendaChat",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:useAgendaChat",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:AgentChatPanel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "function:apps/web/src/components/hub/agent-chat-panel.tsx:AgentChatPanel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:traceDuration",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:traceDuration",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:timelineBars",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:timelineBars",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:AgentTrace",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:AgentTrace",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "function:apps/web/src/components/hub/agent-trace.tsx:TraceTimeline",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "target": "function:apps/web/src/components/hub/chat-answer.tsx:ChatAnswer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "target": "function:apps/web/src/components/hub/chat-answer.tsx:ChatAnswer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/conversation-link.tsx",
+      "target": "function:apps/web/src/components/hub/conversation-link.tsx:ConversationLink",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/conversation-link.tsx",
+      "target": "function:apps/web/src/components/hub/conversation-link.tsx:ConversationLink",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "target": "function:apps/web/src/components/hub/entity-rows.tsx:requestEntityRef",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "target": "function:apps/web/src/components/hub/entity-rows.tsx:requestEntityRef",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "target": "function:apps/web/src/components/hub/entity-rows.tsx:EntityRows",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "target": "function:apps/web/src/components/hub/entity-rows.tsx:EntityRows",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "target": "file:apps/web/src/components/edit/calendar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "file:apps/web/src/components/edit/task-create-actions.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "file:apps/web/src/lib/api/operation-id.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "file:apps/web/src/lib/api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-listen.test.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-listen.test.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-open.test.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-open.test.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-open.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-open.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-review.test.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-review.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel-review.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/components/hub/hub-open.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/transcription.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/conversation-link.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/hub-commands.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/hub-open.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/model-picker.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/open-conversation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/other-conversations.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/process-answer.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/tasks/task-situation.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/model-selection.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/pending-step.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/user-message-time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/dates/day-labels.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/session/use-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/lib/speech/use-speech-recognition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.test.tsx",
+      "target": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.test.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "file:apps/web/src/components/hub/agent-trace.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.test.tsx",
+      "target": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "target": "file:apps/web/src/components/hub/chat-answer.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/conversation-link.tsx",
+      "target": "file:apps/web/src/components/hub/conversation-link.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/entity-rows.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/hub-commands.test.ts",
+      "target": "file:apps/web/src/components/hub/hub-commands.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-trace.tsx",
+      "target": "file:apps/web/src/components/hub/agent-trace.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.tsx",
+      "target": "file:apps/web/src/components/hub/chat-answer.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel-listen.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel-open.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/agent-chat-panel.tsx",
+      "target": "file:apps/web/src/components/hub/agent-chat-panel-review.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

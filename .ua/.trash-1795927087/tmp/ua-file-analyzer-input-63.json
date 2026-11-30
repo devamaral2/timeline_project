@@ -1,0 +1,28 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/migrations/0000_inicial.sql",
+      "language": "sql",
+      "sizeLines": 318,
+      "fileCategory": "data"
+    },
+    {
+      "path": "apps/api/migrations/0001_tarefa_de_chat.sql",
+      "language": "sql",
+      "sizeLines": 90,
+      "fileCategory": "data"
+    },
+    {
+      "path": "apps/api/migrations/0002_transcricao_do_youtube.sql",
+      "language": "sql",
+      "sizeLines": 13,
+      "fileCategory": "data"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/migrations/0000_inicial.sql": [],
+    "apps/api/migrations/0001_tarefa_de_chat.sql": [],
+    "apps/api/migrations/0002_transcricao_do_youtube.sql": []
+  }
+}

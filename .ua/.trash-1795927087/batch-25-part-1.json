@@ -1,0 +1,804 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "type": "file",
+      "name": "list-artifacts.usecase.test.ts",
+      "summary": "Testes do caso de uso de listagem de artefatos: cobrem filtro por tag, busca textual, vínculo com tarefas e o recorte de limite sobre artefatos globais e do usuário.",
+      "tags": [
+        "test",
+        "unit-test",
+        "artifacts",
+        "filtering"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts:stored",
+      "type": "function",
+      "name": "stored",
+      "summary": "Fábrica de artefatos reidratados que monta cenários de teste com id, minuto de criação, corpo textual e vínculos de tarefa.",
+      "tags": [
+        "test-helper",
+        "fixture",
+        "artifact"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 13,
+        "end": 28
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts:library",
+      "type": "function",
+      "name": "library",
+      "summary": "Monta uma biblioteca de artefatos de exemplo variando tags, corpo e tarefas associadas para os cenários de filtro.",
+      "tags": [
+        "test-helper",
+        "fixture",
+        "dataset"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 47
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "type": "file",
+      "name": "list-artifacts.usecase.ts",
+      "summary": "Caso de uso que lista artefatos globais e do usuário, aplicando filtros de tag, texto, tarefa e limite antes de convertê-los em DTOs de resposta.",
+      "tags": [
+        "usecase",
+        "artifacts",
+        "filtering",
+        "read-model"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/list-artifacts/list-artifacts.usecase.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts:filterArtifacts",
+      "type": "function",
+      "name": "filterArtifacts",
+      "summary": "Função pura que filtra artefatos por tag, busca textual sem distinção de caixa, tarefa vinculada e aplica o limite final.",
+      "tags": [
+        "filtering",
+        "pure-function",
+        "artifacts"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 31
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts:ListArtifactsUseCase",
+      "type": "class",
+      "name": "ListArtifactsUseCase",
+      "summary": "Orquestra a listagem: busca artefatos globais e do usuário, resolve os vínculos de tarefa e devolve os DTOs filtrados.",
+      "tags": [
+        "usecase",
+        "orchestration",
+        "artifacts"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 34,
+        "end": 57
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "type": "file",
+      "name": "list-projects.route.test.ts",
+      "summary": "Teste de rota que registra listProjectsRoute numa instância Fastify mínima e verifica a listagem de projetos por usuário.",
+      "tags": [
+        "test",
+        "route-test",
+        "projects",
+        "fastify"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-projects/list-projects.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "type": "file",
+      "name": "list-projects.route.ts",
+      "summary": "Rota HTTP que expõe a listagem de projetos e delega a execução ao caso de uso ListProjectsUseCase.",
+      "tags": [
+        "route",
+        "http",
+        "projects",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-projects/list-projects.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-projects/list-projects.route.ts:listProjectsRoute",
+      "type": "function",
+      "name": "listProjectsRoute",
+      "summary": "Registra a operação de listagem de projetos e executa o caso de uso com o usuário autenticado da requisição.",
+      "tags": [
+        "route-handler",
+        "api-handler",
+        "projects"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 13,
+        "end": 18
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "type": "file",
+      "name": "list-projects.usecase.ts",
+      "summary": "Caso de uso enxuto que devolve os projetos visíveis ao usuário autenticado a partir do repositório de projetos.",
+      "tags": [
+        "usecase",
+        "projects",
+        "read-model",
+        "authentication"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-projects/list-projects.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/list-projects/list-projects.usecase.ts:ListProjectsUseCase",
+      "type": "class",
+      "name": "ListProjectsUseCase",
+      "summary": "Encapsula a consulta de projetos do usuário autenticado e devolve o resultado do repositório como resposta da API.",
+      "tags": [
+        "usecase",
+        "projects",
+        "read-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 5,
+        "end": 12
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "type": "file",
+      "name": "list-recurrences.route.test.ts",
+      "summary": "Teste de rota da listagem de recorrências, montando um kit de tarefas fake e verificando o retorno do endpoint.",
+      "tags": [
+        "test",
+        "route-test",
+        "recurrences",
+        "fastify"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-recurrences/list-recurrences.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Monta o kit de tarefas e a instância Fastify de teste com a rota de listagem de recorrências registrada.",
+      "tags": [
+        "test-helper",
+        "fastify",
+        "setup"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 33
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "type": "file",
+      "name": "list-recurrences.route.ts",
+      "summary": "Rota HTTP que expõe a listagem de recorrências do usuário, delegando ao caso de uso ListRecurrencesUseCase.",
+      "tags": [
+        "route",
+        "http",
+        "recurrences",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-recurrences/list-recurrences.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-recurrences/list-recurrences.route.ts:listRecurrencesRoute",
+      "type": "function",
+      "name": "listRecurrencesRoute",
+      "summary": "Registra o endpoint de listagem de recorrências e delega a execução ao caso de uso.",
+      "tags": [
+        "route-handler",
+        "api-handler",
+        "recurrences"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 13,
+        "end": 18
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "type": "file",
+      "name": "list-recurrences.usecase.ts",
+      "summary": "Caso de uso que consulta as recorrências do usuário autenticado e as converte em DTOs para a resposta.",
+      "tags": [
+        "usecase",
+        "recurrences",
+        "read-model"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-recurrences/list-recurrences.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts:ListRecurrencesUseCase",
+      "type": "class",
+      "name": "ListRecurrencesUseCase",
+      "summary": "Consulta as recorrências do usuário autenticado e converte cada uma em DTO de resposta.",
+      "tags": [
+        "usecase",
+        "recurrences",
+        "read-model"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 6,
+        "end": 12
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-requests/list-requests.route.test.ts",
+      "type": "file",
+      "name": "list-requests.route.test.ts",
+      "summary": "Teste de rota do endpoint de listagem de pedidos do agente, com operações de pedido mockadas e helper de GET autenticado.",
+      "tags": [
+        "test",
+        "route-test",
+        "requests",
+        "agent"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-requests/list-requests.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "type": "file",
+      "name": "list-requests.route.ts",
+      "summary": "Rota HTTP que lista pedidos do agente aplicando validação de limite via schema Zod e traduzindo erros de agente.",
+      "tags": [
+        "route",
+        "http",
+        "requests",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-requests/list-requests.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-requests/list-requests.route.ts:listRequestsRoute",
+      "type": "function",
+      "name": "listRequestsRoute",
+      "summary": "Registra a operação de listagem de pedidos, valida o parâmetro de limite e traduz erros de agente em resposta HTTP.",
+      "tags": [
+        "route-handler",
+        "validation",
+        "agent"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 18,
+        "end": 27
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "type": "file",
+      "name": "list-tracked-tasks.route.ts",
+      "summary": "Rota HTTP de listagem de tarefas rastreadas: converte query string (status, tags, busca, instantes, limite) em filtros tipados.",
+      "tags": [
+        "route",
+        "http",
+        "tasks",
+        "query-parsing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts:listTrackedTasksRoute",
+      "type": "function",
+      "name": "listTrackedTasksRoute",
+      "summary": "Converte a query string em filtros tipados (status, tags, busca, instantes, limite) e executa o caso de uso de tarefas rastreadas.",
+      "tags": [
+        "route-handler",
+        "query-parsing",
+        "tasks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 42
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts:stored",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts:library",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts:filterArtifacts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "function:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts:filterArtifacts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "class:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts:ListArtifactsUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "class:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts:ListArtifactsUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "target": "function:apps/api/src/features/list-projects/list-projects.route.ts:listProjectsRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "target": "function:apps/api/src/features/list-projects/list-projects.route.ts:listProjectsRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "target": "class:apps/api/src/features/list-projects/list-projects.usecase.ts:ListProjectsUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "target": "class:apps/api/src/features/list-projects/list-projects.usecase.ts:ListProjectsUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "function:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "target": "function:apps/api/src/features/list-recurrences/list-recurrences.route.ts:listRecurrencesRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "target": "function:apps/api/src/features/list-recurrences/list-recurrences.route.ts:listRecurrencesRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "target": "class:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts:ListRecurrencesUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "target": "class:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts:ListRecurrencesUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "function:apps/api/src/features/list-requests/list-requests.route.ts:listRequestsRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "function:apps/api/src/features/list-requests/list-requests.route.ts:listRequestsRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "function:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts:listTrackedTasksRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "function:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts:listTrackedTasksRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "file:apps/api/src/api-core/dto/artifact.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "target": "file:apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "target": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "target": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "target": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/features/create-recurrence/create-recurrence.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "target": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "target": "file:apps/api/src/api-core/recurrences/recurrence.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.test.ts",
+      "target": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "file:apps/api/src/api-core/list-filters.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.ts",
+      "target": "file:apps/api/src/features/list-artifacts/list-artifacts.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-projects/list-projects.route.ts",
+      "target": "file:apps/api/src/features/list-projects/list-projects.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-recurrences/list-recurrences.route.ts",
+      "target": "file:apps/api/src/features/list-recurrences/list-recurrences.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-requests/list-requests.route.ts",
+      "target": "file:apps/api/src/features/list-requests/list-requests.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

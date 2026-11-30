@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "document:Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md",
+      "type": "document",
+      "name": "DESIGN-HANDOFF.md",
+      "summary": "Contrato de handoff do mockup exportado de Hermes (evento, nota, tarefa e nota de refeição): define meta de implementação, matriz de viewports responsivos, fidelidade de tokens e a sequência de port para código de produção.",
+      "tags": ["documentation", "design-handoff", "design-system", "responsive", "mockup"],
+      "complexity": "moderate",
+      "filePath": "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md"
+    },
+    {
+      "id": "config:Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json",
+      "type": "config",
+      "name": "DESIGN-MANIFEST.json",
+      "summary": "Manifesto legível por máquina (schema open-design.design-manifest.v1) que mapeia a tela exportada, arquivos-fonte, tokens exigidos, interações, viewports de validação e checklist de implementação.",
+      "tags": ["configuration", "design-manifest", "design-tokens", "metadata", "mockup"],
+      "complexity": "moderate",
+      "filePath": "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json"
+    },
+    {
+      "id": "file:Mockups-Hermes_-evento,-notas,-tarefas/index.html",
+      "type": "file",
+      "name": "index.html",
+      "summary": "Mockup estático autocontido em HTML/CSS puro que apresenta quatro telas de celular lado a lado — evento, nota, tarefa e nota de refeição — no tema Noite, com barra de conversa com o Hermes, sheets de status e confirmação de exclusão.",
+      "tags": ["markup", "mockup", "design-preview", "css-tokens", "ui-component"],
+      "complexity": "complex",
+      "filePath": "Mockups-Hermes_-evento,-notas,-tarefas/index.html"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md",
+      "target": "file:Mockups-Hermes_-evento,-notas,-tarefas/index.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md",
+      "target": "config:Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json",
+      "target": "file:Mockups-Hermes_-evento,-notas,-tarefas/index.html",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

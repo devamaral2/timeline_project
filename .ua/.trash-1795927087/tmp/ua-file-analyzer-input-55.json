@@ -1,0 +1,32 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "packages/theme/src/motion.test.ts",
+      "language": "typescript",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/motion.ts",
+      "language": "typescript",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/theme/generate-motion.ts",
+      "language": "typescript",
+      "sizeLines": 116,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "packages/theme/src/motion.test.ts": [
+      "packages/theme/src/motion.ts"
+    ],
+    "packages/theme/src/motion.ts": [],
+    "scripts/theme/generate-motion.ts": [
+      "packages/theme/src/motion.ts"
+    ]
+  }
+}

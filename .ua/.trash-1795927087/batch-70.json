@@ -1,0 +1,256 @@
+{
+  "nodes": [
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/01-apagar-o-app-e-entrar.md",
+      "type": "document",
+      "name": "01: Apagar o app atual e entrar com e-mail e senha",
+      "summary": "Primeiro ticket da reconstrução do app Android: apaga o app antigo e cria a base Gradle/Hilt/Navigation Compose do novo, com login por e-mail e senha, sessão persistida no DataStore cifrado e renovação automática de token. Também define o gerador de fixtures a partir dos schemas Zod do web e a skill kotlin-android.",
+      "tags": ["documentation", "ticket", "mobile-android", "autenticacao", "sessao"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/01-apagar-o-app-e-entrar.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/02-ci-do-mobile.md",
+      "type": "document",
+      "name": "02: CI do mobile de volta",
+      "summary": "Ticket que descreve a reativação do job `mobile` no CI (lint, testes com gerador de fixtures e APK de debug como artifact) para o app Android reconstruído.",
+      "tags": ["documentation", "ticket", "mobile-android", "ci-cd"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/02-ci-do-mobile.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/03-agenda-do-dia-e-barra-inferior.md",
+      "type": "document",
+      "name": "03: Agenda do dia com a barra inferior",
+      "summary": "Ticket da Agenda mobile: lista as tarefas do dia lidas de `GET /api/tasks` com paginação por cursor, navegação por faixa da semana, seletor de mês, Hoje e swipe, e a barra inferior com Tarefas, Agenda e Documentos. Inclui a portabilidade testada das funções de `packages/timeline` e de `hueForTag`.",
+      "tags": ["documentation", "ticket", "mobile-android", "agenda", "paridade"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/03-agenda-do-dia-e-barra-inferior.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/04-status-pela-agenda.md",
+      "type": "document",
+      "name": "04: Mudar o status pela agenda",
+      "summary": "Ticket que descreve a troca de status de uma tarefa diretamente pela linha da Agenda no app Android, espelhando a interação do web.",
+      "tags": ["documentation", "ticket", "mobile-android", "agenda", "status"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/04-status-pela-agenda.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/05-menu-da-secao-e-filtro-de-executor.md",
+      "type": "document",
+      "name": "05: Menu da seção e filtro de executor",
+      "summary": "Ticket do menu de seção da Agenda mobile e do filtro por executor (pessoa ou agente), reproduzindo o comportamento do web na barra de filtros.",
+      "tags": ["documentation", "ticket", "mobile-android", "agenda", "filtros"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/05-menu-da-secao-e-filtro-de-executor.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/06-agenda-em-sequencia-e-tempo-livre.md",
+      "type": "document",
+      "name": "06: Agenda em sequência e tempo livre",
+      "summary": "Ticket que especifica a visão da Agenda em sequência e a exibição dos intervalos de tempo livre entre tarefas no app Android.",
+      "tags": ["documentation", "ticket", "mobile-android", "agenda", "tempo-livre"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/06-agenda-em-sequencia-e-tempo-livre.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/07-lista-de-tarefas-por-status.md",
+      "type": "document",
+      "name": "07: Lista de Tarefas por status",
+      "summary": "Ticket da aba Tarefas do app Android, listando as tarefas agrupadas por status com as cores de tag do web.",
+      "tags": ["documentation", "ticket", "mobile-android", "tarefas", "status"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/07-lista-de-tarefas-por-status.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/08-gaveta-de-subtarefas.md",
+      "type": "document",
+      "name": "08: Gaveta de subtarefas",
+      "summary": "Ticket da gaveta de subtarefas no app Android, que mostra a hierarquia de uma tarefa e permite navegar entre pai e filhas.",
+      "tags": ["documentation", "ticket", "mobile-android", "subtarefas", "hierarquia"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/08-gaveta-de-subtarefas.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/09-detalhe-da-tarefa-de-pessoa.md",
+      "type": "document",
+      "name": "09: Detalhe da tarefa de pessoa",
+      "summary": "Ticket da tela de detalhe de uma tarefa de pessoa no app Android, cobrindo campos, documentos e ações equivalentes ao web.",
+      "tags": ["documentation", "ticket", "mobile-android", "detalhe", "tarefas"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/09-detalhe-da-tarefa-de-pessoa.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/10-detalhe-da-tarefa-de-agente.md",
+      "type": "document",
+      "name": "10: Detalhe da tarefa de agente",
+      "summary": "Ticket da tela de detalhe de uma tarefa de agente no app Android, com a conversa, os arquivos e os traces do pedido.",
+      "tags": ["documentation", "ticket", "mobile-android", "detalhe", "agente"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/10-detalhe-da-tarefa-de-agente.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/11-lista-e-leitura-de-documentos.md",
+      "type": "document",
+      "name": "11: Lista e leitura de Documentos",
+      "summary": "Ticket da aba Documentos do app Android: lista os documentos do projeto e abre a leitura em markdown.",
+      "tags": ["documentation", "ticket", "mobile-android", "documentos", "markdown"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/11-lista-e-leitura-de-documentos.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md",
+      "type": "document",
+      "name": "12: Chat com pedido e caixa de processo",
+      "summary": "Ticket do chat do agente no app Android: mensagens viram pedidos em `POST /api/requests` com acompanhamento periódico, caixa de processo com cancelamento, respostas em markdown, escolhas como botões e alternância entre Conversa e Processo. Cobre também Hermes, nova conversa e abertura a partir de um intervalo livre da Agenda.",
+      "tags": ["documentation", "ticket", "mobile-android", "chat", "agente"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md",
+      "type": "document",
+      "name": "13: Criar e editar tarefa",
+      "summary": "Ticket do formulário de criação e edição de tarefa no app Android, incluindo campos, validação e persistência pela API.",
+      "tags": ["documentation", "ticket", "mobile-android", "tarefas", "formulario"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/14-recorrencia-na-edicao.md",
+      "type": "document",
+      "name": "14: Recorrência na edição",
+      "summary": "Ticket da configuração de recorrência dentro da edição de tarefa no app Android, espelhando as opções de repetição do web.",
+      "tags": ["documentation", "ticket", "mobile-android", "recorrencia", "edicao"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/14-recorrencia-na-edicao.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/15-hierarquia-na-edicao.md",
+      "type": "document",
+      "name": "15: Hierarquia na edição",
+      "summary": "Ticket da escolha de tarefa pai (hierarquia) no formulário de edição do app Android.",
+      "tags": ["documentation", "ticket", "mobile-android", "hierarquia", "edicao"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/15-hierarquia-na-edicao.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/16-documentos-da-tarefa.md",
+      "type": "document",
+      "name": "16: Documentos da tarefa",
+      "summary": "Ticket da seção de documentos anexados a uma tarefa no app Android, com criação e leitura na tela de detalhe.",
+      "tags": ["documentation", "ticket", "mobile-android", "documentos", "tarefas"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/16-documentos-da-tarefa.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/17-nota-e-alimento.md",
+      "type": "document",
+      "name": "17: Criar, editar e excluir nota; criar alimento",
+      "summary": "Ticket das ações rápidas de criação no app Android: nota (criar, editar e excluir) e alimento, com os rótulos e o vocabulário do domínio do web.",
+      "tags": ["documentation", "ticket", "mobile-android", "nota", "alimento"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/17-nota-e-alimento.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/18-arquivos-do-agente.md",
+      "type": "document",
+      "name": "18: Arquivos do agente",
+      "summary": "Ticket da visualização dos arquivos produzidos por um agente no app Android, acessível pelo detalhe da tarefa de agente.",
+      "tags": ["documentation", "ticket", "mobile-android", "arquivos", "agente"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/18-arquivos-do-agente.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/19-voz-no-chat.md",
+      "type": "document",
+      "name": "19: Voz no chat",
+      "summary": "Ticket da entrada de voz no chat do agente no app Android, usando o `composerActions` do campo de mensagem para gravar e enviar áudio.",
+      "tags": ["documentation", "ticket", "mobile-android", "chat", "voz"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/19-voz-no-chat.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/20-edicao-por-ia-nos-detalhes.md",
+      "type": "document",
+      "name": "20: Edição por IA nos detalhes",
+      "summary": "Ticket da edição assistida por IA nos detalhes de uma tarefa no app Android, reutilizando o fluxo de pedidos ao agente do web.",
+      "tags": ["documentation", "ticket", "mobile-android", "ia", "edicao"],
+      "complexity": "simple",
+      "filePath": ".scratch/android-reconstruido-do-web/issues/20-edicao-por-ia-nos-detalhes.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/03-agenda-do-dia-e-barra-inferior.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/01-apagar-o-app-e-entrar.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/05-menu-da-secao-e-filtro-de-executor.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/06-agenda-em-sequencia-e-tempo-livre.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/10-detalhe-da-tarefa-de-agente.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/18-arquivos-do-agente.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/09-detalhe-da-tarefa-de-pessoa.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/16-documentos-da-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/07-lista-de-tarefas-por-status.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/14-recorrencia-na-edicao.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/15-hierarquia-na-edicao.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/19-voz-no-chat.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/20-edicao-por-ia-nos-detalhes.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,800 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 7,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 7,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 7,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "packages/theme/src/oklch.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 44,
+      "nonEmptyLines": 37,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/theme/src/oklch.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 129,
+      "nonEmptyLines": 113,
+      "functions": [
+        {
+          "name": "parseOklch",
+          "startLine": 29,
+          "endLine": 47,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "asRatio",
+          "startLine": 50,
+          "endLine": 52,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "toRgb",
+          "startLine": 55,
+          "endLine": 74,
+          "params": [
+            "{ lightness, chroma, hue }"
+          ]
+        },
+        {
+          "name": "gammaEncode",
+          "startLine": 81,
+          "endLine": 85,
+          "params": [
+            "channel"
+          ]
+        },
+        {
+          "name": "oklchToCss",
+          "startLine": 93,
+          "endLine": 101,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "withAlpha",
+          "startLine": 113,
+          "endLine": 129,
+          "params": [
+            "color",
+            "alpha"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseOklch",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "oklchToCss",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "withAlpha",
+          "line": 113,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseOklch",
+          "callee": "OKLCH_PATTERN.exec",
+          "lineNumber": 30
+        },
+        {
+          "caller": "parseOklch",
+          "callee": "value.trim",
+          "lineNumber": 30
+        },
+        {
+          "caller": "parseOklch",
+          "callee": "asRatio",
+          "lineNumber": 42
+        },
+        {
+          "caller": "parseOklch",
+          "callee": "Number",
+          "lineNumber": 43
+        },
+        {
+          "caller": "parseOklch",
+          "callee": "Number",
+          "lineNumber": 44
+        },
+        {
+          "caller": "parseOklch",
+          "callee": "asRatio",
+          "lineNumber": 45
+        },
+        {
+          "caller": "asRatio",
+          "callee": "value.endsWith",
+          "lineNumber": 51
+        },
+        {
+          "caller": "asRatio",
+          "callee": "Number",
+          "lineNumber": 51
+        },
+        {
+          "caller": "asRatio",
+          "callee": "value.slice",
+          "lineNumber": 51
+        },
+        {
+          "caller": "asRatio",
+          "callee": "Number",
+          "lineNumber": 51
+        },
+        {
+          "caller": "toRgb",
+          "callee": "Math.cos",
+          "lineNumber": 57
+        },
+        {
+          "caller": "toRgb",
+          "callee": "Math.sin",
+          "lineNumber": 58
+        },
+        {
+          "caller": "toRgb",
+          "callee": "gammaEncode",
+          "lineNumber": 70
+        },
+        {
+          "caller": "toRgb",
+          "callee": "gammaEncode",
+          "lineNumber": 71
+        },
+        {
+          "caller": "toRgb",
+          "callee": "gammaEncode",
+          "lineNumber": 72
+        },
+        {
+          "caller": "gammaEncode",
+          "callee": "Math.min",
+          "lineNumber": 82
+        },
+        {
+          "caller": "gammaEncode",
+          "callee": "Math.max",
+          "lineNumber": 82
+        },
+        {
+          "caller": "gammaEncode",
+          "callee": "Math.round",
+          "lineNumber": 84
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "parseOklch",
+          "lineNumber": 94
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "toRgb",
+          "lineNumber": 95
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "[red, green, blue].map((channel) => channel.toString(16).padStart(2, \"0\")).join",
+          "lineNumber": 98
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "[red, green, blue].map",
+          "lineNumber": 98
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "channel.toString(16).padStart",
+          "lineNumber": 98
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "channel.toString",
+          "lineNumber": 98
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "Number",
+          "lineNumber": 100
+        },
+        {
+          "caller": "oklchToCss",
+          "callee": "color.alpha.toFixed",
+          "lineNumber": 100
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "/^#([0-9a-f]{6})$/i.exec",
+          "lineNumber": 114
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "[0, 2, 4].map",
+          "lineNumber": 116
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "Number.parseInt",
+          "lineNumber": 117
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "(hex[1] as string).slice",
+          "lineNumber": 117
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "channels.join",
+          "lineNumber": 119
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "/^rgba\\((\\d+), (\\d+), (\\d+), ([\\d.]+)\\)$/.exec",
+          "lineNumber": 122
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "Number",
+          "lineNumber": 125
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "(Number(existing) * alpha).toFixed",
+          "lineNumber": 125
+        },
+        {
+          "caller": "withAlpha",
+          "callee": "Number",
+          "lineNumber": 125
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/theme/src/theme.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 45,
+      "nonEmptyLines": 40,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/theme/src/theme.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 67,
+      "nonEmptyLines": 60,
+      "functions": [
+        {
+          "name": "resolve",
+          "startLine": 13,
+          "endLine": 19,
+          "params": [
+            "tokens",
+            "scheme"
+          ]
+        },
+        {
+          "name": "themeFor",
+          "startLine": 30,
+          "endLine": 32,
+          "params": [
+            "scheme"
+          ]
+        },
+        {
+          "name": "hueForTag",
+          "startLine": 40,
+          "endLine": 46,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "tagColors",
+          "startLine": 60,
+          "endLine": 67,
+          "params": [
+            "name",
+            "theme"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "lightTheme",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "darkTheme",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "themeFor",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "hueForTag",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "tagColors",
+          "line": 60,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "resolve",
+          "callee": "Object.entries",
+          "lineNumber": 15
+        },
+        {
+          "caller": "resolve",
+          "callee": "oklchToCss",
+          "lineNumber": 16
+        },
+        {
+          "caller": "hueForTag",
+          "callee": "name.charCodeAt",
+          "lineNumber": 43
+        },
+        {
+          "caller": "tagColors",
+          "callee": "hueForTag",
+          "lineNumber": 62
+        },
+        {
+          "caller": "tagColors",
+          "callee": "oklchToCss",
+          "lineNumber": 64
+        },
+        {
+          "caller": "tagColors",
+          "callee": "oklchToCss",
+          "lineNumber": 65
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/theme/src/tokens.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 189,
+      "nonEmptyLines": 182,
+      "exports": [
+        {
+          "name": "lightTokens",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "darkTokens",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "RADIUS",
+          "line": 174,
+          "isDefault": false
+        },
+        {
+          "name": "radii",
+          "line": 181,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/theme.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 18,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "palette",
+          "startLine": 9,
+          "endLine": 14,
+          "params": [
+            "tokens",
+            "mode"
+          ]
+        },
+        {
+          "name": "themeFixtures",
+          "startLine": 16,
+          "endLine": 18,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "themeFixtures",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "palette",
+          "callee": "Object.entries",
+          "lineNumber": 11
+        },
+        {
+          "caller": "palette",
+          "callee": "toArgb",
+          "lineNumber": 11
+        },
+        {
+          "caller": "palette",
+          "callee": "toArgb",
+          "lineNumber": 12
+        },
+        {
+          "caller": "palette",
+          "callee": "faintOf",
+          "lineNumber": 12
+        },
+        {
+          "caller": "themeFixtures",
+          "callee": "palette",
+          "lineNumber": 17
+        },
+        {
+          "caller": "themeFixtures",
+          "callee": "palette",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/generate-theme.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 179,
+      "nonEmptyLines": 155,
+      "functions": [
+        {
+          "name": "faintOf",
+          "startLine": 54,
+          "endLine": 59,
+          "params": [
+            "mode"
+          ]
+        },
+        {
+          "name": "byteToHex",
+          "startLine": 61,
+          "endLine": 63,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "toArgb",
+          "startLine": 66,
+          "endLine": 76,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "renderTokenObject",
+          "startLine": 78,
+          "endLine": 97,
+          "params": [
+            "name",
+            "tokens"
+          ]
+        },
+        {
+          "name": "renderColorScheme",
+          "startLine": 99,
+          "endLine": 135,
+          "params": [
+            "name",
+            "functionName",
+            "tokens"
+          ]
+        },
+        {
+          "name": "renderThemeKotlin",
+          "startLine": 137,
+          "endLine": 155,
+          "params": []
+        },
+        {
+          "name": "generateTheme",
+          "startLine": 157,
+          "endLine": 161,
+          "params": []
+        },
+        {
+          "name": "checkTheme",
+          "startLine": 163,
+          "endLine": 169,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "generatedThemePath",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "faintOf",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "toArgb",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "renderThemeKotlin",
+          "line": 137,
+          "isDefault": false
+        },
+        {
+          "name": "generateTheme",
+          "line": 157,
+          "isDefault": false
+        },
+        {
+          "name": "checkTheme",
+          "line": 163,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "faintOf",
+          "callee": "/--faint:\\s*(oklch\\([^)]*\\))/.exec",
+          "lineNumber": 56
+        },
+        {
+          "caller": "faintOf",
+          "callee": "readFileSync",
+          "lineNumber": 56
+        },
+        {
+          "caller": "byteToHex",
+          "callee": "Math.round(value).toString(16).padStart(2, \"0\").toUpperCase",
+          "lineNumber": 62
+        },
+        {
+          "caller": "byteToHex",
+          "callee": "Math.round(value).toString(16).padStart",
+          "lineNumber": 62
+        },
+        {
+          "caller": "byteToHex",
+          "callee": "Math.round(value).toString",
+          "lineNumber": 62
+        },
+        {
+          "caller": "byteToHex",
+          "callee": "Math.round",
+          "lineNumber": 62
+        },
+        {
+          "caller": "toArgb",
+          "callee": "oklchToCss",
+          "lineNumber": 67
+        },
+        {
+          "caller": "toArgb",
+          "callee": "/^#([0-9a-f]{6})$/i.exec",
+          "lineNumber": 68
+        },
+        {
+          "caller": "toArgb",
+          "callee": "hex[1].toUpperCase",
+          "lineNumber": 69
+        },
+        {
+          "caller": "toArgb",
+          "callee": "/^rgba\\((\\d+), (\\d+), (\\d+), ([\\d.]+)\\)$/.exec",
+          "lineNumber": 71
+        },
+        {
+          "caller": "toArgb",
+          "callee": "byteToHex",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "Number",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "byteToHex",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "Number",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "byteToHex",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "Number",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "byteToHex",
+          "lineNumber": 75
+        },
+        {
+          "caller": "toArgb",
+          "callee": "Number",
+          "lineNumber": 75
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "faintOf",
+          "lineNumber": 79
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "[\n    ...tokenNames.map((tokenName) => `    val ${tokenName} = Color(${toArgb(tokens.colors[tokenName as ColorTokenName])})`),\n    `    val faint = Color(${toArgb(faint)})`,\n  ].join",
+          "lineNumber": 80
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "tokenNames.map",
+          "lineNumber": 81
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "toArgb",
+          "lineNumber": 81
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "toArgb",
+          "lineNumber": 82
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "[...tokenNames, \"faint\"].map((tokenName) => `\"${tokenName}\" to ${tokenName}`).join",
+          "lineNumber": 84
+        },
+        {
+          "caller": "renderTokenObject",
+          "callee": "[...tokenNames, \"faint\"].map",
+          "lineNumber": 84
+        },
+        {
+          "caller": "renderThemeKotlin",
+          "callee": "renderTokenObject",
+          "lineNumber": 147
+        },
+        {
+          "caller": "renderThemeKotlin",
+          "callee": "renderTokenObject",
+          "lineNumber": 149
+        },
+        {
+          "caller": "renderThemeKotlin",
+          "callee": "renderColorScheme",
+          "lineNumber": 151
+        },
+        {
+          "caller": "renderThemeKotlin",
+          "callee": "renderColorScheme",
+          "lineNumber": 153
+        },
+        {
+          "caller": "generateTheme",
+          "callee": "renderThemeKotlin",
+          "lineNumber": 158
+        },
+        {
+          "caller": "generateTheme",
+          "callee": "mkdirSync",
+          "lineNumber": 159
+        },
+        {
+          "caller": "generateTheme",
+          "callee": "dirname",
+          "lineNumber": 159
+        },
+        {
+          "caller": "generateTheme",
+          "callee": "writeFileSync",
+          "lineNumber": 160
+        },
+        {
+          "caller": "checkTheme",
+          "callee": "renderThemeKotlin",
+          "lineNumber": 164
+        },
+        {
+          "caller": "checkTheme",
+          "callee": "readFileSync",
+          "lineNumber": 165
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 6,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    }
+  ]
+}

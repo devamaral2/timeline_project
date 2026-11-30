@@ -1,0 +1,498 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-chat.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 91,
+      "nonEmptyLines": 91,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-finished.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 221,
+      "nonEmptyLines": 221,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-mixed.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 221,
+      "nonEmptyLines": 221,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-saved.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 90,
+      "nonEmptyLines": 90,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-list-single.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 24,
+      "nonEmptyLines": 24,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 203,
+      "nonEmptyLines": 203,
+      "sections": [
+        {
+          "heading": "peek",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cases",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "shown",
+          "level": 1,
+          "line": 49
+        },
+        {
+          "heading": "grows",
+          "level": 1,
+          "line": 156
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/executor-agenda-search.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 125,
+      "nonEmptyLines": 125,
+      "sections": [
+        {
+          "heading": "names",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cases",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/executor-artifact-actor.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 48,
+      "nonEmptyLines": 48,
+      "sections": [
+        {
+          "heading": "cases",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/executor-view-modes.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 48,
+      "nonEmptyLines": 48,
+      "sections": [
+        {
+          "heading": "storageKey",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "defaultId",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "modes",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "lookups",
+          "level": 1,
+          "line": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/model-favorites.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 10450,
+      "nonEmptyLines": 10450,
+      "sections": [
+        {
+          "heading": "options",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "isFavorite",
+          "level": 1,
+          "line": 157
+        },
+        {
+          "heading": "toggleFavorite",
+          "level": 1,
+          "line": 375
+        },
+        {
+          "heading": "filterModels",
+          "level": 1,
+          "line": 741
+        },
+        {
+          "heading": "modelRows",
+          "level": 1,
+          "line": 1045
+        },
+        {
+          "heading": "readStoredFavorites",
+          "level": 1,
+          "line": 10331
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-page.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 55,
+      "nonEmptyLines": 55,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-rescheduled.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 32,
+      "nonEmptyLines": 32,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-cases.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 5341,
+      "nonEmptyLines": 5341,
+      "sections": [
+        {
+          "heading": "catchUpWindowMs",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cards",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "anchorOf",
+          "level": 1,
+          "line": 248
+        },
+        {
+          "heading": "keyOf",
+          "level": 1,
+          "line": 310
+        },
+        {
+          "heading": "kindOf",
+          "level": 1,
+          "line": 354
+        },
+        {
+          "heading": "dueNotificationsOf",
+          "level": 1,
+          "line": 416
+        },
+        {
+          "heading": "feedOf",
+          "level": 1,
+          "line": 3212
+        },
+        {
+          "heading": "offsetLabel",
+          "level": 1,
+          "line": 5279
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-tracked-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/notifications-tracked.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 56,
+      "nonEmptyLines": 56,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/project-marks.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 402,
+      "nonEmptyLines": 402,
+      "sections": [
+        {
+          "heading": "projectInitials",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "light",
+          "level": 1,
+          "line": 112
+        },
+        {
+          "heading": "dark",
+          "level": 1,
+          "line": 257
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/projects-create-input.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/projects-created.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "personal",
+          "level": 1,
+          "line": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "nodes": [
+    {
+      "id": "service:apps/web/Dockerfile",
+      "type": "service",
+      "name": "Dockerfile do web (Next.js)",
+      "summary": "Build multi-stage da imagem Docker do frontend Next.js (`@repo/web`), com os estágios base, pruner, deps, builder e runner. O isolamento de workspaces é feito com `turbo prune --docker`, e o `.env` é injetado como secret do BuildKit em build time via `scripts/onepassword/exec.mjs`, porque `NEXT_PUBLIC_*` e `rewrites()` são congelados pelo `next build`. O runner serve o `output: standalone` na porta 3000 como usuário `node`.",
+      "tags": ["containerization", "docker", "nextjs", "build-pipeline", "deploy"],
+      "complexity": "moderate",
+      "filePath": "apps/web/Dockerfile"
+    }
+  ],
+  "edges": [
+    {
+      "source": "service:apps/web/Dockerfile",
+      "target": "config:package.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

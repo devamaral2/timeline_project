@@ -1,0 +1,5624 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 29,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 29,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 29,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "packages/contracts/src/schemas.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 494,
+      "nonEmptyLines": 424,
+      "functions": [
+        {
+          "name": "createArtifactVariants",
+          "startLine": 166,
+          "endLine": 175,
+          "params": [
+            "extra"
+          ]
+        },
+        {
+          "name": "artifactDataVariants",
+          "startLine": 180,
+          "endLine": 186,
+          "params": [
+            "extra"
+          ]
+        },
+        {
+          "name": "statusMatchesActor",
+          "startLine": 223,
+          "endLine": 227,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "situationFitsTask",
+          "startLine": 232,
+          "endLine": 234,
+          "params": [
+            "card"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "agentTaskStatusSchema",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "artifactTaskLinkSchema",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "artifactSchema",
+          "line": 152,
+          "isDefault": false
+        },
+        {
+          "name": "projectSchema",
+          "line": 194,
+          "isDefault": false
+        },
+        {
+          "name": "createProjectInputSchema",
+          "line": 197,
+          "isDefault": false
+        },
+        {
+          "name": "modelSelectionSchema",
+          "line": 206,
+          "isDefault": false
+        },
+        {
+          "name": "taskCardSchema",
+          "line": 238,
+          "isDefault": false
+        },
+        {
+          "name": "agendaPageSchema",
+          "line": 240,
+          "isDefault": false
+        },
+        {
+          "name": "taskSchema",
+          "line": 246,
+          "isDefault": false
+        },
+        {
+          "name": "setTaskSituationInputSchema",
+          "line": 254,
+          "isDefault": false
+        },
+        {
+          "name": "createTaskInputSchema",
+          "line": 265,
+          "isDefault": false
+        },
+        {
+          "name": "updateTaskInputSchema",
+          "line": 271,
+          "isDefault": false
+        },
+        {
+          "name": "DAILY_READING_MARKDOWN_MAX",
+          "line": 279,
+          "isDefault": false
+        },
+        {
+          "name": "dailyReadingInputSchema",
+          "line": 282,
+          "isDefault": false
+        },
+        {
+          "name": "dailyReadingResultSchema",
+          "line": 290,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionRequestInputSchema",
+          "line": 295,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionRequestResultSchema",
+          "line": 299,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionStageSchema",
+          "line": 304,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionFailureCodeSchema",
+          "line": 305,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionReservationSchema",
+          "line": 307,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionLeaseInputSchema",
+          "line": 311,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionLeaseResultSchema",
+          "line": 315,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionResultSchema",
+          "line": 318,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionDeliveryInputSchema",
+          "line": 331,
+          "isDefault": false
+        },
+        {
+          "name": "transcriptionDeliveryResultSchema",
+          "line": 336,
+          "isDefault": false
+        },
+        {
+          "name": "createArtifactRequestSchema",
+          "line": 342,
+          "isDefault": false
+        },
+        {
+          "name": "createArtifactResponseSchema",
+          "line": 344,
+          "isDefault": false
+        },
+        {
+          "name": "updateArtifactRequestSchema",
+          "line": 351,
+          "isDefault": false
+        },
+        {
+          "name": "tagSuggestionSchema",
+          "line": 356,
+          "isDefault": false
+        },
+        {
+          "name": "placeSuggestionSchema",
+          "line": 358,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceSchema",
+          "line": 360,
+          "isDefault": false
+        },
+        {
+          "name": "createRecurrenceInputSchema",
+          "line": 372,
+          "isDefault": false
+        },
+        {
+          "name": "updateRecurrenceInputSchema",
+          "line": 375,
+          "isDefault": false
+        },
+        {
+          "name": "agentTraceSchema",
+          "line": 381,
+          "isDefault": false
+        },
+        {
+          "name": "modelOptionsSchema",
+          "line": 402,
+          "isDefault": false
+        },
+        {
+          "name": "requestSchema",
+          "line": 450,
+          "isDefault": false
+        },
+        {
+          "name": "contractSchemas",
+          "line": 475,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, type: z.literal(\"text\").optional(), data: textDataSchema }).strict",
+          "lineNumber": 167
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 167
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.literal(\"text\").optional",
+          "lineNumber": 167
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.literal",
+          "lineNumber": 167
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, type: namedFreeTextTypeSchema, data: textDataSchema }).strict",
+          "lineNumber": 168
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 168
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, type: z.literal(\"food\"), data: z.object({ inputText: z.string() }).strict() }).strict",
+          "lineNumber": 169
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 169
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.literal",
+          "lineNumber": 169
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ inputText: z.string() }).strict",
+          "lineNumber": 169
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 169
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.string",
+          "lineNumber": 169
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({\n    ...artifactInputBase, ...extra, type: z.literal(\"sleep\"),\n    data: z.object({ trackedSleepTime: z.number().optional(), score: z.number().optional() }).strict().optional(),\n  }).strict",
+          "lineNumber": 170
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 170
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.literal",
+          "lineNumber": 171
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ trackedSleepTime: z.number().optional(), score: z.number().optional() }).strict().optional",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ trackedSleepTime: z.number().optional(), score: z.number().optional() }).strict",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.number().optional",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.number",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.number().optional",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.number",
+          "lineNumber": 172
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, type: z.literal(\"training\"), data: z.object({ workouts: z.array(z.unknown()) }).strict().optional() }).strict",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.literal",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ workouts: z.array(z.unknown()) }).strict().optional",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object({ workouts: z.array(z.unknown()) }).strict",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.object",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.array",
+          "lineNumber": 174
+        },
+        {
+          "caller": "createArtifactVariants",
+          "callee": "z.unknown",
+          "lineNumber": 174
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal(\"text\"), data: textDataSchema }).strict",
+          "lineNumber": 181
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object",
+          "lineNumber": 181
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int().optional",
+          "lineNumber": 181
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int",
+          "lineNumber": 181
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number",
+          "lineNumber": 181
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.literal",
+          "lineNumber": 181
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: namedFreeTextTypeSchema, data: textDataSchema }).strict",
+          "lineNumber": 182
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object",
+          "lineNumber": 182
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int().optional",
+          "lineNumber": 182
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int",
+          "lineNumber": 182
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number",
+          "lineNumber": 182
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal(\"food\"), data: foodDataSchema }).strict",
+          "lineNumber": 183
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object",
+          "lineNumber": 183
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int().optional",
+          "lineNumber": 183
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int",
+          "lineNumber": 183
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number",
+          "lineNumber": 183
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.literal",
+          "lineNumber": 183
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal(\"sleep\"), data: sleepDataSchema }).strict",
+          "lineNumber": 184
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object",
+          "lineNumber": 184
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int().optional",
+          "lineNumber": 184
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int",
+          "lineNumber": 184
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number",
+          "lineNumber": 184
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.literal",
+          "lineNumber": 184
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object({ ...artifactInputBase, ...extra, schemaVersion: z.number().int().optional(), type: z.literal(\"training\"), data: trainingDataSchema }).strict",
+          "lineNumber": 185
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.object",
+          "lineNumber": 185
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int().optional",
+          "lineNumber": 185
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number().int",
+          "lineNumber": 185
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.number",
+          "lineNumber": 185
+        },
+        {
+          "caller": "artifactDataVariants",
+          "callee": "z.literal",
+          "lineNumber": 185
+        },
+        {
+          "caller": "statusMatchesActor",
+          "callee": "own.includes",
+          "lineNumber": 226
+        },
+        {
+          "caller": "situationFitsTask",
+          "callee": "acceptsSituation",
+          "lineNumber": 233
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 37,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/theme/src/index.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/timeline/src/index.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 11,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/agenda.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 168,
+      "nonEmptyLines": 154,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 19,
+          "endLine": 36,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "at",
+          "startLine": 38,
+          "endLine": 38,
+          "params": [
+            "day",
+            "time"
+          ]
+        },
+        {
+          "name": "iso",
+          "startLine": 39,
+          "endLine": 39,
+          "params": [
+            "day",
+            "time"
+          ]
+        },
+        {
+          "name": "ms",
+          "startLine": 40,
+          "endLine": 40,
+          "params": [
+            "day",
+            "time"
+          ]
+        },
+        {
+          "name": "span",
+          "startLine": 43,
+          "endLine": 43,
+          "params": [
+            "start",
+            "end",
+            "day"
+          ]
+        },
+        {
+          "name": "agendaRows",
+          "startLine": 82,
+          "endLine": 94,
+          "params": [
+            "cards",
+            "dayKey",
+            "showFreeTime"
+          ]
+        },
+        {
+          "name": "serverWindow",
+          "startLine": 97,
+          "endLine": 102,
+          "params": [
+            "pool",
+            "firstDay",
+            "lastDay"
+          ]
+        },
+        {
+          "name": "windowOf",
+          "startLine": 126,
+          "endLine": 142,
+          "params": [
+            "before",
+            "after"
+          ]
+        },
+        {
+          "name": "agendaFixtures",
+          "startLine": 144,
+          "endLine": 168,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "agendaFixtures",
+          "line": 144,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 20
+        },
+        {
+          "caller": "iso",
+          "callee": "new Date(at(day, time)).toISOString",
+          "lineNumber": 39
+        },
+        {
+          "caller": "iso",
+          "callee": "at",
+          "lineNumber": 39
+        },
+        {
+          "caller": "ms",
+          "callee": "new Date(at(day, time)).getTime",
+          "lineNumber": 40
+        },
+        {
+          "caller": "ms",
+          "callee": "at",
+          "lineNumber": 40
+        },
+        {
+          "caller": "span",
+          "callee": "ms",
+          "lineNumber": 43
+        },
+        {
+          "caller": "span",
+          "callee": "ms",
+          "lineNumber": 43
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "agendaTasksByDay",
+          "lineNumber": 83
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "tasks.map",
+          "lineNumber": 84
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "spanForExample",
+          "lineNumber": 84
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "tasks.filter((task) => task.card?.actor !== \"agent\").map",
+          "lineNumber": 85
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "tasks.filter",
+          "lineNumber": 85
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "spanForExample",
+          "lineNumber": 85
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "freeTimeSlots(personSpans, dayKey).filter",
+          "lineNumber": 86
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "freeTimeSlots",
+          "lineNumber": 86
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "tasks.map",
+          "lineNumber": 88
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "slots.map",
+          "lineNumber": 89
+        },
+        {
+          "caller": "agendaRows",
+          "callee": "rows.sort",
+          "lineNumber": 93
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "zonedDayStart(firstDay).getTime",
+          "lineNumber": 98
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "zonedDayStart",
+          "lineNumber": 98
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "zonedDayEnd(lastDay).getTime",
+          "lineNumber": 99
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "zonedDayEnd",
+          "lineNumber": 99
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "pool.filter",
+          "lineNumber": 100
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "Date.parse",
+          "lineNumber": 100
+        },
+        {
+          "caller": "serverWindow",
+          "callee": "Date.parse",
+          "lineNumber": 100
+        },
+        {
+          "caller": "windowOf",
+          "callee": "dayKeyRange",
+          "lineNumber": 127
+        },
+        {
+          "caller": "windowOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 127
+        },
+        {
+          "caller": "windowOf",
+          "callee": "serverWindow",
+          "lineNumber": 130
+        },
+        {
+          "caller": "windowOf",
+          "callee": "agendaTasksByDay",
+          "lineNumber": 131
+        },
+        {
+          "caller": "windowOf",
+          "callee": "zonedDayStart(first).toISOString",
+          "lineNumber": 136
+        },
+        {
+          "caller": "windowOf",
+          "callee": "zonedDayStart",
+          "lineNumber": 136
+        },
+        {
+          "caller": "windowOf",
+          "callee": "zonedDayEnd(last).toISOString",
+          "lineNumber": 137
+        },
+        {
+          "caller": "windowOf",
+          "callee": "zonedDayEnd",
+          "lineNumber": 137
+        },
+        {
+          "caller": "windowOf",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 138
+        },
+        {
+          "caller": "windowOf",
+          "callee": "Object.fromEntries",
+          "lineNumber": 140
+        },
+        {
+          "caller": "windowOf",
+          "callee": "days.map",
+          "lineNumber": 140
+        },
+        {
+          "caller": "windowOf",
+          "callee": "(byDay[day] ?? []).map",
+          "lineNumber": 140
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "SLOT_CASES.map",
+          "lineNumber": 148
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "freeTimeSlots",
+          "lineNumber": 148
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "GRADE_MINUTES.map",
+          "lineNumber": 149
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "freeWindowGrade",
+          "lineNumber": 149
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 151
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "FREE_CARDS.filter(isAgendaCard).map",
+          "lineNumber": 152
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "FREE_CARDS.filter",
+          "lineNumber": 152
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "agendaRows",
+          "lineNumber": 153
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "agendaRows",
+          "lineNumber": 154
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "windowOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "windowOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "windowOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "windowOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "windowOf",
+          "lineNumber": 160
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "zonedDayStart(shiftDayKey(SEQUENCE_START, -364)).toISOString",
+          "lineNumber": 163
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "zonedDayStart",
+          "lineNumber": 163
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "shiftDayKey",
+          "lineNumber": 163
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "zonedDayEnd(shiftDayKey(SEQUENCE_START, 364)).toISOString",
+          "lineNumber": 164
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "zonedDayEnd",
+          "lineNumber": 164
+        },
+        {
+          "caller": "agendaFixtures",
+          "callee": "shiftDayKey",
+          "lineNumber": 164
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/agent-files.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 157,
+      "nonEmptyLines": 142,
+      "functions": [
+        {
+          "name": "splitFrontmatter",
+          "startLine": 19,
+          "endLine": 23,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "summaryLine",
+          "startLine": 26,
+          "endLine": 29,
+          "params": [
+            "line"
+          ]
+        },
+        {
+          "name": "whenLabel",
+          "startLine": 35,
+          "endLine": 37,
+          "params": [
+            "iso"
+          ]
+        },
+        {
+          "name": "sizeLabel",
+          "startLine": 39,
+          "endLine": 43,
+          "params": [
+            "bytes"
+          ]
+        },
+        {
+          "name": "agentFileFixtures",
+          "startLine": 92,
+          "endLine": 157,
+          "params": [
+            "{ z }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "agentFileFixtures",
+          "line": 92,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "splitFrontmatter",
+          "callee": "FRONTMATTER.exec",
+          "lineNumber": 20
+        },
+        {
+          "caller": "splitFrontmatter",
+          "callee": "match[1].split(/\\r?\\n/).filter",
+          "lineNumber": 22
+        },
+        {
+          "caller": "splitFrontmatter",
+          "callee": "match[1].split",
+          "lineNumber": 22
+        },
+        {
+          "caller": "splitFrontmatter",
+          "callee": "line.trim",
+          "lineNumber": 22
+        },
+        {
+          "caller": "splitFrontmatter",
+          "callee": "text.slice",
+          "lineNumber": 22
+        },
+        {
+          "caller": "summaryLine",
+          "callee": "/^([\\w.-]+):(?:\\s+(.*))?$/.exec",
+          "lineNumber": 27
+        },
+        {
+          "caller": "whenLabel",
+          "callee": "whenFormat.format",
+          "lineNumber": 36
+        },
+        {
+          "caller": "sizeLabel",
+          "callee": "decimalFormat.format",
+          "lineNumber": 41
+        },
+        {
+          "caller": "sizeLabel",
+          "callee": "decimalFormat.format",
+          "lineNumber": 42
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.object",
+          "lineNumber": 93
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 94
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.enum",
+          "lineNumber": 94
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 94
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.boolean",
+          "lineNumber": 94
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.array",
+          "lineNumber": 95
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 95
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 95
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.object",
+          "lineNumber": 97
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 97
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 97
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.object",
+          "lineNumber": 98
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.array",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.object",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.string",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.iso.datetime",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.number().int",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.number",
+          "lineNumber": 99
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.object",
+          "lineNumber": 101
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "z.array",
+          "lineNumber": 101
+        },
+        {
+          "caller": "edit",
+          "callee": "requestSchema.parse",
+          "lineNumber": 109
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 121
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "textSchema.parse",
+          "lineNumber": 124
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "textSchema.parse",
+          "lineNumber": 125
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "textSchema.parse",
+          "lineNumber": 126
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "backupsSchema.parse",
+          "lineNumber": 127
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "backupsSchema.parse",
+          "lineNumber": 128
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "backupsSchema.parse",
+          "lineNumber": 131
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "listSchema.parse",
+          "lineNumber": 132
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "entry",
+          "lineNumber": 132
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "listSchema.parse",
+          "lineNumber": 133
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "entry",
+          "lineNumber": 133
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "listSchema.parse",
+          "lineNumber": 134
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "entry",
+          "lineNumber": 134
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 135
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 137
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 141
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 144
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 145
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "edit",
+          "lineNumber": 146
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "TEXTS.map",
+          "lineNumber": 148
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "splitFrontmatter",
+          "lineNumber": 149
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "summary.map",
+          "lineNumber": 150
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "BYTES.map",
+          "lineNumber": 152
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "sizeLabel",
+          "lineNumber": 152
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "INSTANTS.map",
+          "lineNumber": 153
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "whenLabel",
+          "lineNumber": 153
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "[\"abc12345deadbeef\", \"abc\", \"\"].map",
+          "lineNumber": 154
+        },
+        {
+          "caller": "agentFileFixtures",
+          "callee": "hash.slice",
+          "lineNumber": 154
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/agent-request.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 286,
+      "nonEmptyLines": 265,
+      "functions": [
+        {
+          "name": "request",
+          "startLine": 23,
+          "endLine": 36,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "openTurn",
+          "startLine": 133,
+          "endLine": 140,
+          "params": [
+            "index",
+            "text",
+            "message",
+            "route"
+          ]
+        },
+        {
+          "name": "openConversation",
+          "startLine": 143,
+          "endLine": 149,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "kindNames",
+          "startLine": 189,
+          "endLine": 193,
+          "params": []
+        },
+        {
+          "name": "agentRequestFixtures",
+          "startLine": 195,
+          "endLine": 286,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "agentRequestFixtures",
+          "line": 195,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "request",
+          "callee": "requestSchema.parse",
+          "lineNumber": 24
+        },
+        {
+          "caller": "openTurn",
+          "callee": "String(48 + index * 5).padStart",
+          "lineNumber": 134
+        },
+        {
+          "caller": "openTurn",
+          "callee": "String",
+          "lineNumber": 134
+        },
+        {
+          "caller": "openConversation",
+          "callee": "request",
+          "lineNumber": 145
+        },
+        {
+          "caller": "kindNames",
+          "callee": "readFileSync",
+          "lineNumber": 190
+        },
+        {
+          "caller": "kindNames",
+          "callee": "/export const KIND_NAMES[^=]*=\\s*\\{([^}]*)\\}/.exec",
+          "lineNumber": 191
+        },
+        {
+          "caller": "kindNames",
+          "callee": "Object.fromEntries",
+          "lineNumber": 192
+        },
+        {
+          "caller": "kindNames",
+          "callee": "[...block.matchAll(/(\\w+):\\s*\"([^\"]*)\"/g)].map",
+          "lineNumber": 192
+        },
+        {
+          "caller": "kindNames",
+          "callee": "block.matchAll",
+          "lineNumber": 192
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "taskDetailFixtures",
+          "lineNumber": 196
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 202
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 203
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 204
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 205
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 206
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 207
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 208
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 209
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 212
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 213
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 220
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 221
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openSteps.map",
+          "lineNumber": 221
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 222
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openSteps.map",
+          "lineNumber": 222
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 223
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 227
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 234
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "request",
+          "lineNumber": 236
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 238
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "openConversation",
+          "lineNumber": 239
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "Object.entries(chatCases).map",
+          "lineNumber": 265
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 265
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "chatConversationOf",
+          "lineNumber": 265
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "CHAT_MOMENTS.map",
+          "lineNumber": 266
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "momentOfDay",
+          "lineNumber": 266
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "statuses.map",
+          "lineNumber": 271
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "isOpenRequest",
+          "lineNumber": 271
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "stepCases.map",
+          "lineNumber": 272
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "requestSchema.shape.steps.parse",
+          "lineNumber": 273
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "stepProgress",
+          "lineNumber": 274
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "runningStepLabel",
+          "lineNumber": 274
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "entries.map",
+          "lineNumber": 276
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "entryText",
+          "lineNumber": 276
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "[\"create\", \"update\", \"delete\"].map",
+          "lineNumber": 277
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "entityOperationLabel",
+          "lineNumber": 277
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "[\n        ...entities,\n        ...ARTIFACT_TYPES.map((artifactType) => ({ kind: \"artifact\", id: `a-${artifactType}`, name: artifactType, artifactType, operation: \"create\", linkedTo: [] })),\n      ].map",
+          "lineNumber": 278
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "ARTIFACT_TYPES.map",
+          "lineNumber": 280
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "entityKindLabel",
+          "lineNumber": 281
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "FAILURE_CODES.map",
+          "lineNumber": 282
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "agentFailureText",
+          "lineNumber": 282
+        },
+        {
+          "caller": "agentRequestFixtures",
+          "callee": "kindNames",
+          "lineNumber": 283
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/document-edit.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 121,
+      "nonEmptyLines": 118,
+      "functions": [
+        {
+          "name": "humanCard",
+          "startLine": 19,
+          "endLine": 35,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "documentEditFixtures",
+          "startLine": 42,
+          "endLine": 121,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "documentEditFixtures",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "humanCard",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 20
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "createArtifactRequestSchema.parse",
+          "lineNumber": 44
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "createArtifactRequestSchema.parse",
+          "lineNumber": 50
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "createArtifactRequestSchema.parse",
+          "lineNumber": 51
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "createArtifactResponseSchema.parse",
+          "lineNumber": 52
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "createArtifactRequestSchema.parse",
+          "lineNumber": 53
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "createArtifactRequestSchema.parse",
+          "lineNumber": 59
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 66
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "updateArtifactRequestSchema.parse",
+          "lineNumber": 67
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "updateArtifactRequestSchema.parse",
+          "lineNumber": 74
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "updateArtifactRequestSchema.parse",
+          "lineNumber": 81
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "updateArtifactRequestSchema.parse",
+          "lineNumber": 87
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "artifactSchema.parse",
+          "lineNumber": 94
+        },
+        {
+          "caller": "documentEditFixtures",
+          "callee": "artifactSchema.parse",
+          "lineNumber": 107
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/documents.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 273,
+      "nonEmptyLines": 254,
+      "functions": [
+        {
+          "name": "macroShares",
+          "startLine": 18,
+          "endLine": 24,
+          "params": [
+            "totals"
+          ]
+        },
+        {
+          "name": "artifact",
+          "startLine": 31,
+          "endLine": 42,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "food",
+          "startLine": 46,
+          "endLine": 70,
+          "params": [
+            "id",
+            "name",
+            "extra",
+            "data"
+          ]
+        },
+        {
+          "name": "week",
+          "startLine": 82,
+          "endLine": 82,
+          "params": [
+            "relation",
+            "taskId",
+            "name",
+            "kind",
+            "extra"
+          ]
+        },
+        {
+          "name": "documentOf",
+          "startLine": 135,
+          "endLine": 139,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "drawerCases",
+          "startLine": 184,
+          "endLine": 200,
+          "params": [
+            "now"
+          ]
+        },
+        {
+          "name": "documentsFixtures",
+          "startLine": 202,
+          "endLine": 273,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "DOCUMENTS_NOW",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "documentsFixtures",
+          "line": 202,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "macroShares",
+          "callee": "kcal.map",
+          "lineNumber": 22
+        },
+        {
+          "caller": "macroShares",
+          "callee": "Math.round",
+          "lineNumber": 22
+        },
+        {
+          "caller": "artifact",
+          "callee": "artifactSchema.parse",
+          "lineNumber": 32
+        },
+        {
+          "caller": "food",
+          "callee": "artifact",
+          "lineNumber": 47
+        },
+        {
+          "caller": "documentOf",
+          "callee": "documents.find",
+          "lineNumber": 136
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "now.toISOString",
+          "lineNumber": 186
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "artifactDrawersOf(DRAWER_ARTIFACTS as never).map",
+          "lineNumber": 188
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "artifactDrawersOf",
+          "lineNumber": 188
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "drawer.artifacts.map",
+          "lineNumber": 191
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "DRAWER_ARTIFACTS.map",
+          "lineNumber": 193
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "artifactRowFacts",
+          "lineNumber": 193
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "([\"text\", \"food\", \"other\"] as const).flatMap",
+          "lineNumber": 194
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "[1, 3].flatMap",
+          "lineNumber": 195
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "[false, true].map",
+          "lineNumber": 196
+        },
+        {
+          "caller": "drawerCases",
+          "callee": "artifactDrawerStartsOpen",
+          "lineNumber": 196
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "drawerCases",
+          "lineNumber": 206
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "food",
+          "lineNumber": 211
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 213
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 219
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 220
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 221
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 222
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 223
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "food",
+          "lineNumber": 224
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "food",
+          "lineNumber": 225
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "food",
+          "lineNumber": 226
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 227
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 228
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 229
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 230
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 231
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 232
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "now.toISOString",
+          "lineNumber": 234
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "ARTIFACT_TYPE_ORDER.map",
+          "lineNumber": 236
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "artifactTypeLabel",
+          "lineNumber": 236
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "artifactVisualType",
+          "lineNumber": 236
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[0, 1, 2, 17].map",
+          "lineNumber": 237
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "artifactCountLabel",
+          "lineNumber": 237
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "WHEN_INSTANTS.map",
+          "lineNumber": 238
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "whenLabel",
+          "lineNumber": 238
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[...MARKDOWNS, ...documents.filter((doc) => doc.type === \"text\" || doc.type === \"router\").map((doc) => ({ name: doc.name, body: (doc.data as { body: string }).body }))].map",
+          "lineNumber": 239
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documents.filter((doc) => doc.type === \"text\" || doc.type === \"router\").map",
+          "lineNumber": 239
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documents.filter",
+          "lineNumber": 239
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "noteMarkdownOf",
+          "lineNumber": 240
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[\n        [],\n        [{ taskId: \"t\", relation: \"creates\", name: \"n\", actor: \"human\", kind: \"sleep\" }],\n        [{ taskId: \"t\", relation: \"creates\", name: \"n\", actor: \"human\", kind: \"sleep\", startedAt: \"2026-09-15T01:00:00.000Z\", estimatedFinishAt: \"2026-09-15T09:00:00.000Z\" }],\n        [{ taskId: \"t\", relation: \"creates\", name: \"n\", actor: \"human\", kind: \"sleep\", startedAt: \"2026-09-14T14:00:00.000Z\" }],\n        [{ taskId: \"t\", relation: \"creates\", name: \"n\", actor: \"human\", kind: \"sleep\", startedAt: \"2026-09-30T23:00:00.000Z\", estimatedFinishAt: \"2026-10-01T07:00:00.000Z\" }],\n        [{ taskId: \"t\", relation: \"creates\", name: \"n\", actor: \"human\", kind: \"sleep\", startedAt: \"2026-09-30T20:00:00.000Z\", estimatedFinishAt: \"2026-10-01T20:00:00.000Z\" }],\n      ].map",
+          "lineNumber": 242
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "sleepAgendaOfArtifact",
+          "lineNumber": 249
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[\n        [\"2026-09-14T12:00:00.000Z\"], [\"2026-09-15T01:00:00.000Z\", \"2026-09-15T09:00:00.000Z\"], [\"2026-09-14T22:00:00.000Z\", \"2026-09-15T09:00:00.000Z\"],\n        [\"2026-09-30T23:00:00.000Z\", \"2026-10-01T07:00:00.000Z\"], [\"2026-09-14T12:00:00.000Z\", \"2026-09-14T13:00:00.000Z\"],\n      ].map",
+          "lineNumber": 250
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "dateLineOf",
+          "lineNumber": 253
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[[\"2026-09-15T01:00:00.000Z\", \"2026-09-15T09:00:00.000Z\"], [\"2026-09-15T09:00:00.000Z\", \"2026-09-15T01:00:00.000Z\"]].map",
+          "lineNumber": 254
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "minutesBetween",
+          "lineNumber": 255
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "DECIMALS.map",
+          "lineNumber": 257
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "formatDecimal",
+          "lineNumber": 257
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "MINUTES.map",
+          "lineNumber": 258
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "formatMinutes",
+          "lineNumber": 258
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "PACES.map",
+          "lineNumber": 259
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "formatPace",
+          "lineNumber": 259
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[0, 1, 2].map",
+          "lineNumber": 260
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "pluralize",
+          "lineNumber": 260
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "[\n        { totalProteinGrams: 38.2, totalCarbohydrateGrams: 64.05, totalFatGrams: 21.15 },\n        { totalProteinGrams: 0, totalCarbohydrateGrams: 0, totalFatGrams: 0 },\n        { totalProteinGrams: 10, totalCarbohydrateGrams: 0, totalFatGrams: 0 },\n        { totalProteinGrams: 25, totalCarbohydrateGrams: 25, totalFatGrams: 10 },\n      ].map",
+          "lineNumber": 261
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "macroShares",
+          "lineNumber": 266
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "(documentOf(\"training\").data as { workouts: Array<{ sets?: never[] }> }).workouts\n        .filter((workout) => workout.sets)\n        .map",
+          "lineNumber": 267
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "(documentOf(\"training\").data as { workouts: Array<{ sets?: never[] }> }).workouts\n        .filter",
+          "lineNumber": 267
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "documentOf",
+          "lineNumber": 267
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "groupSetsByExercise(workout.sets as never).map",
+          "lineNumber": 269
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "groupSetsByExercise",
+          "lineNumber": 269
+        },
+        {
+          "caller": "documentsFixtures",
+          "callee": "group.sets.map",
+          "lineNumber": 269
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 2,
+        "functionCount": 7,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/entity-edit.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 54,
+      "functions": [
+        {
+          "name": "edit",
+          "startLine": 14,
+          "endLine": 27,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "entityEditFixtures",
+          "startLine": 29,
+          "endLine": 57,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "entityEditFixtures",
+          "line": 29,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "edit",
+          "callee": "requestSchema.parse",
+          "lineNumber": 15
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 33
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 34
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 35
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 43
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 44
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 45
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 46
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "edit",
+          "lineNumber": 47
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "Object.entries(EDIT_TARGET_LABELS).map",
+          "lineNumber": 49
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 49
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "ARTIFACT_TYPES.flatMap",
+          "lineNumber": 50
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "[false, true].map",
+          "lineNumber": 51
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "editEntityTypeOfArtifact",
+          "lineNumber": 51
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "MODEL_COMMAND_TEXTS.map",
+          "lineNumber": 54
+        },
+        {
+          "caller": "entityEditFixtures",
+          "callee": "isModelCommand",
+          "lineNumber": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/execution.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 101,
+      "nonEmptyLines": 92,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 12,
+          "endLine": 28,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "executionFixtures",
+          "startLine": 78,
+          "endLine": 101,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "executionFixtures",
+          "line": 78,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 13
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf(mixed).map",
+          "lineNumber": 90
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf",
+          "lineNumber": 90
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf(afterFinish).map",
+          "lineNumber": 91
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf",
+          "lineNumber": 91
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf(single).map",
+          "lineNumber": 92
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf",
+          "lineNumber": 92
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf([]).map",
+          "lineNumber": 93
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf",
+          "lineNumber": 93
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf(saved).map",
+          "lineNumber": 94
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf",
+          "lineNumber": 94
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf(chats).map",
+          "lineNumber": 95
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "executionRunsOf",
+          "lineNumber": 95
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "[0, 1, 2, 3, 4, 5, 9].flatMap",
+          "lineNumber": 97
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "MODES.map",
+          "lineNumber": 97
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "shownRowCount",
+          "lineNumber": 97
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "MODES.flatMap",
+          "lineNumber": 98
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "MODES.map",
+          "lineNumber": 98
+        },
+        {
+          "caller": "executionFixtures",
+          "callee": "drawerGrows",
+          "lineNumber": 98
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/executor.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 45,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "plain",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "executorFixtures",
+          "startLine": 23,
+          "endLine": 45,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "executorFixtures",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "plain",
+          "callee": "text.toLocaleLowerCase(\"pt-BR\").normalize(\"NFD\").replace",
+          "lineNumber": 13
+        },
+        {
+          "caller": "plain",
+          "callee": "text.toLocaleLowerCase(\"pt-BR\").normalize",
+          "lineNumber": 13
+        },
+        {
+          "caller": "plain",
+          "callee": "text.toLocaleLowerCase",
+          "lineNumber": 13
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "VIEW_MODES.map",
+          "lineNumber": 28
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "[\"human\", \"agent\", \"all\", \"HUMAN\", \"\", \"nobody\", null].map",
+          "lineNumber": 29
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "viewModeOf",
+          "lineNumber": 29
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "ARTIFACT_TYPE_ORDER.map",
+          "lineNumber": 32
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "artifactActor",
+          "lineNumber": 32
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "SEARCHES.map",
+          "lineNumber": 36
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "plain",
+          "lineNumber": 37
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "search.trim",
+          "lineNumber": 37
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "SEARCH_NAMES.filter",
+          "lineNumber": 40
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "plain(name).includes",
+          "lineNumber": 40
+        },
+        {
+          "caller": "executorFixtures",
+          "callee": "plain",
+          "lineNumber": 40
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/model-favorites.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 147,
+      "nonEmptyLines": 134,
+      "functions": [
+        {
+          "name": "readStored",
+          "startLine": 111,
+          "endLine": 122,
+          "params": [
+            "raw"
+          ]
+        },
+        {
+          "name": "rowCases",
+          "startLine": 124,
+          "endLine": 127,
+          "params": [
+            "name",
+            "favorites",
+            "selection"
+          ]
+        },
+        {
+          "name": "modelFavoritesFixtures",
+          "startLine": 129,
+          "endLine": 147,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "modelFavoritesFixtures",
+          "line": 129,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "readStored",
+          "callee": "readStoredFavorites",
+          "lineNumber": 117
+        },
+        {
+          "caller": "rowCases",
+          "callee": "TABS.flatMap",
+          "lineNumber": 125
+        },
+        {
+          "caller": "rowCases",
+          "callee": "QUERIES.map",
+          "lineNumber": 126
+        },
+        {
+          "caller": "rowCases",
+          "callee": "modelRows",
+          "lineNumber": 126
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "FULL.providers.find",
+          "lineNumber": 130
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "FAVORITES.flatMap",
+          "lineNumber": 134
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "TOGGLES.map",
+          "lineNumber": 135
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "isFavorite",
+          "lineNumber": 135
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "FAVORITES.flatMap",
+          "lineNumber": 136
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "TOGGLES.map",
+          "lineNumber": 137
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "toggleFavorite",
+          "lineNumber": 137
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "QUERIES.map",
+          "lineNumber": 138
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "filterModels",
+          "lineNumber": 138
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "FAVORITES.flatMap",
+          "lineNumber": 140
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "SELECTIONS.flatMap",
+          "lineNumber": 140
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "rowCases",
+          "lineNumber": 140
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "rowCases",
+          "lineNumber": 142
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "STORED_TEXTS.map",
+          "lineNumber": 144
+        },
+        {
+          "caller": "modelFavoritesFixtures",
+          "callee": "readStored",
+          "lineNumber": 144
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/notifications.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 148,
+      "nonEmptyLines": 137,
+      "functions": [
+        {
+          "name": "cases",
+          "startLine": 21,
+          "endLine": 23,
+          "params": [
+            "fn",
+            "inputs"
+          ]
+        },
+        {
+          "name": "reminderCard",
+          "startLine": 27,
+          "endLine": 43,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "notificationsFixtures",
+          "startLine": 105,
+          "endLine": 148,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "reminderCard",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "REMINDER_NOW",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "reminderCards",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "notificationsFixtures",
+          "line": 105,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cases",
+          "callee": "inputs.map",
+          "lineNumber": 22
+        },
+        {
+          "caller": "cases",
+          "callee": "fn",
+          "lineNumber": 22
+        },
+        {
+          "caller": "reminderCard",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 28
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "cases",
+          "lineNumber": 110
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "notificationAnchorOf",
+          "lineNumber": 110
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.find",
+          "lineNumber": 110
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.map",
+          "lineNumber": 110
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "cases",
+          "lineNumber": 111
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "notificationKeyOf",
+          "lineNumber": 112
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.find",
+          "lineNumber": 112
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "cases",
+          "lineNumber": 115
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "kindOf",
+          "lineNumber": 115
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.find",
+          "lineNumber": 115
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.map",
+          "lineNumber": 115
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "cases",
+          "lineNumber": 117
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "dueNotificationsOf",
+          "lineNumber": 119
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "ids.map",
+          "lineNumber": 120
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.find",
+          "lineNumber": 120
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "Date.parse",
+          "lineNumber": 121
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "NOWS.flatMap",
+          "lineNumber": 124
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "FIRED_VARIANTS.map",
+          "lineNumber": 124
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.map",
+          "lineNumber": 124
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "cases",
+          "lineNumber": 127
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "notificationFeedOf",
+          "lineNumber": 129
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "ids.map",
+          "lineNumber": 130
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.find",
+          "lineNumber": 130
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "Date.parse",
+          "lineNumber": 131
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "FEED_NOWS.map",
+          "lineNumber": 133
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCards.map",
+          "lineNumber": 133
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "cases",
+          "lineNumber": 135
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 138
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 140
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "reminderCard",
+          "lineNumber": 141
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 144
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "[reminderCards[0], reminderCards[1]].map",
+          "lineNumber": 146
+        },
+        {
+          "caller": "notificationsFixtures",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 146
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/project.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 8,
+      "exports": [
+        {
+          "name": "PERSONAL_PROJECT",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "TIMELINE_PROJECT",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "AGENT_SKILLS_PROJECT",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "ACAI_PROJECT",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/projects.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 15,
+      "functions": [
+        {
+          "name": "projectsFixtures",
+          "startLine": 11,
+          "endLine": 17,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "projectsFixtures",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "projectsFixtures",
+          "callee": "projectSchema.array().parse",
+          "lineNumber": 13
+        },
+        {
+          "caller": "projectsFixtures",
+          "callee": "projectSchema.array",
+          "lineNumber": 13
+        },
+        {
+          "caller": "projectsFixtures",
+          "callee": "projectSchema.parse",
+          "lineNumber": 14
+        },
+        {
+          "caller": "projectsFixtures",
+          "callee": "createProjectInputSchema.parse",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/recurrence.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 161,
+      "nonEmptyLines": 148,
+      "functions": [
+        {
+          "name": "series",
+          "startLine": 27,
+          "endLine": 39,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "form",
+          "startLine": 55,
+          "endLine": 57,
+          "params": [
+            "changes"
+          ]
+        },
+        {
+          "name": "planDrafts",
+          "startLine": 125,
+          "endLine": 125,
+          "params": [
+            "value",
+            "changes"
+          ]
+        },
+        {
+          "name": "recurrenceFixtures",
+          "startLine": 148,
+          "endLine": 161,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "recurrenceFixtures",
+          "line": 148,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "series",
+          "callee": "recurrenceSchema.parse",
+          "lineNumber": 28
+        },
+        {
+          "caller": "form",
+          "callee": "emptyTaskDraft",
+          "lineNumber": 56
+        },
+        {
+          "caller": "planDrafts",
+          "callee": "recurrenceDraftFromRule",
+          "lineNumber": 125
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/session.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 77,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "sessionFixtures",
+          "startLine": 12,
+          "endLine": 77,
+          "params": [
+            "{ z }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "sessionFixtures",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.object({ email: z.string().min(1).max(320), password: z.string().min(1).max(1024) }).strict",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.object",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().min(1).max",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().min",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().min(1).max",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().min",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 13
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.object({ refreshToken: z.string().min(1).max(1024) }).strict",
+          "lineNumber": 14
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.object",
+          "lineNumber": 14
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().min(1).max",
+          "lineNumber": 14
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().min",
+          "lineNumber": 14
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 14
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z\n    .object({\n      accessToken: z.string(),\n      refreshToken: z.string(),\n      accessTokenExpiresInSeconds: z.number().int().optional(),\n      refreshTokenExpiresAt: z.string().datetime().optional(),\n    })\n    .strict",
+          "lineNumber": 15
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z\n    .object",
+          "lineNumber": 15
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 17
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 18
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.number().int().optional",
+          "lineNumber": 19
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.number().int",
+          "lineNumber": 19
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.number",
+          "lineNumber": 19
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().datetime().optional",
+          "lineNumber": 20
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string().datetime",
+          "lineNumber": 20
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 20
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.object({ accessToken: z.string(), refreshToken: z.string() }).strict",
+          "lineNumber": 23
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.object",
+          "lineNumber": 23
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 23
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 23
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z\n    .object({\n      userId: z.string(),\n      email: z.string(),\n      name: z.string(),\n      sessionId: z.string(),\n      roles: z.array(z.string()),\n      permissions: z.array(z.string()),\n      denies: z.array(z.string()),\n    })\n    .strict",
+          "lineNumber": 24
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z\n    .object",
+          "lineNumber": 24
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 26
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 27
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 28
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 29
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.array",
+          "lineNumber": 30
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 30
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.array",
+          "lineNumber": 31
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 31
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.array",
+          "lineNumber": 32
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "z.string",
+          "lineNumber": 32
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "\"x\".repeat",
+          "lineNumber": 38
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "\"e\".repeat",
+          "lineNumber": 43
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "\"x\".repeat",
+          "lineNumber": 44
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "loginRequest.parse",
+          "lineNumber": 47
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "loginRequest.safeParse",
+          "lineNumber": 49
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "JSON.stringify(body).slice",
+          "lineNumber": 49
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "JSON.stringify",
+          "lineNumber": 49
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "refreshRequest.parse",
+          "lineNumber": 56
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "sessionTokens.parse",
+          "lineNumber": 57
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "refreshedTokens.parse",
+          "lineNumber": 63
+        },
+        {
+          "caller": "sessionFixtures",
+          "callee": "currentUser.parse",
+          "lineNumber": 67
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/summary-cards.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 76,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "summaryCardsFixtures",
+          "startLine": 69,
+          "endLine": 76,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "summaryCardsFixtures",
+          "line": 69,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "summaryCardsFixtures",
+          "callee": "CASES.map",
+          "lineNumber": 72
+        },
+        {
+          "caller": "summaryCardsFixtures",
+          "callee": "summaryCardsOf",
+          "lineNumber": 72
+        },
+        {
+          "caller": "summaryCardsFixtures",
+          "callee": "TYPE_CASES.map",
+          "lineNumber": 73
+        },
+        {
+          "caller": "summaryCardsFixtures",
+          "callee": "summaryCardsTypeOf",
+          "lineNumber": 73
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-artifacts.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 253,
+      "nonEmptyLines": 223,
+      "functions": [
+        {
+          "name": "artifact",
+          "startLine": 25,
+          "endLine": 36,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "totals",
+          "startLine": 38,
+          "endLine": 40,
+          "params": [
+            "kcal",
+            "protein",
+            "carbs",
+            "fat"
+          ]
+        },
+        {
+          "name": "food",
+          "startLine": 42,
+          "endLine": 56,
+          "params": [
+            "id",
+            "name",
+            "kcal",
+            "extra",
+            "data"
+          ]
+        },
+        {
+          "name": "textDoc",
+          "startLine": 58,
+          "endLine": 59,
+          "params": [
+            "id",
+            "name",
+            "extra"
+          ]
+        },
+        {
+          "name": "workoutGlobal",
+          "startLine": 64,
+          "endLine": 65,
+          "params": [
+            "id",
+            "name",
+            "code",
+            "category"
+          ]
+        },
+        {
+          "name": "link",
+          "startLine": 76,
+          "endLine": 78,
+          "params": [
+            "artifactValue",
+            "relation",
+            "fromRecurrence"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 80,
+          "endLine": 101,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "draftArtifacts",
+          "startLine": 175,
+          "endLine": 177,
+          "params": [
+            "source"
+          ]
+        },
+        {
+          "name": "edit",
+          "startLine": 179,
+          "endLine": 181,
+          "params": [
+            "base",
+            "artifacts"
+          ]
+        },
+        {
+          "name": "taskArtifactsFixtures",
+          "startLine": 233,
+          "endLine": 253,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskArtifactsFixtures",
+          "line": 233,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "artifact",
+          "callee": "artifactSchema.parse",
+          "lineNumber": 26
+        },
+        {
+          "caller": "food",
+          "callee": "artifact",
+          "lineNumber": 43
+        },
+        {
+          "caller": "food",
+          "callee": "totals",
+          "lineNumber": 50
+        },
+        {
+          "caller": "textDoc",
+          "callee": "artifact",
+          "lineNumber": 59
+        },
+        {
+          "caller": "workoutGlobal",
+          "callee": "artifact",
+          "lineNumber": 65
+        },
+        {
+          "caller": "task",
+          "callee": "taskSchema.parse",
+          "lineNumber": 81
+        },
+        {
+          "caller": "draftArtifacts",
+          "callee": "draftArtifactsFromTask",
+          "lineNumber": 176
+        },
+        {
+          "caller": "edit",
+          "callee": "draftFromTask",
+          "lineNumber": 180
+        },
+        {
+          "caller": "taskArtifactsFixtures",
+          "callee": "link",
+          "lineNumber": 239
+        },
+        {
+          "caller": "taskArtifactsFixtures",
+          "callee": "link",
+          "lineNumber": 240
+        },
+        {
+          "caller": "taskArtifactsFixtures",
+          "callee": "food",
+          "lineNumber": 240
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-detail.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 234,
+      "nonEmptyLines": 217,
+      "functions": [
+        {
+          "name": "task",
+          "startLine": 14,
+          "endLine": 33,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "infoOf",
+          "startLine": 161,
+          "endLine": 175,
+          "params": [
+            "item"
+          ]
+        },
+        {
+          "name": "taskDetailFixtures",
+          "startLine": 203,
+          "endLine": 234,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskDetailFixtures",
+          "line": 203,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "task",
+          "callee": "taskSchema.parse",
+          "lineNumber": 15
+        },
+        {
+          "caller": "infoOf",
+          "callee": "cardDurationLabel",
+          "lineNumber": 162
+        },
+        {
+          "caller": "infoOf",
+          "callee": "momentLabel",
+          "lineNumber": 164
+        },
+        {
+          "caller": "infoOf",
+          "callee": "momentLabel",
+          "lineNumber": 166
+        },
+        {
+          "caller": "infoOf",
+          "callee": "recurrenceLines",
+          "lineNumber": 169
+        },
+        {
+          "caller": "infoOf",
+          "callee": "item.notifyOffsetsMinutes.map",
+          "lineNumber": 171
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "instants.map",
+          "lineNumber": 221
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "momentLabel",
+          "lineNumber": 221
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "rules.map",
+          "lineNumber": 222
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 224
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "recurrenceLines",
+          "lineNumber": 225
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "recurrenceLines",
+          "lineNumber": 226
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "[1, 5, 30, 45, 60, 90, 1440, 2880, 10080].map",
+          "lineNumber": 228
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "reminderLabel",
+          "lineNumber": 228
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "[\"Rua Augusta, 100 - São Paulo\", \"  Av. Paulista 1578  \", \"Café & Cia (Pinheiros)\", \"Praça da Sé #1/2\", \"O'Brien's! *~ pub_1-2.x\"].map",
+          "lineNumber": 229
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "mapsUrl",
+          "lineNumber": 229
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "PRIORITIES.map",
+          "lineNumber": 230
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "priorityPatch",
+          "lineNumber": 230
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "infoTasks.map",
+          "lineNumber": 231
+        },
+        {
+          "caller": "taskDetailFixtures",
+          "callee": "infoOf",
+          "lineNumber": 231
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-drawers.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 121,
+      "nonEmptyLines": 114,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 15,
+          "endLine": 31,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "pipelineOf",
+          "startLine": 84,
+          "endLine": 102,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "taskDrawersFixtures",
+          "startLine": 104,
+          "endLine": 121,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskDrawersFixtures",
+          "line": 104,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 16
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "listedCards",
+          "lineNumber": 85
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "oneRowPerSeries",
+          "lineNumber": 85
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "nestSubtasks",
+          "lineNumber": 86
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "drawersOf",
+          "lineNumber": 87
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "drawers.find",
+          "lineNumber": 88
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "rows.map",
+          "lineNumber": 90
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "tree.roots.map",
+          "lineNumber": 91
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "Object.fromEntries",
+          "lineNumber": 92
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "rows.map",
+          "lineNumber": 92
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "tree.subtasksOf(item.id).map",
+          "lineNumber": 92
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "tree.subtasksOf",
+          "lineNumber": 92
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "drawers.map",
+          "lineNumber": 93
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "drawer.cards.map",
+          "lineNumber": 97
+        },
+        {
+          "caller": "pipelineOf",
+          "callee": "toNowLabel",
+          "lineNumber": 100
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "ruleCards.map",
+          "lineNumber": 109
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "drawerOf",
+          "lineNumber": 109
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "pipelineOf",
+          "lineNumber": 111
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "pipelineOf",
+          "lineNumber": 113
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "SITUATIONS.map",
+          "lineNumber": 115
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "listCards.map",
+          "lineNumber": 116
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "card",
+          "lineNumber": 116
+        },
+        {
+          "caller": "taskDrawersFixtures",
+          "callee": "pipelineOf",
+          "lineNumber": 117
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-edit.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 308,
+      "nonEmptyLines": 289,
+      "functions": [
+        {
+          "name": "task",
+          "startLine": 35,
+          "endLine": 54,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "edit",
+          "startLine": 118,
+          "endLine": 120,
+          "params": [
+            "base",
+            "changes"
+          ]
+        },
+        {
+          "name": "taskEditFixtures",
+          "startLine": 280,
+          "endLine": 308,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskEditFixtures",
+          "line": 280,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "task",
+          "callee": "taskSchema.parse",
+          "lineNumber": 36
+        },
+        {
+          "caller": "edit",
+          "callee": "draftFromTask",
+          "lineNumber": 119
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "Object.fromEntries",
+          "lineNumber": 282
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "Object.entries(tasks).map",
+          "lineNumber": 282
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 282
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "Object.entries(tasks).map",
+          "lineNumber": 284
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 284
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "draftFromTask",
+          "lineNumber": 284
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "emptyTaskDraft",
+          "lineNumber": 285
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "emptyTaskDraft",
+          "lineNumber": 285
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "reminderInputs.map",
+          "lineNumber": 291
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "reminderMinutes",
+          "lineNumber": 291
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "labelMinutes.map",
+          "lineNumber": 292
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "reminderLabel",
+          "lineNumber": 292
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "reminderLists.map",
+          "lineNumber": 293
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "addReminder",
+          "lineNumber": 293
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "tagInputs.map",
+          "lineNumber": 295
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "normalizeTag",
+          "lineNumber": 295
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "addTag",
+          "lineNumber": 295
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "tagSuggestionSchema.array().parse",
+          "lineNumber": 297
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "tagSuggestionSchema.array",
+          "lineNumber": 297
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "placeSuggestionSchema.array().parse",
+          "lineNumber": 303
+        },
+        {
+          "caller": "taskEditFixtures",
+          "callee": "placeSuggestionSchema.array",
+          "lineNumber": 303
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-hierarchy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 143,
+      "nonEmptyLines": 129,
+      "functions": [
+        {
+          "name": "task",
+          "startLine": 17,
+          "endLine": 38,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "card",
+          "startLine": 41,
+          "endLine": 44,
+          "params": [
+            "source"
+          ]
+        },
+        {
+          "name": "edit",
+          "startLine": 66,
+          "endLine": 68,
+          "params": [
+            "base",
+            "changes"
+          ]
+        },
+        {
+          "name": "request",
+          "startLine": 86,
+          "endLine": 100,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "taskHierarchyFixtures",
+          "startLine": 125,
+          "endLine": 143,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskHierarchyFixtures",
+          "line": 125,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "task",
+          "callee": "taskSchema.parse",
+          "lineNumber": 18
+        },
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 43
+        },
+        {
+          "caller": "edit",
+          "callee": "draftFromTask",
+          "lineNumber": 67
+        },
+        {
+          "caller": "request",
+          "callee": "requestSchema.parse",
+          "lineNumber": 87
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-list.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 251,
+      "nonEmptyLines": 235,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 19,
+          "endLine": 35,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "rule",
+          "startLine": 37,
+          "endLine": 39,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "occurrence",
+          "startLine": 41,
+          "endLine": 43,
+          "params": [
+            "seriesId",
+            "occurrenceOn",
+            "ruleOverrides",
+            "detached"
+          ]
+        },
+        {
+          "name": "pick",
+          "startLine": 96,
+          "endLine": 96,
+          "params": [
+            "...ids"
+          ]
+        },
+        {
+          "name": "reread",
+          "startLine": 99,
+          "endLine": 101,
+          "params": [
+            "changes"
+          ]
+        },
+        {
+          "name": "shuffled",
+          "startLine": 148,
+          "endLine": 157,
+          "params": [
+            "items",
+            "seed"
+          ]
+        },
+        {
+          "name": "nestingOf",
+          "startLine": 159,
+          "endLine": 166,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "taskListFixtures",
+          "startLine": 168,
+          "endLine": 251,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskListFixtures",
+          "line": 168,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 20
+        },
+        {
+          "caller": "occurrence",
+          "callee": "rule",
+          "lineNumber": 42
+        },
+        {
+          "caller": "pick",
+          "callee": "cards.filter",
+          "lineNumber": 96
+        },
+        {
+          "caller": "pick",
+          "callee": "ids.includes",
+          "lineNumber": 96
+        },
+        {
+          "caller": "reread",
+          "callee": "cards.map",
+          "lineNumber": 100
+        },
+        {
+          "caller": "reread",
+          "callee": "card",
+          "lineNumber": 100
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "nestSubtasks",
+          "lineNumber": 160
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "input.map",
+          "lineNumber": 162
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "tree.roots.map",
+          "lineNumber": 163
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "Object.fromEntries",
+          "lineNumber": 164
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "input.map",
+          "lineNumber": 164
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "tree.subtasksOf(item.id).map",
+          "lineNumber": 164
+        },
+        {
+          "caller": "nestingOf",
+          "callee": "tree.subtasksOf",
+          "lineNumber": 164
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "oneRowPerSeries",
+          "lineNumber": 169
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cards.filter",
+          "lineNumber": 172
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "item.tags.includes",
+          "lineNumber": 172
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "pick",
+          "lineNumber": 173
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cards.filter",
+          "lineNumber": 175
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cards.filter",
+          "lineNumber": 176
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "reread",
+          "lineNumber": 178
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "reread",
+          "lineNumber": 184
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "reread",
+          "lineNumber": 185
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "reread",
+          "lineNumber": 187
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "TASK_SITUATIONS.map",
+          "lineNumber": 190
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "card",
+          "lineNumber": 192
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "card",
+          "lineNumber": 193
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.map",
+          "lineNumber": 196
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "card",
+          "lineNumber": 196
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.map",
+          "lineNumber": 198
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "card",
+          "lineNumber": 198
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.filter",
+          "lineNumber": 200
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.filter",
+          "lineNumber": 202
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "drawersOf(listedCards(savedContentCards)).map",
+          "lineNumber": 207
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "drawersOf",
+          "lineNumber": 207
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "listedCards",
+          "lineNumber": 207
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "drawer.cards.map",
+          "lineNumber": 207
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "savedContentCards.filter((item) => drawerOf(item) === \"execution\").map",
+          "lineNumber": 208
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "savedContentCards.filter",
+          "lineNumber": 208
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "drawerOf",
+          "lineNumber": 208
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "savedContentCards.map",
+          "lineNumber": 209
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cardWhenLabel",
+          "lineNumber": 209
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "nestingOf",
+          "lineNumber": 216
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "nestingOf",
+          "lineNumber": 217
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "shuffled",
+          "lineNumber": 217
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "nestingOf",
+          "lineNumber": 218
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "shuffled",
+          "lineNumber": 218
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "nestingOf",
+          "lineNumber": 219
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "[...subtaskCards].reverse",
+          "lineNumber": 219
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "nestingOf",
+          "lineNumber": 220
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.filter",
+          "lineNumber": 220
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "nestingOf",
+          "lineNumber": 221
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.filter",
+          "lineNumber": 221
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "subtaskCards.map",
+          "lineNumber": 224
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cardWhenLabel",
+          "lineNumber": 226
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cardIsOverdue",
+          "lineNumber": 227
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "rows.map",
+          "lineNumber": 233
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cards.map",
+          "lineNumber": 234
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "showsSeriesRule",
+          "lineNumber": 236
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "cardWhenLabel",
+          "lineNumber": 237
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "showsSeriesRule",
+          "lineNumber": 237
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "rules.map",
+          "lineNumber": 239
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 239
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "tagsByUse",
+          "lineNumber": 242
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "statusPatch",
+          "lineNumber": 246
+        },
+        {
+          "caller": "taskListFixtures",
+          "callee": "statusPatch",
+          "lineNumber": 247
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 1,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/tasks.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 159,
+      "nonEmptyLines": 150,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 20,
+          "endLine": 36,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "referenceCard",
+          "startLine": 80,
+          "endLine": 82,
+          "params": [
+            "status",
+            "revision"
+          ]
+        },
+        {
+          "name": "tasksFixtures",
+          "startLine": 84,
+          "endLine": 159,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "NOW",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "tasksFixtures",
+          "line": 84,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "card",
+          "callee": "taskCardSchema.parse",
+          "lineNumber": 21
+        },
+        {
+          "caller": "referenceCard",
+          "callee": "card",
+          "lineNumber": 81
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "weekOf",
+          "lineNumber": 85
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 87
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 88
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 90
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 92
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 93
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 94
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 95
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 97
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 98
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 101
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 102
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "referenceCard",
+          "lineNumber": 102
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 103
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "referenceCard",
+          "lineNumber": 103
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaPageSchema.parse",
+          "lineNumber": 105
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "card",
+          "lineNumber": 106
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "STATUS_NOW.toISOString",
+          "lineNumber": 110
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "[null, ...HUMAN_STATUSES].flatMap",
+          "lineNumber": 111
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "HUMAN_STATUSES.map",
+          "lineNumber": 112
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "statusPatch",
+          "lineNumber": 116
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "[false, true].map",
+          "lineNumber": 119
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "humanStatusOptions",
+          "lineNumber": 119
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "AGENT_STATUSES.map",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "hasOpenAgentTask",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "HUMAN_STATUSES.map",
+          "lineNumber": 122
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "hasOpenAgentTask",
+          "lineNumber": 122
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "hasOpenAgentTask",
+          "lineNumber": 123
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "dayKeyOf",
+          "lineNumber": 128
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "zonedDayStart(weekDays[0] as string).toISOString",
+          "lineNumber": 130
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "zonedDayStart",
+          "lineNumber": 130
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "zonedDayEnd(weekDays[6] as string).toISOString",
+          "lineNumber": 131
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "zonedDayEnd",
+          "lineNumber": 131
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "Object.fromEntries",
+          "lineNumber": 133
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "Object.entries(agendaTasksByDay(WEEK_CARDS)).map",
+          "lineNumber": 134
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 134
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaTasksByDay",
+          "lineNumber": 134
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "tasks.map",
+          "lineNumber": 134
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "pageOne.map",
+          "lineNumber": 136
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "pageTwo.map",
+          "lineNumber": 137
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "GROUPING_CARDS.filter(isAgendaCard).map",
+          "lineNumber": 141
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "GROUPING_CARDS.filter",
+          "lineNumber": 141
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "Object.fromEntries",
+          "lineNumber": 142
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "Object.entries(agendaTasksByDay(GROUPING_CARDS)).map",
+          "lineNumber": 142
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 142
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "agendaTasksByDay",
+          "lineNumber": 142
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "tasks.map",
+          "lineNumber": 142
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "GROUPING_CARDS.map",
+          "lineNumber": 147
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "cardWhenLabel",
+          "lineNumber": 149
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "cardIsOverdue",
+          "lineNumber": 150
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "cardDurationLabel",
+          "lineNumber": 151
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "[\n        \"2026-09-14T15:00:00.000Z\", \"2026-09-14T14:59:30.000Z\", \"2026-09-14T14:48:00.000Z\", \"2026-09-14T13:00:00.000Z\",\n        \"2026-09-13T15:00:00.000Z\", \"2026-09-12T14:00:00.000Z\", \"2026-09-14T15:10:00.000Z\",\n      ].map",
+          "lineNumber": 153
+        },
+        {
+          "caller": "tasksFixtures",
+          "callee": "elapsedLabel",
+          "lineNumber": 156
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 2,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/timeline.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 127,
+      "nonEmptyLines": 116,
+      "functions": [
+        {
+          "name": "cases",
+          "startLine": 19,
+          "endLine": 21,
+          "params": [
+            "fn",
+            "inputs"
+          ]
+        },
+        {
+          "name": "projectOf",
+          "startLine": 60,
+          "endLine": 60,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "projectMark",
+          "startLine": 66,
+          "endLine": 70,
+          "params": [
+            "project",
+            "theme"
+          ]
+        },
+        {
+          "name": "timelineFixtures",
+          "startLine": 72,
+          "endLine": 127,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "timelineFixtures",
+          "line": 72,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cases",
+          "callee": "inputs.map",
+          "lineNumber": 20
+        },
+        {
+          "caller": "cases",
+          "callee": "fn",
+          "lineNumber": 20
+        },
+        {
+          "caller": "projectMark",
+          "callee": "projectInitials",
+          "lineNumber": 67
+        },
+        {
+          "caller": "projectMark",
+          "callee": "hueForTag",
+          "lineNumber": 69
+        },
+        {
+          "caller": "projectMark",
+          "callee": "tagColors",
+          "lineNumber": 69
+        },
+        {
+          "caller": "dayStart",
+          "callee": "zonedDayStart(day).toISOString",
+          "lineNumber": 73
+        },
+        {
+          "caller": "dayStart",
+          "callee": "zonedDayStart",
+          "lineNumber": 73
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 77
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "INSTANTS.map",
+          "lineNumber": 77
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 78
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 78
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 79
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "zonedDayEnd(day).toISOString",
+          "lineNumber": 79
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "zonedDayEnd",
+          "lineNumber": 79
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 79
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 80
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "zonedTimeAt(day, time).toISOString",
+          "lineNumber": 81
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "zonedTimeAt",
+          "lineNumber": 81
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.flatMap",
+          "lineNumber": 82
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "TIMES.map",
+          "lineNumber": 82
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 84
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.flatMap",
+          "lineNumber": 86
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "[-40, -7, -1, 0, 1, 6, 7, 31, 400].map",
+          "lineNumber": 86
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 88
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "INSTANTS.map",
+          "lineNumber": 88
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 89
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 89
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 90
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 90
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 91
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 91
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 92
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 92
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 93
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 93
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 94
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 94
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 95
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "[\"2026-09-12\", \"2026-09-13\", \"2026-09-14\", \"2026-09-15\", \"2026-09-16\", \"2026-10-14\"].map",
+          "lineNumber": 97
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 101
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 101
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 102
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 102
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 103
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 104
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 104
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 105
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.flatMap",
+          "lineNumber": 107
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "[-13, -1, 0, 1, 12].map",
+          "lineNumber": 107
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 109
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "DAYS.map",
+          "lineNumber": 109
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 110
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 113
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 114
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "new Date(instant).toISOString",
+          "lineNumber": 114
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "INSTANTS.map",
+          "lineNumber": 114
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 117
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "PROJECT_NAMES.map",
+          "lineNumber": 117
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "PROJECT_NAMES.map",
+          "lineNumber": 118
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "projectMark",
+          "lineNumber": 118
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "projectOf",
+          "lineNumber": 118
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "PROJECT_NAMES.map",
+          "lineNumber": 119
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "projectMark",
+          "lineNumber": 119
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "projectOf",
+          "lineNumber": 119
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "cases",
+          "lineNumber": 122
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "TAG_NAMES.map",
+          "lineNumber": 122
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "TAG_NAMES.map",
+          "lineNumber": 123
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "tagColors",
+          "lineNumber": 123
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "TAG_NAMES.map",
+          "lineNumber": 124
+        },
+        {
+          "caller": "timelineFixtures",
+          "callee": "tagColors",
+          "lineNumber": 124
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/transcription.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 87,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "transcriptionFixtures",
+          "startLine": 64,
+          "endLine": 87,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "transcriptionFixtures",
+          "line": 64,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "transcriptionRequestInputSchema.parse",
+          "lineNumber": 67
+        },
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "transcriptionRequestResultSchema.parse",
+          "lineNumber": 68
+        },
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "transcriptionRequestResultSchema.parse",
+          "lineNumber": 74
+        },
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "MESSAGES.map",
+          "lineNumber": 83
+        },
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "soleYouTubeVideoLink",
+          "lineNumber": 83
+        },
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "NAMES.map",
+          "lineNumber": 84
+        },
+        {
+          "caller": "transcriptionFixtures",
+          "callee": "isDailyReading",
+          "lineNumber": 84
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/fixtures/youtube.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 68,
+      "functions": [
+        {
+          "name": "youtubeFixtures",
+          "startLine": 65,
+          "endLine": 71,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "youtubeFixtures",
+          "line": 65,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "youtubeFixtures",
+          "callee": "HREFS.map",
+          "lineNumber": 68
+        },
+        {
+          "caller": "youtubeFixtures",
+          "callee": "youtubeVideoOf",
+          "lineNumber": 68
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/mobile/generate-fixtures.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "collectFixtures",
+          "startLine": 50,
+          "endLine": 53,
+          "params": []
+        },
+        {
+          "name": "generateFixtures",
+          "startLine": 55,
+          "endLine": 66,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "fixtureDirectory",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "collectFixtures",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "generateFixtures",
+          "line": 55,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "collectFixtures",
+          "callee": "requireFromContracts",
+          "lineNumber": 51
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "sessionFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "timelineFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "tasksFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "taskListFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "taskDrawersFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "executorFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "executionFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "taskDetailFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "taskEditFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "taskHierarchyFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "taskArtifactsFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "recurrenceFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "agendaFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "documentsFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "documentEditFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "entityEditFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "agentRequestFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "agentFileFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "notificationsFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "projectsFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "chatFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "modelFavoritesFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "speechFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "themeFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "youtubeFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "summaryCardsFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "collectFixtures",
+          "callee": "transcriptionFixtures",
+          "lineNumber": 52
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "collectFixtures",
+          "lineNumber": 56
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "mkdirSync",
+          "lineNumber": 57
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "readdirSync",
+          "lineNumber": 59
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "file.endsWith",
+          "lineNumber": 60
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "rmSync",
+          "lineNumber": 60
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "Object.entries",
+          "lineNumber": 62
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "writeFileSync",
+          "lineNumber": 63
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "JSON.stringify",
+          "lineNumber": 63
+        },
+        {
+          "caller": "generateFixtures",
+          "callee": "Object.keys",
+          "lineNumber": 65
+        }
+      ],
+      "metrics": {
+        "importCount": 27,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

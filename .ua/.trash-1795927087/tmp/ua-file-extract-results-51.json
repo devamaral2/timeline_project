@@ -1,0 +1,1512 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 7,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 7,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 7,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "packages/sqlite/src/columns.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 205,
+      "nonEmptyLines": 183,
+      "functions": [
+        {
+          "name": "column",
+          "startLine": 29,
+          "endLine": 43,
+          "params": [
+            "codec",
+            "dbName"
+          ]
+        },
+        {
+          "name": "json",
+          "startLine": 90,
+          "endLine": 98,
+          "params": []
+        },
+        {
+          "name": "oneOf",
+          "startLine": 101,
+          "endLine": 110,
+          "params": [
+            "values"
+          ]
+        },
+        {
+          "name": "rowDecoder",
+          "startLine": 139,
+          "endLine": 148,
+          "params": [
+            "columns"
+          ]
+        },
+        {
+          "name": "snakeCase",
+          "startLine": 150,
+          "endLine": 152,
+          "params": [
+            "key"
+          ]
+        },
+        {
+          "name": "defineTable",
+          "startLine": 170,
+          "endLine": 205,
+          "params": [
+            "name",
+            "columns"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RowDecodeError",
+          "startLine": 9,
+          "endLine": 14,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RowDecodeError",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "c",
+          "line": 112,
+          "isDefault": false
+        },
+        {
+          "name": "rowDecoder",
+          "line": 139,
+          "isDefault": false
+        },
+        {
+          "name": "snakeCase",
+          "line": 150,
+          "isDefault": false
+        },
+        {
+          "name": "defineTable",
+          "line": 170,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 11
+        },
+        {
+          "caller": "column",
+          "callee": "column",
+          "lineNumber": 34
+        },
+        {
+          "caller": "column",
+          "callee": "codec.decode",
+          "lineNumber": 36
+        },
+        {
+          "caller": "column",
+          "callee": "codec.encode",
+          "lineNumber": 37
+        },
+        {
+          "caller": "column",
+          "callee": "column",
+          "lineNumber": 41
+        },
+        {
+          "caller": "json",
+          "callee": "column",
+          "lineNumber": 91
+        },
+        {
+          "caller": "json",
+          "callee": "JSON.parse",
+          "lineNumber": 94
+        },
+        {
+          "caller": "json",
+          "callee": "JSON.stringify",
+          "lineNumber": 96
+        },
+        {
+          "caller": "oneOf",
+          "callee": "column",
+          "lineNumber": 103
+        },
+        {
+          "caller": "oneOf",
+          "callee": "allowed.has",
+          "lineNumber": 105
+        },
+        {
+          "caller": "oneOf",
+          "callee": "values.join",
+          "lineNumber": 105
+        },
+        {
+          "caller": "rowDecoder",
+          "callee": "Object.entries",
+          "lineNumber": 140
+        },
+        {
+          "caller": "decode",
+          "callee": "codec.decode",
+          "lineNumber": 144
+        },
+        {
+          "caller": "snakeCase",
+          "callee": "key.replace",
+          "lineNumber": 151
+        },
+        {
+          "caller": "snakeCase",
+          "callee": "letter.toLowerCase",
+          "lineNumber": 151
+        },
+        {
+          "caller": "defineTable",
+          "callee": "rowDecoder",
+          "lineNumber": 171
+        },
+        {
+          "caller": "dbName",
+          "callee": "snakeCase",
+          "lineNumber": 172
+        },
+        {
+          "caller": "encoded",
+          "callee": "isSqlFragment",
+          "lineNumber": 174
+        },
+        {
+          "caller": "encoded",
+          "callee": "sql",
+          "lineNumber": 174
+        },
+        {
+          "caller": "encoded",
+          "callee": "columns[key]!.encode",
+          "lineNumber": 174
+        },
+        {
+          "caller": "defineTable",
+          "callee": "sql.raw",
+          "lineNumber": 180
+        },
+        {
+          "caller": "defineTable",
+          "callee": "dbName",
+          "lineNumber": 180
+        },
+        {
+          "caller": "defineTable",
+          "callee": "dbName",
+          "lineNumber": 180
+        },
+        {
+          "caller": "select",
+          "callee": "Object.keys",
+          "lineNumber": 183
+        },
+        {
+          "caller": "select",
+          "callee": "sql.raw",
+          "lineNumber": 184
+        },
+        {
+          "caller": "select",
+          "callee": "chosen.map((key) => `${prefix}${dbName(key)} AS \"${key}\"`).join",
+          "lineNumber": 184
+        },
+        {
+          "caller": "select",
+          "callee": "chosen.map",
+          "lineNumber": 184
+        },
+        {
+          "caller": "select",
+          "callee": "dbName",
+          "lineNumber": 184
+        },
+        {
+          "caller": "insert",
+          "callee": "Array.isArray",
+          "lineNumber": 187
+        },
+        {
+          "caller": "insert",
+          "callee": "Object.keys(columns).filter",
+          "lineNumber": 189
+        },
+        {
+          "caller": "insert",
+          "callee": "Object.keys",
+          "lineNumber": 189
+        },
+        {
+          "caller": "insert",
+          "callee": "rows.some",
+          "lineNumber": 189
+        },
+        {
+          "caller": "insert",
+          "callee": "rows.some",
+          "lineNumber": 191
+        },
+        {
+          "caller": "insert",
+          "callee": "keys.some",
+          "lineNumber": 191
+        },
+        {
+          "caller": "insert",
+          "callee": "rows.map",
+          "lineNumber": 194
+        },
+        {
+          "caller": "insert",
+          "callee": "sql",
+          "lineNumber": 194
+        },
+        {
+          "caller": "insert",
+          "callee": "sql.join",
+          "lineNumber": 194
+        },
+        {
+          "caller": "insert",
+          "callee": "keys.map",
+          "lineNumber": 194
+        },
+        {
+          "caller": "insert",
+          "callee": "encoded",
+          "lineNumber": 194
+        },
+        {
+          "caller": "insert",
+          "callee": "sql",
+          "lineNumber": 195
+        },
+        {
+          "caller": "insert",
+          "callee": "sql.raw",
+          "lineNumber": 195
+        },
+        {
+          "caller": "insert",
+          "callee": "sql.raw",
+          "lineNumber": 195
+        },
+        {
+          "caller": "insert",
+          "callee": "keys.map(dbName).join",
+          "lineNumber": 195
+        },
+        {
+          "caller": "insert",
+          "callee": "keys.map",
+          "lineNumber": 195
+        },
+        {
+          "caller": "insert",
+          "callee": "sql.join",
+          "lineNumber": 195
+        },
+        {
+          "caller": "set",
+          "callee": "Object.entries(values as Record<string, unknown>)\n        .filter(([, value]) => value !== undefined)\n        .map",
+          "lineNumber": 198
+        },
+        {
+          "caller": "set",
+          "callee": "Object.entries(values as Record<string, unknown>)\n        .filter",
+          "lineNumber": 198
+        },
+        {
+          "caller": "set",
+          "callee": "Object.entries",
+          "lineNumber": 198
+        },
+        {
+          "caller": "set",
+          "callee": "sql",
+          "lineNumber": 200
+        },
+        {
+          "caller": "set",
+          "callee": "sql.raw",
+          "lineNumber": 200
+        },
+        {
+          "caller": "set",
+          "callee": "dbName",
+          "lineNumber": 200
+        },
+        {
+          "caller": "set",
+          "callee": "encoded",
+          "lineNumber": 200
+        },
+        {
+          "caller": "set",
+          "callee": "sql.join",
+          "lineNumber": 202
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "packages/sqlite/src/database.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 263,
+      "nonEmptyLines": 228,
+      "functions": [
+        {
+          "name": "configure",
+          "startLine": 145,
+          "endLine": 156,
+          "params": [
+            "handle",
+            "writer"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "NestedTransactionError",
+          "startLine": 47,
+          "endLine": 55,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "Mutex",
+          "startLine": 62,
+          "endLine": 74,
+          "methods": [
+            "acquire"
+          ],
+          "properties": [
+            "tail"
+          ]
+        },
+        {
+          "name": "Connection",
+          "startLine": 77,
+          "endLine": 114,
+          "methods": [
+            "constructor",
+            "prepare",
+            "query",
+            "close"
+          ],
+          "properties": [
+            "statements"
+          ]
+        },
+        {
+          "name": "Transaction",
+          "startLine": 116,
+          "endLine": 138,
+          "methods": [
+            "constructor",
+            "check",
+            "all",
+            "get",
+            "execute"
+          ],
+          "properties": [
+            "inTransaction",
+            "active"
+          ]
+        },
+        {
+          "name": "SqliteDatabase",
+          "startLine": 158,
+          "endLine": 263,
+          "methods": [
+            "onApplicationShutdown",
+            "constructor",
+            "open",
+            "handle",
+            "outside",
+            "all",
+            "get",
+            "execute",
+            "transaction",
+            "backupTo",
+            "close"
+          ],
+          "properties": [
+            "lock",
+            "current",
+            "writer",
+            "reader"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "NestedTransactionError",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "SqliteDatabase",
+          "line": 158,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 49
+        },
+        {
+          "caller": "acquire",
+          "callee": "this.tail.then",
+          "lineNumber": 70
+        },
+        {
+          "caller": "acquire",
+          "callee": "this.tail.then",
+          "lineNumber": 71
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.statements.get",
+          "lineNumber": 83
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.statements.delete",
+          "lineNumber": 86
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.handle.prepare",
+          "lineNumber": 88
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.statements.keys().next",
+          "lineNumber": 90
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.statements.keys",
+          "lineNumber": 90
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.statements.delete",
+          "lineNumber": 91
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.statements.set",
+          "lineNumber": 94
+        },
+        {
+          "caller": "query",
+          "callee": "this.prepare",
+          "lineNumber": 99
+        },
+        {
+          "caller": "query",
+          "callee": "statement.columns",
+          "lineNumber": 100
+        },
+        {
+          "caller": "query",
+          "callee": "statement.run",
+          "lineNumber": 102
+        },
+        {
+          "caller": "query",
+          "callee": "Number",
+          "lineNumber": 103
+        },
+        {
+          "caller": "query",
+          "callee": "statement.all",
+          "lineNumber": 105
+        },
+        {
+          "caller": "query",
+          "callee": "raw.map",
+          "lineNumber": 106
+        },
+        {
+          "caller": "query",
+          "callee": "decoder.decode",
+          "lineNumber": 106
+        },
+        {
+          "caller": "close",
+          "callee": "this.statements.clear",
+          "lineNumber": 111
+        },
+        {
+          "caller": "close",
+          "callee": "this.handle.close",
+          "lineNumber": 112
+        },
+        {
+          "caller": "all",
+          "callee": "this.check().query",
+          "lineNumber": 128
+        },
+        {
+          "caller": "all",
+          "callee": "this.check",
+          "lineNumber": 128
+        },
+        {
+          "caller": "get",
+          "callee": "this.check().query",
+          "lineNumber": 132
+        },
+        {
+          "caller": "get",
+          "callee": "this.check",
+          "lineNumber": 132
+        },
+        {
+          "caller": "execute",
+          "callee": "this.check().query",
+          "lineNumber": 136
+        },
+        {
+          "caller": "execute",
+          "callee": "this.check",
+          "lineNumber": 136
+        },
+        {
+          "caller": "configure",
+          "callee": "handle.exec",
+          "lineNumber": 146
+        },
+        {
+          "caller": "configure",
+          "callee": "handle.exec",
+          "lineNumber": 147
+        },
+        {
+          "caller": "configure",
+          "callee": "handle.exec",
+          "lineNumber": 148
+        },
+        {
+          "caller": "configure",
+          "callee": "handle.exec",
+          "lineNumber": 150
+        },
+        {
+          "caller": "configure",
+          "callee": "handle.exec",
+          "lineNumber": 153
+        },
+        {
+          "caller": "configure",
+          "callee": "handle.exec",
+          "lineNumber": 155
+        },
+        {
+          "caller": "onApplicationShutdown",
+          "callee": "this.close",
+          "lineNumber": 161
+        },
+        {
+          "caller": "open",
+          "callee": "configure",
+          "lineNumber": 178
+        },
+        {
+          "caller": "open",
+          "callee": "mkdirSync",
+          "lineNumber": 181
+        },
+        {
+          "caller": "open",
+          "callee": "dirname",
+          "lineNumber": 181
+        },
+        {
+          "caller": "open",
+          "callee": "configure",
+          "lineNumber": 183
+        },
+        {
+          "caller": "open",
+          "callee": "String((writer.prepare(\"PRAGMA journal_mode\").get() as Row).journal_mode).toLowerCase",
+          "lineNumber": 184
+        },
+        {
+          "caller": "open",
+          "callee": "String",
+          "lineNumber": 184
+        },
+        {
+          "caller": "open",
+          "callee": "writer.prepare(\"PRAGMA journal_mode\").get",
+          "lineNumber": 184
+        },
+        {
+          "caller": "open",
+          "callee": "writer.prepare",
+          "lineNumber": 184
+        },
+        {
+          "caller": "open",
+          "callee": "configure",
+          "lineNumber": 188
+        },
+        {
+          "caller": "outside",
+          "callee": "this.current.getStore",
+          "lineNumber": 198
+        },
+        {
+          "caller": "all",
+          "callee": "this.reader.query",
+          "lineNumber": 202
+        },
+        {
+          "caller": "get",
+          "callee": "this.reader.query",
+          "lineNumber": 206
+        },
+        {
+          "caller": "execute",
+          "callee": "this.outside",
+          "lineNumber": 210
+        },
+        {
+          "caller": "execute",
+          "callee": "this.lock.acquire",
+          "lineNumber": 211
+        },
+        {
+          "caller": "execute",
+          "callee": "this.writer.query",
+          "lineNumber": 213
+        },
+        {
+          "caller": "execute",
+          "callee": "release",
+          "lineNumber": 215
+        },
+        {
+          "caller": "transaction",
+          "callee": "this.outside",
+          "lineNumber": 220
+        },
+        {
+          "caller": "transaction",
+          "callee": "this.lock.acquire",
+          "lineNumber": 221
+        },
+        {
+          "caller": "transaction",
+          "callee": "this.writer.handle.exec",
+          "lineNumber": 224
+        },
+        {
+          "caller": "transaction",
+          "callee": "this.current.run",
+          "lineNumber": 226
+        },
+        {
+          "caller": "transaction",
+          "callee": "run",
+          "lineNumber": 226
+        },
+        {
+          "caller": "transaction",
+          "callee": "this.writer.handle.exec",
+          "lineNumber": 227
+        },
+        {
+          "caller": "transaction",
+          "callee": "this.writer.handle.exec",
+          "lineNumber": 230
+        },
+        {
+          "caller": "transaction",
+          "callee": "release",
+          "lineNumber": 235
+        },
+        {
+          "caller": "backupTo",
+          "callee": "this.outside",
+          "lineNumber": 241
+        },
+        {
+          "caller": "backupTo",
+          "callee": "this.lock.acquire",
+          "lineNumber": 242
+        },
+        {
+          "caller": "backupTo",
+          "callee": "mkdirSync",
+          "lineNumber": 244
+        },
+        {
+          "caller": "backupTo",
+          "callee": "dirname",
+          "lineNumber": 244
+        },
+        {
+          "caller": "backupTo",
+          "callee": "this.writer.handle.prepare(\"VACUUM INTO ?\").run",
+          "lineNumber": 245
+        },
+        {
+          "caller": "backupTo",
+          "callee": "this.writer.handle.prepare",
+          "lineNumber": 245
+        },
+        {
+          "caller": "backupTo",
+          "callee": "release",
+          "lineNumber": 247
+        },
+        {
+          "caller": "close",
+          "callee": "this.reader.close",
+          "lineNumber": 253
+        },
+        {
+          "caller": "close",
+          "callee": "this.writer.handle.exec",
+          "lineNumber": 256
+        },
+        {
+          "caller": "close",
+          "callee": "this.writer.close",
+          "lineNumber": 261
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 5
+      }
+    },
+    {
+      "path": "packages/sqlite/src/migrate.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 123,
+      "nonEmptyLines": 110,
+      "functions": [
+        {
+          "name": "loadMigrations",
+          "startLine": 36,
+          "endLine": 41,
+          "params": [
+            "dir"
+          ]
+        },
+        {
+          "name": "checksum",
+          "startLine": 43,
+          "endLine": 46,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "ensureRegistry",
+          "startLine": 53,
+          "endLine": 59,
+          "params": [
+            "db"
+          ]
+        },
+        {
+          "name": "appliedOf",
+          "startLine": 61,
+          "endLine": 63,
+          "params": [
+            "db"
+          ]
+        },
+        {
+          "name": "pendingMigrations",
+          "startLine": 66,
+          "endLine": 84,
+          "params": [
+            "db",
+            "migrations"
+          ]
+        },
+        {
+          "name": "migrateDatabase",
+          "startLine": 93,
+          "endLine": 123,
+          "params": [
+            "db",
+            "options"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "MigrationError",
+          "startLine": 29,
+          "endLine": 34,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "MigrationError",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "loadMigrations",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "pendingMigrations",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "migrateDatabase",
+          "line": 93,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 31
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "readdirSync(dir)\n    .filter((file) => FILE_PATTERN.test(file))\n    .sort()\n    .map",
+          "lineNumber": 37
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "readdirSync(dir)\n    .filter((file) => FILE_PATTERN.test(file))\n    .sort",
+          "lineNumber": 37
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "readdirSync(dir)\n    .filter",
+          "lineNumber": 37
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "readdirSync",
+          "lineNumber": 37
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "FILE_PATTERN.test",
+          "lineNumber": 38
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "readFileSync",
+          "lineNumber": 40
+        },
+        {
+          "caller": "loadMigrations",
+          "callee": "join",
+          "lineNumber": 40
+        },
+        {
+          "caller": "checksum",
+          "callee": "createHash(\"sha256\").update(text.replaceAll(\"\\r\\n\", \"\\n\")).digest",
+          "lineNumber": 45
+        },
+        {
+          "caller": "checksum",
+          "callee": "createHash(\"sha256\").update",
+          "lineNumber": 45
+        },
+        {
+          "caller": "checksum",
+          "callee": "createHash",
+          "lineNumber": 45
+        },
+        {
+          "caller": "checksum",
+          "callee": "text.replaceAll",
+          "lineNumber": 45
+        },
+        {
+          "caller": "ensureRegistry",
+          "callee": "db.exec",
+          "lineNumber": 54
+        },
+        {
+          "caller": "appliedOf",
+          "callee": "db.prepare(\"SELECT name, checksum FROM schema_migrations ORDER BY name\").all",
+          "lineNumber": 62
+        },
+        {
+          "caller": "appliedOf",
+          "callee": "db.prepare",
+          "lineNumber": 62
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "ensureRegistry",
+          "lineNumber": 67
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "migrations.map",
+          "lineNumber": 68
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "appliedOf",
+          "lineNumber": 69
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "applied.filter",
+          "lineNumber": 70
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "known.has",
+          "lineNumber": 70
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "unknown.map((row) => row.name).join",
+          "lineNumber": 73
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "unknown.map",
+          "lineNumber": 73
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "known.get",
+          "lineNumber": 78
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "checksum",
+          "lineNumber": 78
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "known.get",
+          "lineNumber": 78
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "applied.map",
+          "lineNumber": 82
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "migrations.filter",
+          "lineNumber": 83
+        },
+        {
+          "caller": "pendingMigrations",
+          "callee": "done.has",
+          "lineNumber": 83
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "pendingMigrations",
+          "lineNumber": 95
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "options.beforeApply",
+          "lineNumber": 97
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.exec",
+          "lineNumber": 99
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.exec",
+          "lineNumber": 102
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.exec",
+          "lineNumber": 104
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.prepare(\"PRAGMA foreign_key_check\").all",
+          "lineNumber": 105
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.prepare",
+          "lineNumber": 105
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.prepare(\"INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)\").run",
+          "lineNumber": 109
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.prepare",
+          "lineNumber": 109
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "checksum",
+          "lineNumber": 111
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.exec",
+          "lineNumber": 113
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.exec",
+          "lineNumber": 115
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "db.exec",
+          "lineNumber": 120
+        },
+        {
+          "caller": "migrateDatabase",
+          "callee": "pending.map",
+          "lineNumber": 122
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "packages/sqlite/src/node-sqlite.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "exports": [
+        {
+          "name": "DatabaseSync",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/sqlite/src/open.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 39,
+      "functions": [
+        {
+          "name": "openMigratedDatabase",
+          "startLine": 17,
+          "endLine": 41,
+          "params": [
+            "path",
+            "options"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "openMigratedDatabase",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "SqliteDatabase.open",
+          "lineNumber": 18
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "migrateDatabase",
+          "lineNumber": 20
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "database.handle.prepare(\"SELECT count(*) AS count FROM schema_migrations\").get",
+          "lineNumber": 24
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "database.handle.prepare",
+          "lineNumber": 24
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "pending[0]!.name.replace",
+          "lineNumber": 28
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "existsSync",
+          "lineNumber": 30
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "Date.now",
+          "lineNumber": 30
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "database.handle.prepare(\"VACUUM INTO ?\").run",
+          "lineNumber": 31
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "database.handle.prepare",
+          "lineNumber": 31
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "options.log",
+          "lineNumber": 32
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "options.log",
+          "lineNumber": 35
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "applied.join",
+          "lineNumber": 35
+        },
+        {
+          "caller": "openMigratedDatabase",
+          "callee": "database.close",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/sqlite/src/sql.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 132,
+      "nonEmptyLines": 119,
+      "functions": [
+        {
+          "name": "fragment",
+          "startLine": 27,
+          "endLine": 29,
+          "params": [
+            "text",
+            "params"
+          ]
+        },
+        {
+          "name": "isSqlFragment",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "encodeParam",
+          "startLine": 36,
+          "endLine": 47,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "build",
+          "startLine": 49,
+          "endLine": 63,
+          "params": [
+            "strings",
+            "values"
+          ]
+        },
+        {
+          "name": "quoteLiteral",
+          "startLine": 65,
+          "endLine": 67,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "jsonMerge",
+          "startLine": 127,
+          "endLine": 132,
+          "params": [
+            "column",
+            "patch"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "isSqlFragment",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "encodeParam",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "sql",
+          "line": 91,
+          "isDefault": false
+        },
+        {
+          "name": "NOW",
+          "line": 120,
+          "isDefault": false
+        },
+        {
+          "name": "jsonMerge",
+          "line": 127,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "encodeParam",
+          "callee": "Number.isNaN",
+          "lineNumber": 41
+        },
+        {
+          "caller": "encodeParam",
+          "callee": "value.getTime",
+          "lineNumber": 41
+        },
+        {
+          "caller": "encodeParam",
+          "callee": "value.toISOString",
+          "lineNumber": 42
+        },
+        {
+          "caller": "encodeParam",
+          "callee": "Array.isArray",
+          "lineNumber": 46
+        },
+        {
+          "caller": "build",
+          "callee": "values.forEach",
+          "lineNumber": 52
+        },
+        {
+          "caller": "build",
+          "callee": "isSqlFragment",
+          "lineNumber": 53
+        },
+        {
+          "caller": "build",
+          "callee": "params.push",
+          "lineNumber": 55
+        },
+        {
+          "caller": "build",
+          "callee": "params.push",
+          "lineNumber": 58
+        },
+        {
+          "caller": "build",
+          "callee": "encodeParam",
+          "lineNumber": 58
+        },
+        {
+          "caller": "build",
+          "callee": "fragment",
+          "lineNumber": 62
+        },
+        {
+          "caller": "quoteLiteral",
+          "callee": "value.replaceAll",
+          "lineNumber": 66
+        },
+        {
+          "caller": "join",
+          "callee": "fragment",
+          "lineNumber": 94
+        },
+        {
+          "caller": "join",
+          "callee": "fragments.forEach",
+          "lineNumber": 97
+        },
+        {
+          "caller": "join",
+          "callee": "params.push",
+          "lineNumber": 98
+        },
+        {
+          "caller": "join",
+          "callee": "parts.push",
+          "lineNumber": 99
+        },
+        {
+          "caller": "join",
+          "callee": "params.push",
+          "lineNumber": 100
+        },
+        {
+          "caller": "join",
+          "callee": "fragment",
+          "lineNumber": 102
+        },
+        {
+          "caller": "join",
+          "callee": "parts.join",
+          "lineNumber": 102
+        },
+        {
+          "caller": "in",
+          "callee": "fragment",
+          "lineNumber": 105
+        },
+        {
+          "caller": "in",
+          "callee": "build",
+          "lineNumber": 106
+        },
+        {
+          "caller": "in",
+          "callee": "values.map",
+          "lineNumber": 106
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "Object.entries(patch).filter",
+          "lineNumber": 128
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "Object.entries",
+          "lineNumber": 128
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "entries.map",
+          "lineNumber": 130
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "sql",
+          "lineNumber": 130
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "key.replaceAll",
+          "lineNumber": 130
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "sql.json",
+          "lineNumber": 130
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "sql",
+          "lineNumber": 131
+        },
+        {
+          "caller": "jsonMerge",
+          "callee": "sql.join",
+          "lineNumber": 131
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/sqlite/src/sqlite.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 203,
+      "nonEmptyLines": 178,
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

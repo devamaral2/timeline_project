@@ -1,0 +1,88 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/transcription-functions.json",
+      "type": "config",
+      "name": "transcription-functions.json",
+      "summary": "Fixture golden com casos de entrada/saída para as funções puras do fluxo de transcrição no Android: `soleYouTubeVideoLink` (extrai um único link de vídeo do YouTube de um texto, descartando textos com outros termos ou vários links) e `isDailyReading` (reconhece variações do título da tarefa \"Leitura diária\"). Serve de contrato compartilhado entre o Kotlin e o gerador de fixtures que espelha o comportamento do web.",
+      "tags": ["test-fixture", "golden-fixture", "transcription", "youtube", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/transcription-functions.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-again.json",
+      "type": "config",
+      "name": "transcription-request-again.json",
+      "summary": "Fixture que representa a resposta da API quando a transcrição de um vídeo já estava na fila (`requestId`, `taskId`, `artifactId` e `created: false`). Alimenta o teste do app Android que garante a mensagem de \"já estava na fila\" sem duplicar artefato ou tarefa.",
+      "tags": ["test-fixture", "json", "transcription", "queue", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/transcription-request-again.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-body.json",
+      "type": "config",
+      "name": "transcription-request-body.json",
+      "summary": "Corpo de requisição mínimo usado nos testes para pedir a transcrição de um vídeo do YouTube, contendo apenas a chave `url` com um link encurtado youtu.be.",
+      "tags": ["test-fixture", "json", "request-body", "transcription", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/transcription-request-body.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json",
+      "type": "config",
+      "name": "transcription-request-created.json",
+      "summary": "Fixture da resposta de criação de pedido de transcrição, com `requestId`, `taskId` e `artifactId` de exemplo e `created: true` indicando que a solicitação entrou na fila pela primeira vez.",
+      "tags": ["test-fixture", "json", "transcription", "api-response", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/transcription-texts.json",
+      "type": "config",
+      "name": "transcription-texts.json",
+      "summary": "Conjunto de textos de interface (pt-BR) das mensagens do fluxo de transcrição — pendente, enfileirado, já enfileirado, link inválido, falha e \"Leitura diária\" — usado para verificar que as strings exibidas no app Android permanecem idênticas às do web.",
+      "tags": ["test-fixture", "json", "ui-copy", "transcription", "parity"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/transcription-texts.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/youtube-functions.json",
+      "type": "config",
+      "name": "youtube-functions.json",
+      "summary": "Fixture extensa de casos para `youtubeVideoOf`, cobrindo todas as formas de URL aceitas (watch, youtu.be, shorts, embed, live, music, nocookie) e também entradas inválidas como playlists, canais e domínios externos. É a base de regressão da identificação de vídeos do YouTube no app Android.",
+      "tags": ["test-fixture", "golden-fixture", "youtube", "url-parsing", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/youtube-functions.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/transcription-functions.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/transcription-texts.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/transcription-functions.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/youtube-functions.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-again.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-body.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/transcription-request-created.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

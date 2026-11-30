@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-calories.json",
+      "language": "json",
+      "sizeLines": 365,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-empty.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-linked.json",
+      "language": "json",
+      "sizeLines": 45,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-drafts.json",
+      "language": "json",
+      "sizeLines": 493,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-meal-linked.json",
+      "language": "json",
+      "sizeLines": 68,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-operations.json",
+      "language": "json",
+      "sizeLines": 1442,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-patch-cases.json",
+      "language": "json",
+      "sizeLines": 1560,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-exercises.json",
+      "language": "json",
+      "sizeLines": 36,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global-filtered.json",
+      "language": "json",
+      "sizeLines": 40,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global.json",
+      "language": "json",
+      "sizeLines": 78,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own-filtered.json",
+      "language": "json",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own.json",
+      "language": "json",
+      "sizeLines": 81,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-free-text.json",
+      "language": "json",
+      "sizeLines": 49,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own-filtered.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own.json",
+      "language": "json",
+      "sizeLines": 60,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-reloaded.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-artifacts-tasks.json",
+      "language": "json",
+      "sizeLines": 572,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-agent-done.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-agent-linked.json",
+      "language": "json",
+      "sizeLines": 28,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-agent.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-calories.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-common-linked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-drafts.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-meal-linked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-operations.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-patch-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-exercises.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global-filtered.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-global.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own-filtered.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-foods-own.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-free-text.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own-filtered.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-picker-own.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-reloaded.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-artifacts-tasks.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-agent-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-agent-linked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-agent.json": []
+  }
+}

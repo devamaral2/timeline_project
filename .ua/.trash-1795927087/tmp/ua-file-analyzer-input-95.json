@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-agents.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-no-parent.json",
+      "language": "json",
+      "sizeLines": 317,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks.json",
+      "language": "json",
+      "sizeLines": 339,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-trabalho.json",
+      "language": "json",
+      "sizeLines": 77,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-situation-bookmarked.json",
+      "language": "json",
+      "sizeLines": 23,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-situation-names.json",
+      "language": "json",
+      "sizeLines": 14,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-situation-reviewed.json",
+      "language": "json",
+      "sizeLines": 23,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-agents-finished.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-empty.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-grouping.json",
+      "language": "json",
+      "sizeLines": 555,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-1.json",
+      "language": "json",
+      "sizeLines": 145,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-2.json",
+      "language": "json",
+      "sizeLines": 252,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-doing.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-done.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-window.json",
+      "language": "json",
+      "sizeLines": 63,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agent-model.json",
+      "language": "json",
+      "sizeLines": 157,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-card-text.json",
+      "language": "json",
+      "sizeLines": 669,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-status-change.json",
+      "language": "json",
+      "sizeLines": 645,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/theme-tokens.json",
+      "language": "json",
+      "sizeLines": 76,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/timeline-cases.json",
+      "language": "json",
+      "sizeLines": 4135,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-agents.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-no-parent.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-list-trabalho.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-situation-bookmarked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-situation-names.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-situation-reviewed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-agents-finished.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-empty.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-grouping.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-1.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-2.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-doing.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-window.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-agent-model.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-card-text.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tasks-status-change.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/theme-tokens.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/timeline-cases.json": []
+  }
+}

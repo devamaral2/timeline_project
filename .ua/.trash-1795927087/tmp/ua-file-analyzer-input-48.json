@@ -1,0 +1,134 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/extension/src/api.test.ts",
+      "language": "typescript",
+      "sizeLines": 208,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/api.ts",
+      "language": "typescript",
+      "sizeLines": 100,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/background.ts",
+      "language": "typescript",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/capture/index.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/capture/markdown.ts",
+      "language": "typescript",
+      "sizeLines": 160,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/capture/page.test.ts",
+      "language": "typescript",
+      "sizeLines": 153,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/capture/page.ts",
+      "language": "typescript",
+      "sizeLines": 83,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/capture/youtube.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/messages.ts",
+      "language": "typescript",
+      "sizeLines": 67,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/options/options.ts",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/save.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/settings.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/extension/src/toast.ts",
+      "language": "typescript",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/extension/src/api.test.ts": [
+      "apps/extension/src/api.ts",
+      "apps/extension/src/capture/youtube.ts",
+      "apps/extension/src/messages.ts",
+      "apps/extension/src/save.ts",
+      "apps/extension/src/settings.ts"
+    ],
+    "apps/extension/src/api.ts": [],
+    "apps/extension/src/background.ts": [
+      "apps/extension/src/api.ts",
+      "apps/extension/src/capture/page.ts",
+      "apps/extension/src/capture/youtube.ts",
+      "apps/extension/src/messages.ts",
+      "apps/extension/src/save.ts",
+      "apps/extension/src/settings.ts",
+      "apps/extension/src/toast.ts"
+    ],
+    "apps/extension/src/capture/index.ts": [
+      "apps/extension/src/capture/page.ts"
+    ],
+    "apps/extension/src/capture/markdown.ts": [
+      "apps/extension/src/capture/youtube.ts"
+    ],
+    "apps/extension/src/capture/page.test.ts": [
+      "apps/extension/src/capture/markdown.ts",
+      "apps/extension/src/capture/page.ts",
+      "apps/extension/src/capture/youtube.ts"
+    ],
+    "apps/extension/src/capture/page.ts": [
+      "apps/extension/src/capture/markdown.ts"
+    ],
+    "apps/extension/src/capture/youtube.ts": [],
+    "apps/extension/src/messages.ts": [
+      "apps/extension/src/api.ts",
+      "apps/extension/src/capture/page.ts",
+      "apps/extension/src/save.ts",
+      "apps/extension/src/toast.ts"
+    ],
+    "apps/extension/src/options/options.ts": [
+      "apps/extension/src/api.ts",
+      "apps/extension/src/settings.ts"
+    ],
+    "apps/extension/src/save.ts": [
+      "apps/extension/src/api.ts",
+      "apps/extension/src/capture/page.ts",
+      "apps/extension/src/capture/youtube.ts"
+    ],
+    "apps/extension/src/settings.ts": [],
+    "apps/extension/src/toast.ts": []
+  }
+}

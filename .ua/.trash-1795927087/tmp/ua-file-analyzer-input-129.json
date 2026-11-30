@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/styles/theme-tokens.test.ts",
+      "language": "typescript",
+      "sizeLines": 67,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/setup.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/types/speech-recognition.d.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Agenda · celular · Noite-html/Agenda-Mobile-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 80,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Agenda · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Agenda · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Agenda · celular · Névoa-html/Agenda-Mobile-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 80,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Agenda · celular · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Agenda · celular · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Agenda · desktop · Névoa-html/Agenda-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 120,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Agenda · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Agenda · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · Chat com IA · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · Chat com IA · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · Chat com IA · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · anatomia-html/Buscar-Anatomia.dc.html",
+      "language": "html",
+      "sizeLines": 37,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · anatomia-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · anatomia-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · componentes-html/Buscar-Componentes.dc.html",
+      "language": "html",
+      "sizeLines": 36,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · componentes-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · componentes-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/styles/theme-tokens.test.ts": [],
+    "apps/web/src/test/setup.ts": [],
+    "apps/web/src/types/speech-recognition.d.ts": [],
+    "design system/Agenda · celular · Noite-html/Agenda-Mobile-Noite.dc.html": [],
+    "design system/Agenda · celular · Noite-html/README.md": [],
+    "design system/Agenda · celular · Noite-html/support.js": [],
+    "design system/Agenda · celular · Névoa-html/Agenda-Mobile-Nevoa.dc.html": [],
+    "design system/Agenda · celular · Névoa-html/README.md": [],
+    "design system/Agenda · celular · Névoa-html/support.js": [],
+    "design system/Agenda · desktop · Névoa-html/Agenda-Desktop-Nevoa.dc.html": [],
+    "design system/Agenda · desktop · Névoa-html/README.md": [],
+    "design system/Agenda · desktop · Névoa-html/support.js": [],
+    "design system/Buscar e criar · Chat com IA · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html": [],
+    "design system/Buscar e criar · Chat com IA · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · Chat com IA · celular · Noite-html/support.js": [],
+    "design system/Buscar e criar · anatomia-html/Buscar-Anatomia.dc.html": [],
+    "design system/Buscar e criar · anatomia-html/README.md": [],
+    "design system/Buscar e criar · anatomia-html/support.js": [],
+    "design system/Buscar e criar · componentes-html/Buscar-Componentes.dc.html": [],
+    "design system/Buscar e criar · componentes-html/README.md": [],
+    "design system/Buscar e criar · componentes-html/support.js": [],
+    "design system/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html": [],
+    "design system/Buscar e criar · conversa · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · conversa · celular · Noite-html/support.js": [],
+    "design system/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html": []
+  }
+}

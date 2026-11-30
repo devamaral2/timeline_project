@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "design system/Criar conta · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Detalhe do evento · anatomia-html/Detalhe-Anatomia.dc.html",
+      "language": "html",
+      "sizeLines": 37,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Detalhe do evento · anatomia-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Detalhe do evento · anatomia-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Detalhe · refeição · celular · Névoa-html/Detalhe-Refeicao-Celular-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Detalhe · refeição · celular · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Detalhe · refeição · celular · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Detalhe · sono · celular · Noite-html/Detalhe-Sono-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Detalhe · sono · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Detalhe · sono · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Detalhe · treino · celular · Noite-html/Detalhe-Treino-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Detalhe · treino · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Detalhe · treino · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Detalhe · treino · desktop · Névoa-html/Detalhe-Treino-Desktop.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Detalhe · treino · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Detalhe · treino · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Entrar · celular · Noite-html/Login-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 36,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Entrar · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Entrar · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Entrar · desktop · Névoa-html/Login-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 36,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Entrar · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Entrar · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Integração no timeline_project-html/Integracao.dc.html",
+      "language": "html",
+      "sizeLines": 146,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Integração no timeline_project-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Integração no timeline_project-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "design system/Criar conta · desktop · Névoa-html/support.js": [],
+    "design system/Detalhe do evento · anatomia-html/Detalhe-Anatomia.dc.html": [],
+    "design system/Detalhe do evento · anatomia-html/README.md": [],
+    "design system/Detalhe do evento · anatomia-html/support.js": [],
+    "design system/Detalhe · refeição · celular · Névoa-html/Detalhe-Refeicao-Celular-Nevoa.dc.html": [],
+    "design system/Detalhe · refeição · celular · Névoa-html/README.md": [],
+    "design system/Detalhe · refeição · celular · Névoa-html/support.js": [],
+    "design system/Detalhe · sono · celular · Noite-html/Detalhe-Sono-Celular-Noite.dc.html": [],
+    "design system/Detalhe · sono · celular · Noite-html/README.md": [],
+    "design system/Detalhe · sono · celular · Noite-html/support.js": [],
+    "design system/Detalhe · treino · celular · Noite-html/Detalhe-Treino-Celular-Noite.dc.html": [],
+    "design system/Detalhe · treino · celular · Noite-html/README.md": [],
+    "design system/Detalhe · treino · celular · Noite-html/support.js": [],
+    "design system/Detalhe · treino · desktop · Névoa-html/Detalhe-Treino-Desktop.dc.html": [],
+    "design system/Detalhe · treino · desktop · Névoa-html/README.md": [],
+    "design system/Detalhe · treino · desktop · Névoa-html/support.js": [],
+    "design system/Entrar · celular · Noite-html/Login-Celular-Noite.dc.html": [],
+    "design system/Entrar · celular · Noite-html/README.md": [],
+    "design system/Entrar · celular · Noite-html/support.js": [],
+    "design system/Entrar · desktop · Névoa-html/Login-Desktop-Nevoa.dc.html": [],
+    "design system/Entrar · desktop · Névoa-html/README.md": [],
+    "design system/Entrar · desktop · Névoa-html/support.js": [],
+    "design system/Integração no timeline_project-html/Integracao.dc.html": [],
+    "design system/Integração no timeline_project-html/README.md": [],
+    "design system/Integração no timeline_project-html/support.js": []
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".agents/environments/local/.env.example",
+      "language": "config",
+      "sizeLines": 8,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/environments/local/README.md",
+      "language": "markdown",
+      "sizeLines": 23,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/environments/local/compose.yaml",
+      "language": "yaml",
+      "sizeLines": 44,
+      "fileCategory": "infra"
+    }
+  ],
+  "batchImportData": {
+    ".agents/environments/local/.env.example": [],
+    ".agents/environments/local/README.md": [],
+    ".agents/environments/local/compose.yaml": []
+  }
+}

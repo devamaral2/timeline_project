@@ -1,0 +1,666 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "type": "file",
+      "name": "TaskListScreen.tsx",
+      "summary": "Tela de lista de tarefas: carrega tarefas e facetas, aplica busca e filtros, agrupa em gavetas e permite trocar status e situação na própria lista.",
+      "tags": [
+        "screen",
+        "task-list",
+        "filters",
+        "orchestration"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-list/TaskListScreen.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-list/TaskListScreen.tsx:TaskListScreen",
+      "type": "function",
+      "name": "TaskListScreen",
+      "summary": "Conduz o carregamento com filtros, o refresh por pull, o agrupamento em gavetas e a atualização otimista de status e situação.",
+      "tags": [
+        "screen",
+        "task-list",
+        "filters",
+        "orchestration"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 54,
+        "end": 340
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "type": "file",
+      "name": "subtask-drawer.tsx",
+      "summary": "Gaveta que lista as subtarefas de uma tarefa-pai com progresso, atalho de status e expansão.",
+      "tags": [
+        "component",
+        "subtasks",
+        "drawer"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-list/subtask-drawer.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-list/subtask-drawer.tsx:SubtaskDrawer",
+      "type": "function",
+      "name": "SubtaskDrawer",
+      "summary": "Calcula o progresso das subtarefas, alterna a visibilidade e abre o seletor de status do item.",
+      "tags": [
+        "component",
+        "subtasks",
+        "drawer"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 40,
+        "end": 117
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "type": "file",
+      "name": "DeleteTaskDialog.tsx",
+      "summary": "Diálogo modal de confirmação de exclusão de tarefa, com tratamento de erro e fechamento por Escape.",
+      "tags": [
+        "component",
+        "dialog",
+        "delete",
+        "modal"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/DeleteTaskDialog.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/DeleteTaskDialog.tsx:DeleteTaskDialog",
+      "type": "function",
+      "name": "DeleteTaskDialog",
+      "summary": "Chama deleteTask, trata 404 como já removido e notifica o pai após a exclusão.",
+      "tags": [
+        "component",
+        "dialog",
+        "delete",
+        "modal"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 23,
+        "end": 141
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/TaskDetailScreen.test.tsx",
+      "type": "file",
+      "name": "TaskDetailScreen.test.tsx",
+      "summary": "Testes da tela de detalhe da tarefa, cobrindo resumo, notas e ações do menu.",
+      "tags": [
+        "test",
+        "component-test",
+        "task-detail"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/TaskDetailScreen.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "type": "file",
+      "name": "TaskDetailScreen.tsx",
+      "summary": "Tela de detalhe da tarefa: resumo com horário e metadados, notas, nutrição, interrupções e menu de ações.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "notes",
+        "actions"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/tasks/TaskDetailScreen.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskDetailScreen",
+      "type": "function",
+      "name": "TaskDetailScreen",
+      "summary": "Compõe a página de detalhe com resumo, notas, interrupções e tarefas ligadas.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "notes",
+        "actions"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 130,
+        "end": 208
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskSummary",
+      "type": "function",
+      "name": "TaskSummary",
+      "summary": "Cabeçalho do detalhe com horário, data, metadados derivados e etiquetas.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "notes",
+        "actions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 214,
+        "end": 260
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskMenu",
+      "type": "function",
+      "name": "TaskMenu",
+      "summary": "Menu de ações da tarefa com navegação por teclado e disparo das ações recebidas.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "notes",
+        "actions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 299,
+        "end": 343
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:NoteSection",
+      "type": "function",
+      "name": "NoteSection",
+      "summary": "Renderiza as notas da tarefa, incluindo treinos e conteúdo de texto livre.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "notes",
+        "actions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 370,
+        "end": 409
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:Nutrition",
+      "type": "function",
+      "name": "Nutrition",
+      "summary": "Mostra os valores nutricionais agregados da tarefa.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "notes",
+        "actions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 411,
+        "end": 429
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/WeekStrip.tsx",
+      "type": "file",
+      "name": "WeekStrip.tsx",
+      "summary": "Faixa com os sete dias da semana para selecionar a data exibida na agenda de tarefas.",
+      "tags": [
+        "component",
+        "calendar",
+        "week",
+        "navigation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/WeekStrip.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/WeekStrip.tsx:WeekStrip",
+      "type": "function",
+      "name": "WeekStrip",
+      "summary": "Calcula a semana do dia selecionado e emite a data escolhida ao clicar em um dia.",
+      "tags": [
+        "component",
+        "calendar",
+        "week",
+        "navigation"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 46
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/agent-status-icon.test.tsx",
+      "type": "file",
+      "name": "agent-status-icon.test.tsx",
+      "summary": "Testes do ícone de status do agente, verificando o desenho e os atributos por status.",
+      "tags": [
+        "test",
+        "component-test",
+        "agent-status"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/agent-status-icon.test.tsx"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "function:apps/web/src/components/task-list/TaskListScreen.tsx:TaskListScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "function:apps/web/src/components/task-list/TaskListScreen.tsx:TaskListScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/task-list/tasks.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-priority-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-row.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-situation-picker.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-picker.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/ui/list-skeleton.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/navigation/section-menu.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "function:apps/web/src/components/task-list/subtask-drawer.tsx:SubtaskDrawer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "function:apps/web/src/components/task-list/subtask-drawer.tsx:SubtaskDrawer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "file:apps/web/src/components/task-list/subtasks.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/subtask-drawer.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "function:apps/web/src/components/tasks/DeleteTaskDialog.tsx:DeleteTaskDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "function:apps/web/src/components/tasks/DeleteTaskDialog.tsx:DeleteTaskDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "file:apps/web/src/components/ui/button-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "file:apps/web/src/components/ui/dialog-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.test.tsx",
+      "target": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.test.tsx",
+      "target": "file:apps/web/src/components/tasks/note-fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskDetailScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskDetailScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskSummary",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:TaskMenu",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:NoteSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "function:apps/web/src/components/tasks/TaskDetailScreen.tsx:Nutrition",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/components/notes/MealGenerationStatus.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/components/notes/MealRecipeView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-detail-screen.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-window.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/WeekStrip.tsx",
+      "target": "function:apps/web/src/components/tasks/WeekStrip.tsx:WeekStrip",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/WeekStrip.tsx",
+      "target": "function:apps/web/src/components/tasks/WeekStrip.tsx:WeekStrip",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/WeekStrip.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/agent-status-icon.test.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/TaskDetailScreen.test.tsx",
+      "target": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/agent-status-icon.test.tsx",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "nodes": [
+    {
+      "id": "config:.ai-memory.toml",
+      "type": "config",
+      "name": ".ai-memory.toml",
+      "summary": "Declara o nome canônico do projeto (workspace/project) usado pela ferramenta ai-memory, o que faz as observações, páginas e handoffs das sessões de agente caírem sempre no mesmo escopo.",
+      "tags": ["configuration", "ai-memory", "project-scope", "agent-tooling"],
+      "complexity": "simple",
+      "filePath": ".ai-memory.toml"
+    },
+    {
+      "id": "service:.dockerignore",
+      "type": "service",
+      "name": ".dockerignore",
+      "summary": "Lista de exclusão do contexto de build Docker: mantém fora das imagens `node_modules`, artefatos de build, bancos SQLite locais e arquivos de desenvolvimento, reduzindo o tamanho da imagem e evitando vazamento de segredos locais.",
+      "tags": ["infra", "containerization", "docker", "build-context"],
+      "complexity": "simple",
+      "filePath": ".dockerignore"
+    },
+    {
+      "id": "config:.env.example",
+      "type": "config",
+      "name": ".env.example",
+      "summary": "Catálogo das 44 variáveis de ambiente do monorepo — chaves de IA (OpenRouter, Anthropic, OpenAI, Jev, Hermes), URLs e portas de API/auth/web, bancos Postgres, parâmetros de fila de jobs de IA, limites de senha, MCP e transcriber. Serve de contrato para o `op run` do 1Password resolver os valores em desenvolvimento.",
+      "tags": ["configuration", "environment-variables", "secrets", "onepassword", "development-setup"],
+      "complexity": "moderate",
+      "filePath": ".env.example"
+    },
+    {
+      "id": "document:AGENTS.md",
+      "type": "document",
+      "name": "AGENTS.md",
+      "summary": "Guia do repositório para agentes de código: mapa de apps e packages, comandos pnpm obrigatórios, o fluxo de worktree isolada (`pnpm worktree:new`) com Caddy e SQLite por worktree, e a regra de paridade web ↔ mobile com a skill Android e o job `mobile` do CI.",
+      "tags": ["documentation", "agent-instructions", "repository-guide", "worktree", "mobile-parity"],
+      "complexity": "simple",
+      "filePath": "AGENTS.md"
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "type": "document",
+      "name": "CLAUDE.md",
+      "summary": "Ponto de entrada mínimo das instruções do Claude Code no repositório: uma única linha que inclui o conteúdo de `RTK.md`, delegando as regras reais aos guias compartilhados.",
+      "tags": ["documentation", "agent-instructions", "entry-point", "claude-code"],
+      "complexity": "simple",
+      "filePath": "CLAUDE.md"
+    },
+    {
+      "id": "document:CONTEXT.md",
+      "type": "document",
+      "name": "CONTEXT.md",
+      "summary": "Glossário de linguagem ubíqua do domínio: define a configuração editável dos agentes (versão ativa, padrão de fábrica, reversão, sincronização com o Hermes) e o vocabulário da agenda (tarefa, tarefa de referência, artefato, recorrência), sempre com termos a evitar para manter o código e a UI consistentes.",
+      "tags": ["documentation", "domain-model", "glossary", "agents", "ubiquitous-language"],
+      "complexity": "moderate",
+      "filePath": "CONTEXT.md"
+    },
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "summary": "Apresentação do monorepo Braid: layout de apps (web Next.js, mobile Android nativo, api e auth Fastify) e packages, como o web faz proxy de `/api/*` para o backend em loopback, e os comandos de desenvolvimento, testes, build e autenticação.",
+      "tags": ["documentation", "getting-started", "monorepo", "architecture", "entry-point"],
+      "complexity": "moderate",
+      "filePath": "README.md"
+    },
+    {
+      "id": "config:biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração raiz do Biome como linter e formatter do monorepo: integração com VCS (respeita `.gitignore`), regras de formatação e conjuntos de regras do linter, mais o assist de organização de imports.",
+      "tags": ["configuration", "linting", "formatting", "biome", "code-quality"],
+      "complexity": "simple",
+      "filePath": "biome.json"
+    },
+    {
+      "id": "config:package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto raiz do workspace: fixa `pnpm@11.24.0` e define todos os scripts de operação — dev/build/lint/typecheck via Turbo embrulhados pelo `scripts/onepassword/exec.mjs`, as variantes de teste (unit, integration, e2e), migrations do banco, ciclo de vida de worktrees, Caddy/hosts e o stack Hermes em Docker.",
+      "tags": ["configuration", "monorepo", "scripts", "pnpm", "entry-point"],
+      "complexity": "moderate",
+      "filePath": "package.json"
+    },
+    {
+      "id": "config:pnpm-workspace.yaml",
+      "type": "config",
+      "name": "pnpm-workspace.yaml",
+      "summary": "Declara os globs de workspace (`apps/*` e `packages/*`) e a lista `allowBuilds`, que autoriza ou bloqueia os scripts de instalação de dependências nativas (esbuild e protobufjs liberados; ssh2, cpu-features e msw bloqueados).",
+      "tags": ["configuration", "pnpm", "workspace", "dependencies", "build-policy"],
+      "complexity": "simple",
+      "filePath": "pnpm-workspace.yaml"
+    },
+    {
+      "id": "config:skills-lock.json",
+      "type": "config",
+      "name": "skills-lock.json",
+      "summary": "Lockfile das skills de agente instaladas no repositório: registra versão e origem de cada skill para que a instalação seja reprodutível entre máquinas e sessões.",
+      "tags": ["configuration", "agent-tooling", "skills", "lockfile", "reproducibility"],
+      "complexity": "moderate",
+      "filePath": "skills-lock.json"
+    },
+    {
+      "id": "config:tsconfig.base.json",
+      "type": "config",
+      "name": "tsconfig.base.json",
+      "summary": "Opções TypeScript compartilhadas que cada app e package estende, garantindo o mesmo alvo, modo estrito e resolução de módulos em todo o monorepo; o Turbo o trata como dependência global do cache.",
+      "tags": ["configuration", "typescript", "compiler-options", "shared-base", "build"],
+      "complexity": "simple",
+      "filePath": "tsconfig.base.json"
+    },
+    {
+      "id": "config:turbo.json",
+      "type": "config",
+      "name": "turbo.json",
+      "summary": "Orquestração do Turborepo: define as tarefas `build`, `dev`, `typecheck` e `lint` com `dependsOn: [\"^build\"]` (packages compilam antes dos apps), os outputs de build e a lista `globalEnv` de variáveis que invalidam o cache.",
+      "tags": ["configuration", "turborepo", "build-pipeline", "caching", "ci-cd"],
+      "complexity": "moderate",
+      "filePath": "turbo.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:turbo.json",
+      "target": "config:tsconfig.base.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:package.json",
+      "target": "config:turbo.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:package.json",
+      "target": "config:pnpm-workspace.yaml",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:turbo.json",
+      "target": "config:.env.example",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "document:AGENTS.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:CONTEXT.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

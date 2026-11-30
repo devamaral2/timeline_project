@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "docs/adr/0001-banco-como-fonte-da-configuracao.md",
+      "language": "markdown",
+      "sizeLines": 24,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0002-publicacao-sem-reinicio-com-reversao.md",
+      "language": "markdown",
+      "sizeLines": 22,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0003-sincronizacao-com-hermes-junto-da-publicacao.md",
+      "language": "markdown",
+      "sizeLines": 24,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0004-edicao-restrita-ao-dono.md",
+      "language": "markdown",
+      "sizeLines": 20,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md",
+      "language": "markdown",
+      "sizeLines": 66,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0006-edicao-por-alvo-pela-rota-por-processo.md",
+      "language": "markdown",
+      "sizeLines": 56,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0007-produto-e-agente-se-chamam-candeia.md",
+      "language": "markdown",
+      "sizeLines": 37,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0008-braid-e-hermes-como-nomes-internos.md",
+      "language": "markdown",
+      "sizeLines": 27,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0009-simbolo-candeia-de-bico-e-sinal-do-agente.md",
+      "language": "markdown",
+      "sizeLines": 44,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0010-homenagem-declarada-sem-persona.md",
+      "language": "markdown",
+      "sizeLines": 28,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0011-evento-unico-com-executor-e-artefato-no-lugar-da-nota.md",
+      "language": "markdown",
+      "sizeLines": 75,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0012-relacoes-em-tres-tabelas-no-sentido-de-quem-produz.md",
+      "language": "markdown",
+      "sizeLines": 68,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0013-ia-sem-tabelas-proprias-e-fila-unica.md",
+      "language": "markdown",
+      "sizeLines": 76,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md",
+      "language": "markdown",
+      "sizeLines": 61,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0015-tarefa-como-nome-da-entidade-unica.md",
+      "language": "markdown",
+      "sizeLines": 31,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0016-subtarefa-no-lugar-da-sequencia.md",
+      "language": "markdown",
+      "sizeLines": 55,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0017-subtarefas-dentro-da-principal-na-lista.md",
+      "language": "markdown",
+      "sizeLines": 46,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0018-hermes-como-fallback-do-pedido-por-passos.md",
+      "language": "markdown",
+      "sizeLines": 55,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0019-modo-modelo-no-chat.md",
+      "language": "markdown",
+      "sizeLines": 86,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md",
+      "language": "markdown",
+      "sizeLines": 95,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "docs/adr/0001-banco-como-fonte-da-configuracao.md": [],
+    "docs/adr/0002-publicacao-sem-reinicio-com-reversao.md": [],
+    "docs/adr/0003-sincronizacao-com-hermes-junto-da-publicacao.md": [],
+    "docs/adr/0004-edicao-restrita-ao-dono.md": [],
+    "docs/adr/0005-skills-e-agentes-do-hermes-como-arquivos.md": [],
+    "docs/adr/0006-edicao-por-alvo-pela-rota-por-processo.md": [],
+    "docs/adr/0007-produto-e-agente-se-chamam-candeia.md": [],
+    "docs/adr/0008-braid-e-hermes-como-nomes-internos.md": [],
+    "docs/adr/0009-simbolo-candeia-de-bico-e-sinal-do-agente.md": [],
+    "docs/adr/0010-homenagem-declarada-sem-persona.md": [],
+    "docs/adr/0011-evento-unico-com-executor-e-artefato-no-lugar-da-nota.md": [],
+    "docs/adr/0012-relacoes-em-tres-tabelas-no-sentido-de-quem-produz.md": [],
+    "docs/adr/0013-ia-sem-tabelas-proprias-e-fila-unica.md": [],
+    "docs/adr/0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md": [],
+    "docs/adr/0015-tarefa-como-nome-da-entidade-unica.md": [],
+    "docs/adr/0016-subtarefa-no-lugar-da-sequencia.md": [],
+    "docs/adr/0017-subtarefas-dentro-da-principal-na-lista.md": [],
+    "docs/adr/0018-hermes-como-fallback-do-pedido-por-passos.md": [],
+    "docs/adr/0019-modo-modelo-no-chat.md": [],
+    "docs/adr/0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md": []
+  }
+}

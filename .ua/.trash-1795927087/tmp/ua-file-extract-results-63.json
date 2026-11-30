@@ -1,0 +1,551 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 3
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/migrations/0000_inicial.sql",
+      "language": "sql",
+      "fileCategory": "data",
+      "totalLines": 318,
+      "nonEmptyLines": 303,
+      "definitions": [
+        {
+          "name": "projects",
+          "kind": "table",
+          "fields": [
+            "id",
+            "user_id",
+            "name",
+            "personal",
+            "created_at",
+            "updated_at"
+          ],
+          "startLine": 16,
+          "endLine": 25
+        },
+        {
+          "name": "recurrences",
+          "kind": "table",
+          "fields": [
+            "id",
+            "revision",
+            "user_id",
+            "project_id",
+            "freq",
+            "interval_count",
+            "byweekday",
+            "bymonthday",
+            "bymonth",
+            "time_of_day",
+            "duration_minutes",
+            "time_zone",
+            "starts_on",
+            "ends_on",
+            "template",
+            "materialized_through",
+            "created_at",
+            "updated_at"
+          ],
+          "startLine": 29,
+          "endLine": 60
+        },
+        {
+          "name": "recurrence_exceptions",
+          "kind": "table",
+          "fields": [
+            "recurrence_id",
+            "occurrence_on",
+            "created_at"
+          ],
+          "startLine": 64,
+          "endLine": 69
+        },
+        {
+          "name": "tasks",
+          "kind": "table",
+          "fields": [
+            "id",
+            "revision",
+            "user_id",
+            "actor",
+            "kind",
+            "status",
+            "situation",
+            "priority",
+            "name",
+            "description",
+            "location",
+            "started_at",
+            "estimated_finish_at",
+            "finished_at",
+            "notify_offsets_minutes",
+            "occurrence_on",
+            "recurrence_detached",
+            "long_running",
+            "data",
+            "created_at",
+            "updated_at",
+            "deleted_at"
+          ],
+          "startLine": 73,
+          "endLine": 137
+        },
+        {
+          "name": "task_entries",
+          "kind": "table",
+          "fields": [
+            "id",
+            "task_id",
+            "user_id",
+            "kind",
+            "role",
+            "content",
+            "data",
+            "created_at",
+            "em"
+          ],
+          "startLine": 155,
+          "endLine": 170
+        },
+        {
+          "name": "artifacts",
+          "kind": "table",
+          "fields": [
+            "id",
+            "revision",
+            "type",
+            "schema_version",
+            "name",
+            "data",
+            "derived",
+            "created_at",
+            "updated_at",
+            "deleted_at"
+          ],
+          "startLine": 173,
+          "endLine": 192
+        },
+        {
+          "name": "tags",
+          "kind": "table",
+          "fields": [
+            "id",
+            "user_id",
+            "name",
+            "created_at",
+            "updated_at"
+          ],
+          "startLine": 202,
+          "endLine": 210
+        },
+        {
+          "name": "task_tags",
+          "kind": "table",
+          "fields": [
+            "task_id",
+            "tag_id"
+          ],
+          "startLine": 212,
+          "endLine": 216
+        },
+        {
+          "name": "artifact_tags",
+          "kind": "table",
+          "fields": [
+            "artifact_id",
+            "tag_id"
+          ],
+          "startLine": 219,
+          "endLine": 223
+        },
+        {
+          "name": "task_task_relation",
+          "kind": "table",
+          "fields": [
+            "from_task_id",
+            "to_task_id",
+            "relation",
+            "created_at"
+          ],
+          "startLine": 227,
+          "endLine": 235
+        },
+        {
+          "name": "task_artifact_relation",
+          "kind": "table",
+          "fields": [
+            "task_id",
+            "artifact_id",
+            "relation",
+            "position",
+            "from_recurrence",
+            "created_at"
+          ],
+          "startLine": 243,
+          "endLine": 254
+        },
+        {
+          "name": "artifact_artifact_relation",
+          "kind": "table",
+          "fields": [
+            "from_artifact_id",
+            "to_artifact_id",
+            "relation",
+            "created_at"
+          ],
+          "startLine": 257,
+          "endLine": 265
+        },
+        {
+          "name": "jobs",
+          "kind": "table",
+          "fields": [
+            "id",
+            "kind",
+            "user_id",
+            "actor_id",
+            "task_id",
+            "payload",
+            "dedupe_key",
+            "concurrency_key",
+            "status",
+            "progress",
+            "error",
+            "attempts",
+            "lease_token",
+            "lease_until",
+            "available_at",
+            "created_at",
+            "updated_at"
+          ],
+          "startLine": 270,
+          "endLine": 291
+        },
+        {
+          "name": "idempotency_keys",
+          "kind": "table",
+          "fields": [
+            "user_id",
+            "scope",
+            "request_hash",
+            "response",
+            "created_at"
+          ],
+          "startLine": 300,
+          "endLine": 309
+        },
+        {
+          "name": "projects_user_name_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 26,
+          "endLine": 26
+        },
+        {
+          "name": "projects_user_personal_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 27,
+          "endLine": 27
+        },
+        {
+          "name": "recurrences_user_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 61,
+          "endLine": 61
+        },
+        {
+          "name": "recurrences_pending_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 62,
+          "endLine": 62
+        },
+        {
+          "name": "tasks_agenda_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 139,
+          "endLine": 139
+        },
+        {
+          "name": "tasks_tracked_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 143,
+          "endLine": 143
+        },
+        {
+          "name": "tasks_requests_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 146,
+          "endLine": 146
+        },
+        {
+          "name": "tasks_user_live_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 149,
+          "endLine": 149
+        },
+        {
+          "name": "tasks_recurrence_occurrence_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 151,
+          "endLine": 151
+        },
+        {
+          "name": "task_entries_task_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 171,
+          "endLine": 171
+        },
+        {
+          "name": "artifacts_user_type_recent_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 193,
+          "endLine": 193
+        },
+        {
+          "name": "artifacts_global_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 195,
+          "endLine": 195
+        },
+        {
+          "name": "artifacts_workout_code_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 196,
+          "endLine": 196
+        },
+        {
+          "name": "artifacts_agent_file_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 199,
+          "endLine": 199
+        },
+        {
+          "name": "task_tags_tag_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 217,
+          "endLine": 217
+        },
+        {
+          "name": "artifact_tags_tag_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 224,
+          "endLine": 224
+        },
+        {
+          "name": "task_task_reverse_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 236,
+          "endLine": 236
+        },
+        {
+          "name": "task_task_subtask_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 238,
+          "endLine": 238
+        },
+        {
+          "name": "task_task_follow_up_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 239,
+          "endLine": 239
+        },
+        {
+          "name": "task_artifact_reverse_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 255,
+          "endLine": 255
+        },
+        {
+          "name": "artifact_derives_copy_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 267,
+          "endLine": 267
+        },
+        {
+          "name": "jobs_dedupe_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 292,
+          "endLine": 292
+        },
+        {
+          "name": "jobs_queue_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 293,
+          "endLine": 293
+        },
+        {
+          "name": "jobs_lease_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 294,
+          "endLine": 294
+        },
+        {
+          "name": "jobs_task_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 295,
+          "endLine": 295
+        },
+        {
+          "name": "jobs_concurrency_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 296,
+          "endLine": 296
+        },
+        {
+          "name": "jobs_finished_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 298,
+          "endLine": 298
+        },
+        {
+          "name": "idempotency_keys_created_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 310,
+          "endLine": 310
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 42
+      }
+    },
+    {
+      "path": "apps/api/migrations/0001_tarefa_de_chat.sql",
+      "language": "sql",
+      "fileCategory": "data",
+      "totalLines": 90,
+      "nonEmptyLines": 88,
+      "definitions": [
+        {
+          "name": "tasks_new",
+          "kind": "table",
+          "fields": [
+            "id",
+            "revision",
+            "user_id",
+            "actor",
+            "kind",
+            "status",
+            "situation",
+            "priority",
+            "name",
+            "description",
+            "location",
+            "started_at",
+            "estimated_finish_at",
+            "finished_at",
+            "notify_offsets_minutes",
+            "occurrence_on",
+            "recurrence_detached",
+            "long_running",
+            "data",
+            "created_at",
+            "updated_at",
+            "deleted_at"
+          ],
+          "startLine": 5,
+          "endLine": 69
+        },
+        {
+          "name": "tasks_agenda_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 77,
+          "endLine": 77
+        },
+        {
+          "name": "tasks_tracked_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 81,
+          "endLine": 81
+        },
+        {
+          "name": "tasks_requests_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 84,
+          "endLine": 84
+        },
+        {
+          "name": "tasks_user_live_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 87,
+          "endLine": 87
+        },
+        {
+          "name": "tasks_recurrence_occurrence_unique",
+          "kind": "index",
+          "fields": [],
+          "startLine": 89,
+          "endLine": 89
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 6
+      }
+    },
+    {
+      "path": "apps/api/migrations/0002_transcricao_do_youtube.sql",
+      "language": "sql",
+      "fileCategory": "data",
+      "totalLines": 13,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 0
+      }
+    }
+  ]
+}

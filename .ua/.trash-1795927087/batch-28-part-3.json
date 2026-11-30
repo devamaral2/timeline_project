@@ -1,0 +1,495 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/testing/authentication-repository.double.ts",
+      "type": "file",
+      "name": "authentication-repository.double.ts",
+      "summary": "Double em memória do repositório de autenticação para testes de unidade, com métodos substituíveis e falha explícita quando não configurado.",
+      "tags": [
+        "test-double",
+        "repository",
+        "factory"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/testing/authentication-repository.double.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/create-test-app.ts",
+      "type": "file",
+      "name": "create-test-app.ts",
+      "summary": "Sobe um runtime de auth real para testes com banco SQLite temporário e segredo aleatório, registrando probes de erro para detectar vazamento de detalhes.",
+      "tags": [
+        "test-helper",
+        "bootstrap",
+        "sqlite",
+        "fixtures"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/testing/create-test-app.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/fake-http-server.ts",
+      "type": "file",
+      "name": "fake-http-server.ts",
+      "summary": "Servidor HTTP local de teste que captura as requisições recebidas e responde por um handler programável, usado como API falsa nos testes de proxy.",
+      "tags": [
+        "test-helper",
+        "http-server",
+        "fake"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/testing/fake-http-server.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/in-memory-audit-log.ts",
+      "type": "file",
+      "name": "in-memory-audit-log.ts",
+      "summary": "Implementação em memória do log de auditoria que valida o evento e o acumula em uma lista para inspeção nos testes.",
+      "tags": [
+        "test-double",
+        "audit",
+        "in-memory"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/testing/in-memory-audit-log.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "type": "file",
+      "name": "in-memory-device-key.repository.ts",
+      "summary": "Repositório em memória de chaves de dispositivo com issue, revoke e authenticate, usado nos testes de autenticação por device key.",
+      "tags": [
+        "test-double",
+        "repository",
+        "device-keys"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/testing/in-memory-device-key.repository.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/in-memory-rate-limiter.ts",
+      "type": "file",
+      "name": "in-memory-rate-limiter.ts",
+      "summary": "Rate limiter compacto em memória, com buckets por chave, usado para evitar dependência de infraestrutura nos testes.",
+      "tags": [
+        "test-double",
+        "rate-limit",
+        "in-memory"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/testing/in-memory-rate-limiter.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "file",
+      "name": "sqlite-test-database.ts",
+      "summary": "Cria um banco SQLite de auth em diretório temporário para testes e expõe o helper describeWithDatabase, que abre e fecha conexões automaticamente.",
+      "tags": [
+        "test-helper",
+        "sqlite",
+        "fixtures"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/testing/sqlite-test-database.ts"
+    },
+    {
+      "id": "file:apps/auth/src/testing/test-user.ts",
+      "type": "file",
+      "name": "test-user.ts",
+      "summary": "Gera um usuário de teste determinístico (nome, e-mail e id) derivado do nome do arquivo de spec, evitando colisões entre testes.",
+      "tags": [
+        "test-helper",
+        "fixtures",
+        "user"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/testing/test-user.ts"
+    },
+    {
+      "id": "file:test/e2e/browser-network.ts",
+      "type": "file",
+      "name": "browser-network.ts",
+      "summary": "Helper de e2e que bloqueia requisições do navegador para origens externas, permitindo apenas o host local durante os cenários Playwright.",
+      "tags": [
+        "e2e",
+        "playwright",
+        "network",
+        "test-helper"
+      ],
+      "complexity": "simple",
+      "filePath": "test/e2e/browser-network.ts"
+    },
+    {
+      "id": "file:test/e2e/create-file-user.ts",
+      "type": "file",
+      "name": "create-file-user.ts",
+      "summary": "Semeia um usuário de e2e diretamente no banco SQLite do auth, com senha hasheada por scrypt, para os testes de login no navegador.",
+      "tags": [
+        "e2e",
+        "fixtures",
+        "sqlite",
+        "user"
+      ],
+      "complexity": "simple",
+      "filePath": "test/e2e/create-file-user.ts"
+    },
+    {
+      "id": "file:test/e2e/login-failure.e2e.spec.ts",
+      "type": "file",
+      "name": "login-failure.e2e.spec.ts",
+      "summary": "Cenário Playwright que verifica a mensagem de falha ao tentar login com credenciais inválidas na interface web.",
+      "tags": [
+        "e2e",
+        "playwright",
+        "login",
+        "auth"
+      ],
+      "complexity": "simple",
+      "filePath": "test/e2e/login-failure.e2e.spec.ts"
+    },
+    {
+      "id": "file:test/e2e/login-flow.e2e.spec.ts",
+      "type": "file",
+      "name": "login-flow.e2e.spec.ts",
+      "summary": "Cenário Playwright que percorre o fluxo de login bem-sucedido no web, da tela de entrada até a sessão autenticada.",
+      "tags": [
+        "e2e",
+        "playwright",
+        "login",
+        "auth"
+      ],
+      "complexity": "simple",
+      "filePath": "test/e2e/login-flow.e2e.spec.ts"
+    },
+    {
+      "id": "function:apps/auth/src/testing/create-test-app.ts:errorProbes",
+      "type": "function",
+      "name": "errorProbes",
+      "summary": "Cria dependências que disparam erros controlados (incluindo um marcador de vazamento) para verificar o tratamento central de erros do servidor.",
+      "tags": [
+        "test-helper",
+        "error-handling",
+        "fixtures"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        22,
+        57
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/testing/create-test-app.ts:createTestApp",
+      "type": "function",
+      "name": "createTestApp",
+      "summary": "Inicia o runtime de auth com ambiente de teste temporário e probes de erro, devolvendo app, banco e fechamento do runtime.",
+      "tags": [
+        "test-helper",
+        "bootstrap",
+        "fixtures"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        105,
+        126
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/testing/fake-http-server.ts:startFakeHttpServer",
+      "type": "function",
+      "name": "startFakeHttpServer",
+      "summary": "Inicia um servidor HTTP falso que coleta métodos, caminhos, corpos e cabeçalhos das requisições e responde via handler configurável.",
+      "tags": [
+        "test-helper",
+        "http-server",
+        "fake"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        36,
+        72
+      ]
+    },
+    {
+      "id": "class:apps/auth/src/testing/in-memory-device-key.repository.ts:InMemoryDeviceKeyRepository",
+      "type": "class",
+      "name": "InMemoryDeviceKeyRepository",
+      "summary": "Repositório de chaves de dispositivo em memória que implementa issue, revoke e authenticate sobre um Map, servindo de dublê nos testes.",
+      "tags": [
+        "test-double",
+        "repository",
+        "device-keys"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        7,
+        30
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/testing/sqlite-test-database.ts:createAuthTestDatabase",
+      "type": "function",
+      "name": "createAuthTestDatabase",
+      "summary": "Cria um diretório temporário, abre o banco SQLite de auth com migrations aplicadas e devolve open e close para os testes.",
+      "tags": [
+        "test-helper",
+        "sqlite",
+        "fixtures"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        41
+      ]
+    },
+    {
+      "id": "function:test/e2e/create-file-user.ts:createE2eUserForFile",
+      "type": "function",
+      "name": "createE2eUserForFile",
+      "summary": "Gera o usuário de teste a partir do arquivo de spec, hasheia a senha com scrypt e insere usuário e credencial em transação no banco de auth.",
+      "tags": [
+        "e2e",
+        "fixtures",
+        "sqlite",
+        "user"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        5,
+        26
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "function:apps/auth/src/testing/create-test-app.ts:errorProbes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "function:apps/auth/src/testing/create-test-app.ts:createTestApp",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "function:apps/auth/src/testing/create-test-app.ts:createTestApp",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/fake-http-server.ts",
+      "target": "function:apps/auth/src/testing/fake-http-server.ts:startFakeHttpServer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/fake-http-server.ts",
+      "target": "function:apps/auth/src/testing/fake-http-server.ts:startFakeHttpServer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "target": "class:apps/auth/src/testing/in-memory-device-key.repository.ts:InMemoryDeviceKeyRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "target": "class:apps/auth/src/testing/in-memory-device-key.repository.ts:InMemoryDeviceKeyRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "target": "function:apps/auth/src/testing/sqlite-test-database.ts:createAuthTestDatabase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "target": "function:apps/auth/src/testing/sqlite-test-database.ts:createAuthTestDatabase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/create-file-user.ts",
+      "target": "function:test/e2e/create-file-user.ts:createE2eUserForFile",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/create-file-user.ts",
+      "target": "function:test/e2e/create-file-user.ts:createE2eUserForFile",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/authentication-repository.double.ts",
+      "target": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/composition-root.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/create-test-app.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-audit-log.ts",
+      "target": "file:apps/auth/src/audit/audit-event.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-audit-log.ts",
+      "target": "file:apps/auth/src/audit/audit-redaction.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-audit-log.ts",
+      "target": "file:apps/auth/src/audit/ports/audit-log.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "target": "file:apps/auth/src/domain/device-keys/device-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/in-memory-rate-limiter.ts",
+      "target": "file:apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/create-file-user.ts",
+      "target": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/create-file-user.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/create-file-user.ts",
+      "target": "file:apps/auth/src/testing/test-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/login-failure.e2e.spec.ts",
+      "target": "file:test/e2e/browser-network.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/login-failure.e2e.spec.ts",
+      "target": "file:test/e2e/create-file-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/login-flow.e2e.spec.ts",
+      "target": "file:test/e2e/browser-network.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:test/e2e/login-flow.e2e.spec.ts",
+      "target": "file:test/e2e/create-file-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

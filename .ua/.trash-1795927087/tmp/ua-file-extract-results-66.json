@@ -1,0 +1,434 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 9,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 9,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 9
+    }
+  },
+  "results": [
+    {
+      "path": ".agents/docs/ai-dialog/adr-001-routing.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 27,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "ADR 001 — Roteamento do diálogo por JEV",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Decisão proposta",
+          "level": 2,
+          "line": 9
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Referências",
+          "level": 2,
+          "line": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/adr-002-pipeline-rapido.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 70,
+      "nonEmptyLines": 48,
+      "sections": [
+        {
+          "heading": "ADR 002 — Pipeline rápido: planejador, especialistas estruturados e commit único",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Decisão proposta",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Fase 1 — medir (esta entrega, sem mudar comportamento)",
+          "level": 3,
+          "line": 24
+        },
+        {
+          "heading": "Fase 2 — pipeline rápido atrás de uma flag (`AI_PIPELINE=legacy | fast`)",
+          "level": 3,
+          "line": 30
+        },
+        {
+          "heading": "Fase 3 — comparar e ativar",
+          "level": 3,
+          "line": 39
+        },
+        {
+          "heading": "Alternativas consideradas",
+          "level": 2,
+          "line": 43
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 49
+        },
+        {
+          "heading": "Perguntas que a fase 1 deve responder",
+          "level": 2,
+          "line": 56
+        },
+        {
+          "heading": "Referências",
+          "level": 2,
+          "line": 63
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/adr-003-rota-por-processo.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 74,
+      "nonEmptyLines": 47,
+      "sections": [
+        {
+          "heading": "ADR 003 — Rota de IA por processo: JEV despacha, filas trabalham, finalização vincula",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 9
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Regras dos agentes",
+          "level": 3,
+          "line": 25
+        },
+        {
+          "heading": "Recorrências (fase C)",
+          "level": 3,
+          "line": 34
+        },
+        {
+          "heading": "Fallback que orquestra e explicação de falha (fase C)",
+          "level": 3,
+          "line": 38
+        },
+        {
+          "heading": "Clientes (fase D)",
+          "level": 3,
+          "line": 44
+        },
+        {
+          "heading": "Lock da finalização",
+          "level": 3,
+          "line": 48
+        },
+        {
+          "heading": "Candidatos de edição (fase B)",
+          "level": 3,
+          "line": 52
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 56
+        },
+        {
+          "heading": "Fases",
+          "level": 2,
+          "line": 63
+        },
+        {
+          "heading": "Referências",
+          "level": 2,
+          "line": 70
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/adr-004-hermes-automacoes.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 51,
+      "nonEmptyLines": 35,
+      "sections": [
+        {
+          "heading": "ADR 004 — Hermes interno para as automações, alcançado só pela API",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Contexto",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Decisão",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Consequências",
+          "level": 2,
+          "line": 32
+        },
+        {
+          "heading": "Fora do escopo desta entrega",
+          "level": 2,
+          "line": 39
+        },
+        {
+          "heading": "Perguntas em aberto",
+          "level": 2,
+          "line": 43
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/day-context.sql",
+      "language": "sql",
+      "fileCategory": "data",
+      "totalLines": 114,
+      "nonEmptyLines": 113,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 0
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/glossary.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 30,
+      "nonEmptyLines": 29,
+      "sections": [
+        {
+          "heading": "Glossário do diálogo com IA",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/implementation-status.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 94,
+      "nonEmptyLines": 69,
+      "sections": [
+        {
+          "heading": "Implementação do diálogo com IA",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Entregue",
+          "level": 2,
+          "line": 3
+        },
+        {
+          "heading": "Avaliação de roteamento",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "Verificação",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Fase 1 do ADR 002 — observabilidade e avaliação (sem mudar comportamento)",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "Fase 2 do ADR 002 — pipeline rápido atrás de `AI_PIPELINE`",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Medição (2026-10-18, `deepseek/deepseek-v4-flash-0731`, 24 pedidos × 3)",
+          "level": 3,
+          "line": 45
+        },
+        {
+          "heading": "ADR 003 — rota por processo, fase A (`AI_PROCESS=on`)",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "ADR 003 — rota por processo, fase B",
+          "level": 2,
+          "line": 64
+        },
+        {
+          "heading": "ADR 003 — rota por processo, fase C",
+          "level": 2,
+          "line": 74
+        },
+        {
+          "heading": "ADR 003 — rota por processo, fase D (clientes)",
+          "level": 2,
+          "line": 85
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/refactor-plan.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 82,
+      "nonEmptyLines": 60,
+      "sections": [
+        {
+          "heading": "Plano de refatoração do diálogo com IA",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Objetivo",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Estado atual",
+          "level": 2,
+          "line": 9
+        },
+        {
+          "heading": "Fluxo proposto",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "Regras das skills de escrita",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Consulta pronta de um dia",
+          "level": 2,
+          "line": 44
+        },
+        {
+          "heading": "Etapas de implementação",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "Critérios de aceite",
+          "level": 2,
+          "line": 59
+        },
+        {
+          "heading": "Escolhas técnicas para a implementação",
+          "level": 2,
+          "line": 68
+        },
+        {
+          "heading": "Fontes do JEV",
+          "level": 2,
+          "line": 77
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": ".agents/docs/ai-dialog/turn-trace-queries.sql",
+      "language": "sql",
+      "fileCategory": "data",
+      "totalLines": 49,
+      "nonEmptyLines": 42,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 0
+      }
+    }
+  ]
+}

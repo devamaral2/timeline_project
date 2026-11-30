@@ -1,0 +1,184 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 2,
+  "filesSkipped": [
+    "Mockup-tarefas-e-notas (1)/index.html",
+    "Mockup-tarefas-e-notas (1)/mobile.html"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 2,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 2
+    }
+  },
+  "results": [
+    {
+      "path": "Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 92,
+      "nonEmptyLines": 78,
+      "sections": [
+        {
+          "heading": "8c713512-8439-4cc2-b24c-24af218a7167 implementation handoff",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Implementation target",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Source map",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Responsive contract",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Design fidelity contract",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "CJX-ready UX contract",
+          "level": 2,
+          "line": 42
+        },
+        {
+          "heading": "Color and brand contract",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "Implementation sequence for AI coding tools",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "Entry points",
+          "level": 2,
+          "line": 65
+        },
+        {
+          "heading": "Styles",
+          "level": 2,
+          "line": 69
+        },
+        {
+          "heading": "Scripts/components",
+          "level": 2,
+          "line": 72
+        },
+        {
+          "heading": "Assets and supporting files",
+          "level": 2,
+          "line": 75
+        },
+        {
+          "heading": "Coding checklist for AI tools",
+          "level": 2,
+          "line": 82
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 13
+      }
+    },
+    {
+      "path": "Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 186,
+      "nonEmptyLines": 186,
+      "sections": [
+        {
+          "heading": "schema",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "entryFile",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "sourceFiles",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "screens",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "screenFilePolicy",
+          "level": 1,
+          "line": 41
+        },
+        {
+          "heading": "appModules",
+          "level": 1,
+          "line": 51
+        },
+        {
+          "heading": "osWidgets",
+          "level": 1,
+          "line": 56
+        },
+        {
+          "heading": "landingPage",
+          "level": 1,
+          "line": 60
+        },
+        {
+          "heading": "tokens",
+          "level": 1,
+          "line": 70
+        },
+        {
+          "heading": "interactions",
+          "level": 1,
+          "line": 89
+        },
+        {
+          "heading": "responsiveViewports",
+          "level": 1,
+          "line": 113
+        },
+        {
+          "heading": "implementationChecklist",
+          "level": 1,
+          "line": 178
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 13
+      }
+    }
+  ]
+}

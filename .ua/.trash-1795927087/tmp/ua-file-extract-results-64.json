@@ -1,0 +1,255 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": "apps/auth/migrations/0000_inicial.sql",
+      "language": "sql",
+      "fileCategory": "data",
+      "totalLines": 204,
+      "nonEmptyLines": 190,
+      "definitions": [
+        {
+          "name": "auth_schema_meta",
+          "kind": "table",
+          "fields": [
+            "singleton",
+            "version",
+            "updated_at"
+          ],
+          "startLine": 19,
+          "endLine": 23
+        },
+        {
+          "name": "users",
+          "kind": "table",
+          "fields": [
+            "id",
+            "email",
+            "name",
+            "password_hash",
+            "status",
+            "created_at",
+            "updated_at"
+          ],
+          "startLine": 27,
+          "endLine": 39
+        },
+        {
+          "name": "roles",
+          "kind": "table",
+          "fields": [
+            "name",
+            "description",
+            "is_system",
+            "created_at"
+          ],
+          "startLine": 41,
+          "endLine": 47
+        },
+        {
+          "name": "role_permissions",
+          "kind": "table",
+          "fields": [
+            "role_key",
+            "permission"
+          ],
+          "startLine": 49,
+          "endLine": 60
+        },
+        {
+          "name": "user_roles",
+          "kind": "table",
+          "fields": [
+            "user_id",
+            "role_key"
+          ],
+          "startLine": 62,
+          "endLine": 66
+        },
+        {
+          "name": "user_permissions",
+          "kind": "table",
+          "fields": [
+            "user_id",
+            "permission",
+            "effect"
+          ],
+          "startLine": 68,
+          "endLine": 81
+        },
+        {
+          "name": "invites",
+          "kind": "table",
+          "fields": [
+            "id",
+            "token_hash",
+            "user_id",
+            "issuer_user_id",
+            "expires_at",
+            "accepted_at",
+            "revoked_at",
+            "created_at"
+          ],
+          "startLine": 83,
+          "endLine": 92
+        },
+        {
+          "name": "sessions",
+          "kind": "table",
+          "fields": [
+            "id",
+            "user_id",
+            "numa",
+            "auth_time",
+            "initial_ip_address",
+            "initial_user_agent",
+            "last_used_at",
+            "revoked_at",
+            "ended_at",
+            "created_at"
+          ],
+          "startLine": 95,
+          "endLine": 109
+        },
+        {
+          "name": "refresh_tokens",
+          "kind": "table",
+          "fields": [
+            "id",
+            "token_hash",
+            "session_id",
+            "expires_at",
+            "consumed_at",
+            "successor_id",
+            "created_at",
+            "nem"
+          ],
+          "startLine": 122,
+          "endLine": 132
+        },
+        {
+          "name": "signing_keys",
+          "kind": "table",
+          "fields": [
+            "kid",
+            "status",
+            "public_jwk",
+            "encrypted_private_key",
+            "created_at",
+            "last_used_at",
+            "retire_after",
+            "retired_at"
+          ],
+          "startLine": 135,
+          "endLine": 146
+        },
+        {
+          "name": "device_keys",
+          "kind": "table",
+          "fields": [
+            "id",
+            "user_id",
+            "label",
+            "permission",
+            "created_at",
+            "last_used_at",
+            "revoked_at"
+          ],
+          "startLine": 149,
+          "endLine": 158
+        },
+        {
+          "name": "rate_limit_buckets",
+          "kind": "table",
+          "fields": [
+            "scope",
+            "subject_hash",
+            "window_started_at",
+            "window_expires_at",
+            "hit_count",
+            "blocked_until",
+            "updated_at"
+          ],
+          "startLine": 161,
+          "endLine": 170
+        },
+        {
+          "name": "audit_log",
+          "kind": "table",
+          "fields": [
+            "id",
+            "correlation_id",
+            "actor_user_id",
+            "action",
+            "target_type",
+            "target_id",
+            "result",
+            "reason",
+            "metadata",
+            "ip_address",
+            "user_agent",
+            "created_at"
+          ],
+          "startLine": 173,
+          "endLine": 186
+        },
+        {
+          "name": "invites_one_open_per_user",
+          "kind": "index",
+          "fields": [],
+          "startLine": 93,
+          "endLine": 93
+        },
+        {
+          "name": "sessions_user_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 110,
+          "endLine": 110
+        },
+        {
+          "name": "refresh_tokens_session_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 133,
+          "endLine": 133
+        },
+        {
+          "name": "signing_keys_one_active",
+          "kind": "index",
+          "fields": [],
+          "startLine": 147,
+          "endLine": 147
+        },
+        {
+          "name": "device_keys_user_idx",
+          "kind": "index",
+          "fields": [],
+          "startLine": 159,
+          "endLine": 159
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 18
+      }
+    }
+  ]
+}

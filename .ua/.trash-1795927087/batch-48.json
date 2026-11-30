@@ -1,0 +1,549 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/extension/src/api.test.ts",
+      "type": "file",
+      "name": "apps/extension/src/api.test.ts",
+      "summary": "Testes do cliente HTTP da extensão com um `fetch` falso que enfileira respostas, cobrindo sessão expirada, erros de API, envio de leitura e pedido de transcrição. Fixa o contrato de `apps/extension/src/api.ts` contra o servidor do Candeia.",
+      "tags": ["test", "http-client", "fetch-mock", "session", "extension"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/api.test.ts"
+    },
+    {
+      "id": "file:apps/extension/src/api.ts",
+      "type": "file",
+      "name": "apps/extension/src/api.ts",
+      "summary": "Cliente HTTP da extensão para a API do Candeia, com `fetch` injetável, timeout por `AbortSignal`, detecção de sessão ausente (`SignedOutError`) e de falhas do servidor (`ApiError`). Expõe o salvamento da leitura, o pedido de transcrição de vídeo e a consulta do usuário atual.",
+      "tags": ["http-client", "api-handler", "error-handling", "session", "extension"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/api.ts"
+    },
+    {
+      "id": "file:apps/extension/src/background.ts",
+      "type": "file",
+      "name": "apps/extension/src/background.ts",
+      "summary": "Service worker da extensão: reage ao clique no ícone, injeta o script de captura na aba, guarda a página em \"Leitura diária\" e devolve retorno visual pelo badge e por um toast. Também resolve a URL da tarefa salva para o link exibido ao usuário.",
+      "tags": ["entry-point", "service-worker", "chrome-api", "extension", "orchestration"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/background.ts"
+    },
+    {
+      "id": "file:apps/extension/src/capture/index.ts",
+      "type": "file",
+      "name": "apps/extension/src/capture/index.ts",
+      "summary": "Bundle injetado na aba: apenas registra `globalThis.__candeiaCapture`, a função que o service worker chama numa segunda injeção para extrair a página. Existe porque o valor devolvido por um arquivo injetado depende de como o bundle termina.",
+      "tags": ["entry-point", "content-script", "global-bridge", "extension"],
+      "complexity": "simple",
+      "filePath": "apps/extension/src/capture/index.ts"
+    },
+    {
+      "id": "file:apps/extension/src/capture/markdown.ts",
+      "type": "file",
+      "name": "apps/extension/src/capture/markdown.ts",
+      "summary": "Converte o DOM da página em Markdown usando turndown, com regras próprias para imagens (inclusive `srcset` e `data-src`), links absolutos, embeds de YouTube/Vimeo e elementos de mídia. Descarta pixels de rastreamento e normaliza listas, blocos e URLs.",
+      "tags": ["markdown", "html-to-markdown", "dom", "turndown", "extension"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "file:apps/extension/src/capture/page.test.ts",
+      "type": "file",
+      "name": "apps/extension/src/capture/page.test.ts",
+      "summary": "Testes da captura de página que montam documentos HTML com `DOMParser` e comparam o Markdown produzido, protegendo as regras de conversão e a extração de metadados.",
+      "tags": ["test", "markdown", "dom-parser", "extension"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/capture/page.test.ts"
+    },
+    {
+      "id": "file:apps/extension/src/capture/page.ts",
+      "type": "file",
+      "name": "apps/extension/src/capture/page.ts",
+      "summary": "Núcleo da captura: roda Readability sobre um clone do documento, extrai título, autor, site e descrição por meta tags e devolve a página já em Markdown, limitada por `MARKDOWN_MAX` e cortada em fim de parágrafo.",
+      "tags": ["readability", "content-extraction", "metadata", "markdown", "extension"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/capture/page.ts"
+    },
+    {
+      "id": "file:apps/extension/src/capture/youtube.ts",
+      "type": "file",
+      "name": "apps/extension/src/capture/youtube.ts",
+      "summary": "Reconhece endereços do YouTube usando o mesmo identificador de vídeo de `@repo/contracts/youtube` e devolve o endereço canônico, com o instante de início preservado quando existe.",
+      "tags": ["youtube", "url-parsing", "shared-contract", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/extension/src/capture/youtube.ts"
+    },
+    {
+      "id": "file:apps/extension/src/messages.ts",
+      "type": "file",
+      "name": "apps/extension/src/messages.ts",
+      "summary": "Monta os textos e links dos toasts mostrados ao usuário após salvar uma página, pedir transcrição ou falhar, decidindo a mensagem conforme o tipo de conteúdo e o resultado da chamada.",
+      "tags": ["ux-copy", "toast", "error-handling", "presentation"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/messages.ts"
+    },
+    {
+      "id": "file:apps/extension/src/options/options.ts",
+      "type": "file",
+      "name": "apps/extension/src/options/options.ts",
+      "summary": "Script da página de opções: preenche o endereço base salvo, grava novos valores e pede permissão de host, além de verificar a sessão do Candeia e relatar o estado ao usuário.",
+      "tags": ["options-page", "settings-ui", "permissions", "extension"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/options/options.ts"
+    },
+    {
+      "id": "file:apps/extension/src/save.ts",
+      "type": "file",
+      "name": "apps/extension/src/save.ts",
+      "summary": "Costura o fluxo de salvamento numa única função: pede a transcrição quando a aba é um vídeo do YouTube e, em seguida, envia a captura como leitura do dia.",
+      "tags": ["orchestration", "save-flow", "extension", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/extension/src/save.ts"
+    },
+    {
+      "id": "file:apps/extension/src/settings.ts",
+      "type": "file",
+      "name": "apps/extension/src/settings.ts",
+      "summary": "Guarda o endereço base do Candeia em `chrome.storage.sync`, normalizando o que o usuário digita e derivando a permissão de host usada para liberar a captura e as chamadas de API.",
+      "tags": ["configuration", "settings", "storage", "permissions"],
+      "complexity": "simple",
+      "filePath": "apps/extension/src/settings.ts"
+    },
+    {
+      "id": "file:apps/extension/src/toast.ts",
+      "type": "file",
+      "name": "apps/extension/src/toast.ts",
+      "summary": "Desenha o toast dentro de um host com shadow DOM isolado do CSS da página, com estado de carregamento, link de ação e remoção automática por tempo. É injetado na aba pelo service worker.",
+      "tags": ["toast", "shadow-dom", "content-script", "ui"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/toast.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/api.test.ts:fakeFetch",
+      "type": "function",
+      "name": "fakeFetch",
+      "summary": "Cria um `fetch` de mentira que consome uma fila de respostas preparadas e registra as chamadas recebidas, permitindo testar o cliente sem rede.",
+      "tags": ["test-double", "fetch-mock", "test"],
+      "complexity": "moderate",
+      "lineRange": { "start": 20, "end": 35 },
+      "filePath": "apps/extension/src/api.test.ts"
+    },
+
+    {
+      "id": "class:apps/extension/src/api.ts:SignedOutError",
+      "type": "class",
+      "name": "SignedOutError",
+      "summary": "Erro lançado quando o servidor responde que não há sessão ativa, separando \"precisa entrar no Candeia\" de uma falha comum de API.",
+      "tags": ["error", "session", "http-client"],
+      "complexity": "simple",
+      "lineRange": { "start": 13, "end": 18 },
+      "filePath": "apps/extension/src/api.ts"
+    },
+    {
+      "id": "class:apps/extension/src/api.ts:ApiError",
+      "type": "class",
+      "name": "ApiError",
+      "summary": "Erro que carrega o status e a mensagem devolvidos pela API do Candeia, usado para distinguir falhas de permissão, validação e servidor.",
+      "tags": ["error", "http-status", "http-client"],
+      "complexity": "simple",
+      "lineRange": { "start": 20, "end": 25 },
+      "filePath": "apps/extension/src/api.ts"
+    },
+    {
+      "id": "function:apps/extension/src/api.ts:postJson",
+      "type": "function",
+      "name": "postJson",
+      "summary": "Envia um corpo JSON para um caminho relativo da API, reaproveitando a sessão e convertendo a resposta, com tratamento explícito de sessão expirada.",
+      "tags": ["http-client", "post", "json", "session"],
+      "complexity": "simple",
+      "lineRange": { "start": 54, "end": 64 },
+      "filePath": "apps/extension/src/api.ts"
+    },
+    {
+      "id": "function:apps/extension/src/api.ts:saveReading",
+      "type": "function",
+      "name": "saveReading",
+      "summary": "Envia a página capturada como leitura do dia e devolve o resultado com a tarefa criada ou reutilizada.",
+      "tags": ["http-client", "save-flow", "reading"],
+      "complexity": "simple",
+      "lineRange": { "start": 67, "end": 77 },
+      "filePath": "apps/extension/src/api.ts"
+    },
+    {
+      "id": "function:apps/extension/src/api.ts:requestTranscription",
+      "type": "function",
+      "name": "requestTranscription",
+      "summary": "Pede ao Candeia a transcrição de um vídeo do YouTube a partir do endereço canônico, deixando o processamento para o serviço de transcrição.",
+      "tags": ["http-client", "transcription", "youtube"],
+      "complexity": "simple",
+      "lineRange": { "start": 84, "end": 87 },
+      "filePath": "apps/extension/src/api.ts"
+    },
+    {
+      "id": "function:apps/extension/src/api.ts:currentUser",
+      "type": "function",
+      "name": "currentUser",
+      "summary": "Consulta a sessão atual e devolve o usuário logado, servindo de checagem antes de salvar e de base para montar URLs de tarefa.",
+      "tags": ["http-client", "session", "identity"],
+      "complexity": "simple",
+      "lineRange": { "start": 90, "end": 100 },
+      "filePath": "apps/extension/src/api.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/background.ts:capture",
+      "type": "function",
+      "name": "capture",
+      "summary": "Injeta o script de captura na aba e depois chama `__candeiaCapture` numa segunda injeção para receber a página já extraída.",
+      "tags": ["chrome-api", "script-injection", "capture"],
+      "complexity": "simple",
+      "lineRange": { "start": 45, "end": 54 },
+      "filePath": "apps/extension/src/background.ts"
+    },
+    {
+      "id": "function:apps/extension/src/background.ts:taskUrl",
+      "type": "function",
+      "name": "taskUrl",
+      "summary": "Monta (e memoriza em `chrome.storage.session`) o endereço da tarefa do dia no Candeia, consultando o usuário atual quando ainda não está em cache.",
+      "tags": ["url-building", "cache", "chrome-api", "session"],
+      "complexity": "moderate",
+      "lineRange": { "start": 61, "end": 74 },
+      "filePath": "apps/extension/src/background.ts"
+    },
+    {
+      "id": "function:apps/extension/src/background.ts:saveTab",
+      "type": "function",
+      "name": "saveTab",
+      "summary": "Fluxo principal do clique no ícone: confere configuração e permissão de host, captura a aba, chama o salvamento e traduz cada desfecho (sucesso, sessão expirada, bloqueio do site) em badge e toast.",
+      "tags": ["orchestration", "service-worker", "capture", "error-handling"],
+      "complexity": "moderate",
+      "lineRange": { "start": 76, "end": 113 },
+      "filePath": "apps/extension/src/background.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:absoluteUrl",
+      "type": "function",
+      "name": "absoluteUrl",
+      "summary": "Resolve um endereço relativo contra a base da página e devolve `null` quando o valor é vazio ou inválido.",
+      "tags": ["url-parsing", "utility", "markdown"],
+      "complexity": "simple",
+      "lineRange": { "start": 20, "end": 28 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:linkDestination",
+      "type": "function",
+      "name": "linkDestination",
+      "summary": "Escapa parênteses, espaços e `<` de um endereço para que ele sobreviva como destino de link no Markdown.",
+      "tags": ["markdown", "escaping", "url-parsing"],
+      "complexity": "simple",
+      "lineRange": { "start": 31, "end": 33 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:linkLabel",
+      "type": "function",
+      "name": "linkLabel",
+      "summary": "Normaliza espaços e escapa colchetes do texto que serve de rótulo de um link em Markdown.",
+      "tags": ["markdown", "escaping", "text-normalization"],
+      "complexity": "simple",
+      "lineRange": { "start": 36, "end": 38 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:largestOf",
+      "type": "function",
+      "name": "largestOf",
+      "summary": "Interpreta um `srcset` e escolhe a imagem de maior largura declarada, usada quando o `src` é apenas um placeholder.",
+      "tags": ["srcset", "image", "parsing"],
+      "complexity": "simple",
+      "lineRange": { "start": 41, "end": 50 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:imageSource",
+      "type": "function",
+      "name": "imageSource",
+      "summary": "Descobre o melhor endereço de uma imagem considerando `src`, atributos de carregamento tardio, `srcset` e o `source` irmão, sempre absolutizado.",
+      "tags": ["image", "lazy-loading", "srcset", "dom"],
+      "complexity": "simple",
+      "lineRange": { "start": 52, "end": 65 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:embedMarkdown",
+      "type": "function",
+      "name": "embedMarkdown",
+      "summary": "Converte iframes e embeds em links de vídeo: reaproveita o reconhecimento do YouTube e trata `player.vimeo.com` para não perder o conteúdo.",
+      "tags": ["embed", "youtube", "vimeo", "markdown"],
+      "complexity": "simple",
+      "lineRange": { "start": 87, "end": 96 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:linkMarkdown",
+      "type": "function",
+      "name": "linkMarkdown",
+      "summary": "Monta o link em Markdown preservando o texto já convertido, caindo para o texto do nó ou para o próprio endereço quando o rótulo fica vazio.",
+      "tags": ["markdown", "link", "dom"],
+      "complexity": "simple",
+      "lineRange": { "start": 104, "end": 112 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/markdown.ts:toMarkdown",
+      "type": "function",
+      "name": "toMarkdown",
+      "summary": "Configura uma instância de turndown com as regras da extensão — imagens, listas ordenadas, blocos, embeds, mídia e links — e devolve o Markdown final com linhas em branco normalizadas.",
+      "tags": ["markdown", "turndown", "html-to-markdown", "dom"],
+      "complexity": "moderate",
+      "lineRange": { "start": 115, "end": 160 },
+      "filePath": "apps/extension/src/capture/markdown.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/capture/page.ts:fitMarkdown",
+      "type": "function",
+      "name": "fitMarkdown",
+      "summary": "Corta o Markdown no limite de tamanho, preferindo terminar num fim de parágrafo quando há espaço suficiente para isso.",
+      "tags": ["truncation", "markdown", "limits"],
+      "complexity": "simple",
+      "lineRange": { "start": 41, "end": 46 },
+      "filePath": "apps/extension/src/capture/page.ts"
+    },
+    {
+      "id": "function:apps/extension/src/capture/page.ts:capturePage",
+      "type": "function",
+      "name": "capturePage",
+      "summary": "Extrai a página: coleta título, autor, site e descrição, roda Readability sobre um clone do documento, converte o artigo em Markdown e devolve a estrutura de leitura com aviso quando só há o endereço.",
+      "tags": ["readability", "content-extraction", "capture", "markdown"],
+      "complexity": "moderate",
+      "lineRange": { "start": 52, "end": 83 },
+      "filePath": "apps/extension/src/capture/page.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/capture/youtube.ts:youtubeLinkOf",
+      "type": "function",
+      "name": "youtubeLinkOf",
+      "summary": "Devolve o vídeo de um endereço do YouTube como link de `watch` canônico, acrescentando o instante de início quando ele veio na URL original.",
+      "tags": ["youtube", "url-parsing", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 15, "end": 20 },
+      "filePath": "apps/extension/src/capture/youtube.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/messages.ts:savedToast",
+      "type": "function",
+      "name": "savedToast",
+      "summary": "Escreve o toast de sucesso do salvamento, explicando quando só o endereço foi guardado e se a tarefa do dia acabou de ser criada.",
+      "tags": ["ux-copy", "toast", "save-flow"],
+      "complexity": "simple",
+      "lineRange": { "start": 8, "end": 20 },
+      "filePath": "apps/extension/src/messages.ts"
+    },
+    {
+      "id": "function:apps/extension/src/messages.ts:transcriptionToast",
+      "type": "function",
+      "name": "transcriptionToast",
+      "summary": "Monta o aviso de que o vídeo foi salvo e a transcrição ficou em processamento, apontando para a tarefa no Candeia quando há link.",
+      "tags": ["ux-copy", "toast", "transcription"],
+      "complexity": "simple",
+      "lineRange": { "start": 23, "end": 39 },
+      "filePath": "apps/extension/src/messages.ts"
+    },
+    {
+      "id": "function:apps/extension/src/messages.ts:failureToast",
+      "type": "function",
+      "name": "failureToast",
+      "summary": "Traduz cada tipo de falha (sessão expirada, permissão negada, site bloqueado, API fora) em uma mensagem com o próximo passo para o usuário.",
+      "tags": ["ux-copy", "error-handling", "toast"],
+      "complexity": "moderate",
+      "lineRange": { "start": 42, "end": 67 },
+      "filePath": "apps/extension/src/messages.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/options/options.ts:say",
+      "type": "function",
+      "name": "say",
+      "summary": "Acrescenta ao painel de status uma linha com tom visual e, opcionalmente, um link de ação, sem apagar o que já estava na tela.",
+      "tags": ["dom", "options-page", "status"],
+      "complexity": "simple",
+      "lineRange": { "start": 9, "end": 20 },
+      "filePath": "apps/extension/src/options/options.ts"
+    },
+    {
+      "id": "function:apps/extension/src/options/options.ts:checkSession",
+      "type": "function",
+      "name": "checkSession",
+      "summary": "Verifica se há sessão válida no Candeia e relata no painel de opções se o usuário está conectado ou precisa entrar no site.",
+      "tags": ["session", "options-page", "status"],
+      "complexity": "simple",
+      "lineRange": { "start": 23, "end": 32 },
+      "filePath": "apps/extension/src/options/options.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/save.ts:saveFromTab",
+      "type": "function",
+      "name": "saveFromTab",
+      "summary": "Ponto único de salvamento: dispara o pedido de transcrição quando a aba é vídeo do YouTube e envia a captura da página como leitura do dia.",
+      "tags": ["orchestration", "save-flow", "transcription"],
+      "complexity": "simple",
+      "lineRange": { "start": 21, "end": 25 },
+      "filePath": "apps/extension/src/save.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/settings.ts:normalizeBaseUrl",
+      "type": "function",
+      "name": "normalizeBaseUrl",
+      "summary": "Limpa o endereço digitado pelo usuário, acrescentando esquema quando falta e removendo barras finais para virar base estável das chamadas.",
+      "tags": ["configuration", "url-normalization", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 14, "end": 23 },
+      "filePath": "apps/extension/src/settings.ts"
+    },
+    {
+      "id": "function:apps/extension/src/settings.ts:hostPermissionOf",
+      "type": "function",
+      "name": "hostPermissionOf",
+      "summary": "Deriva o padrão de permissão de host (`https://host/*`) que a extensão precisa pedir para acessar o Candeia configurado.",
+      "tags": ["permissions", "configuration", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 26, "end": 29 },
+      "filePath": "apps/extension/src/settings.ts"
+    },
+
+    {
+      "id": "function:apps/extension/src/toast.ts:showToast",
+      "type": "function",
+      "name": "showToast",
+      "summary": "Constrói o toast dentro de um shadow root — texto, link opcional e ícone conforme o tom — e o remove sozinho, reiniciando o temporizador quando o ponteiro entra no cartão.",
+      "tags": ["toast", "shadow-dom", "dom", "ui"],
+      "complexity": "moderate",
+      "lineRange": { "start": 17, "end": 82 },
+      "filePath": "apps/extension/src/toast.ts"
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/extension/src/api.test.ts", "target": "function:apps/extension/src/api.test.ts:fakeFetch", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/api.ts", "target": "class:apps/extension/src/api.ts:SignedOutError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "class:apps/extension/src/api.ts:ApiError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:postJson", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:saveReading", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:requestTranscription", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:currentUser", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "class:apps/extension/src/api.ts:SignedOutError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "class:apps/extension/src/api.ts:ApiError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:saveReading", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:requestTranscription", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.ts", "target": "function:apps/extension/src/api.ts:currentUser", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/background.ts", "target": "function:apps/extension/src/background.ts:capture", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "function:apps/extension/src/background.ts:taskUrl", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "function:apps/extension/src/background.ts:saveTab", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:absoluteUrl", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:linkDestination", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:linkLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:largestOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:imageSource", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:embedMarkdown", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:linkMarkdown", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:toMarkdown", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:absoluteUrl", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:linkDestination", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:linkLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "function:apps/extension/src/capture/markdown.ts:toMarkdown", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/page.ts", "target": "function:apps/extension/src/capture/page.ts:fitMarkdown", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/page.ts", "target": "function:apps/extension/src/capture/page.ts:capturePage", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/page.ts", "target": "function:apps/extension/src/capture/page.ts:fitMarkdown", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/page.ts", "target": "function:apps/extension/src/capture/page.ts:capturePage", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/youtube.ts", "target": "function:apps/extension/src/capture/youtube.ts:youtubeLinkOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/youtube.ts", "target": "function:apps/extension/src/capture/youtube.ts:youtubeLinkOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/messages.ts", "target": "function:apps/extension/src/messages.ts:savedToast", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "function:apps/extension/src/messages.ts:transcriptionToast", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "function:apps/extension/src/messages.ts:failureToast", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "function:apps/extension/src/messages.ts:savedToast", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "function:apps/extension/src/messages.ts:transcriptionToast", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "function:apps/extension/src/messages.ts:failureToast", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/options/options.ts", "target": "function:apps/extension/src/options/options.ts:say", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/options/options.ts", "target": "function:apps/extension/src/options/options.ts:checkSession", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/save.ts", "target": "function:apps/extension/src/save.ts:saveFromTab", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/save.ts", "target": "function:apps/extension/src/save.ts:saveFromTab", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/settings.ts", "target": "function:apps/extension/src/settings.ts:normalizeBaseUrl", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/settings.ts", "target": "function:apps/extension/src/settings.ts:hostPermissionOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/settings.ts", "target": "function:apps/extension/src/settings.ts:normalizeBaseUrl", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/extension/src/settings.ts", "target": "function:apps/extension/src/settings.ts:hostPermissionOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/toast.ts", "target": "function:apps/extension/src/toast.ts:showToast", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/extension/src/toast.ts", "target": "function:apps/extension/src/toast.ts:showToast", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/api.test.ts", "target": "file:apps/extension/src/api.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.test.ts", "target": "file:apps/extension/src/capture/youtube.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.test.ts", "target": "file:apps/extension/src/messages.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.test.ts", "target": "file:apps/extension/src/save.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/api.test.ts", "target": "file:apps/extension/src/settings.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/api.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/capture/page.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/capture/youtube.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/messages.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/save.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/settings.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/background.ts", "target": "file:apps/extension/src/toast.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/index.ts", "target": "file:apps/extension/src/capture/page.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "file:apps/extension/src/capture/youtube.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/page.test.ts", "target": "file:apps/extension/src/capture/markdown.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/page.test.ts", "target": "file:apps/extension/src/capture/page.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/page.test.ts", "target": "file:apps/extension/src/capture/youtube.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/capture/page.ts", "target": "file:apps/extension/src/capture/markdown.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/messages.ts", "target": "file:apps/extension/src/api.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "file:apps/extension/src/capture/page.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "file:apps/extension/src/save.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "file:apps/extension/src/toast.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/options/options.ts", "target": "file:apps/extension/src/api.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/options/options.ts", "target": "file:apps/extension/src/settings.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/save.ts", "target": "file:apps/extension/src/api.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/save.ts", "target": "file:apps/extension/src/capture/page.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/extension/src/save.ts", "target": "file:apps/extension/src/capture/youtube.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/extension/src/api.ts", "target": "file:apps/extension/src/api.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/youtube.ts", "target": "file:apps/extension/src/api.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/messages.ts", "target": "file:apps/extension/src/api.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/save.ts", "target": "file:apps/extension/src/api.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/settings.ts", "target": "file:apps/extension/src/api.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/markdown.ts", "target": "file:apps/extension/src/capture/page.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/page.ts", "target": "file:apps/extension/src/capture/page.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/extension/src/capture/youtube.ts", "target": "file:apps/extension/src/capture/page.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+
+    { "source": "function:apps/extension/src/save.ts:saveFromTab", "target": "function:apps/extension/src/api.ts:requestTranscription", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/save.ts:saveFromTab", "target": "function:apps/extension/src/api.ts:saveReading", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/background.ts:taskUrl", "target": "function:apps/extension/src/api.ts:currentUser", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/background.ts:saveTab", "target": "function:apps/extension/src/settings.ts:hostPermissionOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/background.ts:saveTab", "target": "function:apps/extension/src/save.ts:saveFromTab", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/background.ts:saveTab", "target": "function:apps/extension/src/messages.ts:savedToast", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/background.ts:saveTab", "target": "function:apps/extension/src/messages.ts:failureToast", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/capture/page.ts:capturePage", "target": "function:apps/extension/src/capture/markdown.ts:toMarkdown", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/capture/markdown.ts:embedMarkdown", "target": "function:apps/extension/src/capture/youtube.ts:youtubeLinkOf", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/extension/src/options/options.ts:checkSession", "target": "function:apps/extension/src/api.ts:currentUser", "type": "calls", "weight": 0.8, "direction": "forward" }
+  ]
+}

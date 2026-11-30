@@ -1,0 +1,1626 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/app/[userId]/notas/[noteId]/editar/page.tsx",
+      "type": "file",
+      "name": "editar/page.tsx (nota)",
+      "summary": "Rota de edição de nota; apenas resolve os parâmetros e entrega o caso de edição ao NewItemRoutes compartilhado.",
+      "tags": [
+        "route",
+        "nextjs",
+        "notes",
+        "entry-point",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/notas/[noteId]/editar/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/notas/[noteId]/page.tsx",
+      "type": "file",
+      "name": "page.tsx (detalhe da nota)",
+      "summary": "Rota de detalhe de uma nota, que repassa o id ao NoteDetailScreen para renderizar o conteúdo completo.",
+      "tags": [
+        "route",
+        "nextjs",
+        "notes",
+        "detail",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/notas/[noteId]/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/notas/nova/page.tsx",
+      "type": "file",
+      "name": "nova/page.tsx (nota)",
+      "summary": "Rota de criação de nota, montando o NewItemRoutes no modo de criação para o usuário da rota.",
+      "tags": [
+        "route",
+        "nextjs",
+        "notes",
+        "creation",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/notas/nova/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/notas/page.tsx",
+      "type": "file",
+      "name": "notas/page.tsx",
+      "summary": "Rota da lista de notas do usuário, renderizada pelo NotesScreen.",
+      "tags": [
+        "route",
+        "nextjs",
+        "notes",
+        "list",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/notas/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/page.tsx",
+      "type": "file",
+      "name": "page.tsx (timeline do usuário)",
+      "summary": "Página inicial do usuário: gera metadados dinâmicos e renderiza a AgendaScreen já ancorada no dia atual.",
+      "tags": [
+        "route",
+        "nextjs",
+        "agenda",
+        "metadata",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/editar/page.tsx",
+      "type": "file",
+      "name": "editar/page.tsx (tarefa)",
+      "summary": "Rota de edição de tarefa, delegando o formulário ao TaskEditRoute.",
+      "tags": [
+        "route",
+        "nextjs",
+        "tasks",
+        "edit",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/editar/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "type": "file",
+      "name": "page.tsx (detalhe da tarefa)",
+      "summary": "Página de detalhe da tarefa: busca a tarefa na API, trata carregamento, erro e pull-to-refresh, e escolhe entre view de agente, chat ou padrão.",
+      "tags": [
+        "route",
+        "nextjs",
+        "tasks",
+        "data-fetching",
+        "detail"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/nova/page.tsx",
+      "type": "file",
+      "name": "nova/page.tsx (tarefa)",
+      "summary": "Rota de criação de tarefa que monta o TaskCreateRoute com o usuário da rota.",
+      "tags": [
+        "route",
+        "nextjs",
+        "tasks",
+        "creation",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/tarefas/nova/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/page.tsx",
+      "type": "file",
+      "name": "tarefas/page.tsx",
+      "summary": "Rota da lista de tarefas do usuário, renderizada pelo TaskListScreen.",
+      "tags": [
+        "route",
+        "nextjs",
+        "tasks",
+        "list",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/tarefas/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/convites/aceitar/page.test.tsx",
+      "type": "file",
+      "name": "page.test.tsx (aceite de convite)",
+      "summary": "Testes de renderização do fluxo de aceite de convite, cobrindo o estado de convite inválido e o formulário de senha.",
+      "tags": [
+        "test",
+        "vitest",
+        "testing-library",
+        "invites",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/convites/aceitar/page.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "type": "file",
+      "name": "page.tsx (aceite de convite)",
+      "summary": "Fluxo público de aceite de convite: extrai o token do hash da URL, consulta /invites/inspect, valida a senha e conclui o cadastro no gateway de auth.",
+      "tags": [
+        "route",
+        "nextjs",
+        "invites",
+        "auth",
+        "form"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/convites/aceitar/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/convites/aceitar/password-requirements.test.ts",
+      "type": "file",
+      "name": "password-requirements.test.ts",
+      "summary": "Testes unitários das regras de força de senha usadas no aceite de convite.",
+      "tags": [
+        "test",
+        "vitest",
+        "password",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/convites/aceitar/password-requirements.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/app/convites/aceitar/password-requirements.ts",
+      "type": "file",
+      "name": "password-requirements.ts",
+      "summary": "Define os requisitos de senha e os helpers que avaliam item a item e de forma agregada a força de uma senha.",
+      "tags": [
+        "utility",
+        "validation",
+        "password",
+        "security"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/convites/aceitar/password-requirements.ts"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/lista-tarefas/page.tsx",
+      "type": "file",
+      "name": "page.tsx (mockup trilho)",
+      "summary": "Página de mockup que expõe o trilho de tarefas para prototipar a interface sem dados reais.",
+      "tags": [
+        "mockup",
+        "nextjs",
+        "tasks",
+        "prototype",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "type": "file",
+      "name": "task-rail-data.ts",
+      "summary": "Dados e cálculos estáticos do protótipo de trilho: alturas proporcionais, status, minutos agendados e rótulos de horário.",
+      "tags": [
+        "mock-data",
+        "utility",
+        "tasks",
+        "prototype"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "type": "file",
+      "name": "task-rail.tsx",
+      "summary": "Componente de protótipo que desenha o trilho vertical de um dia com tarefas, espaços livres e navegação entre dias.",
+      "tags": [
+        "component",
+        "react",
+        "tasks",
+        "prototype",
+        "layout"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/detalhe/page.tsx",
+      "type": "file",
+      "name": "detalhe/page.tsx (mockup)",
+      "summary": "Página de mockup do detalhe de tarefa, montando o TaskDetailScreen dentro do shell visual.",
+      "tags": [
+        "mockup",
+        "nextjs",
+        "tasks",
+        "detail",
+        "page"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/mockups/tarefas/detalhe/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/notas/page.tsx",
+      "type": "file",
+      "name": "notas/page.tsx (mockup)",
+      "summary": "Página de mockup que apenas renderiza o NotesPreview para prototipar a interface de notas.",
+      "tags": [
+        "mockup",
+        "nextjs",
+        "notes",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/mockups/tarefas/notas/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/notes-examples.ts",
+      "type": "file",
+      "name": "notes-examples.ts",
+      "summary": "Coleção de notas de exemplo com fonte, tags e corpo, usada como fixture do preview de notas.",
+      "tags": [
+        "mock-data",
+        "notes",
+        "fixture"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/mockups/tarefas/notes-examples.ts"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "type": "file",
+      "name": "notes-preview.tsx",
+      "summary": "Preview interativo de notas com busca local, filtros por fonte, criação de nota em memória e painel de leitura.",
+      "tags": [
+        "component",
+        "react",
+        "notes",
+        "search",
+        "prototype"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/mockups/tarefas/notes-preview.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/page.tsx",
+      "type": "file",
+      "name": "tarefas/page.tsx (mockup)",
+      "summary": "Página de mockup que reaproveita a AgendaScreen como vitrine da lista de tarefas.",
+      "tags": [
+        "mockup",
+        "nextjs",
+        "agenda",
+        "page"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/mockups/tarefas/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-data.test.ts",
+      "type": "file",
+      "name": "agenda-data.test.ts",
+      "summary": "Testes da conversão de cartões da API em tarefas de agenda agrupadas por dia.",
+      "tags": [
+        "test",
+        "vitest",
+        "agenda",
+        "data-mapping"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-data.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "type": "file",
+      "name": "agenda-data.ts",
+      "summary": "Converte cartões vindos da API em tarefas de agenda e agrupa por dia, descartando tipos que não pertencem à agenda.",
+      "tags": [
+        "data-mapping",
+        "agenda",
+        "utility",
+        "tasks"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-data.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-day.test.tsx",
+      "type": "file",
+      "name": "agenda-day.test.tsx",
+      "summary": "Testes de renderização da AgendaDay, verificando linhas, espaços livres e estados visuais das tarefas.",
+      "tags": [
+        "test",
+        "vitest",
+        "testing-library",
+        "agenda",
+        "component"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-day.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "type": "file",
+      "name": "agenda-day.tsx",
+      "summary": "Componente que renderiza um dia da agenda com cabeçalho, linhas de tarefa, janelas livres planejáveis e estados de seleção.",
+      "tags": [
+        "component",
+        "react",
+        "agenda",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-day.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "file",
+      "name": "agenda-examples.ts",
+      "summary": "Exemplos estáticos de tarefas e instantes de referência usados para renderizar a agenda sem backend.",
+      "tags": [
+        "mock-data",
+        "agenda",
+        "fixture"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-examples.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "file",
+      "name": "agenda-refresh.ts",
+      "summary": "Pequeno barramento de eventos que dispara e propaga pedidos de recarga da agenda.",
+      "tags": [
+        "event-bus",
+        "agenda",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/agenda/agenda-refresh.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "type": "file",
+      "name": "agenda-screen.tsx",
+      "summary": "Tela principal da agenda: carrega tarefas por intervalo de dias, controla navegação dia/semana/mês, busca, modo de exibição, menu de seção e atualização por pull-to-refresh e scroll.",
+      "tags": [
+        "component",
+        "react",
+        "agenda",
+        "screen",
+        "state-management"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/agenda/agenda-screen.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-scroll-boundary.test.ts",
+      "type": "file",
+      "name": "agenda-scroll-boundary.test.ts",
+      "summary": "Testes do cálculo que identifica os limites de rolagem da agenda.",
+      "tags": [
+        "test",
+        "vitest",
+        "agenda",
+        "scroll"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/agenda/agenda-scroll-boundary.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "type": "file",
+      "name": "agenda-scroll-boundary.ts",
+      "summary": "Classifica uma tentativa de rolagem como topo, fim ou nenhum limite, a partir de delta, posição e alturas.",
+      "tags": [
+        "utility",
+        "agenda",
+        "scroll",
+        "pagination"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/agenda/agenda-scroll-boundary.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "type": "file",
+      "name": "agenda-timing.ts",
+      "summary": "Calcula os intervalos de tempo e o timing de exibição das tarefas de exemplo de um dia da agenda.",
+      "tags": [
+        "utility",
+        "agenda",
+        "time",
+        "timing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/agenda/agenda-timing.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/free-time.test.ts",
+      "type": "file",
+      "name": "free-time.test.ts",
+      "summary": "Testes das janelas livres calculadas para o dia na agenda.",
+      "tags": [
+        "test",
+        "vitest",
+        "agenda",
+        "free-time"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/agenda/free-time.test.ts"
+    },
+    {
+      "id": "function:apps/web/src/app/[userId]/page.tsx:UserTimelinePage",
+      "type": "function",
+      "name": "UserTimelinePage",
+      "summary": "Resolve os parâmetros da rota, deriva a chave do dia e renderiza a AgendaScreen do usuário.",
+      "tags": [
+        "route-handler",
+        "agenda",
+        "react"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        32,
+        39
+      ],
+      "filePath": "apps/web/src/app/[userId]/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx:TaskPage",
+      "type": "function",
+      "name": "TaskPage",
+      "summary": "Carrega a tarefa pelo id, mantém estados de carregamento/erro/refetch e escolhe a view de detalhe conforme o tipo.",
+      "tags": [
+        "react",
+        "data-fetching",
+        "state-machine",
+        "tasks"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        19,
+        114
+      ],
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/convites/aceitar/page.tsx:postAuth",
+      "type": "function",
+      "name": "postAuth",
+      "summary": "Envia POST para o gateway de auth e normaliza a resposta em resultado tipado com ok/erro.",
+      "tags": [
+        "http-client",
+        "auth",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        32,
+        49
+      ],
+      "filePath": "apps/web/src/app/convites/aceitar/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/convites/aceitar/page.tsx:AcceptInvitePage",
+      "type": "function",
+      "name": "AcceptInvitePage",
+      "summary": "Orquestra o fluxo de aceite: extrai o token do hash, inspeciona o convite e alterna entre formulário, convite inválido e sucesso.",
+      "tags": [
+        "react",
+        "state-machine",
+        "invites",
+        "auth"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        67,
+        98
+      ],
+      "filePath": "apps/web/src/app/convites/aceitar/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/convites/aceitar/page.tsx:AcceptForm",
+      "type": "function",
+      "name": "AcceptForm",
+      "summary": "Formulário de definição de senha com indicadores de requisitos, envio para /invites/accept e mensagens de erro.",
+      "tags": [
+        "react",
+        "form",
+        "validation",
+        "password"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        109,
+        174
+      ],
+      "filePath": "apps/web/src/app/convites/aceitar/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/convites/aceitar/page.tsx:PasswordInput",
+      "type": "function",
+      "name": "PasswordInput",
+      "summary": "Campo de senha controlado e reutilizável com label, usados nos dois passos do aceite.",
+      "tags": [
+        "react",
+        "form",
+        "input"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        176,
+        191
+      ],
+      "filePath": "apps/web/src/app/convites/aceitar/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:statusOf",
+      "type": "function",
+      "name": "statusOf",
+      "summary": "Deriva o status exibido de uma tarefa a partir da relação temporal e do instante atual.",
+      "tags": [
+        "tasks",
+        "status",
+        "utility",
+        "mock-data"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        92,
+        99
+      ],
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:railItemsOf",
+      "type": "function",
+      "name": "railItemsOf",
+      "summary": "Monta as entradas do trilho de um dia, intercalando tarefas e espaços livres já com status calculado.",
+      "tags": [
+        "tasks",
+        "timeline",
+        "utility",
+        "mock-data"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        102,
+        113
+      ],
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx:TaskRail",
+      "type": "function",
+      "name": "TaskRail",
+      "summary": "Trilho de tarefas com seletor de dia, resumo do tempo agendado e lista de entradas.",
+      "tags": [
+        "react",
+        "component",
+        "tasks",
+        "prototype"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        24,
+        85
+      ],
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx:TaskRow",
+      "type": "function",
+      "name": "TaskRow",
+      "summary": "Linha do trilho com altura proporcional à duração, horários, tags coloridas e rótulo de status.",
+      "tags": [
+        "react",
+        "component",
+        "tasks",
+        "layout"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        87,
+        129
+      ],
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/tarefas/notes-preview.tsx:NotesPreview",
+      "type": "function",
+      "name": "NotesPreview",
+      "summary": "Preview de notas com busca, filtros por fonte, criação de nota em memória e painel de leitura lateral.",
+      "tags": [
+        "react",
+        "component",
+        "notes",
+        "search"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        32,
+        92
+      ],
+      "filePath": "apps/web/src/app/mockups/tarefas/notes-preview.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTaskFromCard",
+      "type": "function",
+      "name": "agendaTaskFromCard",
+      "summary": "Converte um cartão da API em tarefa de agenda com duração, rótulos de horário e tipo visual.",
+      "tags": [
+        "data-mapping",
+        "agenda",
+        "tasks"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        22,
+        39
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-data.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTasksByDay",
+      "type": "function",
+      "name": "agendaTasksByDay",
+      "summary": "Agrupa cartões de agenda por dia, deduplicando por id e ordenando cada dia por horário de início.",
+      "tags": [
+        "data-mapping",
+        "agenda",
+        "grouping"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        42,
+        59
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-data.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-day.tsx:agendaRowsOf",
+      "type": "function",
+      "name": "agendaRowsOf",
+      "summary": "Intercala tarefas e janelas livres em linhas ordenadas pelo horário de início.",
+      "tags": [
+        "agenda",
+        "timeline",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        35,
+        45
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-day.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-day.tsx:AgendaDay",
+      "type": "function",
+      "name": "AgendaDay",
+      "summary": "Seção de um dia da agenda com cabeçalho, linhas de tarefa, espaços livres planejáveis e estados de seleção/carregamento.",
+      "tags": [
+        "react",
+        "component",
+        "agenda",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        72,
+        144
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-day.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-screen.tsx:AgendaScreen",
+      "type": "function",
+      "name": "AgendaScreen",
+      "summary": "Componente central da agenda: sessão, carga paginada de tarefas, navegação, busca, menu de seção, scroll infinito e refresh.",
+      "tags": [
+        "react",
+        "component",
+        "agenda",
+        "state-management",
+        "screen"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        59,
+        476
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-screen.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-scroll-boundary.ts:agendaScrollBoundaryFromAttempt",
+      "type": "function",
+      "name": "agendaScrollBoundaryFromAttempt",
+      "summary": "Classifica uma tentativa de scroll como topo, fim ou nenhum limite, considerando delta, posição e alturas do documento.",
+      "tags": [
+        "utility",
+        "agenda",
+        "scroll",
+        "pagination"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        3,
+        12
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-scroll-boundary.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/agenda-timing.ts:spanForExample",
+      "type": "function",
+      "name": "spanForExample",
+      "summary": "Extrai início e fim em milissegundos de uma tarefa de exemplo, relativa ao início do dia informado.",
+      "tags": [
+        "utility",
+        "agenda",
+        "time"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        6,
+        16
+      ],
+      "filePath": "apps/web/src/components/agenda/agenda-timing.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/app/[userId]/page.tsx",
+      "target": "function:apps/web/src/app/[userId]/page.tsx:UserTimelinePage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "function:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx:TaskPage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "function:apps/web/src/app/convites/aceitar/page.tsx:postAuth",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "function:apps/web/src/app/convites/aceitar/page.tsx:AcceptInvitePage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "function:apps/web/src/app/convites/aceitar/page.tsx:AcceptForm",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "function:apps/web/src/app/convites/aceitar/page.tsx:PasswordInput",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:statusOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:railItemsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx:TaskRail",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx:TaskRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "target": "function:apps/web/src/app/mockups/tarefas/notes-preview.tsx:NotesPreview",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTaskFromCard",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTasksByDay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "function:apps/web/src/components/agenda/agenda-day.tsx:agendaRowsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "function:apps/web/src/components/agenda/agenda-day.tsx:AgendaDay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "function:apps/web/src/components/agenda/agenda-screen.tsx:AgendaScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-scroll-boundary.ts:agendaScrollBoundaryFromAttempt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-timing.ts:spanForExample",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/page.tsx",
+      "target": "function:apps/web/src/app/[userId]/page.tsx:UserTimelinePage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "function:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx:TaskPage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "function:apps/web/src/app/convites/aceitar/page.tsx:AcceptInvitePage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:statusOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:railItemsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx:TaskRail",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "target": "function:apps/web/src/app/mockups/tarefas/notes-preview.tsx:NotesPreview",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTaskFromCard",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTasksByDay",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "function:apps/web/src/components/agenda/agenda-day.tsx:AgendaDay",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "function:apps/web/src/components/agenda/agenda-screen.tsx:AgendaScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-scroll-boundary.ts:agendaScrollBoundaryFromAttempt",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "target": "function:apps/web/src/components/agenda/agenda-timing.ts:spanForExample",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/notas/[noteId]/editar/page.tsx",
+      "target": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/notas/[noteId]/page.tsx",
+      "target": "file:apps/web/src/components/notes/NoteDetailScreen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/notas/nova/page.tsx",
+      "target": "file:apps/web/src/components/new-item/NewItemRoutes.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/notas/page.tsx",
+      "target": "file:apps/web/src/components/notes/NotesScreen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/page.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/editar/page.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentTaskDetailView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/nova/page.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/page.tsx",
+      "target": "file:apps/web/src/components/task-list/TaskListScreen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.test.tsx",
+      "target": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "file:apps/web/src/app/convites/aceitar/password-requirements.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "file:apps/web/src/components/brand/Logo.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "file:apps/web/src/components/ui/button-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/password-requirements.test.ts",
+      "target": "file:apps/web/src/app/convites/aceitar/password-requirements.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/page.tsx",
+      "target": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "file:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "target": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/detalhe/page.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/detalhe/page.tsx",
+      "target": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/notas/page.tsx",
+      "target": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "target": "file:apps/web/src/app/mockups/tarefas/notes-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "target": "file:apps/web/src/app/mockups/tarefas/notes.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "target": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/page.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.test.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.test.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.test.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/agenda/free-time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/hub/hub-open.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/tasks/task-row.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/ui/list-skeleton.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/lib/motion/view-transition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/hub/hub-open.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/tasks/WeekStrip.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-picker.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/dates/day-labels.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/motion/enter.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/motion/view-transition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/navigation/section-menu.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/session/use-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/tasks/agenda-search.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "target": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-scroll-boundary.test.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-timing.ts",
+      "target": "file:apps/web/src/components/agenda/free-time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/free-time.test.ts",
+      "target": "file:apps/web/src/components/agenda/free-time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/agenda/agenda-screen.tsx:AgendaScreen",
+      "target": "function:apps/web/src/components/agenda/agenda-data.ts:agendaTasksByDay",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/agenda/agenda-screen.tsx:AgendaScreen",
+      "target": "function:apps/web/src/components/agenda/agenda-scroll-boundary.ts:agendaScrollBoundaryFromAttempt",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/agenda/agenda-day.tsx:AgendaDay",
+      "target": "function:apps/web/src/components/agenda/agenda-timing.ts:spanForExample",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/app/mockups/lista-tarefas/task-rail.tsx:TaskRail",
+      "target": "function:apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts:railItemsOf",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/page.tsx",
+      "target": "file:apps/web/src/app/convites/aceitar/page.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/convites/aceitar/password-requirements.ts",
+      "target": "file:apps/web/src/app/convites/aceitar/password-requirements.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-data.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-day.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-day.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-scroll-boundary.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

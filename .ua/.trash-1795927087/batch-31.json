@@ -1,0 +1,1323 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "type": "file",
+      "name": "TaskAddVideo.test.tsx",
+      "summary": "Teste de integração do componente TaskAddVideo: abre o diálogo de adicionar vídeo, preenche o link e verifica as chamadas POSTs registradas pela fake API.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "video"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskAddVideo.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskCreateRoute.test.tsx",
+      "type": "file",
+      "name": "TaskCreateRoute.test.tsx",
+      "summary": "Teste da rota de criação de tarefa: renderiza o formulário com fake API, preenche campos, salva e inspeciona a store e o histórico do navegador.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "roteamento"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskCreateRoute.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx",
+      "type": "file",
+      "name": "TaskEditArtifacts.test.tsx",
+      "summary": "Cenários de edição de artefatos vinculados a uma tarefa: busca, vínculo, desvínculo, persistência de PATCHes e recarga dos artefatos salvos.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "artefatos"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx",
+      "type": "file",
+      "name": "TaskEditHierarchy.test.tsx",
+      "summary": "Testes da edição de hierarquia de tarefas: escolha de tarefa-mãe, listagem de subtarefas, prevenção de ciclos e navegação para requisições abertas.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "hierarquia"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "type": "file",
+      "name": "TaskEditProject.test.tsx",
+      "summary": "Verifica a troca de projeto de uma tarefa, a busca no seletor de projetos e o comportamento especial de ocorrências dentro de um projeto pai (braid).",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "projeto"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditProject.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "type": "file",
+      "name": "TaskEditRecurrence.test.tsx",
+      "summary": "Testes da edição de recorrência: séries versus ocorrências, campos de frequência e as escritas enviadas ao salvar uma tarefa recorrente.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "recorrencia"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx",
+      "type": "file",
+      "name": "TaskEditRemindersTags.test.tsx",
+      "summary": "Cobre a edição de lembretes e tags na tela de detalhe da tarefa, incluindo a adição de um lembrete relativo e o PATCH resultante.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "lembretes",
+        "tags"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditRoute.test.tsx",
+      "type": "file",
+      "name": "TaskEditRoute.test.tsx",
+      "summary": "Teste da rota de edição de tarefa: preenchimento de campos, alternância da opção de tarefa persistente e payload do PATCH enviado.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "formulario"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditRoute.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskRequestsSection.test.tsx",
+      "type": "file",
+      "name": "TaskRequestsSection.test.tsx",
+      "summary": "Teste enxuto da seção de requisições vinculadas a uma tarefa, garantindo que os pedidos associados sejam renderizados.",
+      "tags": [
+        "test",
+        "react",
+        "task-detail",
+        "requisicoes"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/TaskRequestsSection.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-draft.test.ts",
+      "type": "file",
+      "name": "task-draft.test.ts",
+      "summary": "Suite extensa dos helpers puros de rascunho de tarefa: construção do draft, comparação com a tarefa original e geração do payload de alterações.",
+      "tags": [
+        "test",
+        "unitario",
+        "task-detail",
+        "rascunho"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/task-draft.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "type": "file",
+      "name": "TaskListScreen-view-mode.test.tsx",
+      "summary": "Testa a alternância de modo de visualização na lista de tarefas, observando a query registrada nas chamadas da fake API e a preferência persistida.",
+      "tags": [
+        "test",
+        "react",
+        "task-list",
+        "view-mode"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "type": "file",
+      "name": "TaskListScreen.test.tsx",
+      "summary": "Suite ampla da TaskListScreen: menu de configurações, gavetas por situação, glifos, pull-to-refresh e as queries de listagem disparadas pela tela.",
+      "tags": [
+        "test",
+        "react",
+        "task-list",
+        "interacao"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-list/TaskListScreen.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "type": "file",
+      "name": "VoiceJobStatus.tsx",
+      "summary": "Componente que renderiza, via portal, o estado dos jobs de transcrição de voz: falhas com ações de repetir/descartar e jobs pendentes canceláveis.",
+      "tags": [
+        "component",
+        "react",
+        "voz",
+        "fila",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/VoiceJobStatus.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "type": "file",
+      "name": "VoiceTaskButton.test.tsx",
+      "summary": "Teste do botão de criação de tarefa por voz, com um mock de SpeechRecognition que simula transcrição final e verifica a requisição de voz criada.",
+      "tags": [
+        "test",
+        "react",
+        "voz",
+        "mock"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/VoiceTaskButton.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "type": "file",
+      "name": "VoiceTaskButton.tsx",
+      "summary": "Botão de captura de voz que combina reconhecimento de fala e a fila de tarefas por voz, exibindo o estado do job e recarregando a página ao concluir.",
+      "tags": [
+        "component",
+        "react",
+        "voz",
+        "hook",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/VoiceTaskButton.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "type": "file",
+      "name": "hermes-composer.tsx",
+      "summary": "Caixa de composição do chat do Hermes: agrupa seletor de modelo, contexto e controles em um formulário que delega o envio ao callback recebido.",
+      "tags": [
+        "component",
+        "react",
+        "hermes",
+        "formulario"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/hermes-composer.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-flight.test.ts",
+      "type": "file",
+      "name": "hermes-flight.test.ts",
+      "summary": "Testa os utilitários de animação de voo do Hermes com matchMedia mockado, cobrindo o cálculo de keyframes e a decisão de animar.",
+      "tags": [
+        "test",
+        "unitario",
+        "hermes",
+        "animacao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/hermes-flight.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "type": "file",
+      "name": "hermes-flight.ts",
+      "summary": "Utilitários da animação de voo do símbolo do Hermes: mede caixas, calcula keyframes, detecta preferência por menos movimento e expõe o hook de dock.",
+      "tags": [
+        "utility",
+        "hook",
+        "hermes",
+        "animacao"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/ui/hermes-flight.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-glyph.tsx",
+      "type": "file",
+      "name": "hermes-glyph.tsx",
+      "summary": "Glifo SVG compacto do Hermes usado em pontos de entrada e indicadores da interface do assistente.",
+      "tags": [
+        "component",
+        "react",
+        "hermes",
+        "icone"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/hermes-glyph.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-mark.tsx",
+      "type": "file",
+      "name": "hermes-mark.tsx",
+      "summary": "Marca visual do Hermes com variações por estado, usada como alvo da animação de voo entre o botão e o dock do assistente.",
+      "tags": [
+        "component",
+        "react",
+        "hermes",
+        "icone"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/hermes-mark.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/nav-icons.tsx",
+      "type": "file",
+      "name": "nav-icons.tsx",
+      "summary": "Conjunto de ícones SVG da navegação principal (tarefas, agenda e artefatos) usados na barra de navegação do web.",
+      "tags": [
+        "component",
+        "react",
+        "icone",
+        "navegacao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/nav-icons.tsx"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/answer-format.test.ts",
+      "type": "file",
+      "name": "answer-format.test.ts",
+      "summary": "Testa a formatação de respostas do agente, verificando o reconhecimento de escolhas, o encurtamento de URLs e o polimento do markdown.",
+      "tags": [
+        "test",
+        "unitario",
+        "agent-chat",
+        "markdown"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/answer-format.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "type": "file",
+      "name": "answer-format.ts",
+      "summary": "Plugin remark que polishes as respostas do agente: extrai listas de escolhas, encurta links, separa trechos técnicos e normaliza o texto exibido.",
+      "tags": [
+        "utility",
+        "agent-chat",
+        "markdown",
+        "formatacao"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/answer-format.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/chat-failures.ts",
+      "type": "file",
+      "name": "chat-failures.ts",
+      "summary": "Mapeia status e erros do agente para textos, rótulos e códigos de falha exibidos no chat, indicando também quais falhas permitem retomar a conversa.",
+      "tags": [
+        "utility",
+        "agent-chat",
+        "erros",
+        "mensagens"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/chat-failures.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/chat-mode-command.test.ts",
+      "type": "file",
+      "name": "chat-mode-command.test.ts",
+      "summary": "Testa o parser de comandos do chat, cobrindo comandos de agente, modelo e saída do modo conversacional.",
+      "tags": [
+        "test",
+        "unitario",
+        "agent-chat",
+        "comando"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/chat-mode-command.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "type": "file",
+      "name": "chat-mode-command.ts",
+      "summary": "Interpreta comandos digitados no chat (agente, modelo e saída) devolvendo uma estrutura tipada consumida pelos turnos da conversa.",
+      "tags": [
+        "utility",
+        "agent-chat",
+        "parser",
+        "comando"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/chat-mode-command.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/chat-texts.ts",
+      "type": "file",
+      "name": "chat-texts.ts",
+      "summary": "Centraliza os textos do modo de chat do Hermes: mensagens de entrada/saída e rótulos que dependem do modelo e provedor selecionados.",
+      "tags": [
+        "utility",
+        "agent-chat",
+        "textos",
+        "i18n"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/chat-texts.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "type": "file",
+      "name": "chat-turns.ts",
+      "summary": "Deriva os turnos exibidos no chat a partir da visão da conversa e da rota atual, resolvendo o agente e o modelo de cada turno.",
+      "tags": [
+        "utility",
+        "agent-chat",
+        "conversa",
+        "selecao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/chat-turns.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/chat-types.ts",
+      "type": "file",
+      "name": "chat-types.ts",
+      "summary": "Define os tipos compartilhados do chat do agente no web: visão da conversa, turnos, opções de modelo e passos do Hermes.",
+      "tags": [
+        "types",
+        "agent-chat",
+        "contratos"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/agent-chat/chat-types.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/agent-chat/hermes-steps.ts",
+      "type": "file",
+      "name": "hermes-steps.ts",
+      "summary": "Converte entradas do agente em passos do Hermes, concatenando o texto das seções para exibição no chat.",
+      "tags": [
+        "utility",
+        "agent-chat",
+        "hermes",
+        "transformacao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/agent-chat/hermes-steps.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/VoiceJobStatus.tsx:VoiceJobStatus",
+      "type": "function",
+      "name": "VoiceJobStatus",
+      "summary": "Renderiza em portal o resumo dos jobs de voz, separando falhas (com retry e descarte) dos pendentes (com cancelamento).",
+      "tags": [
+        "component",
+        "react",
+        "voz",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        14,
+        68
+      ],
+      "filePath": "apps/web/src/components/tasks/VoiceJobStatus.tsx"
+    },
+    {
+      "id": "class:apps/web/src/components/tasks/VoiceTaskButton.test.tsx:FakeSpeechRecognition",
+      "type": "class",
+      "name": "FakeSpeechRecognition",
+      "summary": "Dublê de SpeechRecognition para testes: guarda instâncias criadas, expõe start/stop/abort e permite emitir um resultado final controlado.",
+      "tags": [
+        "test",
+        "mock",
+        "voz",
+        "classe"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        23,
+        53
+      ],
+      "filePath": "apps/web/src/components/tasks/VoiceTaskButton.test.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/VoiceTaskButton.tsx:VoiceTaskButton",
+      "type": "function",
+      "name": "VoiceTaskButton",
+      "summary": "Botão que inicia a captura de fala, enfileira a tarefa por voz e mostra o status do job, recarregando a página ao criar a tarefa.",
+      "tags": [
+        "component",
+        "react",
+        "voz",
+        "hook"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        17,
+        75
+      ],
+      "filePath": "apps/web/src/components/tasks/VoiceTaskButton.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/ui/hermes-composer.tsx:HermesComposer",
+      "type": "function",
+      "name": "HermesComposer",
+      "summary": "Formulário de composição do chat do Hermes que impede o submit padrão e encaminha o texto ao callback onSubmit.",
+      "tags": [
+        "component",
+        "react",
+        "hermes",
+        "formulario"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        47
+      ],
+      "filePath": "apps/web/src/components/ui/hermes-composer.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/ui/hermes-flight.ts:flightKeyframes",
+      "type": "function",
+      "name": "flightKeyframes",
+      "summary": "Calcula os keyframes da animação de voo entre o botão e a marca, invertendo a trajetória quando o voo é de volta.",
+      "tags": [
+        "utility",
+        "animacao",
+        "hermes",
+        "geometria"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        43,
+        52
+      ],
+      "filePath": "apps/web/src/components/ui/hermes-flight.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/ui/hermes-flight.ts:useHermesDock",
+      "type": "function",
+      "name": "useHermesDock",
+      "summary": "Hook que mede o dock do Hermes e emite eventos de posição ao montar e ao redimensionar, alimentando a animação de voo.",
+      "tags": [
+        "hook",
+        "react",
+        "animacao",
+        "hermes"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        72,
+        85
+      ],
+      "filePath": "apps/web/src/components/ui/hermes-flight.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/ui/hermes-glyph.tsx:HermesGlyph",
+      "type": "function",
+      "name": "HermesGlyph",
+      "summary": "Componente de ícone SVG do Hermes, parametrizado apenas por className para herdar tamanho e cor.",
+      "tags": [
+        "component",
+        "react",
+        "icone",
+        "hermes"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        6,
+        16
+      ],
+      "filePath": "apps/web/src/components/ui/hermes-glyph.tsx"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/answer-format.ts:answerChoices",
+      "type": "function",
+      "name": "answerChoices",
+      "summary": "Extrai listas de escolhas numeradas de uma resposta e as agrupa em runs contíguos, normalizando o texto restante.",
+      "tags": [
+        "utility",
+        "parser",
+        "agent-chat",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        37
+      ],
+      "filePath": "apps/web/src/lib/agent-chat/answer-format.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/answer-format.ts:polish",
+      "type": "function",
+      "name": "polish",
+      "summary": "Percorre recursivamente os nós do markdown da resposta, removendo ruído, separando trechos técnicos e transformando escolhas em blocos legíveis.",
+      "tags": [
+        "utility",
+        "markdown",
+        "agent-chat",
+        "recursao"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        91,
+        114
+      ],
+      "filePath": "apps/web/src/lib/agent-chat/answer-format.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/chat-failures.ts:startFailureCode",
+      "type": "function",
+      "name": "startFailureCode",
+      "summary": "Normaliza o erro de início de uma sessão de agente em um código de falha, considerando status HTTP e mensagens conhecidas.",
+      "tags": [
+        "utility",
+        "erros",
+        "agent-chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        65,
+        74
+      ],
+      "filePath": "apps/web/src/lib/agent-chat/chat-failures.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/chat-mode-command.ts:parseChatCommand",
+      "type": "function",
+      "name": "parseChatCommand",
+      "summary": "Faz o parse do texto digitado no chat e devolve um comando tipado (entrar em agente, trocar modelo ou sair), ou null quando é mensagem comum.",
+      "tags": [
+        "utility",
+        "parser",
+        "agent-chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        27,
+        38
+      ],
+      "filePath": "apps/web/src/lib/agent-chat/chat-mode-command.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/chat-turns.ts:turnsOf",
+      "type": "function",
+      "name": "turnsOf",
+      "summary": "Monta a lista de turnos da conversa a partir da visão, marcando requisições abertas e preservando a ordem cronológica.",
+      "tags": [
+        "utility",
+        "conversa",
+        "agent-chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        9,
+        25
+      ],
+      "filePath": "apps/web/src/lib/agent-chat/chat-turns.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/agent-chat/chat-turns.ts:turnView",
+      "type": "function",
+      "name": "turnView",
+      "summary": "Converte um turno em sua visão de apresentação, resolvendo agente, modelo e estado para o componente de chat.",
+      "tags": [
+        "utility",
+        "conversa",
+        "agent-chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        28,
+        43
+      ],
+      "filePath": "apps/web/src/lib/agent-chat/chat-turns.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "target": "function:apps/web/src/components/tasks/VoiceJobStatus.tsx:VoiceJobStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "target": "class:apps/web/src/components/tasks/VoiceTaskButton.test.tsx:FakeSpeechRecognition",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "function:apps/web/src/components/tasks/VoiceTaskButton.tsx:VoiceTaskButton",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "target": "function:apps/web/src/components/ui/hermes-composer.tsx:HermesComposer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "target": "function:apps/web/src/components/ui/hermes-flight.ts:flightKeyframes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "target": "function:apps/web/src/components/ui/hermes-flight.ts:useHermesDock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-glyph.tsx",
+      "target": "function:apps/web/src/components/ui/hermes-glyph.tsx:HermesGlyph",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "target": "function:apps/web/src/lib/agent-chat/answer-format.ts:answerChoices",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "target": "function:apps/web/src/lib/agent-chat/answer-format.ts:polish",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-failures.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-failures.ts:startFailureCode",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-mode-command.ts:parseChatCommand",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-turns.ts:turnsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-turns.ts:turnView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "target": "function:apps/web/src/components/tasks/VoiceJobStatus.tsx:VoiceJobStatus",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "function:apps/web/src/components/tasks/VoiceTaskButton.tsx:VoiceTaskButton",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "target": "function:apps/web/src/components/ui/hermes-composer.tsx:HermesComposer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "target": "function:apps/web/src/components/ui/hermes-flight.ts:flightKeyframes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "target": "function:apps/web/src/components/ui/hermes-flight.ts:useHermesDock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-glyph.tsx",
+      "target": "function:apps/web/src/components/ui/hermes-glyph.tsx:HermesGlyph",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "target": "function:apps/web/src/lib/agent-chat/answer-format.ts:answerChoices",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-failures.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-failures.ts:startFailureCode",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-mode-command.ts:parseChatCommand",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-turns.ts:turnsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "target": "function:apps/web/src/lib/agent-chat/chat-turns.ts:turnView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/transcription.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.test.tsx",
+      "target": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "target": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "target": "file:apps/web/src/components/tasks/task-row.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/projects.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/recurrences.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "target": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/recurrences.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx",
+      "target": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.test.tsx",
+      "target": "file:apps/web/src/components/edit/edit-test-helpers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.test.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.test.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.test.ts",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "target": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "target": "file:apps/web/src/components/shell/pull-to-refresh.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "target": "file:apps/web/src/test/pull-down.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "target": "file:apps/web/src/lib/voice-tasks/use-voice-task-queue.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "target": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "file:apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "file:apps/web/src/components/ui/button-styles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "file:apps/web/src/lib/speech/use-speech-recognition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "file:apps/web/src/lib/voice-tasks/use-voice-task-queue.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "target": "file:apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "target": "file:apps/web/src/components/hub/model-picker.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-flight.test.ts",
+      "target": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-mark.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-bot.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-mark.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-mark.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/answer-format.test.ts",
+      "target": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-failures.ts",
+      "target": "file:apps/web/src/lib/api/authed-fetch.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-failures.ts",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-mode-command.test.ts",
+      "target": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-texts.ts",
+      "target": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-texts.ts",
+      "target": "file:apps/web/src/lib/agent-chat/model-selection.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "target": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-turns.ts",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-types.ts",
+      "target": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-types.ts",
+      "target": "file:apps/web/src/lib/agent-chat/hermes-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskRequestsSection.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "target": "file:apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "target": "file:apps/web/src/components/ui/hermes-flight.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/answer-format.ts",
+      "target": "file:apps/web/src/lib/agent-chat/answer-format.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "target": "file:apps/web/src/lib/agent-chat/chat-mode-command.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "target": "file:apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

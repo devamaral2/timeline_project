@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".scratch/web-no-banco-novo/issues/21-detalhe-subtarefas-e-bloqueios.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/22-detalhe-artefatos-do-evento.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/23-detalhe-apagar-evento.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/24-edicao-campos-basicos.md",
+      "language": "markdown",
+      "sizeLines": 20,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/25-edicao-lembretes-e-tags.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/26-edicao-tarefa-persistente.md",
+      "language": "markdown",
+      "sizeLines": 19,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/27-edicao-subtarefas.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/28-edicao-bloqueios.md",
+      "language": "markdown",
+      "sizeLines": 19,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/29-edicao-artefatos.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/30-edicao-alimento-e-exercicio.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/31-edicao-recorrencia.md",
+      "language": "markdown",
+      "sizeLines": 19,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/32-criacao-de-evento.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/33-aba-notas-lista-artefatos.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/34-detalhe-do-artefato.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/35-nota-de-texto.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/36-alimento-criar-e-acompanhar.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/37-arquivo-do-agente-texto.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/38-arquivo-do-agente-backups.md",
+      "language": "markdown",
+      "sizeLines": 19,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/39-arquivo-do-agente-pedido-de-edicao.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/40-chat-por-passos.md",
+      "language": "markdown",
+      "sizeLines": 20,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    ".scratch/web-no-banco-novo/issues/21-detalhe-subtarefas-e-bloqueios.md": [],
+    ".scratch/web-no-banco-novo/issues/22-detalhe-artefatos-do-evento.md": [],
+    ".scratch/web-no-banco-novo/issues/23-detalhe-apagar-evento.md": [],
+    ".scratch/web-no-banco-novo/issues/24-edicao-campos-basicos.md": [],
+    ".scratch/web-no-banco-novo/issues/25-edicao-lembretes-e-tags.md": [],
+    ".scratch/web-no-banco-novo/issues/26-edicao-tarefa-persistente.md": [],
+    ".scratch/web-no-banco-novo/issues/27-edicao-subtarefas.md": [],
+    ".scratch/web-no-banco-novo/issues/28-edicao-bloqueios.md": [],
+    ".scratch/web-no-banco-novo/issues/29-edicao-artefatos.md": [],
+    ".scratch/web-no-banco-novo/issues/30-edicao-alimento-e-exercicio.md": [],
+    ".scratch/web-no-banco-novo/issues/31-edicao-recorrencia.md": [],
+    ".scratch/web-no-banco-novo/issues/32-criacao-de-evento.md": [],
+    ".scratch/web-no-banco-novo/issues/33-aba-notas-lista-artefatos.md": [],
+    ".scratch/web-no-banco-novo/issues/34-detalhe-do-artefato.md": [],
+    ".scratch/web-no-banco-novo/issues/35-nota-de-texto.md": [],
+    ".scratch/web-no-banco-novo/issues/36-alimento-criar-e-acompanhar.md": [],
+    ".scratch/web-no-banco-novo/issues/37-arquivo-do-agente-texto.md": [],
+    ".scratch/web-no-banco-novo/issues/38-arquivo-do-agente-backups.md": [],
+    ".scratch/web-no-banco-novo/issues/39-arquivo-do-agente-pedido-de-edicao.md": [],
+    ".scratch/web-no-banco-novo/issues/40-chat-por-passos.md": []
+  }
+}

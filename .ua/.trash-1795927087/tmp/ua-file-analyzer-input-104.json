@@ -1,0 +1,63 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "language": "css",
+      "sizeLines": 26,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "language": "css",
+      "sizeLines": 40,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-add-video.module.css",
+      "language": "css",
+      "sizeLines": 17,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-artifacts.module.css",
+      "language": "css",
+      "sizeLines": 88,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-detail.module.css",
+      "language": "css",
+      "sizeLines": 55,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-edit-artifacts.module.css",
+      "language": "css",
+      "sizeLines": 17,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-edit-recurrence.module.css",
+      "language": "css",
+      "sizeLines": 22,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-relations.module.css",
+      "language": "css",
+      "sizeLines": 34,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/task-detail/agent-task-detail.module.css": [],
+    "apps/web/src/components/task-detail/chat-task-detail.module.css": [],
+    "apps/web/src/components/task-detail/task-add-video.module.css": [],
+    "apps/web/src/components/task-detail/task-artifacts.module.css": [],
+    "apps/web/src/components/task-detail/task-detail.module.css": [],
+    "apps/web/src/components/task-detail/task-edit-artifacts.module.css": [],
+    "apps/web/src/components/task-detail/task-edit-recurrence.module.css": [],
+    "apps/web/src/components/task-detail/task-relations.module.css": []
+  }
+}

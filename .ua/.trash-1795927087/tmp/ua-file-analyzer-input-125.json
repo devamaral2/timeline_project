@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/Prompt.kt",
+      "language": "kotlin",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt",
+      "language": "kotlin",
+      "sizeLines": 51,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/settings/Theme.kt",
+      "language": "kotlin",
+      "sizeLines": 32,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt",
+      "language": "kotlin",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt",
+      "language": "kotlin",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt",
+      "language": "kotlin",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgentStatusGroups.kt",
+      "language": "kotlin",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "language": "kotlin",
+      "sizeLines": 144,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "language": "kotlin",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "language": "kotlin",
+      "sizeLines": 295,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/ReminderTags.kt",
+      "language": "kotlin",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt",
+      "language": "kotlin",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "language": "kotlin",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt",
+      "language": "kotlin",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "language": "kotlin",
+      "sizeLines": 129,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Calendar.kt",
+      "language": "kotlin",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt",
+      "language": "kotlin",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "language": "kotlin",
+      "sizeLines": 206,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "language": "kotlin",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "language": "kotlin",
+      "sizeLines": 134,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/StartFailure.kt",
+      "language": "kotlin",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt",
+      "language": "kotlin",
+      "sizeLines": 67,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 65,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "language": "kotlin",
+      "sizeLines": 321,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/Prompt.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/settings/Theme.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgentStatusGroups.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/ReminderTags.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Calendar.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/StartFailure.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt": []
+  }
+}

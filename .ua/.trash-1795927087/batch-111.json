@@ -1,0 +1,80 @@
+{
+  "nodes": [
+    {
+      "id": "document:docs/prd/android-reconstruido-do-web.md",
+      "type": "document",
+      "name": "android-reconstruido-do-web.md",
+      "summary": "Spec do app Android reconstruído a partir do web: parte do modelo de tarefa única com executor e artefato, define histórias de usuário por tela, stack, sessão e rede, e regras de paridade e teste com o web.",
+      "tags": ["documentation", "spec", "android", "mobile-parity", "product"],
+      "complexity": "complex",
+      "filePath": "docs/prd/android-reconstruido-do-web.md",
+      "languageNotes": "Markdown com frontmatter de status e data; referencia ADRs, CONTEXT.md e outras specs."
+    },
+    {
+      "id": "document:docs/prd/configuracao-agente.md",
+      "type": "document",
+      "name": "configuracao-agente.md",
+      "summary": "PRD (rascunho, já substituído pela ADR 0005) da configuração editável dos agentes pela aplicação, com publicação, instantâneos, reversão e sincronização das skills do Hermes.",
+      "tags": ["documentation", "prd", "superseded", "agent-configuration", "hermes"],
+      "complexity": "simple",
+      "filePath": "docs/prd/configuracao-agente.md",
+      "languageNotes": "Markdown em português com aviso de substituição no topo e requisitos numerados."
+    },
+    {
+      "id": "document:docs/prd/marca-candeia.md",
+      "type": "document",
+      "name": "marca-candeia.md",
+      "summary": "PRD da marca Candeia: unifica o nome do produto e do agente, troca o símbolo pela lamparina e elimina Braid, Hermes e 'Agente pessoal' dos textos visíveis no web e no Android.",
+      "tags": ["documentation", "prd", "branding", "design", "naming"],
+      "complexity": "moderate",
+      "filePath": "docs/prd/marca-candeia.md",
+      "languageNotes": "Markdown em português com requisitos R1–R14 e questões em aberto sobre desenho e marca."
+    },
+    {
+      "id": "document:docs/prd/tarefa-de-chat.md",
+      "type": "document",
+      "name": "tarefa-de-chat.md",
+      "summary": "Esboço que transforma a tarefa de chat numa conversa inteira: novo tipo `chat`, conversas concorrentes, persistência de mensagens e passos e impacto em API, telas e migração.",
+      "tags": ["documentation", "design-sketch", "chat", "agent-task", "api"],
+      "complexity": "moderate",
+      "filePath": "docs/prd/tarefa-de-chat.md",
+      "languageNotes": "Markdown informal de esboço, com status explícito de nada implementado."
+    },
+    {
+      "id": "document:docs/prd/tarefa-no-lugar-de-evento.md",
+      "type": "document",
+      "name": "tarefa-no-lugar-de-evento.md",
+      "summary": "Spec da tarefa no lugar do evento: vocabulário único, remoção da estrutura antiga, mudanças nos bancos da API e do Auth, contratos, API, MCP e web, com ordem de execução e decisões de teste.",
+      "tags": ["documentation", "spec", "data-model", "migration", "tasks"],
+      "complexity": "complex",
+      "filePath": "docs/prd/tarefa-no-lugar-de-evento.md",
+      "languageNotes": "Markdown em português, com seções de vocabulário e decisões por camada (banco, API, MCP, web)."
+    },
+    {
+      "id": "document:docs/prd/web-no-banco-novo.md",
+      "type": "document",
+      "name": "web-no-banco-novo.md",
+      "summary": "Spec do web sobre a API do banco novo: cliente único da API, gateway do Auth liberando artefatos e pedidos, rotas adotadas e o redesenho das listas, agenda, detalhe e artefatos com paridade Android.",
+      "tags": ["documentation", "spec", "web", "api-integration", "frontend"],
+      "complexity": "complex",
+      "filePath": "docs/prd/web-no-banco-novo.md",
+      "languageNotes": "Markdown com nota histórica sobre a renomeação de 'evento' para 'tarefa' (ADR 0015)."
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:docs/prd/android-reconstruido-do-web.md",
+      "target": "document:docs/prd/web-no-banco-novo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/prd/android-reconstruido-do-web.md",
+      "target": "document:docs/prd/tarefa-no-lugar-de-evento.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

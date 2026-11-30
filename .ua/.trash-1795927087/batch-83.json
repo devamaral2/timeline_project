@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agenda-free-time.json",
+      "type": "config",
+      "name": "agenda-free-time.json",
+      "summary": "Fixture de teste do app Android com casos de ouro para o cálculo de tempo livre na agenda: pares de entrada (slots ocupados e grades do dia) e o resultado esperado em janelas livres, além das linhas e cards que a página da agenda deve exibir com e sem espaço livre.",
+      "tags": ["test-fixture", "golden-data", "agenda", "free-time", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agenda-free-time.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agenda-sequence.json",
+      "type": "config",
+      "name": "agenda-sequence.json",
+      "summary": "Fixture de teste com uma âncora de data, passo de dias e janelas de consulta (antes/depois), cada uma acompanhada da resposta de itens esperada. Exercita a geração da sequência de dias da agenda e o recorte de janelas ao longo de até 364 dias.",
+      "tags": ["test-fixture", "golden-data", "agenda", "date-window", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agenda-sequence.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-backups-after-restore.json",
+      "type": "config",
+      "name": "agent-file-backups-after-restore.json",
+      "summary": "Resposta esperada da lista de backups de arquivos de agente depois de uma restauração, usada para validar a atualização da lista quando uma versão volta a ser o conteúdo atual.",
+      "tags": ["test-fixture", "agent-files", "backups", "restore", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-after-restore.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-backups-empty.json",
+      "type": "config",
+      "name": "agent-file-backups-empty.json",
+      "summary": "Variante vazia da resposta de backups de arquivos de agente, cobrindo o estado inicial em que nenhum backup foi criado ainda.",
+      "tags": ["test-fixture", "agent-files", "backups", "empty-state", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-backups.json",
+      "type": "config",
+      "name": "agent-file-backups.json",
+      "summary": "Resposta de referência com a lista de versões de backup de um arquivo de agente, usada para validar a leitura e a exibição do histórico de versões.",
+      "tags": ["test-fixture", "agent-files", "backups", "versions", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-accepted.json",
+      "type": "config",
+      "name": "agent-file-edit-accepted.json",
+      "summary": "Estado esperado de uma requisição de edição de arquivo de agente com status `accepted`: identidade, kind, rota, título, projeto, passos e entidades associadas.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "status", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-cancelled.json",
+      "type": "config",
+      "name": "agent-file-edit-cancelled.json",
+      "summary": "Estado esperado de uma edição de arquivo de agente cancelada, usado para verificar como a interface trata requisições interrompidas pelo usuário.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "status", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-cancelled.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done-bare.json",
+      "type": "config",
+      "name": "agent-file-edit-done-bare.json",
+      "summary": "Variante minimalista de uma edição concluída, sem os campos extras que acompanham a mensagem de retorno, para cobrir respostas esparsas do serviço.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "done-state", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done.json",
+      "type": "config",
+      "name": "agent-file-edit-done.json",
+      "summary": "Estado de sucesso de uma edição de arquivo de agente, incluindo o campo `message`, para validar o feedback textual exibido após a conclusão.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "done-state", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-failed.json",
+      "type": "config",
+      "name": "agent-file-edit-failed.json",
+      "summary": "Estado de falha de uma edição de arquivo de agente, com `errorCode`, usado para exercitar a tradução de erros de edição na UI.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "error-handling", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running-step.json",
+      "type": "config",
+      "name": "agent-file-edit-running-step.json",
+      "summary": "Estado de uma edição em execução com lista de passos detalhada, representando o andamento granular reportado pela requisição de agente.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "progress", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running-step.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running.json",
+      "type": "config",
+      "name": "agent-file-edit-running.json",
+      "summary": "Estado de uma edição de arquivo de agente em andamento, com objeto `progress` (feitos/total), usado para testar o indicador de progresso.",
+      "tags": ["test-fixture", "agent-files", "edit-request", "progress", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-list.json",
+      "type": "config",
+      "name": "agent-file-list.json",
+      "summary": "Resposta de referência da listagem de arquivos de agente disponíveis, usada para validar a navegação pelo acervo de arquivos do agente.",
+      "tags": ["test-fixture", "agent-files", "listing", "navigation", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-list.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-model.json",
+      "type": "config",
+      "name": "agent-file-model.json",
+      "summary": "Conjunto de casos de ouro do modelo de arquivo de agente: parsing de frontmatter (presente, ausente e com CRLF), listas de tamanhos, regras de `when` e versões, garantindo que o modelo Kotlin interprete o markdown do mesmo modo que o serviço.",
+      "tags": ["test-fixture", "agent-files", "frontmatter", "parsing", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-model.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-restore-missing.json",
+      "type": "config",
+      "name": "agent-file-restore-missing.json",
+      "summary": "Resposta esperada de uma restauração quando o arquivo alvo não existe mais, cobrindo o caminho de erro da operação de restore.",
+      "tags": ["test-fixture", "agent-files", "restore", "error-handling", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-restore-missing.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-restore.json",
+      "type": "config",
+      "name": "agent-file-restore.json",
+      "summary": "Resposta de referência de uma restauração bem-sucedida de arquivo de agente, usada como contraste com a variante de arquivo inexistente.",
+      "tags": ["test-fixture", "agent-files", "restore", "success-state", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-restore.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-text-edited.json",
+      "type": "config",
+      "name": "agent-file-text-edited.json",
+      "summary": "Conteúdo textual de um arquivo de agente após a edição aceita, comparado em teste com o conteúdo original para verificar a aplicação das mudanças.",
+      "tags": ["test-fixture", "agent-files", "file-content", "edit", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-text-edited.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-text-restored.json",
+      "type": "config",
+      "name": "agent-file-text-restored.json",
+      "summary": "Conteúdo textual de um arquivo de agente após uma restauração de versão, esperado igual ao original em testes de ida e volta (editar e desfazer).",
+      "tags": ["test-fixture", "agent-files", "file-content", "restore", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-text-restored.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-file-text.json",
+      "type": "config",
+      "name": "agent-file-text.json",
+      "summary": "Conteúdo textual original de um arquivo de agente, servindo de base de comparação para os cenários de edição e restauração.",
+      "tags": ["test-fixture", "agent-files", "file-content", "baseline", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-file-text.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/agent-request-text.json",
+      "type": "config",
+      "name": "agent-request-text.json",
+      "summary": "Fixture extensa com os textos esperados da formatação de requisições de agente: mapeamento de status para aberto/fechado, renderização de passos e progresso, entradas, operações, entidades, mensagens de falha e rótulos por kind.",
+      "tags": ["test-fixture", "agent-request", "text-formatting", "status", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/agent-request-text.json"
+    }
+  ],
+  "edges": []
+}

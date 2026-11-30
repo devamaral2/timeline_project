@@ -1,0 +1,42 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/edit/edit.module.css",
+      "language": "css",
+      "sizeLines": 189,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/edit/entity-picker.module.css",
+      "language": "css",
+      "sizeLines": 66,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/edit/pickers.module.css",
+      "language": "css",
+      "sizeLines": 50,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/edit/popover.module.css",
+      "language": "css",
+      "sizeLines": 54,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/edit/task-create-actions.module.css",
+      "language": "css",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/edit/edit.module.css": [],
+    "apps/web/src/components/edit/entity-picker.module.css": [],
+    "apps/web/src/components/edit/pickers.module.css": [],
+    "apps/web/src/components/edit/popover.module.css": [],
+    "apps/web/src/components/edit/task-create-actions.module.css": []
+  }
+}

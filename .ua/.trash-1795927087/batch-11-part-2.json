@@ -1,0 +1,827 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "type": "file",
+      "name": "accept-invite.routes.ts",
+      "summary": "Rota HTTP pública que recebe token e dados do convidado e executa o use case de aceite do convite.",
+      "tags": [
+        "http",
+        "route",
+        "invite",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/accept-invite/http/accept-invite.routes.ts"
+    },
+    {
+      "id": "function:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts:acceptInviteRoutes",
+      "type": "function",
+      "name": "acceptInviteRoutes",
+      "summary": "Registra o handler do aceite de convite, faz o parse do payload e chama o use case correspondente.",
+      "tags": [
+        "http",
+        "route",
+        "handler",
+        "invite"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        31
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "type": "file",
+      "name": "accept-invite.usecase.test.ts",
+      "summary": "Testes unitários do use case de aceite de convite, com repositórios e clock falsos.",
+      "tags": [
+        "test",
+        "unit-test",
+        "invite",
+        "usecase"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "type": "file",
+      "name": "accept-invite.usecase.ts",
+      "summary": "Use case que valida o token do convite, prepara a senha, ativa o usuário e registra o evento de auditoria do aceite.",
+      "tags": [
+        "usecase",
+        "invite",
+        "audit",
+        "authentication"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts"
+    },
+    {
+      "id": "function:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts:acceptedAudit",
+      "type": "function",
+      "name": "acceptedAudit",
+      "summary": "Monta o evento de auditoria do aceite do convite com ator, contexto da requisição e timestamp.",
+      "tags": [
+        "audit",
+        "event",
+        "invite"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        9,
+        22
+      ]
+    },
+    {
+      "id": "class:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts:AcceptInviteUseCase",
+      "type": "class",
+      "name": "AcceptInviteUseCase",
+      "summary": "Orquestra o aceite: busca o convite pelo hash do token, prepara a senha, ativa o usuário e emite auditoria.",
+      "tags": [
+        "usecase",
+        "invite",
+        "authentication",
+        "audit"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        25,
+        48
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "type": "file",
+      "name": "bootstrap-admin.usecase.ts",
+      "summary": "Cria o primeiro administrador do sistema junto com o acesso e o convite inicial de entrada.",
+      "tags": [
+        "usecase",
+        "bootstrap",
+        "admin",
+        "invite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts:BootstrapAdminUseCase",
+      "type": "class",
+      "name": "BootstrapAdminUseCase",
+      "summary": "Cria o admin inicial com identidade, papel de sistema e convite de primeiro acesso numa única chamada ao repositório.",
+      "tags": [
+        "usecase",
+        "bootstrap",
+        "admin"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "type": "file",
+      "name": "create-invite.routes.ts",
+      "summary": "Rota autenticada que permite criar convites, validando o payload e a permissão do ator que faz a chamada.",
+      "tags": [
+        "http",
+        "route",
+        "invite",
+        "authorization"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/create-invite/http/create-invite.routes.ts"
+    },
+    {
+      "id": "function:apps/auth/src/features/create-invite/http/create-invite.routes.ts:createInviteRoutes",
+      "type": "function",
+      "name": "createInviteRoutes",
+      "summary": "Registra a rota de criação de convite, valida o corpo e verifica a permissão do ator autenticado.",
+      "tags": [
+        "http",
+        "route",
+        "handler",
+        "authorization"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        49,
+        69
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "type": "file",
+      "name": "create-invite.usecase.ts",
+      "summary": "Use case que cria usuário pendente, concessão de acesso e convite com token expirável, devolvendo o link para envio.",
+      "tags": [
+        "usecase",
+        "invite",
+        "token",
+        "rbac"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts:CreateInviteUseCase",
+      "type": "class",
+      "name": "CreateInviteUseCase",
+      "summary": "Cria o convite com token seguro e prazo de expiração, persistindo usuário pendente e concessão de acesso.",
+      "tags": [
+        "usecase",
+        "invite",
+        "token",
+        "rbac"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        30,
+        61
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "type": "file",
+      "name": "current-user.routes.ts",
+      "summary": "Rota autenticada que devolve o usuário logado e suas permissões efetivas.",
+      "tags": [
+        "http",
+        "route",
+        "current-user",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/current-user/http/current-user.routes.ts"
+    },
+    {
+      "id": "function:apps/auth/src/features/current-user/http/current-user.routes.ts:currentUserRoutes",
+      "type": "function",
+      "name": "currentUserRoutes",
+      "summary": "Registra a rota que devolve o usuário autenticado a partir do contexto da requisição.",
+      "tags": [
+        "http",
+        "route",
+        "handler",
+        "current-user"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        20
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "type": "file",
+      "name": "current-user.usecase.ts",
+      "summary": "Use case que delega ao serviço de autorização a montagem dos dados do usuário autenticado.",
+      "tags": [
+        "usecase",
+        "current-user",
+        "authorization",
+        "session"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/current-user/usecases/current-user.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/current-user/usecases/current-user.usecase.ts:CurrentUserUseCase",
+      "type": "class",
+      "name": "CurrentUserUseCase",
+      "summary": "Delega ao serviço de autorização a leitura do usuário atual e das permissões associadas.",
+      "tags": [
+        "usecase",
+        "current-user",
+        "authorization"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        17
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "type": "file",
+      "name": "authenticate-device-key.usecase.ts",
+      "summary": "Autentica uma chave de dispositivo verificando o prefixo esperado, o hash do token e sua validade.",
+      "tags": [
+        "usecase",
+        "device-key",
+        "authentication",
+        "token"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts:AuthenticateDeviceKeyUseCase",
+      "type": "class",
+      "name": "AuthenticateDeviceKeyUseCase",
+      "summary": "Valida o formato da chave, calcula o hash e autentica o dispositivo junto ao repositório de chaves.",
+      "tags": [
+        "usecase",
+        "device-key",
+        "authentication"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        7,
+        17
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "type": "file",
+      "name": "device-keys.usecase.test.ts",
+      "summary": "Testes dos use cases de emissão, autenticação e revogação de chaves de dispositivo com repositório em memória.",
+      "tags": [
+        "test",
+        "unit-test",
+        "device-key",
+        "usecase"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "target": "function:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts:acceptInviteRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "target": "function:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts:acceptInviteRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "target": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "target": "file:apps/auth/src/http/validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "target": "file:apps/auth/src/auth-core/password/prepare-password.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "target": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "function:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts:acceptedAudit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "class:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts:AcceptInviteUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "class:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts:AcceptInviteUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/audit/audit-event.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/password/prepare-password.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "class:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts:BootstrapAdminUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "class:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts:BootstrapAdminUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/common/secret-generator.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/domain/invites/invite.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "function:apps/auth/src/features/create-invite/http/create-invite.routes.ts:createInviteRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "function:apps/auth/src/features/create-invite/http/create-invite.routes.ts:createInviteRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "file:apps/auth/src/domain/rbac/system-roles.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "file:apps/auth/src/http/validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "file:apps/auth/src/server/guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "class:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts:CreateInviteUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "class:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts:CreateInviteUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/secret-generator.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/config/security-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/domain/invites/invite.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "target": "function:apps/auth/src/features/current-user/http/current-user.routes.ts:currentUserRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "target": "function:apps/auth/src/features/current-user/http/current-user.routes.ts:currentUserRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "target": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "target": "file:apps/auth/src/server/guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "target": "class:apps/auth/src/features/current-user/usecases/current-user.usecase.ts:CurrentUserUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "target": "class:apps/auth/src/features/current-user/usecases/current-user.usecase.ts:CurrentUserUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/authorization.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "class:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts:AuthenticateDeviceKeyUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "class:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts:AuthenticateDeviceKeyUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "file:apps/auth/src/domain/device-keys/device-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/common/secret-generator.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "target": "file:apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "target": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "target": "file:apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts:acceptInviteRoutes",
+      "target": "class:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts:AcceptInviteUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/features/create-invite/http/create-invite.routes.ts:createInviteRoutes",
+      "target": "class:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts:CreateInviteUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/features/current-user/http/current-user.routes.ts:currentUserRoutes",
+      "target": "class:apps/auth/src/features/current-user/usecases/current-user.usecase.ts:CurrentUserUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

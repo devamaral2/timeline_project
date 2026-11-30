@@ -1,0 +1,56 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/shell/execution-drawer.module.css",
+      "type": "file",
+      "name": "execution-drawer.module.css",
+      "summary": "CSS module da gaveta de execução presa acima da barra inferior, com três alturas (uma linha, três linhas e todas), espaçador que reserva o espaço da tela e animações de abrir/fechar com entrada escalonada das linhas.",
+      "tags": ["css-module", "estilo", "gaveta", "animacao", "shell"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/shell/execution-drawer.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/shell/pull-to-refresh.module.css",
+      "type": "file",
+      "name": "pull-to-refresh.module.css",
+      "summary": "Estilos do indicador de puxar para recarregar: disco de 40 px que desce com o dedo via `--pull`, arco que cresce até o limite e gira enquanto a tela relê, respeitando `prefers-reduced-motion`.",
+      "tags": ["css-module", "estilo", "indicador", "gesto", "animacao"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/shell/pull-to-refresh.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/shell/section-menu.module.css",
+      "type": "file",
+      "name": "section-menu.module.css",
+      "summary": "CSS module do menu de opções que cresce a partir da barra inferior, com cortina ancorada embaixo, conteúdo em cascata e variantes para o painel de ajustes estruturados (botão de voltar e engrenagem).",
+      "tags": ["css-module", "estilo", "menu", "navegacao", "animacao"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/shell/section-menu.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "file",
+      "name": "shell.module.css",
+      "summary": "Folha de estilo principal do shell do app web: aliases dos tokens globais, resets, notificações, toolbar da agenda, cartões de tarefa, layout de detalhe e ajustes de tema escuro.",
+      "tags": ["css-module", "estilo", "layout", "shell", "design-tokens"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/shell/shell.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/shell/shell.module.css",
+      "target": "file:apps/web/src/components/ui/controls.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/shell/shell.module.css",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

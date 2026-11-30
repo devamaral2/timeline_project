@@ -1,0 +1,604 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/requests/request-config.test.ts",
+      "type": "file",
+      "name": "request-config.test.ts",
+      "summary": "Testes do carregamento das definições de agente em Markdown: frontmatter obrigatório, seções e placeholders permitidos no template.",
+      "tags": [
+        "test",
+        "agent-config",
+        "markdown-parsing",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-config.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "file",
+      "name": "request-config.ts",
+      "summary": "Carrega e valida as definições de agente escritas em Markdown e expõe a configuração de dispatch e da UI que o fluxo de pedidos consome.",
+      "tags": [
+        "agent-config",
+        "markdown-parsing",
+        "template-render",
+        "validation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-config.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "type": "file",
+      "name": "request-dispatcher.test.ts",
+      "summary": "Testes do despacho JEV de um pedido: rotas escolhidas, dúvidas, fallback para o Hermes e ações de conversa.",
+      "tags": [
+        "test",
+        "dispatch",
+        "routing",
+        "vitest"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-dispatcher.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "type": "file",
+      "name": "request-dispatcher.ts",
+      "summary": "Decide o destino de cada pedido consultando o JEV, anexando candidatos e encaminhando o job ao agente escolhido ou ao Hermes.",
+      "tags": [
+        "dispatch",
+        "routing",
+        "orchestration",
+        "agent"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-dispatcher.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "type": "file",
+      "name": "request-edit-target-worker.test.ts",
+      "summary": "Testes do worker que prepara a edição da entidade aberta na tela, cobrindo alvos de tarefa e de artefato.",
+      "tags": [
+        "test",
+        "worker",
+        "edit",
+        "artifact"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-edit-target-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "type": "file",
+      "name": "request-edit-target-worker.ts",
+      "summary": "Worker que resolve a entidade aberta na tela (tarefa ou artefato) e inicia a etapa de edição pontual com o snapshot do alvo.",
+      "tags": [
+        "worker",
+        "request-flow",
+        "edit",
+        "snapshot"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-edit-target-worker.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-config.ts:parseAgentMarkdown",
+      "type": "function",
+      "name": "parseAgentMarkdown",
+      "summary": "Faz o parse do Markdown de um agente: frontmatter validado, seções obrigatórias e placeholders permitidos no template.",
+      "tags": [
+        "parsing",
+        "validation",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-config.ts",
+      "lineRange": {
+        "start": 75,
+        "end": 100
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-config.ts:loadAgentDefinition",
+      "type": "function",
+      "name": "loadAgentDefinition",
+      "summary": "Lê o arquivo do agente do disco com cache em memória e devolve a definição já validada.",
+      "tags": [
+        "loader",
+        "cache",
+        "agent-config"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-config.ts",
+      "lineRange": {
+        "start": 105,
+        "end": 113
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-config.ts:renderAgentPrompt",
+      "type": "function",
+      "name": "renderAgentPrompt",
+      "summary": "Substitui os placeholders do template do agente pelos valores do passo atual.",
+      "tags": [
+        "template-render",
+        "agent-config"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-config.ts",
+      "lineRange": {
+        "start": 115,
+        "end": 121
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-config.ts:stepLabel",
+      "type": "function",
+      "name": "stepLabel",
+      "summary": "Devolve o rótulo legível de um agente para a interface e para os logs.",
+      "tags": [
+        "label",
+        "ui",
+        "logging"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-config.ts",
+      "lineRange": {
+        "start": 124,
+        "end": 126
+      }
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-dispatcher.ts:RequestDispatcher",
+      "type": "class",
+      "name": "RequestDispatcher",
+      "summary": "Coordena o despacho de um pedido: consulta o JEV, resolve a rota, trata ações de conversa e inicia os passos do job.",
+      "tags": [
+        "dispatch",
+        "orchestration",
+        "routing"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-dispatcher.ts",
+      "lineRange": {
+        "start": 43,
+        "end": 216
+      }
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-edit-target-worker.ts:RequestEditTargetWorker",
+      "type": "class",
+      "name": "RequestEditTargetWorker",
+      "summary": "Resolve a entidade aberta na tela, monta o snapshot do alvo e abre a etapa de edição pontual.",
+      "tags": [
+        "worker",
+        "edit",
+        "snapshot"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "lineRange": {
+        "start": 30,
+        "end": 112
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:parseAgentMarkdown",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:parseAgentMarkdown",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:loadAgentDefinition",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:loadAgentDefinition",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:renderAgentPrompt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:renderAgentPrompt",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:stepLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "function:apps/api/src/api-core/requests/request-config.ts:stepLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "file:apps/api/src/api-core/requests/jev/dispatch.json",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "file:apps/api/src/api-core/requests/ui.json",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "class:apps/api/src/api-core/requests/request-dispatcher.ts:RequestDispatcher",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "class:apps/api/src/api-core/requests/request-dispatcher.ts:RequestDispatcher",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/agent/time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-edit-target-worker.ts:RequestEditTargetWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-edit-target-worker.ts:RequestEditTargetWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/conversation-actions.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-config.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-dispatcher.ts",
+      "target": "file:apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

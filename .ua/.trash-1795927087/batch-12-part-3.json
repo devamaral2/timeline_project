@@ -1,0 +1,184 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts",
+      "type": "file",
+      "name": "refresh-token.usecase.ts",
+      "summary": "Use case de rotação de refresh token: gera novo segredo, rotaciona a sessão de forma atômica e devolve tokens renovados dentro da política de segurança.",
+      "tags": ["use-case", "refresh-token", "session", "security"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts:RefreshTokenUseCase",
+      "type": "class",
+      "name": "RefreshTokenUseCase",
+      "summary": "Calcula o hash do token atual, cria o próximo refresh token e chama rotateRefreshToken no repositório, rejeitando sessões inexistentes ou expiradas.",
+      "tags": ["use-case", "refresh-token", "rotation"],
+      "complexity": "moderate",
+      "lineRange": [26, 64]
+    },
+    {
+      "id": "file:apps/auth/src/http/api-gateway.upgrade.integration.test.ts",
+      "type": "file",
+      "name": "api-gateway.upgrade.integration.test.ts",
+      "summary": "Teste de integração do upgrade WebSocket do gateway, que sobe um upstream falso e confirma o encaminhamento apenas do caminho /api/ai/chat.",
+      "tags": ["test", "integration-test", "websocket", "gateway"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/api-gateway.upgrade.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/api-proxy/api-gateway.forward.ts",
+      "type": "file",
+      "name": "api-gateway.forward.ts",
+      "summary": "Encaminha requisições HTTP autenticadas do auth para a API, filtrando headers sensíveis e repassando status, headers e corpo da resposta.",
+      "tags": ["proxy", "gateway", "http", "authentication"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/http/api-proxy/api-gateway.forward.ts"
+    },
+    {
+      "id": "function:apps/auth/src/http/api-proxy/api-gateway.forward.ts:forwardToApi",
+      "type": "function",
+      "name": "forwardToApi",
+      "summary": "Monta o request para a API a partir da requisição original, injeta a identidade autenticada, descarta headers proibidos e devolve a resposta bruta ao cliente.",
+      "tags": ["proxy", "http", "headers"],
+      "complexity": "moderate",
+      "lineRange": [14, 42]
+    },
+    {
+      "id": "file:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts",
+      "type": "file",
+      "name": "api-upgrade-proxy.ts",
+      "summary": "Proxy de upgrades WebSocket para /api/ai/chat, com attach/detach explícitos no servidor HTTP para não expor a API ao navegador.",
+      "tags": ["proxy", "websocket", "gateway", "infrastructure"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/api-proxy/api-upgrade-proxy.ts"
+    },
+    {
+      "id": "class:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts:ApiUpgradeProxy",
+      "type": "class",
+      "name": "ApiUpgradeProxy",
+      "summary": "Escuta o evento upgrade do servidor, repassa o handshake HTTP para a API e faz o pipe bidirecional dos sockets, registrando recusas no logger.",
+      "tags": ["proxy", "websocket", "lifecycle"],
+      "complexity": "moderate",
+      "lineRange": [14, 59]
+    },
+    {
+      "id": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts",
+      "type": "file",
+      "name": "device-gateway.test.ts",
+      "summary": "Teste do gateway de dispositivos que exercita emissão e revogação de chaves via HTTP, usando servidor falso e repositório em memória.",
+      "tags": ["test", "gateway", "device-keys", "http"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/api-proxy/device-gateway.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/api-proxy/gateway-policy.test.ts",
+      "type": "file",
+      "name": "gateway-policy.test.ts",
+      "summary": "Teste da política de autorização do gateway, verificando o recurso e a ação derivados de cada combinação de método e caminho.",
+      "tags": ["test", "unit-test", "authorization", "gateway"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/http/api-proxy/gateway-policy.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/api-proxy/gateway-policy.ts",
+      "type": "file",
+      "name": "gateway-policy.ts",
+      "summary": "Mapeia método e caminho do proxy Auth→API para um par de recurso e ação de autorização, sem depender de framework.",
+      "tags": ["authorization", "gateway", "policy", "routing"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/http/api-proxy/gateway-policy.ts"
+    },
+    {
+      "id": "function:apps/auth/src/http/api-proxy/gateway-policy.ts:policyFor",
+      "type": "function",
+      "name": "policyFor",
+      "summary": "Deriva o recurso a partir do prefixo do caminho (/api/tasks, /api/tags, /api/artifacts, /api/recurrences, /api/ai) e a ação a partir do método HTTP, lançando erro quando não há política.",
+      "tags": ["authorization", "policy", "routing"],
+      "complexity": "simple",
+      "lineRange": [5, 23]
+    },
+    {
+      "id": "file:apps/auth/src/http/auth-error-response.test.ts",
+      "type": "file",
+      "name": "auth-error-response.test.ts",
+      "summary": "Teste do mapeamento de exceções de autenticação para respostas HTTP, cobrindo status, mensagens e cabeçalhos de rate limit.",
+      "tags": ["test", "unit-test", "error-handling", "http"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/auth-error-response.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/http/auth-error-response.ts",
+      "type": "file",
+      "name": "auth-error-response.ts",
+      "summary": "Traduz exceções do domínio de autenticação em respostas HTTP padronizadas, registrando o erro no logger e preservando detalhes seguros para o cliente.",
+      "tags": ["error-handling", "http", "middleware", "logging"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/http/auth-error-response.ts"
+    },
+    {
+      "id": "function:apps/auth/src/http/auth-error-response.ts:toAuthErrorResponse",
+      "type": "function",
+      "name": "toAuthErrorResponse",
+      "summary": "Classifica a exceção recebida e devolve status, corpo de erro e headers adequados (incluindo Retry-After), evitando vazar detalhes internos.",
+      "tags": ["error-handling", "http", "mapping"],
+      "complexity": "moderate",
+      "lineRange": [54, 119]
+    },
+    {
+      "id": "file:apps/auth/src/http/feature-routing.test.ts",
+      "type": "file",
+      "name": "feature-routing.test.ts",
+      "summary": "Teste de roteamento que confirma que os endpoints de cada feature respondem nos caminhos esperados do app de teste.",
+      "tags": ["test", "routing", "http", "integration-test"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/http/feature-routing.test.ts"
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-session.repository.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/auth-core/security/jwt.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/auth-core/security/secret-token.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/common/clock.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/common/secret-generator.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/config/security-policy.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/domain/sessions/session.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-gateway.upgrade.integration.test.ts", "target": "file:apps/auth/src/testing/create-test-app.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/api-gateway.forward.ts", "target": "file:apps/auth/src/config/env.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/common/secret-generator.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/testing/create-test-app.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/testing/fake-http-server.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/testing/in-memory-device-key.repository.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/gateway-policy.test.ts", "target": "file:apps/auth/src/auth-core/security/authorization.service.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/api-proxy/gateway-policy.test.ts", "target": "file:apps/auth/src/http/api-proxy/gateway-policy.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/auth-error-response.test.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/auth-error-response.test.ts", "target": "file:apps/auth/src/common/logger.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/auth-error-response.test.ts", "target": "file:apps/auth/src/http/auth-error-response.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/auth-error-response.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/auth-error-response.ts", "target": "file:apps/auth/src/common/logger.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/http/feature-routing.test.ts", "target": "file:apps/auth/src/testing/create-test-app.ts", "type": "imports", "direction": "forward", "weight": 0.7 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "class:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts:RefreshTokenUseCase", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/auth/src/http/api-proxy/api-gateway.forward.ts", "target": "function:apps/auth/src/http/api-proxy/api-gateway.forward.ts:forwardToApi", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts", "target": "class:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts:ApiUpgradeProxy", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/auth/src/http/api-proxy/gateway-policy.ts", "target": "function:apps/auth/src/http/api-proxy/gateway-policy.ts:policyFor", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/auth/src/http/auth-error-response.ts", "target": "function:apps/auth/src/http/auth-error-response.ts:toAuthErrorResponse", "type": "contains", "direction": "forward", "weight": 1.0 },
+    { "source": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "target": "class:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts:RefreshTokenUseCase", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/auth/src/http/api-proxy/api-gateway.forward.ts", "target": "function:apps/auth/src/http/api-proxy/api-gateway.forward.ts:forwardToApi", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts", "target": "class:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts:ApiUpgradeProxy", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/auth/src/http/api-proxy/gateway-policy.ts", "target": "function:apps/auth/src/http/api-proxy/gateway-policy.ts:policyFor", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/auth/src/http/auth-error-response.ts", "target": "function:apps/auth/src/http/auth-error-response.ts:toAuthErrorResponse", "type": "exports", "direction": "forward", "weight": 0.8 },
+    { "source": "file:apps/auth/src/http/api-gateway.upgrade.integration.test.ts", "target": "file:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/http/api-proxy/api-gateway.forward.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/auth/src/http/api-proxy/gateway-policy.test.ts", "target": "file:apps/auth/src/http/api-proxy/gateway-policy.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/auth/src/http/auth-error-response.test.ts", "target": "file:apps/auth/src/http/auth-error-response.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/auth/src/http/feature-routing.test.ts", "target": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 },
+    { "source": "file:apps/auth/src/http/api-proxy/device-gateway.test.ts", "target": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts", "type": "tested_by", "direction": "forward", "weight": 0.5 }
+  ]
+}

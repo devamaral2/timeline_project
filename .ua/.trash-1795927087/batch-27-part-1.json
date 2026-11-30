@@ -1,0 +1,555 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "type": "file",
+      "name": "update-artifact.usecase.test.ts",
+      "filePath": "apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "summary": "Testes unitários do caso de uso de atualização de artefato, cobrindo revisão de campos, regras por tipo de artefato e vínculos com tarefas criadas por humano. Usa repositórios e kits em memória como fixtures.",
+      "complexity": "complex",
+      "tags": [
+        "test",
+        "artifacts",
+        "usecase",
+        "fixtures",
+        "in-memory"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "type": "file",
+      "name": "update-artifact.usecase.ts",
+      "filePath": "apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "summary": "Caso de uso que atualiza um artefato existente: carrega o agregado, resolve os dados de atualização pelo ArtifactBuilder, aplica a revisão e regrava os vínculos humano→tarefa em um único lote.",
+      "complexity": "moderate",
+      "tags": [
+        "usecase",
+        "artifacts",
+        "transaction",
+        "domain"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "type": "file",
+      "name": "update-recurrence.route.test.ts",
+      "filePath": "apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "summary": "Testa a rota de atualização de recorrência de ponta a ponta com Fastify em memória, verificando autenticação, revisão esperada e idempotência.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "route",
+        "recurrences",
+        "idempotency"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "type": "file",
+      "name": "update-recurrence.route.ts",
+      "filePath": "apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "summary": "Declara a operação HTTP de atualização de recorrência e o handler que valida a revisão esperada e o template antes de chamar o caso de uso.",
+      "complexity": "simple",
+      "tags": [
+        "route",
+        "http",
+        "recurrences",
+        "validation"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "type": "file",
+      "name": "update-recurrence.usecase.ts",
+      "filePath": "apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "summary": "Caso de uso que carrega uma recorrência, aplica reviseRecurrence com as mudanças e persiste o resultado usando o relógio injetado.",
+      "complexity": "simple",
+      "tags": [
+        "usecase",
+        "recurrences",
+        "scheduling",
+        "domain"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "type": "file",
+      "name": "update-task.route.ts",
+      "filePath": "apps/api/src/features/update-task/update-task.route.ts",
+      "summary": "Declara a operação HTTP de atualização de tarefa e o handler que valida os campos editáveis e a revisão esperada antes de executar o caso de uso.",
+      "complexity": "simple",
+      "tags": [
+        "route",
+        "http",
+        "tasks",
+        "validation"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "type": "file",
+      "name": "update-task.usecase.test.ts",
+      "filePath": "apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "summary": "Testes do caso de uso de atualização de tarefa, cobrindo merge de campos, artefatos embutidos e controle de revisão com o kit de tarefas em memória.",
+      "complexity": "complex",
+      "tags": [
+        "test",
+        "tasks",
+        "usecase",
+        "fixtures",
+        "in-memory"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "type": "file",
+      "name": "update-task.usecase.ts",
+      "filePath": "apps/api/src/features/update-task/update-task.usecase.ts",
+      "summary": "Caso de uso que busca a tarefa, faz o merge das alterações via TaskUpdateMerger e confirma a escrita em um único batch writer.",
+      "complexity": "simple",
+      "tags": [
+        "usecase",
+        "tasks",
+        "transaction",
+        "domain"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/features/update-artifact/update-artifact.usecase.ts:UpdateArtifactUseCase",
+      "type": "class",
+      "name": "UpdateArtifactUseCase",
+      "filePath": "apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "lineRange": [
+        15,
+        67
+      ],
+      "summary": "Executa a atualização de artefato: valida o tipo, resolve os dados com ArtifactBuilder, revisa o agregado e regrava os vínculos humano→tarefa em lote.",
+      "complexity": "moderate",
+      "tags": [
+        "usecase",
+        "artifacts",
+        "command"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/update-recurrence/update-recurrence.route.ts:updateRecurrenceRoute",
+      "type": "function",
+      "name": "updateRecurrenceRoute",
+      "filePath": "apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "lineRange": [
+        14,
+        24
+      ],
+      "summary": "Handler HTTP que valida revisão e template da recorrência e delega ao UpdateRecurrenceUseCase.",
+      "complexity": "moderate",
+      "tags": [
+        "route-handler",
+        "recurrences",
+        "validation"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts:UpdateRecurrenceUseCase",
+      "type": "class",
+      "name": "UpdateRecurrenceUseCase",
+      "filePath": "apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "lineRange": [
+        13,
+        37
+      ],
+      "summary": "Carrega a recorrência, revisa o template com as mudanças recebidas e persiste via repositório.",
+      "complexity": "moderate",
+      "tags": [
+        "usecase",
+        "recurrences",
+        "command"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/features/update-task/update-task.route.ts:updateTaskRoute",
+      "type": "function",
+      "name": "updateTaskRoute",
+      "filePath": "apps/api/src/features/update-task/update-task.route.ts",
+      "lineRange": [
+        14,
+        23
+      ],
+      "summary": "Handler que valida campos e revisão da tarefa e executa o caso de uso de atualização.",
+      "complexity": "moderate",
+      "tags": [
+        "route-handler",
+        "tasks",
+        "validation"
+      ]
+    },
+    {
+      "id": "class:apps/api/src/features/update-task/update-task.usecase.ts:UpdateTaskUseCase",
+      "type": "class",
+      "name": "UpdateTaskUseCase",
+      "filePath": "apps/api/src/features/update-task/update-task.usecase.ts",
+      "lineRange": [
+        8,
+        34
+      ],
+      "summary": "Busca a tarefa, aplica o merge das alterações e confirma o batch de escrita.",
+      "complexity": "moderate",
+      "tags": [
+        "usecase",
+        "tasks",
+        "command"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "file:apps/api/src/api-core/artifacts/artifact-targets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "target": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "file:apps/api/src/api-core/recurrences/revise-recurrence.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "target": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "target": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-update-merger.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "class:apps/api/src/features/update-artifact/update-artifact.usecase.ts:UpdateArtifactUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "class:apps/api/src/features/update-artifact/update-artifact.usecase.ts:UpdateArtifactUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "target": "function:apps/api/src/features/update-recurrence/update-recurrence.route.ts:updateRecurrenceRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "target": "function:apps/api/src/features/update-recurrence/update-recurrence.route.ts:updateRecurrenceRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "class:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts:UpdateRecurrenceUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts",
+      "target": "class:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts:UpdateRecurrenceUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "target": "function:apps/api/src/features/update-task/update-task.route.ts:updateTaskRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.route.ts",
+      "target": "function:apps/api/src/features/update-task/update-task.route.ts:updateTaskRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "class:apps/api/src/features/update-task/update-task.usecase.ts:UpdateTaskUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "class:apps/api/src/features/update-task/update-task.usecase.ts:UpdateTaskUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-artifact/update-artifact.usecase.ts",
+      "target": "file:apps/api/src/features/update-artifact/update-artifact.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-recurrence/update-recurrence.route.ts",
+      "target": "file:apps/api/src/features/update-recurrence/update-recurrence.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/update-task/update-task.usecase.ts",
+      "target": "file:apps/api/src/features/update-task/update-task.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/update-recurrence/update-recurrence.route.ts:updateRecurrenceRoute",
+      "target": "class:apps/api/src/features/update-recurrence/update-recurrence.usecase.ts:UpdateRecurrenceUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/update-task/update-task.route.ts:updateTaskRoute",
+      "target": "class:apps/api/src/features/update-task/update-task.usecase.ts:UpdateTaskUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

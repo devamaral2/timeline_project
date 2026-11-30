@@ -1,0 +1,305 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts",
+      "language": "typescript",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/time.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/describe-recurrence-rule.test.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/describe-recurrence-rule.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/chat-title-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/chat-title-worker.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/conversation-actions.test.ts",
+      "language": "typescript",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/conversation-actions.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/conversation-note.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/hermes-turn-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 125,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "language": "typescript",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/jev-router-artifacts.test.ts",
+      "language": "typescript",
+      "sizeLines": 50,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "language": "typescript",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/jev.client.ts",
+      "language": "typescript",
+      "sizeLines": 91,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-catalog.test.ts",
+      "language": "typescript",
+      "sizeLines": 90,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-catalog.ts",
+      "language": "typescript",
+      "sizeLines": 163,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-config.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-prompt.test.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-prompt.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-turn-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/model-turn-worker.ts",
+      "language": "typescript",
+      "sizeLines": 107,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-agent-runner.test.ts",
+      "language": "typescript",
+      "sizeLines": 107,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "language": "typescript",
+      "sizeLines": 184,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "language": "typescript",
+      "sizeLines": 230,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-candidates.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.test.ts": [
+      "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts": [
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/agent/time.ts": [],
+    "apps/api/src/api-core/artifacts/generate-food.usecase.ts": [
+      "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/recurrences/describe-recurrence-rule.test.ts": [
+      "apps/api/src/api-core/recurrences/describe-recurrence-rule.ts"
+    ],
+    "apps/api/src/api-core/recurrences/describe-recurrence-rule.ts": [],
+    "apps/api/src/api-core/requests/chat-title-worker.test.ts": [
+      "apps/api/src/api-core/requests/chat-title-worker.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    ],
+    "apps/api/src/api-core/requests/chat-title-worker.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-store.ts"
+    ],
+    "apps/api/src/api-core/requests/conversation-actions.test.ts": [
+      "apps/api/src/api-core/requests/conversation-actions.ts"
+    ],
+    "apps/api/src/api-core/requests/conversation-actions.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/api-core/requests/conversation-note.ts": [],
+    "apps/api/src/api-core/requests/hermes-turn-worker.test.ts": [
+      "apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts"
+    ],
+    "apps/api/src/api-core/requests/hermes-turn-worker.ts": [
+      "apps/api/src/api-core/requests/conversation-note.ts",
+      "apps/api/src/api-core/requests/request-errors.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts"
+    ],
+    "apps/api/src/api-core/requests/jev-router-artifacts.test.ts": [
+      "apps/api/src/api-core/requests/jev-router-artifacts.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/jev-router-artifacts.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/requests/jev.client.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/config/env.ts"
+    ],
+    "apps/api/src/api-core/requests/model-catalog.test.ts": [
+      "apps/api/src/api-core/requests/model-catalog.ts",
+      "apps/api/src/config/env.ts"
+    ],
+    "apps/api/src/api-core/requests/model-catalog.ts": [
+      "apps/api/src/config/env.ts"
+    ],
+    "apps/api/src/api-core/requests/model-config.ts": [
+      "apps/api/src/api-core/requests/model-catalog.ts",
+      "apps/api/src/config/env.ts"
+    ],
+    "apps/api/src/api-core/requests/model-prompt.test.ts": [
+      "apps/api/src/api-core/requests/model-prompt.ts"
+    ],
+    "apps/api/src/api-core/requests/model-prompt.ts": [],
+    "apps/api/src/api-core/requests/model-turn-worker.test.ts": [
+      "apps/api/src/api-core/requests/model-turn-worker.ts",
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "apps/api/src/infrastructure/model-agent/model-agent.ts"
+    ],
+    "apps/api/src/api-core/requests/model-turn-worker.ts": [
+      "apps/api/src/api-core/agent/time.ts",
+      "apps/api/src/api-core/requests/conversation-note.ts",
+      "apps/api/src/api-core/requests/request-errors.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "apps/api/src/infrastructure/model-agent/model-agent.ts"
+    ],
+    "apps/api/src/api-core/requests/request-agent-runner.test.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    ],
+    "apps/api/src/api-core/requests/request-agent-runner.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/api-core/agent/time.ts",
+      "apps/api/src/api-core/requests/request-candidates.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-store.ts"
+    ],
+    "apps/api/src/api-core/requests/request-agent-schemas.ts": [
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/request-candidates.ts": [
+      "apps/api/src/api-core/requests/request-steps.ts"
+    ]
+  }
+}

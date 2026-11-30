@@ -1,0 +1,467 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/settings.gradle.kts",
+      "type": "file",
+      "name": "settings.gradle.kts",
+      "summary": "Configuração de settings do build Android: declara o nome do projeto Gradle, os repositórios de plugins/dependências e quais módulos entram na build do app mobile.",
+      "tags": ["build-configuration", "gradle", "android", "monorepo"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/settings.gradle.kts"
+    },
+    {
+      "id": "service:apps/transcriber/ops/braid-transcriber.service",
+      "type": "service",
+      "name": "braid-transcriber.service",
+      "summary": "Unidade systemd de usuário que mantém o serviço transcritor rodando no computador de casa, com reinício automático e execução do laço que consome pedidos do API.",
+      "tags": ["systemd", "deployment", "background-service", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/ops/braid-transcriber.service"
+    },
+    {
+      "id": "file:apps/transcriber/python/diarize.py",
+      "type": "file",
+      "name": "diarize.py",
+      "summary": "Script CLI que carrega um WAV PCM de 16 bits, roda o pyannote no processador para separar falantes e imprime os turnos como lista JSON no stdout, deixando logs no stderr.",
+      "tags": ["cli", "speaker-diarization", "audio-processing", "python", "transcription"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/python/diarize.py"
+    },
+    {
+      "id": "function:apps/transcriber/python/diarize.py:load_wav",
+      "type": "function",
+      "name": "load_wav",
+      "summary": "Lê o WAV com o módulo `wave`, converte o PCM 16 bits em tensor float normalizado e devolve `waveform`/`sample_rate` no formato que o pipeline do pyannote espera, evitando o torchcodec.",
+      "tags": ["audio-loading", "waveform", "utility", "numpy"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 15, "endLine": 32 }
+    },
+    {
+      "id": "function:apps/transcriber/python/diarize.py:main",
+      "type": "function",
+      "name": "main",
+      "summary": "Entry point do script: valida os argumentos, carrega o modelo pyannote (padrão speaker-diarization-3.1), roda a diarização e serializa os turnos de fala em JSON.",
+      "tags": ["entry-point", "cli", "speaker-diarization", "orchestration"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 35, "endLine": 56 }
+    },
+    {
+      "id": "file:apps/web/next.config.ts",
+      "type": "file",
+      "name": "next.config.ts",
+      "summary": "Configuração do Next do app web: carrega o `.env.local`/`.env` único da raiz do monorepo, emite build `standalone` com raiz de tracing correta e faz rewrite de `/api/*` e `/auth/*` para API e auth em loopback.",
+      "tags": ["configuration", "nextjs", "build", "reverse-proxy", "environment"],
+      "complexity": "moderate",
+      "filePath": "apps/web/next.config.ts"
+    },
+    {
+      "id": "file:apps/web/postcss.config.mjs",
+      "type": "file",
+      "name": "postcss.config.mjs",
+      "summary": "Registro mínimo dos plugins PostCSS do app web, hoje só o Tailwind, usado pelo pipeline de build do Next para compilar os estilos.",
+      "tags": ["configuration", "postcss", "tailwind", "build"],
+      "complexity": "simple",
+      "filePath": "apps/web/postcss.config.mjs"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/page.test.tsx",
+      "type": "file",
+      "name": "page.test.tsx",
+      "summary": "Teste de componente da rota dinâmica `[userId]`, cobrindo como a página resolve o usuário do caminho e o que renderiza em cada caso.",
+      "tags": ["test", "routing", "page", "testing-library"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/page.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/layout.tsx",
+      "type": "file",
+      "name": "layout.tsx",
+      "summary": "Layout raiz do App Router: define metadata e viewport, carrega as três fontes locais (Figtree, Newsreader, JetBrains Mono) e injeta um script que aplica o tema Névoa/Noite antes da primeira pintura.",
+      "tags": ["root-layout", "fonts", "theming", "metadata", "entry-point"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/layout.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/layout.tsx:RootLayout",
+      "type": "function",
+      "name": "RootLayout",
+      "summary": "Monta o documento `<html lang=\"pt-BR\">` com as variáveis CSS das fontes, o script anti-flash de tema no `<head>` e o conteúdo da rota no `<body>`.",
+      "tags": ["component", "layout", "theming", "server-component"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 60, "endLine": 76 }
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.module.css",
+      "type": "file",
+      "name": "task-rail.module.css",
+      "summary": "CSS module grande do mockup de trilho de tarefas da tela `lista-tarefas`, com o layout do rail, cartões, estados e detalhes tipográficos do experimento visual.",
+      "tags": ["styles", "css-module", "mockup", "layout"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/app/mockups/lista-tarefas/task-rail.module.css"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/almoco/page.tsx",
+      "type": "file",
+      "name": "page.tsx (almoco)",
+      "summary": "Página de mockup que mostra a refeição do dia com lista de macros (calorias, proteína, carboidratos e gorduras), usada para explorar a apresentação visual de uma tarefa `meal`.",
+      "tags": ["mockup", "page", "meal", "prototype"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/mockups/tarefas/almoco/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/tarefas/almoco/page.tsx:LunchMockup",
+      "type": "function",
+      "name": "LunchMockup",
+      "summary": "Componente default do mockup: compõe o cabeçalho do almoço e renderiza os macros a partir de uma lista fixa em memória.",
+      "tags": ["component", "mockup", "meal", "ui"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 5, "endLine": 52 }
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/notes.module.css",
+      "type": "file",
+      "name": "notes.module.css",
+      "summary": "CSS module das notas do mockup de tarefas, definindo tipografia e espaçamento das anotações dentro do cartão.",
+      "tags": ["styles", "css-module", "mockup", "typography"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/mockups/tarefas/notes.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-initial-day.test.tsx",
+      "type": "file",
+      "name": "agenda-initial-day.test.tsx",
+      "summary": "Teste unitário da regra que escolhe o dia inicial exibido pela agenda, cobrindo os cenários de hoje e de dias sem conteúdo.",
+      "tags": ["test", "agenda", "unit-test", "date-window"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/agenda/agenda-initial-day.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-screen.test.tsx",
+      "type": "file",
+      "name": "agenda-screen.test.tsx",
+      "summary": "Teste de integração da tela de agenda: abre o menu de configurações, troca o modo de visualização e conta os dias renderizados, com helpers locais de render e consulta.",
+      "tags": ["test", "agenda", "react-testing-library", "integration-test"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-screen.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda.module.css",
+      "type": "file",
+      "name": "agenda.module.css",
+      "summary": "CSS module da tela de agenda: grade de dias, cabeçalhos, colunas e estados de foco usando apenas os tokens do design system.",
+      "tags": ["styles", "css-module", "agenda", "layout"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/artifact-edit/artifact-edit.module.css",
+      "type": "file",
+      "name": "artifact-edit.module.css",
+      "summary": "CSS module mínimo do editor de artefatos, cobrindo apenas o contêiner e o alinhamento do formulário de edição.",
+      "tags": ["styles", "css-module", "artifact", "form"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/artifact-edit/artifact-edit.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/auth/login.module.css",
+      "type": "file",
+      "name": "login.module.css",
+      "summary": "CSS module da tela de login, com o cartão centralizado, campos de credencial e botão de entrada do fluxo de autenticação do web.",
+      "tags": ["styles", "css-module", "auth", "login"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/auth/login.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/detail/detail.module.css",
+      "type": "file",
+      "name": "detail.module.css",
+      "summary": "CSS module extenso do painel de detalhe de uma entidade: seções, campos editáveis, histórico e estados do cabeçalho do detalhe.",
+      "tags": ["styles", "css-module", "detail", "entity"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/detail/detail.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "type": "file",
+      "name": "entity-ai-edit-bar.module.css",
+      "summary": "CSS module da barra de edição por IA dentro do detalhe da entidade, posicionando o campo de instrução e as ações de aplicar/descartar.",
+      "tags": ["styles", "css-module", "ai", "detail"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/detail/entity-ai-edit-bar.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/projects/project-line.module.css",
+      "type": "file",
+      "name": "project-line.module.css",
+      "summary": "CSS module da linha compacta de projeto, que define espaçamento, cor de destaque e estado ativo usados nas listas de projetos.",
+      "tags": ["styles", "css-module", "projects", "list"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/projects/project-line.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-list/subtasks.module.css",
+      "type": "file",
+      "name": "subtasks.module.css",
+      "summary": "CSS module da lista de subtarefas, com recuo hierárquico, checkbox, linha concluída e ações de adicionar/remover subtarefa.",
+      "tags": ["styles", "css-module", "subtasks", "task-list"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-list/subtasks.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-list/tasks.module.css",
+      "type": "file",
+      "name": "tasks.module.css",
+      "summary": "CSS module da lista de tarefas, responsável pelos cartões, marcadores por tipo de tarefa (routine, meal, training, sleep) e estados de conclusão.",
+      "tags": ["styles", "css-module", "tasks", "list"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-list/tasks.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/options-glyph.tsx",
+      "type": "file",
+      "name": "options-glyph.tsx",
+      "summary": "Componente de ícone reutilizável que desenha o glifo de reticências usado como gatilho de menus de opções nos cartões e cabeçalhos.",
+      "tags": ["component", "icon", "ui", "svg"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/options-glyph.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/ui/options-glyph.tsx:OptionsGlyph",
+      "type": "function",
+      "name": "OptionsGlyph",
+      "summary": "Renderiza o SVG decorativo de três pontos, herdando a cor do texto e aceitando as props repassadas ao elemento raiz.",
+      "tags": ["component", "icon", "ui", "svg"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 5, "endLine": 11 }
+    },
+    {
+      "id": "file:apps/web/src/lib/contracts.test.ts",
+      "type": "file",
+      "name": "contracts.test.ts",
+      "summary": "Teste que valida os contratos compartilhados consumidos pelo web, garantindo que os tipos e parsers de `@repo/contracts` continuam aceitando os formatos esperados.",
+      "tags": ["test", "contracts", "unit-test", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/contracts.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "type": "file",
+      "name": "css-module-colors.test.ts",
+      "summary": "Teste de guarda que percorre recursivamente todos os CSS modules do `src` e falha se algum declarar cor crua em vez de usar as custom properties do tema.",
+      "tags": ["test", "css-module", "design-system", "lint-guard"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/styles/css-module-colors.test.ts"
+    },
+    {
+      "id": "function:apps/web/src/styles/css-module-colors.test.ts:cssModules",
+      "type": "function",
+      "name": "cssModules",
+      "summary": "Recorre os diretórios a partir de `src` e devolve a lista de caminhos de arquivos `*.module.css`, base da verificação de cores do teste.",
+      "tags": ["file-system", "test-helper", "recursion", "css-module"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 15, "endLine": 21 }
+    },
+    {
+      "id": "file:apps/web/src/styles/globals.css",
+      "type": "file",
+      "name": "globals.css",
+      "summary": "Design system do web em CSS: importa Tailwind e o motion, mapeia no `@theme inline` as fontes, raios e cores em oklch dos temas Névoa (claro) e Noite (escuro), incluindo as cores por tipo de tarefa.",
+      "tags": ["styles", "design-system", "tailwind", "theming", "tokens"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/styles/globals.css"
+    },
+    {
+      "id": "file:apps/web/src/styles/motion.css",
+      "type": "file",
+      "name": "motion.css",
+      "summary": "Arquivo gerado por `pnpm generate:motion` a partir de `packages/theme/src/motion.ts`, expondo as durações e curvas compartilhadas entre web e Android como custom properties.",
+      "tags": ["styles", "motion", "animation", "generated-file"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/styles/motion.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/transcriber/python/diarize.py",
+      "target": "function:apps/transcriber/python/diarize.py:load_wav",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/python/diarize.py",
+      "target": "function:apps/transcriber/python/diarize.py:main",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/python/diarize.py",
+      "target": "function:apps/transcriber/python/diarize.py:load_wav",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/python/diarize.py",
+      "target": "function:apps/transcriber/python/diarize.py:main",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/transcriber/python/diarize.py:main",
+      "target": "function:apps/transcriber/python/diarize.py:load_wav",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/layout.tsx",
+      "target": "function:apps/web/src/app/layout.tsx:RootLayout",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/layout.tsx",
+      "target": "function:apps/web/src/app/layout.tsx:RootLayout",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/layout.tsx",
+      "target": "file:apps/web/src/styles/globals.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/almoco/page.tsx",
+      "target": "function:apps/web/src/app/mockups/tarefas/almoco/page.tsx:LunchMockup",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/almoco/page.tsx",
+      "target": "function:apps/web/src/app/mockups/tarefas/almoco/page.tsx:LunchMockup",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/almoco/page.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/options-glyph.tsx",
+      "target": "function:apps/web/src/components/ui/options-glyph.tsx:OptionsGlyph",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/ui/options-glyph.tsx",
+      "target": "function:apps/web/src/components/ui/options-glyph.tsx:OptionsGlyph",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "function:apps/web/src/styles/css-module-colors.test.ts:cssModules",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/globals.css",
+      "target": "file:apps/web/src/styles/motion.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/styles/globals.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/app/mockups/lista-tarefas/task-rail.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/app/mockups/tarefas/notes.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/agenda/agenda.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/artifact-edit/artifact-edit.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/auth/login.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/detail/detail.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/projects/project-line.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/task-list/subtasks.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/styles/css-module-colors.test.ts",
+      "target": "file:apps/web/src/components/task-list/tasks.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

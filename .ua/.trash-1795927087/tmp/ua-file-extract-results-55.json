@@ -1,0 +1,381 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "packages/theme/src/motion.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 80,
+      "nonEmptyLines": 74,
+      "functions": [
+        {
+          "name": "filesUnder",
+          "startLine": 10,
+          "endLine": 16,
+          "params": [
+            "directory",
+            "extension"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync(directory, { withFileTypes: true }).flatMap",
+          "lineNumber": 11
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync",
+          "lineNumber": 11
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "join",
+          "lineNumber": 12
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "entry.isDirectory",
+          "lineNumber": 13
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "path.includes",
+          "lineNumber": 13
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "join",
+          "lineNumber": 13
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "filesUnder",
+          "lineNumber": 13
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "path.endsWith",
+          "lineNumber": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/theme/src/motion.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 103,
+      "nonEmptyLines": 93,
+      "functions": [
+        {
+          "name": "motionMs",
+          "startLine": 96,
+          "endLine": 98,
+          "params": [
+            "designMs",
+            "scale"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MOTION_SCALE",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "motionDesign",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "motionMs",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "motion",
+          "line": 101,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "motionMs",
+          "callee": "Math.round",
+          "lineNumber": 97
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/theme/generate-motion.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 116,
+      "nonEmptyLines": 95,
+      "functions": [
+        {
+          "name": "at",
+          "startLine": 12,
+          "endLine": 12,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "kebab",
+          "startLine": 22,
+          "endLine": 22,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "screaming",
+          "startLine": 23,
+          "endLine": 23,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "cssPropertyOf",
+          "startLine": 26,
+          "endLine": 28,
+          "params": [
+            "token"
+          ]
+        },
+        {
+          "name": "kotlinConstantOf",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "token"
+          ]
+        },
+        {
+          "name": "renderMotionCss",
+          "startLine": 37,
+          "endLine": 47,
+          "params": []
+        },
+        {
+          "name": "renderMotionKotlin",
+          "startLine": 49,
+          "endLine": 84,
+          "params": []
+        },
+        {
+          "name": "generateMotion",
+          "startLine": 91,
+          "endLine": 96,
+          "params": []
+        },
+        {
+          "name": "checkMotion",
+          "startLine": 98,
+          "endLine": 106,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "generatedMotionCssPath",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "generatedMotionKotlinPath",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "cssPropertyOf",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "kotlinConstantOf",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "renderMotionCss",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "renderMotionKotlin",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "generateMotion",
+          "line": 91,
+          "isDefault": false
+        },
+        {
+          "name": "checkMotion",
+          "line": 98,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "at",
+          "callee": "resolve",
+          "lineNumber": 12
+        },
+        {
+          "caller": "at",
+          "callee": "fileURLToPath",
+          "lineNumber": 12
+        },
+        {
+          "caller": "kebab",
+          "callee": "name.replace",
+          "lineNumber": 22
+        },
+        {
+          "caller": "kebab",
+          "callee": "letter.toLowerCase",
+          "lineNumber": 22
+        },
+        {
+          "caller": "screaming",
+          "callee": "name.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase",
+          "lineNumber": 23
+        },
+        {
+          "caller": "screaming",
+          "callee": "name.replace",
+          "lineNumber": 23
+        },
+        {
+          "caller": "cssPropertyOf",
+          "callee": "token.startsWith",
+          "lineNumber": 27
+        },
+        {
+          "caller": "cssPropertyOf",
+          "callee": "kebab",
+          "lineNumber": 27
+        },
+        {
+          "caller": "cssPropertyOf",
+          "callee": "kebab",
+          "lineNumber": 27
+        },
+        {
+          "caller": "kotlinConstantOf",
+          "callee": "screaming",
+          "lineNumber": 32
+        },
+        {
+          "caller": "renderMotionCss",
+          "callee": "tokens.map((token) => `  ${cssPropertyOf(token)}: ${motion[token]}ms;`).join",
+          "lineNumber": 38
+        },
+        {
+          "caller": "renderMotionCss",
+          "callee": "tokens.map",
+          "lineNumber": 38
+        },
+        {
+          "caller": "renderMotionCss",
+          "callee": "cssPropertyOf",
+          "lineNumber": 38
+        },
+        {
+          "caller": "renderMotionKotlin",
+          "callee": "tokens\n    .map((token) => `    /** ${motionDesign[token]} ms no desenho. */\\n    const val ${kotlinConstantOf(token)} = ${motion[token]}`)\n    .join",
+          "lineNumber": 50
+        },
+        {
+          "caller": "renderMotionKotlin",
+          "callee": "tokens\n    .map",
+          "lineNumber": 50
+        },
+        {
+          "caller": "renderMotionKotlin",
+          "callee": "kotlinConstantOf",
+          "lineNumber": 51
+        },
+        {
+          "caller": "renderMotionKotlin",
+          "callee": "Number.isInteger",
+          "lineNumber": 67
+        },
+        {
+          "caller": "renderMotionKotlin",
+          "callee": "MOTION_SCALE.toFixed",
+          "lineNumber": 67
+        },
+        {
+          "caller": "generateMotion",
+          "callee": "mkdirSync",
+          "lineNumber": 93
+        },
+        {
+          "caller": "generateMotion",
+          "callee": "dirname",
+          "lineNumber": 93
+        },
+        {
+          "caller": "generateMotion",
+          "callee": "writeFileSync",
+          "lineNumber": 94
+        },
+        {
+          "caller": "generateMotion",
+          "callee": "render",
+          "lineNumber": 94
+        },
+        {
+          "caller": "checkMotion",
+          "callee": "readFileSync",
+          "lineNumber": 102
+        },
+        {
+          "caller": "checkMotion",
+          "callee": "render",
+          "lineNumber": 104
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 8,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    }
+  ]
+}
