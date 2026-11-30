@@ -66,7 +66,9 @@ Subagente ou tarefa delegada deixa os dois passos com quem o chamou.
 usuário do systemd que roda `scripts/worktree/pr-cleanup.mjs` a cada 5 minutos. Quando o
 commit atual de uma worktree é o último de uma PR fechada ou com merge, ele encerra a
 aplicação dela e, se não houver mudança não commitada, chat aberto nem processo
-na pasta, remove a worktree (os bancos SQLite saem junto; a branch local fica).
+na pasta, remove a worktree (os bancos SQLite saem junto) e apaga a branch do PR: a
+local sempre, a remota só depois de merge (num PR fechado sem merge os commits só
+existem nela).
 `pnpm worktree:pr-cleanup --dry-run` mostra o que faria. No app do Claude o chat deixa de
 contar quando é arquivado (opção "Auto-archive sessions when their pull request closes");
 no T3 Code, quando a conversa é encerrada (settle), arquivada ou apagada. Os testes são

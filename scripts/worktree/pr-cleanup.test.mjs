@@ -1,17 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { findAppProcesses, selectAppProcesses, stopAppProcesses } from "./dev-processes.mjs";
 import {
+  branchToDelete,
   closedPullRequest,
+  deleteBranches,
   parseWorktrees,
+  pointsTo,
   readOpenSessions,
   readOpenT3Threads,
   removalBlocker,
+  remoteBranchRemovable,
   sessionsUsing,
 } from "./pr-cleanup.mjs";
 
@@ -92,10 +96,135 @@ test("reads worktrees from git porcelain output", () => {
     "worktree /repo/.worktrees/b c\nHEAD ccc\nbranch refs/heads/feat/b\nlocked agent running\n",
   ].join("\n\n");
   assert.deepEqual(parseWorktrees(output), [
-    { path: "/repo", head: "aaa", locked: false },
-    { path: "/repo/.claude/worktrees/a", head: "bbb", locked: false },
-    { path: "/repo/.worktrees/b c", head: "ccc", locked: true },
+    { path: "/repo", head: "aaa", branch: "main", locked: false },
+    { path: "/repo/.claude/worktrees/a", head: "bbb", branch: undefined, locked: false },
+    { path: "/repo/.worktrees/b c", head: "ccc", branch: "feat/b", locked: true },
   ]);
+});
+
+test("deletes the branch of the pull request, never the main one or a fork", () => {
+  const merged = { number: 1, state: "MERGED", headRefOid: "aaa", headRefName: "feat/a", isCrossRepository: false };
+  assert.equal(branchToDelete(merged, "main"), "feat/a");
+  assert.equal(branchToDelete({ ...merged, headRefName: "main" }, "main"), undefined);
+  assert.equal(branchToDelete({ ...merged, isCrossRepository: true }, "main"), undefined);
+  assert.equal(branchToDelete({ ...merged, headRefName: undefined }, "main"), undefined);
+  assert.equal(branchToDelete(undefined, "main"), undefined);
+});
+
+test("only deletes a branch that still points at the pull request commit", () => {
+  assert.equal(pointsTo("aaa", "aaa"), true);
+  assert.equal(pointsTo("bbb", "aaa"), false);
+  assert.equal(pointsTo(undefined, "aaa"), false);
+  assert.equal(pointsTo("", "aaa"), false);
+});
+
+test("deletes the remote branch only after a merge", () => {
+  assert.equal(remoteBranchRemovable({ state: "MERGED", tip: "aaa", head: "aaa" }), true);
+  assert.equal(remoteBranchRemovable({ state: "CLOSED", tip: "aaa", head: "aaa" }), false);
+  assert.equal(remoteBranchRemovable({ state: "MERGED", tip: "bbb", head: "aaa" }), false);
+  assert.equal(remoteBranchRemovable({ state: "MERGED", tip: undefined, head: "aaa" }), false);
+});
+
+test("deletes the local branch in a real repository, sparing main and the others", () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "braid-branch-")));
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  const branches = () => git("branch", "--format=%(refname:short)").trim().split("\n").sort();
+  const remove = (pr, options = {}) =>
+    deleteBranches({
+      mainRoot: root,
+      pr,
+      head: git("rev-parse", "HEAD").trim(),
+      siblingBranches: [],
+      mainBranch: "main",
+      dryRun: false,
+      log: () => {},
+      ...options,
+    });
+  try {
+    git("init", "-b", "main");
+    git("config", "user.email", "test@braid.local");
+    git("config", "user.name", "test");
+    writeFileSync(join(root, "a.txt"), "a");
+    git("add", ".");
+    git("commit", "-m", "a");
+    const head = git("rev-parse", "HEAD").trim();
+    const pr = { number: 1, state: "MERGED", headRefOid: head, headRefName: "feat/a", isCrossRepository: false };
+    git("branch", "feat/a", head);
+    git("branch", "feat/outra", head);
+
+    remove(pr, { dryRun: true });
+    assert.deepEqual(branches(), ["feat/a", "feat/outra", "main"]);
+
+    remove(pr, { siblingBranches: ["feat/a"] });
+    assert.deepEqual(branches(), ["feat/a", "feat/outra", "main"]);
+
+    // Branch reaproveitada: o nome existe, mas aponta para outro commit.
+    git("branch", "-f", "feat/a", head);
+    remove({ ...pr, headRefName: "feat/a" }, { head: "commit-que-nao-existe" });
+    assert.deepEqual(branches(), ["feat/a", "feat/outra", "main"]);
+
+    remove(pr);
+    assert.deepEqual(branches(), ["feat/outra", "main"]);
+
+    remove({ ...pr, headRefName: "main" });
+    assert.deepEqual(branches(), ["feat/outra", "main"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("deletes the remote branch only after a merge, in a real origin", () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "braid-branch-remote-")));
+  const origin = `${root}-origin.git`;
+  const repo = join(root, "repo");
+  const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+  const branches = () => git("branch", "--format=%(refname:short)").trim().split("\n").sort();
+  const remoteBranches = () =>
+    git("ls-remote", "--heads", "origin")
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.split("refs/heads/")[1])
+      .sort();
+  try {
+    mkdirSync(repo);
+    git("init", "-b", "main");
+    git("config", "user.email", "test@braid.local");
+    git("config", "user.name", "test");
+    writeFileSync(join(repo, "a.txt"), "a");
+    git("add", ".");
+    git("commit", "-m", "a");
+    execFileSync("git", ["init", "--bare", origin], { encoding: "utf8" });
+    git("remote", "add", "origin", origin);
+    git("push", "--quiet", "origin", "main");
+    const head = git("rev-parse", "HEAD").trim();
+    for (const branch of ["feat/merge", "feat/sem-merge"]) {
+      git("branch", branch, head);
+      git("push", "--quiet", "origin", branch);
+    }
+    const remove = (pr) =>
+      deleteBranches({
+        mainRoot: repo,
+        pr,
+        head,
+        siblingBranches: [],
+        mainBranch: "main",
+        dryRun: false,
+        log: () => {},
+      });
+
+    remove({ number: 1, state: "CLOSED", headRefOid: head, headRefName: "feat/sem-merge", isCrossRepository: false });
+    assert.deepEqual(branches(), ["feat/merge", "main"]);
+    // Fechada sem merge: a remota fica, porque os commits so existem nela.
+    assert.deepEqual(remoteBranches(), ["feat/merge", "feat/sem-merge", "main"]);
+
+    remove({ number: 2, state: "MERGED", headRefOid: head, headRefName: "feat/merge", isCrossRepository: false });
+    assert.deepEqual(branches(), ["main"]);
+    assert.deepEqual(remoteBranches(), ["feat/sem-merge", "main"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(origin, { recursive: true, force: true });
+  }
 });
 
 test("matches a pull request only by its head commit, and only when closed", () => {
