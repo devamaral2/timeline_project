@@ -24,8 +24,8 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * A troca de status na fronteira de rede, para os caminhos que a agenda não alcança: sair de `done` (a agenda só abre o
- * seletor na tarefa de referência), que o web e a lista de tarefas fazem.
+ * A troca de status na fronteira de rede: o corpo de cada caminho, inclusive sair de `done` (com `finishedAt` nulo),
+ * como o web, a agenda e a lista de tarefas mandam.
  */
 class TaskStatusRepositoryTest {
     private val change = Fixtures.json("tasks-status-change").jsonObject

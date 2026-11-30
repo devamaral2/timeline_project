@@ -240,6 +240,37 @@ test("tapping the dot of a reference task opens the seven person statuses", asyn
   ]);
 });
 
+test("tapping the glyph of a person task that already has a status opens the picker and the row can change", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+
+  fireEvent.click(within(dayOf(TODAY)).getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" }));
+
+  expect(screen.getByRole("listbox", { name: "Status da tarefa" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("option", { name: "Feito" }));
+
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1));
+  expect(api.calls.find((call) => call.method === "PATCH")).toMatchObject({
+    pathname: "/api/tasks/ev-4",
+    body: { expectedRevision: 1, status: "done", finishedAt: expect.stringMatching(/^2026-09-14T13:00:00\.\d{3}Z$/) },
+  });
+  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("button", { name: "Feito. Mudar status de “Café da manhã”" })).toBeInTheDocument());
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+test("choosing the status the task already has only closes the picker", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+
+  fireEvent.click(within(dayOf(TODAY)).getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" }));
+  fireEvent.click(screen.getByRole("option", { name: "Não realizado" }));
+
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(0);
+});
+
 test("choosing a status sends the edit with the revision read, and the row shows the new glyph", async () => {
   const api = installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
