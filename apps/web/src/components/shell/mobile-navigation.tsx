@@ -72,7 +72,7 @@ function DraftPriorityIcon({ priority }: { priority: DraftPriority }) {
  * barra some e o campo do registro fica no lugar dela (`late`: o registro
  * demorou a carregar e a barra já tinha saído; só o círculo voa).
  */
-type Flight = { kind: "out" } | { kind: "back"; mark: Box } | { kind: "dock"; dock: HTMLElement; late: boolean } | { kind: "undock"; mark: Box };
+type Flight = { kind: "out" } | { kind: "back"; mark: Box | null } | { kind: "dock"; dock: HTMLElement; late: boolean } | { kind: "undock"; mark: Box };
 
 /**
  * A barra inferior (a dock das três telas e, separado, o círculo do chat) e o
@@ -232,9 +232,9 @@ openConversationRef.current = agendaChat.chat.openConversation;
     const dialog = dialogRef.current;
     if (!dialog?.open || flightRef.current?.kind === "back") return;
     rememberCommandBox();
-    // Com o chat à vista, o ícone de status volta para a barra antes de o painel fechar.
-    const mark = panel === "hub" && hubView === "chat" && canFly() ? boxOf(hermesMarkIn(dialog)) : null;
-    if (mark) setFlight({ kind: "back", mark });
+    // Com o chat à vista, o ícone de status volta para a barra antes de o painel fechar. Com a conversa parada não há
+    // ícone: o painel só se apaga e o botão fica no lugar.
+    if (panel === "hub" && hubView === "chat" && canFly()) setFlight({ kind: "back", mark: boxOf(hermesMarkIn(dialog)) });
     else dialog.close();
   }
   const closePanelRef = useRef(closePanel);
@@ -405,7 +405,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
     <>
       <div className={styles.bottomFade} aria-hidden />
       <button type="button" className={styles.navScrim} data-open={menuOpen ? "" : undefined} aria-label="Fechar menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />
-      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-read-only={readOnly ? "" : undefined} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={flight?.kind === "dock" && flight.late ? undefined : flight?.kind}>
+      <nav ref={navRef} className={styles.bottomNav} aria-label="Navegação inferior" onKeyDown={onNavKeyDown} data-read-only={readOnly ? "" : undefined} data-menu-open={menuOpen ? "" : undefined} data-dir={navDirRef.current} style={{ "--nav-index": navIndex } as CSSProperties} data-hub-open={panel === "hub" && flight?.kind !== "back" ? "true" : undefined} data-flight={(flight?.kind === "dock" && flight.late) || (flight?.kind === "back" && !flight.mark) ? undefined : flight?.kind}>
         <div className={styles.navDock}>
         <SectionMenu id={menuId} section={section} title={sectionTitle} open={menuOpen} onClose={() => setMenuOpen(false)} structuredSettings={Boolean(userId)} />
         <div className={styles.navTabs}>

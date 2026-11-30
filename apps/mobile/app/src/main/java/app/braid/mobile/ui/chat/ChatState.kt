@@ -157,6 +157,10 @@ data class ChatUiState(
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
+    /** A linha de status (o robô e o texto) some com a conversa parada: fica no início, ouvindo, com um pedido em curso ou com erro. */
+    val statusShown: Boolean
+        get() = !isConversation || voice.listening || pending != null || messages.lastOrNull() is ChatMessage.Error
+
     /** Os ícones Revisada e Guardada só existem numa conversa que já é tarefa `chat`, embaixo da última resposta e com o turno fechado. */
     val reviewMarksShown: Boolean
         get() =

@@ -238,7 +238,9 @@ export function AgentChatPanel({
     // Enquanto o pedido roda, a linha diz o passo em que o agente está (a conversa não mostra o andamento).
     : chat.pending ? `${pendingStepLabel(chat.messages, chat.pending)}…`
     : lastRole === "error" ? "Não deu certo"
-    : "Esperando o seu pedido";
+    // O convite só existe antes da primeira mensagem: com a conversa parada a linha fica vazia, sem o robô.
+    : view === "home" ? "Esperando o seu pedido"
+    : "";
   const range = freeWindow ? windowRange(freeWindow) : null;
   // Os comandos da barra "/" moram na conversa: enquanto ha comandos a escolher, e ela que aparece.
   const shownPane = view === "conversation" && commandMatches.length === 0 ? pane : "chat";
@@ -248,8 +250,12 @@ export function AgentChatPanel({
   const statusInLog = view === "conversation" && commandMatches.length === 0 && shownPane === "chat";
   const statusLine = (
     <p className={`${field.status} ${styles.chatStatus}`} data-state={state} role="status" aria-live="polite">
-      <HermesMark state={state} plain />
-      <span className={chat.pending && !listening ? styles.chatStep : undefined}>{statusText}</span>
+      {statusText ? (
+        <>
+          <HermesMark state={state} plain />
+          <span className={chat.pending && !listening ? styles.chatStep : undefined}>{statusText}</span>
+        </>
+      ) : null}
     </p>
   );
 
@@ -354,16 +360,16 @@ export function AgentChatPanel({
 
   return (
     <div className={styles.assistantPanel} data-chat-view={view}>
-      {/* O topo: o nome de quem responde no centro, como o "Tarefa" do detalhe, e no canto direito a tarefa da conversa
-          (o ícone da aba Tarefas) e o "+" da conversa nova. Expandir e fechar só existem na largura do computador (no
-          celular o painel ocupa a tela e fecha pela barra). */}
+      {/* O topo: a tarefa da conversa (o ícone da aba Tarefas) na ponta esquerda, o nome de quem responde no centro, como
+          o "Tarefa" do detalhe, e o "+" da conversa nova no canto direito. Expandir e fechar só existem na largura do
+          computador (no celular o painel ocupa a tela e fecha pela barra). */}
       <div className={styles.chatHeader}>
+        <ConversationTaskButton
+          href={chat.taskId ? entityHref?.({ kind: "task", id: chat.taskId, change: "updated" }) : undefined}
+          onOpen={onClose}
+        />
         <h2 className={styles.chatLive}>{responderName(chat)}</h2>
         <div className={styles.chatHeaderActions}>
-          <ConversationTaskButton
-            href={chat.taskId ? entityHref?.({ kind: "task", id: chat.taskId, change: "updated" }) : undefined}
-            onOpen={onClose}
-          />
           <button type="button" className={styles.chatIconButton} onClick={chat.startNewConversation} disabled={view === "home"} aria-label="Nova conversa">
             <Plus aria-hidden />
           </button>

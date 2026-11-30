@@ -122,6 +122,14 @@ class ChatReviewTest {
         }
 
     @Test
+    fun `the status line leaves an idle conversation and stays at the start and while a turn runs`() =
+        runTest {
+            assertTrue(ChatUiState().statusShown)
+            assertFalse(opened("chat-open-steps").state.value.statusShown)
+            assertTrue(opened("chat-open-running").until { it.pending != null }.statusShown)
+        }
+
+    @Test
     fun `the marks do not show while a turn runs`() =
         runTest {
             val chat = opened("chat-open-running")

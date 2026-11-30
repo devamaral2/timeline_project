@@ -64,7 +64,7 @@ tempo. A spec é a issue 135; o esboço, `docs/prd/tarefa-de-chat.md`.
    detalhe têm a linha "Modelos": a marca do provedor e o nome do modelo, com o símbolo do Hermes Agent antes dos dois
    no turno que o Hermes fez; cada combinação aparece uma vez. O turno sem o nome do
    modelo não entra (provedor não é modelo) e, sem nenhum, a linha some. O topo do chat não desenha mais a barra
-   com o título: "Ver tarefa" é um botão com o ícone da aba Tarefas, no canto direito, ao lado do "+", apagado até a API
+   com o título: "Ver tarefa" é um botão com o ícone da aba Tarefas, na ponta esquerda, oposto ao "+", apagado até a API
    aceitar a primeira mensagem.
 9. **O contexto vem dos turnos da tarefa** (`RequestStore.priorTurns`): o modo modelo recebe os turnos anteriores, o
    agente de escrita da rota por passos recebe "Conversa até aqui", e o Hermes usa o id da conversa como sessão. Um

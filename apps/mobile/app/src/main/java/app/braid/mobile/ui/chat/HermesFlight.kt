@@ -66,11 +66,15 @@ enum class MarkRole { Chat, Dock }
 
 enum class FlightKind { Out, Back, Dock, Undock }
 
-/** Um voo: [mark] é o ponto de partida fixo da volta (o ícone já pode ter saído da tela). */
+/**
+ * Um voo: [mark] é o ponto de partida fixo da volta (o ícone já pode ter saído da tela). [bare] é o voo sem disco: a
+ * conversa parada não tem ícone de status, então só o painel aparece ou se apaga.
+ */
 data class Flight(
     val kind: FlightKind,
     val serial: Int,
     val mark: Rect? = null,
+    val bare: Boolean = false,
 ) {
     val forward: Boolean get() = kind == FlightKind.Out || kind == FlightKind.Dock
     val role: MarkRole get() = if (kind == FlightKind.Out || kind == FlightKind.Back) MarkRole.Chat else MarkRole.Dock
@@ -103,6 +107,7 @@ class HermesFlight(
     /** Onde o ícone do chat estava da última vez: abrir de novo já voa para lá, sem esperar o painel ser medido. */
     private var lastChatMark: Rect? = null
     private var serial = 0
+    private var chatUp = false
     private var barShown = false
     private var barLeftAt = 0L
     private var leftDock: Pair<Rect, Long>? = null
@@ -157,12 +162,18 @@ class HermesFlight(
         }
     }
 
-    fun chatOpened() = start(FlightKind.Out)
+    /** O chat abriu; [marked] diz se há ícone de status para o botão pousar (com a conversa parada não há). */
+    fun chatOpened(marked: Boolean = true) {
+        chatUp = true
+        start(FlightKind.Out, bare = !marked)
+    }
 
-    /** O chat fechou: com o ícone à vista, ele volta para a barra antes de o painel sumir. */
+    /** O chat fechou: com o ícone à vista, ele volta para a barra antes de o painel sumir; sem ele, só o painel se apaga. */
     fun chatClosed() {
-        val mark = marks[MarkRole.Chat] ?: return
-        if (current?.kind != FlightKind.Back) start(FlightKind.Back, mark)
+        val mark = marks[MarkRole.Chat]
+        val shown = chatUp || mark != null
+        chatUp = false
+        if (shown && current?.kind != FlightKind.Back) start(FlightKind.Back, mark, bare = mark == null)
     }
 
     /** O voo [serial] pousou. */
@@ -180,10 +191,11 @@ class HermesFlight(
     private fun start(
         kind: FlightKind,
         mark: Rect? = null,
+        bare: Boolean = false,
     ) {
         if (reduced) return
         serial += 1
-        current = Flight(kind, serial, mark)
+        current = Flight(kind, serial, mark, bare)
     }
 }
 
@@ -231,6 +243,13 @@ fun HermesFlyer(
     bot: BotState,
 ) {
     val current = flight.current ?: return
+    if (current.bare) {
+        LaunchedEffect(current.serial) {
+            delay(current.durationMillis.toLong())
+            flight.land(current.serial)
+        }
+        return
+    }
     val button = flight.button
     val mark = current.mark ?: flight.mark(current.role)
     val progress = remember(current.serial) { Animatable(0f) }

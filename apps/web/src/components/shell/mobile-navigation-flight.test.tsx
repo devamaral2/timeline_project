@@ -4,6 +4,7 @@ import { FLIGHT_BACK_MS, FLIGHT_OUT_MS, type HermesDockDetail, hermesDockEvent }
 import { MobileNavigation } from "./mobile-navigation";
 
 const nav = vi.hoisted(() => ({ pathname: "/user-1", push: vi.fn() }));
+const chat = vi.hoisted(() => ({ mark: true }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
@@ -17,7 +18,7 @@ vi.mock("@/lib/session/use-session", () => ({
 vi.mock("@/components/hub/agent-chat-panel", () => ({
   AgentChatPanel: ({ onClose }: { onClose: () => void }) => (
     <>
-      <span data-hermes-mark />
+      {chat.mark ? <span data-hermes-mark /> : null}
       <button type="button" onClick={onClose}>Tarefa criada</button>
     </>
   ),
@@ -42,6 +43,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   nav.pathname = "/user-1";
+  chat.mark = true;
   vi.useFakeTimers();
 });
 
@@ -71,4 +73,20 @@ test("abrir um registro pelo chat fecha o painel, mesmo com o detalhe chegando n
 
   expect(panel().open).toBe(false);
   expect(screen.queryByRole("button", { name: "Tarefa criada", hidden: true })).not.toBeInTheDocument();
+});
+
+test("com a conversa parada não há ícone de status: o painel se apaga e fecha, e o botão da barra não sai do lugar", () => {
+  chat.mark = false;
+  render(<MobileNavigation userId="user-1" />);
+  const bar = screen.getByRole("navigation", { name: "Navegação inferior" });
+  fireEvent.click(screen.getByRole("button", { name: "Buscar e criar" }));
+  act(() => { vi.advanceTimersByTime(FLIGHT_OUT_MS); });
+  expect(panel().open).toBe(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Tarefa criada", hidden: true }));
+  expect(panel().dataset.flight).toBe("back");
+  expect(bar.dataset.flight).toBeUndefined();
+  act(() => { vi.advanceTimersByTime(FLIGHT_BACK_MS); });
+
+  expect(panel().open).toBe(false);
 });

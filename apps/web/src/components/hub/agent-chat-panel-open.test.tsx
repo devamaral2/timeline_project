@@ -87,9 +87,10 @@ test("Ver tarefa leva ao detalhe da mesma tarefa e fecha o painel", async () => 
   // Só o ícone: a barra com o título da conversa saiu.
   expect(link).toHaveTextContent("");
   expect(screen.queryByText("Treinos da semana")).not.toBeInTheDocument();
-  // No canto direito do topo, antes do "+", que fica na ponta.
+  // Na ponta esquerda do topo, antes do nome; o "+" fica na direita.
   const plus = screen.getByRole("button", { name: "Nova conversa" });
-  expect(link.parentElement).toBe(plus.parentElement);
+  expect(link.parentElement?.firstElementChild).toBe(link);
+  expect(link.parentElement).not.toBe(plus.parentElement);
   expect(link.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(link);
   expect(onClose).toHaveBeenCalledTimes(1);

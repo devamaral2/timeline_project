@@ -46,6 +46,23 @@ class HermesFlightTest {
     }
 
     @Test
+    fun `an idle conversation has no icon, so opening and closing it only fade the panel`() {
+        barShown()
+        // O ícone de uma abertura anterior não é destino do voo.
+        flight.markMoved(MarkRole.Chat, chatMark)
+        flight.markLeft(MarkRole.Chat)
+
+        flight.chatOpened(marked = false)
+        assertTrue(flight.current!!.bare)
+        flight.land(flight.current!!.serial)
+
+        flight.chatClosed()
+        assertEquals(FlightKind.Back, flight.current?.kind)
+        assertTrue(flight.current!!.bare)
+        assertNull(flight.current?.mark)
+    }
+
+    @Test
     fun `a reopened chat flies to where its icon was, before the panel is measured`() {
         barShown()
         flight.markMoved(MarkRole.Chat, chatMark)
