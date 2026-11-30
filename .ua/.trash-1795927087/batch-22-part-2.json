@@ -1,0 +1,406 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/tasks/task-relations.ts",
+      "type": "file",
+      "name": "task-relations.ts",
+      "filePath": "apps/api/src/api-core/tasks/task-relations.ts",
+      "summary": "Define os tipos de relação registrados entre tarefas e seus vínculos (ex.: vínculo com requisição), servindo de contrato entre os use cases e os adaptadores in-memory.",
+      "tags": ["data-model", "tasks", "contract", "types"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts",
+      "type": "file",
+      "name": "in-memory-entity-batch-writer.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts",
+      "summary": "Batch writer in-memory que valida revisões esperadas, aplica criações/atualizações/exclusões nos repositórios fake e registra cada commit para asserção nos testes.",
+      "tags": ["test-double", "persistence", "batch", "tasks"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts:InMemoryEntityBatchWriter",
+      "type": "class",
+      "name": "InMemoryEntityBatchWriter",
+      "summary": "Implementa o port de batch writer em memória: checa conflito de revisão, aplica tarefas, recorrências e subtarefas, dispara afterWrite e acumula os commits observáveis.",
+      "tags": ["test-double", "persistence", "batch"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 25, "endLine": 96 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts",
+      "type": "file",
+      "name": "in-memory-tag.repository.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts",
+      "summary": "Repositório fake de tags que sugere nomes a partir das tags das tarefas do banco em memória, filtrando por prefixo e respeitando o limite pedido.",
+      "tags": ["test-double", "repository", "tags", "in-memory"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts:InMemoryTagRepository",
+      "type": "class",
+      "name": "InMemoryTagRepository",
+      "summary": "Coleta as tags únicas das tarefas e devolve as que começam com o termo buscado, ordenadas e truncadas pelo limite.",
+      "tags": ["test-double", "repository", "tags"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 4, "endLine": 18 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "file",
+      "name": "in-memory-task-card.query.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "summary": "Implementação in-memory das queries de agenda e de tarefas acompanhadas, replicando filtros de janela, cursor, status, prioridade, tag e busca textual sobre o banco fake.",
+      "tags": ["test-double", "query", "tasks", "agenda"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts:InMemoryTaskCardQuery",
+      "type": "class",
+      "name": "InMemoryTaskCardQuery",
+      "summary": "Responde agenda (com cursor paginado) e lista de tarefas acompanhadas a partir das tarefas em memória, montando cards com projeto pessoal, artefatos e recorrência.",
+      "tags": ["test-double", "query", "tasks", "pagination"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 34, "endLine": 138 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "file",
+      "name": "in-memory-task-database.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "summary": "Banco de dados fake compartilhado pelos testes de tarefas: guarda tarefas, artefatos, derivações e arestas de subtarefa, hidratando entidades com seus vínculos vivos.",
+      "tags": ["test-double", "in-memory", "tasks", "storage"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts:InMemoryTaskDatabase",
+      "type": "class",
+      "name": "InMemoryTaskDatabase",
+      "summary": "Armazena o estado dos testes e oferece apply (aplica mudanças de entidades e arestas), hydrate (remonta a tarefa com artefatos e subtarefas) e writeArtifacts.",
+      "tags": ["test-double", "in-memory", "storage"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 9, "endLine": 115 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "type": "file",
+      "name": "in-memory-task-relations.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "summary": "Registrador fake de relações de tarefa: apenas acumula em memória as relações gravadas para que os testes possam verificá-las.",
+      "tags": ["test-double", "tasks", "relations"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts:InMemoryTaskRelations",
+      "type": "class",
+      "name": "InMemoryTaskRelations",
+      "summary": "Implementa o port de relações guardando cada registro no array recorded.",
+      "tags": ["test-double", "tasks", "relations"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 4, "endLine": 10 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts",
+      "type": "file",
+      "name": "in-memory-task-request-link.query.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts",
+      "summary": "Query fake dos vínculos entre tarefa e requisição, guardando os links em um Map por tarefa e devolvendo-os ordenados por horário.",
+      "tags": ["test-double", "query", "tasks", "requests"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts:InMemoryTaskRequestLinkQuery",
+      "type": "class",
+      "name": "InMemoryTaskRequestLinkQuery",
+      "summary": "Registra vínculos tarefa-requisição e os devolve ordenados pelo instante do link.",
+      "tags": ["test-double", "query", "links"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 4, "endLine": 15 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "type": "file",
+      "name": "in-memory-task.repository.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "summary": "Repositório fake de tarefas sobre o InMemoryTaskDatabase, implementando save, update, delete, setSituation, findById e findByIds com hidratação dos vínculos.",
+      "tags": ["test-double", "repository", "tasks", "in-memory"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts:InMemoryTaskRepository",
+      "type": "class",
+      "name": "InMemoryTaskRepository",
+      "summary": "Persiste tarefas no banco em memória, grava os artefatos junto e valida a situação ao aplicar setSituation.",
+      "tags": ["test-double", "repository", "tasks"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 13, "endLine": 60 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "file",
+      "name": "in-memory-tasks-kit.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "summary": "Fábrica do kit de testes de tarefas, montando em um só lugar o banco fake, repositórios in-memory, artifact builder, batch writer, catálogo de treinos e o CreateTaskUseCase.",
+      "tags": ["test-helper", "factory", "tasks", "in-memory"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts:createTasksKit",
+      "type": "function",
+      "name": "createTasksKit",
+      "summary": "Instancia e conecta todas as dependências in-memory do domínio de tarefas, permitindo sobrescrever peças via options nos testes.",
+      "tags": ["test-helper", "factory", "tasks"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 24, "endLine": 35 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts",
+      "type": "file",
+      "name": "in-memory-workout.catalog.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts",
+      "summary": "Catálogo fake de treinos que resolve códigos apenas para definições ativas, usado nos testes de criação de tarefas de treino.",
+      "tags": ["test-double", "catalog", "workout", "in-memory"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts:InMemoryWorkoutCatalog",
+      "type": "class",
+      "name": "InMemoryWorkoutCatalog",
+      "summary": "Implementa findActiveByCodes filtrando as definições recebidas por código e flag active.",
+      "tags": ["test-double", "catalog", "workout"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 12, "endLine": 20 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts",
+      "type": "file",
+      "name": "task-fixtures.ts",
+      "filePath": "apps/api/src/api-core/tasks/testing/task-fixtures.ts",
+      "summary": "Fixtures de tarefas para testes: monta tarefas com artefatos já criados (derivando o tipo a partir dos artefatos) e converte a lista em banco in-memory.",
+      "tags": ["test-helper", "fixtures", "tasks"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/testing/task-fixtures.ts:taskWith",
+      "type": "function",
+      "name": "taskWith",
+      "summary": "Cria uma tarefa de teste a partir de propriedades e artefatos, inferindo o tipo da tarefa pelo primeiro tipo de artefato reconhecido.",
+      "tags": ["test-helper", "fixtures", "tasks"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 22, "endLine": 36 }
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/testing/task-fixtures.ts:databaseOf",
+      "type": "function",
+      "name": "databaseOf",
+      "summary": "Converte uma lista de fixtures no estado inicial do InMemoryTaskDatabase, separando tarefas e artefatos.",
+      "tags": ["test-helper", "fixtures", "storage"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 38, "endLine": 43 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "type": "file",
+      "name": "in-memory-transcription-requests.ts",
+      "filePath": "apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "summary": "Repositório fake das requisições de transcrição, simulando fila, leases com expiração, retomada de jobs abandonados, aceite/rejeição e estado das tarefas associadas.",
+      "tags": ["test-double", "repository", "transcription", "queue"],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts:InMemoryTranscriptionRequests",
+      "type": "class",
+      "name": "InMemoryTranscriptionRequests",
+      "summary": "Modela a fila de transcrições em memória com jobs, formatJobs, tokens e entradas, implementando reserve, renew, accept, reject, cancel, finish e as consultas de progresso.",
+      "tags": ["test-double", "repository", "transcription", "queue"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 34, "endLine": 240 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "file",
+      "name": "transcription-requests.ts",
+      "filePath": "apps/api/src/api-core/transcription/transcription-requests.ts",
+      "summary": "Contrato e constantes do fluxo de transcrição (nomes de job, duração do lease, tentativas, limite de entrega) e erros de domínio para transcrição inexistente ou lease perdido.",
+      "tags": ["transcription", "contract", "constants", "error"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/api-core/transcription/transcription-requests.ts:placeData",
+      "type": "function",
+      "name": "placeData",
+      "summary": "Descreve onde o texto transcrito é colocado (destino do dado na tarefa) como estrutura serializável.",
+      "tags": ["transcription", "data-model", "utility"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 55, "endLine": 58 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/transcription/transcription-requests.ts:TranscriptionNotRunningError",
+      "type": "class",
+      "name": "TranscriptionNotRunningError",
+      "summary": "Erro lançado quando se tenta operar sobre uma transcrição que não está em andamento.",
+      "tags": ["error", "transcription", "domain-logic"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 170, "endLine": 175 }
+    },
+    {
+      "id": "class:apps/api/src/api-core/transcription/transcription-requests.ts:TranscriptionLeaseLostError",
+      "type": "class",
+      "name": "TranscriptionLeaseLostError",
+      "summary": "Erro lançado quando o worker perde o lease da transcrição antes de entregar o resultado.",
+      "tags": ["error", "transcription", "concurrency"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 178, "endLine": 183 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts",
+      "type": "file",
+      "name": "transcription-worker.usecase.test.ts",
+      "filePath": "apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts",
+      "summary": "Testes do worker de transcrição, cobrindo reserva de job, renovação de lease, entrega do texto na tarefa de leitura diária, falhas e abandono de jobs.",
+      "tags": ["test", "transcription", "worker", "coverage"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "file",
+      "name": "transcription-worker.usecase.ts",
+      "filePath": "apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "summary": "Caso de uso do worker de transcrição: reserva jobs, renova leases, valida tamanho da entrega, grava o artefato via batch e coloca o texto na tarefa, tratando falhas com artigo de erro.",
+      "tags": ["use-case", "transcription", "worker", "api-core"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/api-core/transcription/transcription-worker.usecase.ts:TranscriptionWorkerUseCase",
+      "type": "class",
+      "name": "TranscriptionWorkerUseCase",
+      "summary": "Implementa reserve, renew, deliver e fail do worker, aplicando as regras de lease, tamanho máximo de payload e registro do resultado na tarefa de leitura diária.",
+      "tags": ["use-case", "transcription", "worker"],
+      "complexity": "complex",
+      "lineRange": { "startLine": 41, "endLine": 128 }
+    },
+    {
+      "id": "file:apps/api/src/api-core/transcription/video-article.test.ts",
+      "type": "file",
+      "name": "video-article.test.ts",
+      "filePath": "apps/api/src/api-core/transcription/video-article.test.ts",
+      "summary": "Testes unitários do módulo de artigo de vídeo, verificando a composição do markdown entregue pela transcrição.",
+      "tags": ["test", "transcription", "markdown"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "file:apps/api/src/api-core/projects/testing/in-memory-project.query.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts", "target": "file:apps/api/src/api-core/tasks/task-relations.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts", "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/domain/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "file:apps/api/src/api-core/transcription/video-article.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "file:apps/api/src/domain/ports.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "file:apps/api/src/http/request-identity/authenticated-user.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/video-article.test.ts", "target": "file:apps/api/src/api-core/transcription/video-article.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts:InMemoryEntityBatchWriter", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts:InMemoryEntityBatchWriter", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts:InMemoryTagRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts:InMemoryTagRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts:InMemoryTaskCardQuery", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts:InMemoryTaskCardQuery", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts:InMemoryTaskDatabase", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts:InMemoryTaskDatabase", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts:InMemoryTaskRelations", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts:InMemoryTaskRelations", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts:InMemoryTaskRequestLinkQuery", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts:InMemoryTaskRequestLinkQuery", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts:InMemoryTaskRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts:InMemoryTaskRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "function:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts:createTasksKit", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts", "target": "function:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts:createTasksKit", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts:InMemoryWorkoutCatalog", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts", "target": "class:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts:InMemoryWorkoutCatalog", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "target": "function:apps/api/src/api-core/tasks/testing/task-fixtures.ts:taskWith", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "target": "function:apps/api/src/api-core/tasks/testing/task-fixtures.ts:taskWith", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "target": "function:apps/api/src/api-core/tasks/testing/task-fixtures.ts:databaseOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts", "target": "function:apps/api/src/api-core/tasks/testing/task-fixtures.ts:databaseOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts", "target": "class:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts:InMemoryTranscriptionRequests", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts", "target": "class:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts:InMemoryTranscriptionRequests", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "function:apps/api/src/api-core/transcription/transcription-requests.ts:placeData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "function:apps/api/src/api-core/transcription/transcription-requests.ts:placeData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "class:apps/api/src/api-core/transcription/transcription-requests.ts:TranscriptionNotRunningError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "class:apps/api/src/api-core/transcription/transcription-requests.ts:TranscriptionNotRunningError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "class:apps/api/src/api-core/transcription/transcription-requests.ts:TranscriptionLeaseLostError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-requests.ts", "target": "class:apps/api/src/api-core/transcription/transcription-requests.ts:TranscriptionLeaseLostError", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "class:apps/api/src/api-core/transcription/transcription-worker.usecase.ts:TranscriptionWorkerUseCase", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "class:apps/api/src/api-core/transcription/transcription-worker.usecase.ts:TranscriptionWorkerUseCase", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts", "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+
+    { "source": "class:apps/api/src/api-core/transcription/transcription-worker.usecase.ts:TranscriptionWorkerUseCase", "target": "class:apps/api/src/api-core/tasks/daily-reading.gate.ts:DailyReadingGate", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts:createTasksKit", "target": "class:apps/api/src/api-core/tasks/create-task.usecase.ts:CreateTaskUseCase", "type": "calls", "weight": 0.8, "direction": "forward" }
+  ]
+}

@@ -1,0 +1,993 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/projects-list.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 22,
+      "nonEmptyLines": 22,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-create-cases.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 485,
+      "nonEmptyLines": 485,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-created.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "recurrenceId",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-draft-from-rule.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 183,
+      "nonEmptyLines": 183,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-edit-validation.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 196,
+      "nonEmptyLines": 196,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-empty-drafts.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 46,
+      "nonEmptyLines": 46,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-new-validation.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 682,
+      "nonEmptyLines": 682,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-plan-cases.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 472,
+      "nonEmptyLines": 472,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-schedule-after.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 166,
+      "nonEmptyLines": 166,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-series-reloaded.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 19,
+      "nonEmptyLines": 19,
+      "sections": [
+        {
+          "heading": "frequency",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "interval",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "byWeekday",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "timeOfDay",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "durationMinutes",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "timeZone",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "startsOn",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "template",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-series.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 117,
+      "nonEmptyLines": 117,
+      "sections": [
+        {
+          "heading": "weekly",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "weeklyEnded",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "daily",
+          "level": 1,
+          "line": 40
+        },
+        {
+          "heading": "monthly",
+          "level": 1,
+          "line": 57
+        },
+        {
+          "heading": "yearly",
+          "level": 1,
+          "line": 75
+        },
+        {
+          "heading": "weeklyInProject",
+          "level": 1,
+          "line": 94
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-accepted.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "requestId",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-bare.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-cancelled.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 107,
+      "nonEmptyLines": 107,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "sessionId",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 36
+        },
+        {
+          "heading": "trace",
+          "level": 1,
+          "line": 76
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 13
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-bookmarked.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 44,
+      "nonEmptyLines": 44,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "turnId",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "skipReview",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "bookmarked",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "turns",
+          "level": 1,
+          "line": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 16
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 43,
+      "nonEmptyLines": 43,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "turnId",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "skipReview",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "turns",
+          "level": 1,
+          "line": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 15
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-hermes.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 33,
+      "nonEmptyLines": 33,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "turnId",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "skipReview",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "turns",
+          "level": 1,
+          "line": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 15
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-running.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 42,
+      "nonEmptyLines": 42,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "progress",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "turnId",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "skipReview",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "turns",
+          "level": 1,
+          "line": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 15
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-skip-off.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 44,
+      "nonEmptyLines": 44,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "turnId",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "skipReview",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "bookmarked",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "turns",
+          "level": 1,
+          "line": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 16
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 41,
+      "nonEmptyLines": 41,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "turnId",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "skipReview",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "turns",
+          "level": 1,
+          "line": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 14
+      }
+    }
+  ]
+}

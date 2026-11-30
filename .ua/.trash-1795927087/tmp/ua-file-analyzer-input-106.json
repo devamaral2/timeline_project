@@ -1,0 +1,42 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/ui/controls.module.css",
+      "language": "css",
+      "sizeLines": 102,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-bot.module.css",
+      "language": "css",
+      "sizeLines": 108,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-mark.module.css",
+      "language": "css",
+      "sizeLines": 5,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/ui/list-skeleton.module.css",
+      "language": "css",
+      "sizeLines": 16,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/ui/page.module.css",
+      "language": "css",
+      "sizeLines": 57,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/ui/controls.module.css": [],
+    "apps/web/src/components/ui/hermes-bot.module.css": [],
+    "apps/web/src/components/ui/hermes-mark.module.css": [],
+    "apps/web/src/components/ui/list-skeleton.module.css": [],
+    "apps/web/src/components/ui/page.module.css": []
+  }
+}

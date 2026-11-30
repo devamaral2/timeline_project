@@ -1,0 +1,260 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/Dockerfile",
+      "language": "dockerfile",
+      "fileCategory": "infra",
+      "totalLines": 84,
+      "nonEmptyLines": 74,
+      "services": [
+        {
+          "name": "base",
+          "image": "node:24-bookworm-slim",
+          "ports": [],
+          "startLine": 15,
+          "endLine": 25
+        },
+        {
+          "name": "pruner",
+          "image": "base",
+          "ports": [],
+          "startLine": 26,
+          "endLine": 31
+        },
+        {
+          "name": "deps",
+          "image": "base",
+          "ports": [],
+          "startLine": 32,
+          "endLine": 40
+        },
+        {
+          "name": "builder",
+          "image": "base",
+          "ports": [],
+          "startLine": 41,
+          "endLine": 53
+        },
+        {
+          "name": "runner",
+          "image": "base",
+          "ports": [
+            3001
+          ],
+          "startLine": 54,
+          "endLine": 85
+        }
+      ],
+      "steps": [
+        {
+          "name": "FROM node:24-bookworm-slim AS base",
+          "startLine": 15,
+          "endLine": 15
+        },
+        {
+          "name": "ENV PNPM_HOME=\"/pnpm\"",
+          "startLine": 16,
+          "endLine": 16
+        },
+        {
+          "name": "ENV PATH=\"/pnpm:$PATH\"",
+          "startLine": 17,
+          "endLine": 17
+        },
+        {
+          "name": "ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0",
+          "startLine": 18,
+          "endLine": 18
+        },
+        {
+          "name": "RUN corepack enable",
+          "startLine": 19,
+          "endLine": 19
+        },
+        {
+          "name": "WORKDIR /app",
+          "startLine": 20,
+          "endLine": 20
+        },
+        {
+          "name": "FROM base AS pruner",
+          "startLine": 26,
+          "endLine": 26
+        },
+        {
+          "name": "RUN npm install --global turbo@^2.5.0",
+          "startLine": 27,
+          "endLine": 27
+        },
+        {
+          "name": "COPY . .",
+          "startLine": 28,
+          "endLine": 28
+        },
+        {
+          "name": "RUN turbo prune @repo/api --docker",
+          "startLine": 29,
+          "endLine": 29
+        },
+        {
+          "name": "FROM base AS deps",
+          "startLine": 32,
+          "endLine": 32
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 33,
+          "endLine": 33
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 34,
+          "endLine": 34
+        },
+        {
+          "name": "FROM base AS builder",
+          "startLine": 41,
+          "endLine": 41
+        },
+        {
+          "name": "COPY --from=deps /app/ ./",
+          "startLine": 42,
+          "endLine": 42
+        },
+        {
+          "name": "COPY --from=pruner /app/out/full/ ./",
+          "startLine": 43,
+          "endLine": 43
+        },
+        {
+          "name": "COPY --from=pruner /app/tsconfig.base.json ./",
+          "startLine": 50,
+          "endLine": 50
+        },
+        {
+          "name": "RUN pnpm turbo run build --filter=@repo/api",
+          "startLine": 51,
+          "endLine": 51
+        },
+        {
+          "name": "FROM base AS runner",
+          "startLine": 54,
+          "endLine": 54
+        },
+        {
+          "name": "ENV NODE_ENV=production",
+          "startLine": 55,
+          "endLine": 55
+        },
+        {
+          "name": "ENV ONEPASSWORD_SCOPE=api-runtime",
+          "startLine": 56,
+          "endLine": 56
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 57,
+          "endLine": 57
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 59,
+          "endLine": 59
+        },
+        {
+          "name": "COPY --from=builder /app/packages/contracts/dist ./packages/contr",
+          "startLine": 65,
+          "endLine": 65
+        },
+        {
+          "name": "COPY --from=builder /app/packages/timeline/dist ./packages/timeli",
+          "startLine": 66,
+          "endLine": 66
+        },
+        {
+          "name": "COPY --from=builder /app/packages/sqlite/dist ./packages/sqlite/d",
+          "startLine": 67,
+          "endLine": 67
+        },
+        {
+          "name": "COPY --from=builder /app/apps/api/dist ./apps/api/dist",
+          "startLine": 68,
+          "endLine": 68
+        },
+        {
+          "name": "COPY --from=pruner /app/apps/api/migrations ./apps/api/migrations",
+          "startLine": 70,
+          "endLine": 70
+        },
+        {
+          "name": "COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword",
+          "startLine": 71,
+          "endLine": 71
+        },
+        {
+          "name": "COPY --from=pruner /app/.env.example ./.env.example",
+          "startLine": 72,
+          "endLine": 72
+        },
+        {
+          "name": "ENV API_HOST=0.0.0.0",
+          "startLine": 77,
+          "endLine": 77
+        },
+        {
+          "name": "ENV API_PORT=3001",
+          "startLine": 78,
+          "endLine": 78
+        },
+        {
+          "name": "EXPOSE 3001",
+          "startLine": 79,
+          "endLine": 79
+        },
+        {
+          "name": "RUN mkdir -p /data && chown node:node /data",
+          "startLine": 81,
+          "endLine": 81
+        },
+        {
+          "name": "ENV API_DATABASE_PATH=/data/api.sqlite",
+          "startLine": 82,
+          "endLine": 82
+        },
+        {
+          "name": "USER node",
+          "startLine": 83,
+          "endLine": 83
+        },
+        {
+          "name": "CMD [\"node\", \"scripts/onepassword/exec.mjs\", \"node\", \"apps/api/d",
+          "startLine": 84,
+          "endLine": 84
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "serviceCount": 5,
+        "stepCount": 37
+      }
+    }
+  ]
+}

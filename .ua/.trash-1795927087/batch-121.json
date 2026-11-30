@@ -1,0 +1,318 @@
+{
+  "nodes": [
+    {
+      "id": "document:.agents/skills/investigate-first/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (investigate-first)",
+      "summary": "Skill que instrui o agente a diagnosticar falhas de causa ambígua, reunindo evidência e ranqueando hipóteses antes de qualquer edição de código.",
+      "tags": ["skill", "documentation", "debugging", "workflow"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/investigate-first/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/investigate-first/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (investigate-first)",
+      "summary": "Metadados de interface da skill `investigate-first` para o harness de agentes, declarando como ela é apresentada e acionada.",
+      "tags": ["skill", "configuration", "agent-metadata", "yaml"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/investigate-first/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/kotlin-android/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (kotlin-android)",
+      "summary": "Guia completo do app Android em Kotlin/Compose: vocabulário, camadas, sessão e rede, o percurso de uma tela, testes, comandos e a regra de paridade com o web.",
+      "tags": ["skill", "documentation", "android", "kotlin", "mobile-parity"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/kotlin-android/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/kotlin-android/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (kotlin-android)",
+      "summary": "Metadados de interface da skill `kotlin-android`, usados pelo harness para anunciar e selecionar a skill.",
+      "tags": ["skill", "configuration", "agent-metadata", "yaml"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/kotlin-android/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/publicar-mobile/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (publicar-mobile)",
+      "summary": "Procedimento para publicar o app Android: passos de build, assinatura e entrega da nova versão do mobile.",
+      "tags": ["skill", "documentation", "release", "android", "ci-cd"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/publicar-mobile/SKILL.md"
+    },
+    {
+      "id": "document:.agents/skills/running-tests/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (running-tests)",
+      "summary": "Documenta como rodar e diagnosticar os testes Vitest e Playwright do monorepo, incluindo filtros por workspace e por arquivo.",
+      "tags": ["skill", "documentation", "testing", "vitest", "playwright"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/running-tests/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/running-tests/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (running-tests)",
+      "summary": "Metadados de interface da skill `running-tests` para o harness de agentes.",
+      "tags": ["skill", "configuration", "agent-metadata", "yaml"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/running-tests/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/typesafe-ai/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (typesafe-ai)",
+      "summary": "Skill sobre como construir software com o TypeSafe: ler os docs vivos, achar a forma útil, desenhar os judgments e compor e verificar as decisões tipadas.",
+      "tags": ["skill", "documentation", "typesafe", "jev", "ai-judgments"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/typesafe-ai/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/typesafe-ai/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (typesafe-ai)",
+      "summary": "Metadados de interface e política da skill `typesafe-ai` para o harness de agentes.",
+      "tags": ["skill", "configuration", "agent-metadata", "yaml"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/typesafe-ai/agents/openai.yaml"
+    },
+    {
+      "id": "document:.agents/skills/worktree-app-testing/SKILL.md",
+      "type": "document",
+      "name": "SKILL.md (worktree-app-testing)",
+      "summary": "Explica por que e como subir web, API e auth de verdade em uma worktree isolada (portas e SQLite próprios) para validar mudanças manualmente.",
+      "tags": ["skill", "documentation", "worktree", "local-dev", "testing"],
+      "complexity": "moderate",
+      "filePath": ".agents/skills/worktree-app-testing/SKILL.md"
+    },
+    {
+      "id": "config:.agents/skills/worktree-app-testing/agents/openai.yaml",
+      "type": "config",
+      "name": "openai.yaml (worktree-app-testing)",
+      "summary": "Metadados de interface da skill `worktree-app-testing` para o harness de agentes.",
+      "tags": ["skill", "configuration", "agent-metadata", "yaml"],
+      "complexity": "simple",
+      "filePath": ".agents/skills/worktree-app-testing/agents/openai.yaml"
+    },
+    {
+      "id": "config:.claude/launch.json",
+      "type": "config",
+      "name": "launch.json",
+      "summary": "Define as configurações de inicialização (processos e comandos de dev) usadas pelo cliente Claude ao abrir o projeto.",
+      "tags": ["configuration", "tooling", "launch", "developer-experience"],
+      "complexity": "simple",
+      "filePath": ".claude/launch.json"
+    },
+    {
+      "id": "config:.claude/settings.json",
+      "type": "config",
+      "name": "settings.json (Claude)",
+      "summary": "Configuração mínima do cliente Claude no repositório, injetando variáveis de ambiente para as sessões de agente.",
+      "tags": ["configuration", "tooling", "environment-variables", "claude"],
+      "complexity": "simple",
+      "filePath": ".claude/settings.json"
+    },
+    {
+      "id": "file:.firebaserc",
+      "type": "file",
+      "name": ".firebaserc",
+      "summary": "Aponta o projeto Firebase padrão (`timelineproject-13d30`) usado pelos comandos do Firebase CLI neste repositório.",
+      "tags": ["configuration", "firebase", "deployment", "alias"],
+      "complexity": "simple",
+      "filePath": ".firebaserc"
+    },
+    {
+      "id": "config:.impeccable/config.json",
+      "type": "config",
+      "name": "config.json (impeccable)",
+      "summary": "Configura o detector da skill de frontend `impeccable`, definindo regras verificadas na revisão visual da interface.",
+      "tags": ["configuration", "frontend", "lint", "design-review"],
+      "complexity": "simple",
+      "filePath": ".impeccable/config.json"
+    },
+    {
+      "id": "document:.scratch/seletor-de-modelo-em-todo-pedido/HANDOFF.md",
+      "type": "document",
+      "name": "HANDOFF.md (seletor de modelo)",
+      "summary": "Handoff do trabalho de colocar o seletor de modelo sempre no campo do pedido, registrando o pedido, as decisões do usuário, o estado por área (contrato, API, web, Android) e o que falta.",
+      "tags": ["documentation", "handoff", "ai-model", "web-mobile-parity"],
+      "complexity": "moderate",
+      "filePath": ".scratch/seletor-de-modelo-em-todo-pedido/HANDOFF.md"
+    },
+    {
+      "id": "config:.taste-skill/after-detalhe/report.json",
+      "type": "config",
+      "name": "report.json (after-detalhe)",
+      "summary": "Relatório de verificação visual da tela de detalhe após as mudanças, com capturas por viewport, achados e imagens geradas pelo checker da taste skill.",
+      "tags": ["configuration", "design-review", "visual-testing", "report"],
+      "complexity": "complex",
+      "filePath": ".taste-skill/after-detalhe/report.json"
+    },
+    {
+      "id": "config:.taste-skill/after-notas/report.json",
+      "type": "config",
+      "name": "report.json (after-notas)",
+      "summary": "Relatório de verificação visual do fluxo de notas após as mudanças, com viewports, achados e imagens do checker da taste skill.",
+      "tags": ["configuration", "design-review", "visual-testing", "report"],
+      "complexity": "complex",
+      "filePath": ".taste-skill/after-notas/report.json"
+    },
+    {
+      "id": "config:.taste-skill/after/report.json",
+      "type": "config",
+      "name": "report.json (after)",
+      "summary": "Relatório de verificação visual do estado final das páginas avaliadas, reunindo viewports, achados e imagens de referência.",
+      "tags": ["configuration", "design-review", "visual-testing", "report"],
+      "complexity": "complex",
+      "filePath": ".taste-skill/after/report.json"
+    },
+    {
+      "id": "config:.taste-skill/before/report.json",
+      "type": "config",
+      "name": "report.json (before)",
+      "summary": "Relatório de verificação visual do estado anterior das páginas, usado como linha de base para comparar com os relatórios `after`.",
+      "tags": ["configuration", "design-review", "visual-testing", "baseline"],
+      "complexity": "complex",
+      "filePath": ".taste-skill/before/report.json"
+    },
+    {
+      "id": "config:.taste-skill/gate.json",
+      "type": "config",
+      "name": "gate.json",
+      "summary": "Histórico do gate de qualidade visual da taste skill, registrando as execuções de verificação e seus resultados ao longo do tempo.",
+      "tags": ["configuration", "design-review", "quality-gate", "history"],
+      "complexity": "moderate",
+      "filePath": ".taste-skill/gate.json"
+    },
+    {
+      "id": "file:Caddyfile.tmpl",
+      "type": "file",
+      "name": "Caddyfile.tmpl",
+      "summary": "Template do Caddyfile local que gera um site HTTPS (`<worktree>.braid.local:8443`) por worktree, além dos hosts web/api/auth em `*.localhost` e do 404 explícito para hosts desconhecidos.",
+      "tags": ["configuration", "reverse-proxy", "local-dev", "worktree", "tls"],
+      "complexity": "simple",
+      "filePath": "Caddyfile.tmpl"
+    },
+    {
+      "id": "file:apps/api/scripts/build.mjs",
+      "type": "file",
+      "name": "build.mjs (api)",
+      "summary": "Build de produção da API: limpa `dist`, compila com `tsc -p tsconfig.build.json` e copia os markdowns dos agentes para o pacote gerado.",
+      "tags": ["build-script", "ci-cd", "api", "typescript"],
+      "complexity": "simple",
+      "filePath": "apps/api/scripts/build.mjs"
+    },
+    {
+      "id": "file:apps/api/scripts/copy-agent-markdowns.mjs",
+      "type": "file",
+      "name": "copy-agent-markdowns.mjs",
+      "summary": "Copia os `.md` dos agentes de `src/api-core/requests/agents` para o `dist`, já que o `tsc` não copia arquivos que não são código e esses textos são lidos em runtime.",
+      "tags": ["build-script", "utility", "assets", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/scripts/copy-agent-markdowns.mjs"
+    },
+    {
+      "id": "function:apps/api/scripts/copy-agent-markdowns.mjs:copyAgentMarkdowns",
+      "type": "function",
+      "name": "copyAgentMarkdowns",
+      "summary": "Cria a pasta de destino, filtra os arquivos `.md` da origem e copia cada um, devolvendo quantos markdowns foram copiados.",
+      "tags": ["utility", "file-copy", "build-assets", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 13, "end": 21 },
+      "filePath": "apps/api/scripts/copy-agent-markdowns.mjs"
+    },
+    {
+      "id": "config:apps/api/src/api-core/requests/jev/dispatch.json",
+      "type": "config",
+      "name": "dispatch.json (JEV)",
+      "summary": "Configura o JEV de entrada do pedido do chat: endpoint e modelo TypeSafe, timeout e as perguntas de sim/não (`query`, `write`, `config`, `conversation_project`, `conversation_review`) que decidem o destino do pedido.",
+      "tags": ["configuration", "ai-routing", "jev", "typesafe", "prompt"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/jev/dispatch.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/scripts/copy-agent-markdowns.mjs",
+      "target": "function:apps/api/scripts/copy-agent-markdowns.mjs:copyAgentMarkdowns",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/scripts/copy-agent-markdowns.mjs",
+      "target": "function:apps/api/scripts/copy-agent-markdowns.mjs:copyAgentMarkdowns",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/scripts/build.mjs",
+      "target": "file:apps/api/scripts/copy-agent-markdowns.mjs",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/scripts/build.mjs",
+      "target": "function:apps/api/scripts/copy-agent-markdowns.mjs:copyAgentMarkdowns",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/investigate-first/agents/openai.yaml",
+      "target": "document:.agents/skills/investigate-first/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/kotlin-android/agents/openai.yaml",
+      "target": "document:.agents/skills/kotlin-android/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/running-tests/agents/openai.yaml",
+      "target": "document:.agents/skills/running-tests/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/typesafe-ai/agents/openai.yaml",
+      "target": "document:.agents/skills/typesafe-ai/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:.agents/skills/worktree-app-testing/agents/openai.yaml",
+      "target": "document:.agents/skills/worktree-app-testing/SKILL.md",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/skills/worktree-app-testing/SKILL.md",
+      "target": "file:Caddyfile.tmpl",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/api/src/api-core/requests/jev/dispatch.json",
+      "target": "document:.agents/skills/typesafe-ai/SKILL.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

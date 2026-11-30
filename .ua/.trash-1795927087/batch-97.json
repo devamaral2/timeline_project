@@ -1,0 +1,32 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/gradle.properties",
+      "type": "config",
+      "name": "gradle.properties",
+      "summary": "Propriedades globais do build Gradle do app Android, definindo opções da JVM, cache e flags do Android Gradle Plugin usadas por todos os módulos mobile.",
+      "tags": ["configuration", "gradle", "android", "build"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/gradle.properties"
+    },
+    {
+      "id": "file:apps/mobile/gradlew.bat",
+      "type": "file",
+      "name": "gradlew.bat",
+      "summary": "Wrapper Gradle para Windows que resolve o Gradle distribuído do projeto e delega a execução do build para o app Android, espelhando o script gradlew do Unix.",
+      "tags": ["build", "gradle", "script", "windows", "bootstrap"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/gradlew.bat"
+    },
+    {
+      "id": "config:apps/mobile/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do workspace @repo/mobile no monorepo pnpm: expõe scripts que acionam o Gradle (installDebug, lint, testes, build) e a geração de tema via scripts compartilhados.",
+      "tags": ["configuration", "package-manifest", "android", "build", "scripts"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/package.json"
+    }
+  ],
+  "edges": []
+}

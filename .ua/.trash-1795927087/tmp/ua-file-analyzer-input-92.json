@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-chat-hermes.json",
+      "language": "json",
+      "sizeLines": 27,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-chat.json",
+      "language": "json",
+      "sizeLines": 33,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading-reloaded.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-done.json",
+      "language": "json",
+      "sizeLines": 73,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-long.json",
+      "language": "json",
+      "sizeLines": 28,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-minimal.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-parent.json",
+      "language": "json",
+      "sizeLines": 27,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-person.json",
+      "language": "json",
+      "sizeLines": 72,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reference.json",
+      "language": "json",
+      "sizeLines": 24,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-doing.json",
+      "language": "json",
+      "sizeLines": 72,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-done.json",
+      "language": "json",
+      "sizeLines": 73,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-urgent.json",
+      "language": "json",
+      "sizeLines": 72,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-1.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-2.json",
+      "language": "json",
+      "sizeLines": 26,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-text.json",
+      "language": "json",
+      "sizeLines": 696,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-create-cases.json",
+      "language": "json",
+      "sizeLines": 237,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-created.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-draft-from-task.json",
+      "language": "json",
+      "sizeLines": 459,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-empty-draft.json",
+      "language": "json",
+      "sizeLines": 40,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-chat-hermes.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-chat.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading-reloaded.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-long.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-minimal.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-parent.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-person.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-reference.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-doing.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-urgent.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-1.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-2.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-detail-text.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-create-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-created.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-draft-from-task.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-empty-draft.json": []
+  }
+}

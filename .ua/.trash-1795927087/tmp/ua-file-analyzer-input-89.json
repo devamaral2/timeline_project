@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/projects-list.json",
+      "language": "json",
+      "sizeLines": 22,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-create-cases.json",
+      "language": "json",
+      "sizeLines": 485,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-created.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-draft-from-rule.json",
+      "language": "json",
+      "sizeLines": 183,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-edit-validation.json",
+      "language": "json",
+      "sizeLines": 196,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-empty-drafts.json",
+      "language": "json",
+      "sizeLines": 46,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-new-validation.json",
+      "language": "json",
+      "sizeLines": 682,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-plan-cases.json",
+      "language": "json",
+      "sizeLines": 472,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-schedule-after.json",
+      "language": "json",
+      "sizeLines": 166,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-series-reloaded.json",
+      "language": "json",
+      "sizeLines": 19,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/recurrence-series.json",
+      "language": "json",
+      "sizeLines": 117,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-accepted.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-bare.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-cancelled.json",
+      "language": "json",
+      "sizeLines": 107,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-bookmarked.json",
+      "language": "json",
+      "sizeLines": 44,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-done.json",
+      "language": "json",
+      "sizeLines": 43,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-hermes.json",
+      "language": "json",
+      "sizeLines": 33,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-running.json",
+      "language": "json",
+      "sizeLines": 42,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat-skip-off.json",
+      "language": "json",
+      "sizeLines": 44,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-chat.json",
+      "language": "json",
+      "sizeLines": 41,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/projects-list.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-create-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-created.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-draft-from-rule.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-edit-validation.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-empty-drafts.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-new-validation.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-plan-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-schedule-after.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-series-reloaded.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/recurrence-series.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-cancelled.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-chat-bookmarked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-chat-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-chat-hermes.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-chat-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-chat-skip-off.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-chat.json": []
+  }
+}

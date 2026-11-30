@@ -1,0 +1,824 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/transcriber/src/api/http-worker-api.test.ts",
+      "type": "file",
+      "name": "http-worker-api.test.ts",
+      "summary": "Testes do cliente HTTP do worker de transcrição, com um `fetch` falso que registra as chamadas e devolve respostas controladas. Cobre o fluxo de reserva, renovação de lease e entrega.",
+      "tags": ["test", "http-client", "worker-api", "transcriber", "mocking"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/api/http-worker-api.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/api/http-worker-api.ts",
+      "type": "file",
+      "name": "http-worker-api.ts",
+      "summary": "Implementação HTTP da porta `WorkerApi`: conversa com o endpoint `/api/transcription-worker` usando a chave de dispositivo como Bearer e traduz status HTTP em erros de domínio. Define timeouts curtos para reserva/renovação e um longo para entrega de arquivos.",
+      "tags": ["http-client", "worker-api", "adapter", "authentication", "error-mapping"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/api/http-worker-api.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/cache/audio-cache.test.ts",
+      "type": "file",
+      "name": "audio-cache.test.ts",
+      "summary": "Testes do cache de áudio, criando arquivos temporários com `utimes` para simular idades e verificar a busca por id e a limpeza de arquivos vencidos.",
+      "tags": ["test", "cache", "filesystem", "transcriber", "retention"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/cache/audio-cache.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/cache/audio-cache.ts",
+      "type": "file",
+      "name": "audio-cache.ts",
+      "summary": "Cache em disco de áudios baixados: localiza o arquivo de um vídeo por prefixo de id (ignorando parciais) e remove arquivos mais antigos que o TTL informado. Só aceita ids que passam no teste de segurança do nome.",
+      "tags": ["cache", "filesystem", "retention", "transcriber", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/cache/audio-cache.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/config.test.ts",
+      "type": "file",
+      "name": "config.test.ts",
+      "summary": "Testes da validação de configuração do transcriber, cobrindo variáveis obrigatórias, formato da URL, prefixo da chave de dispositivo e defaults numéricos e de caminhos.",
+      "tags": ["test", "configuration", "validation", "environment", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/config.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/config.ts",
+      "type": "file",
+      "name": "config.ts",
+      "summary": "Carrega e valida a configuração do serviço a partir das variáveis de ambiente, acumulando problemas em `ConfigError` em vez de falhar no primeiro erro. Deriva diretórios de trabalho, modelo do whisper, ferramentas locais e limites de concorrência.",
+      "tags": ["configuration", "validation", "environment", "transcriber", "error-handling"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/config.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/error-message.test.ts",
+      "type": "file",
+      "name": "error-message.test.ts",
+      "summary": "Teste mínimo do utilitário que extrai uma mensagem legível de um erro desconhecido.",
+      "tags": ["test", "utility", "error-handling", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/error-message.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/error-message.ts",
+      "type": "file",
+      "name": "error-message.ts",
+      "summary": "Utilitário de uma linha que normaliza qualquer causa de erro em string para uso em logs e mensagens.",
+      "tags": ["utility", "error-handling", "logging", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/error-message.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/command-runner.ts",
+      "type": "file",
+      "name": "command-runner.ts",
+      "summary": "Executa um processo externo acumulando stdout e stderr, com suporte a `AbortSignal` para encerrar o filho em cancelamentos. Rejeita com as últimas linhas da saída quando o exit code é diferente de zero.",
+      "tags": ["process-execution", "abort-signal", "adapter", "transcriber", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/executors/command-runner.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/diarization-json.test.ts",
+      "type": "file",
+      "name": "diarization-json.test.ts",
+      "summary": "Testes do parser da saída JSON do pyannote, verificando a leitura dos turnos de fala e o descarte de entradas inválidas.",
+      "tags": ["test", "parser", "diarization", "json", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/executors/diarization-json.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "type": "file",
+      "name": "diarization-json.ts",
+      "summary": "Interpreta a saída do pyannote a partir do primeiro `[` no stdout, convertendo a lista em turnos de fala tipados. Entradas sem início, fim ou texto são descartadas.",
+      "tags": ["parser", "diarization", "json", "validation", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/executors/diarization-json.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/json-guards.ts",
+      "type": "file",
+      "name": "json-guards.ts",
+      "summary": "Guardas mínimos e reutilizáveis (`isRecord`, `text`, `num`) que sustentam a leitura defensiva de JSONs de ferramentas externas.",
+      "tags": ["validation", "json", "type-guard", "utility", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/executors/json-guards.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/local-tools.test.ts",
+      "type": "file",
+      "name": "local-tools.test.ts",
+      "summary": "Testes das integrações locais com whisper.cpp e pyannote, usando um runner falso que registra os comandos executados e devolve saídas fixas.",
+      "tags": ["test", "whisper", "pyannote", "process-execution", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/executors/local-tools.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/local-tools.ts",
+      "type": "file",
+      "name": "local-tools.ts",
+      "summary": "Adaptadores das ferramentas locais de transcrição: converte o áudio para WAV 16 kHz mono com ffmpeg em pasta temporária e invoca o `whisper-cli` ou o script do pyannote. Encapsula a limpeza do diretório de trabalho e a normalização do código de idioma.",
+      "tags": ["whisper", "pyannote", "adapter", "audio-processing", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/executors/local-tools.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/whisper-json.test.ts",
+      "type": "file",
+      "name": "whisper-json.test.ts",
+      "summary": "Testes do parser da saída JSON do whisper.cpp, incluindo a remoção de anotações entre colchetes e parênteses.",
+      "tags": ["test", "parser", "whisper", "json", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/executors/whisper-json.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "type": "file",
+      "name": "whisper-json.ts",
+      "summary": "Converte o JSON de saída do whisper.cpp em textos com tempo, achatando os segmentos de cada transcrição e filtrando anotações como `[MÚSICA]`.",
+      "tags": ["parser", "whisper", "json", "validation", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/executors/whisper-json.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/ytdlp-json.test.ts",
+      "type": "file",
+      "name": "ytdlp-json.test.ts",
+      "summary": "Testes dos parsers de metadata e comentários do yt-dlp, cobrindo capítulos, heatmap, legendas humanas, tamanho de áudio e campos ausentes.",
+      "tags": ["test", "parser", "ytdlp", "json", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/executors/ytdlp-json.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "type": "file",
+      "name": "ytdlp-json.ts",
+      "summary": "Leitura defensiva dos JSONs do yt-dlp: extrai capítulos, heatmap, legendas humanas, bytes de áudio, metadata do vídeo e comentários. Todas as funções degradam para valores vazios em vez de lançar.",
+      "tags": ["parser", "ytdlp", "json", "validation", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/executors/ytdlp-json.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/ytdlp.test.ts",
+      "type": "file",
+      "name": "ytdlp.test.ts",
+      "summary": "Testes da integração com o yt-dlp, verificando a montagem dos argumentos, o download de áudio, legendas e comentários com um runner falso.",
+      "tags": ["test", "ytdlp", "process-execution", "download", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/executors/ytdlp.test.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "type": "file",
+      "name": "ytdlp.ts",
+      "summary": "Implementação da porta de aquisição de conteúdo sobre o binário `yt-dlp`: atualiza a ferramenta, lê metadata, baixa o áudio na melhor faixa disponível, baixa legendas humanas e coleta comentários. Monta os argumentos com limites de tamanho e valida o idioma das legendas.",
+      "tags": ["ytdlp", "download", "adapter", "process-execution", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/executors/ytdlp.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/lease-keeper.ts",
+      "type": "file",
+      "name": "lease-keeper.ts",
+      "summary": "Mantém o lease de um job vivo renovando-o em intervalo fixo e reportando estágio/percentual junto à renovação. Quando a API responde que o lease foi perdido, para o timer e aciona o callback de perda.",
+      "tags": ["lease", "heartbeat", "scheduling", "worker", "transcriber"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/src/lease-keeper.ts"
+    },
+    {
+      "id": "file:apps/transcriber/src/logger.ts",
+      "type": "file",
+      "name": "logger.ts",
+      "summary": "Fábrica de logger simples que escreve linhas com nível alinhado e prefixo, além de uma variante silenciosa para testes e execuções sem saída.",
+      "tags": ["logging", "utility", "factory", "transcriber"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/src/logger.ts"
+    },
+    {
+      "id": "class:apps/transcriber/src/api/http-worker-api.ts:HttpWorkerApi",
+      "type": "class",
+      "name": "HttpWorkerApi",
+      "summary": "Cliente concreto de `WorkerApi` que implementa `next`, `renew` e `deliver` via POST autenticado, mapeando 401/403, 409 e 413 para erros específicos do worker.",
+      "tags": ["http-client", "worker-api", "adapter", "authentication", "error-mapping"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 16, "endLine": 54 }
+    },
+    {
+      "id": "class:apps/transcriber/src/cache/audio-cache.ts:AudioCache",
+      "type": "class",
+      "name": "AudioCache",
+      "summary": "Gerencia o diretório de áudios em cache: `find` resolve o arquivo de um vídeo por prefixo e `cleanup` apaga os que passaram do TTL, devolvendo os nomes removidos.",
+      "tags": ["cache", "filesystem", "retention", "utility", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 12, "endLine": 41 }
+    },
+    {
+      "id": "class:apps/transcriber/src/config.ts:ConfigError",
+      "type": "class",
+      "name": "ConfigError",
+      "summary": "Erro de configuração que agrega a lista de problemas encontrados numa única mensagem, permitindo reportar todas as variáveis inválidas de uma vez.",
+      "tags": ["error-handling", "configuration", "validation", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 6, "endLine": 11 }
+    },
+    {
+      "id": "function:apps/transcriber/src/config.ts:loadConfig",
+      "type": "function",
+      "name": "loadConfig",
+      "summary": "Lê as variáveis de ambiente do transcriber, valida URL, chave de dispositivo e números positivos, e devolve a configuração tipada com caminhos derivados do home e do diretório de trabalho.",
+      "tags": ["configuration", "validation", "environment", "factory", "transcriber"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 40, "endLine": 98 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/command-runner.ts:runCommand",
+      "type": "function",
+      "name": "runCommand",
+      "summary": "Executa um comando com argumentos e ambiente opcionais, coleta stdout/stderr em buffers e encerra o processo filho quando o `AbortSignal` dispara. Em falha, rejeita com as últimas linhas da saída para diagnóstico.",
+      "tags": ["process-execution", "abort-signal", "error-handling", "utility", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 14, "endLine": 38 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/diarization-json.ts:parseDiarization",
+      "type": "function",
+      "name": "parseDiarization",
+      "summary": "Extrai a lista JSON do stdout do pyannote e a converte em turnos de fala com falante, início, fim e texto, ignorando itens malformados.",
+      "tags": ["parser", "diarization", "json", "validation", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 5, "endLine": 17 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/local-tools.ts:withWav",
+      "type": "function",
+      "name": "withWav",
+      "summary": "Prepara uma pasta temporária, converte o áudio de entrada para WAV 16 kHz mono com ffmpeg e entrega o caminho ao callback, removendo a pasta ao final mesmo em erro.",
+      "tags": ["audio-processing", "filesystem", "ffmpeg", "resource-cleanup", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 10, "endLine": 20 }
+    },
+    {
+      "id": "class:apps/transcriber/src/executors/local-tools.ts:WhisperCpp",
+      "type": "class",
+      "name": "WhisperCpp",
+      "summary": "Implementa a porta `Whisper` executando o `whisper-cli` sobre um WAV temporário e devolvendo os textos temporizados do JSON gerado.",
+      "tags": ["whisper", "adapter", "process-execution", "transcription", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 32, "endLine": 46 }
+    },
+    {
+      "id": "class:apps/transcriber/src/executors/local-tools.ts:PyannoteDiarizer",
+      "type": "class",
+      "name": "PyannoteDiarizer",
+      "summary": "Implementa a porta `Diarizer` chamando o script Python do pyannote no WAV temporário, sem GPU, e interpretando o stdout como turnos de fala.",
+      "tags": ["pyannote", "adapter", "diarization", "process-execution", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 62, "endLine": 75 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/whisper-json.ts:parseWhisperJson",
+      "type": "function",
+      "name": "parseWhisperJson",
+      "summary": "Achata os segmentos da saída do whisper.cpp em uma lista de textos temporizados e descarta segmentos anotados apenas com sons entre colchetes ou parênteses.",
+      "tags": ["parser", "whisper", "json", "transcription", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 5, "endLine": 19 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/ytdlp-json.ts:heatmapOf",
+      "type": "function",
+      "name": "heatmapOf",
+      "summary": "Normaliza o heatmap de momentos mais vistos do vídeo em pares de início e duração válidos, descartando entradas incompletas.",
+      "tags": ["parser", "ytdlp", "json", "metadata", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 13, "endLine": 22 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseMetadata",
+      "type": "function",
+      "name": "parseMetadata",
+      "summary": "Ponto de entrada do parser de metadata do yt-dlp: reúne título, canal, duração, capítulos, descrição, legendas humanas, heatmap e tamanho do áudio num objeto tipado.",
+      "tags": ["parser", "ytdlp", "metadata", "json", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 44, "endLine": 60 }
+    },
+    {
+      "id": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseComments",
+      "type": "function",
+      "name": "parseComments",
+      "summary": "Valida e normaliza a lista de comentários trazida pelo yt-dlp, mantendo apenas autor, texto, curtidas e respostas com valores numéricos.",
+      "tags": ["parser", "ytdlp", "comments", "json", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 63, "endLine": 78 }
+    },
+    {
+      "id": "class:apps/transcriber/src/executors/ytdlp.ts:RealYtDlp",
+      "type": "class",
+      "name": "RealYtDlp",
+      "summary": "Adaptador do yt-dlp que centraliza a montagem de argumentos comuns e expõe `update`, `metadata`, `downloadAudio`, `downloadSubtitles` e `comments`, reaproveitando o `CommandRunner` injetado.",
+      "tags": ["ytdlp", "adapter", "download", "process-execution", "transcriber"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 23, "endLine": 112 }
+    },
+    {
+      "id": "class:apps/transcriber/src/lease-keeper.ts:LeaseKeeper",
+      "type": "class",
+      "name": "LeaseKeeper",
+      "summary": "Timer que renova periodicamente o lease do job enviando estágio e percentual; em perda do lease para o processo, notifica via callback para o worker abortar o trabalho.",
+      "tags": ["lease", "heartbeat", "scheduling", "worker", "transcriber"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 12, "endLine": 72 }
+    },
+    {
+      "id": "function:apps/transcriber/src/logger.ts:createLogger",
+      "type": "function",
+      "name": "createLogger",
+      "summary": "Cria um logger com `info`, `warn` e `error` que formatam nível alinhado e prefixo antes de delegar a escrita à função injetada.",
+      "tags": ["logging", "factory", "utility", "transcriber"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 13, "endLine": 21 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/transcriber/src/api/http-worker-api.ts",
+      "target": "class:apps/transcriber/src/api/http-worker-api.ts:HttpWorkerApi",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/api/http-worker-api.ts",
+      "target": "class:apps/transcriber/src/api/http-worker-api.ts:HttpWorkerApi",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/cache/audio-cache.ts",
+      "target": "class:apps/transcriber/src/cache/audio-cache.ts:AudioCache",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/cache/audio-cache.ts",
+      "target": "class:apps/transcriber/src/cache/audio-cache.ts:AudioCache",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/config.ts",
+      "target": "class:apps/transcriber/src/config.ts:ConfigError",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/config.ts",
+      "target": "class:apps/transcriber/src/config.ts:ConfigError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/config.ts",
+      "target": "function:apps/transcriber/src/config.ts:loadConfig",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/config.ts",
+      "target": "function:apps/transcriber/src/config.ts:loadConfig",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/command-runner.ts",
+      "target": "function:apps/transcriber/src/executors/command-runner.ts:runCommand",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/command-runner.ts",
+      "target": "function:apps/transcriber/src/executors/command-runner.ts:runCommand",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "target": "function:apps/transcriber/src/executors/diarization-json.ts:parseDiarization",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "target": "function:apps/transcriber/src/executors/diarization-json.ts:parseDiarization",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "function:apps/transcriber/src/executors/local-tools.ts:withWav",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "class:apps/transcriber/src/executors/local-tools.ts:WhisperCpp",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "class:apps/transcriber/src/executors/local-tools.ts:WhisperCpp",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "class:apps/transcriber/src/executors/local-tools.ts:PyannoteDiarizer",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "class:apps/transcriber/src/executors/local-tools.ts:PyannoteDiarizer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "target": "function:apps/transcriber/src/executors/whisper-json.ts:parseWhisperJson",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "target": "function:apps/transcriber/src/executors/whisper-json.ts:parseWhisperJson",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:heatmapOf",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseMetadata",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseMetadata",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseComments",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseComments",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "target": "class:apps/transcriber/src/executors/ytdlp.ts:RealYtDlp",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "target": "class:apps/transcriber/src/executors/ytdlp.ts:RealYtDlp",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/lease-keeper.ts",
+      "target": "class:apps/transcriber/src/lease-keeper.ts:LeaseKeeper",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/lease-keeper.ts",
+      "target": "class:apps/transcriber/src/lease-keeper.ts:LeaseKeeper",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/logger.ts",
+      "target": "function:apps/transcriber/src/logger.ts:createLogger",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/logger.ts",
+      "target": "function:apps/transcriber/src/logger.ts:createLogger",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/api/http-worker-api.test.ts",
+      "target": "file:apps/transcriber/src/api/http-worker-api.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/api/http-worker-api.test.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/api/http-worker-api.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/cache/audio-cache.test.ts",
+      "target": "file:apps/transcriber/src/cache/audio-cache.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/cache/audio-cache.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/config.test.ts",
+      "target": "file:apps/transcriber/src/config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/config.ts",
+      "target": "file:apps/transcriber/src/service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/error-message.test.ts",
+      "target": "file:apps/transcriber/src/error-message.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/command-runner.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/diarization-json.test.ts",
+      "target": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "target": "file:apps/transcriber/src/executors/json-guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "target": "file:apps/transcriber/src/types.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.test.ts",
+      "target": "file:apps/transcriber/src/executors/command-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.test.ts",
+      "target": "file:apps/transcriber/src/executors/local-tools.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "file:apps/transcriber/src/executors/command-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "file:apps/transcriber/src/executors/diarization-json.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/local-tools.ts",
+      "target": "file:apps/transcriber/src/types.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/whisper-json.test.ts",
+      "target": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "target": "file:apps/transcriber/src/executors/json-guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/whisper-json.ts",
+      "target": "file:apps/transcriber/src/types.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.test.ts",
+      "target": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "file:apps/transcriber/src/executors/json-guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "target": "file:apps/transcriber/src/types.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.test.ts",
+      "target": "file:apps/transcriber/src/executors/command-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.test.ts",
+      "target": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "target": "file:apps/transcriber/src/executors/command-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "target": "file:apps/transcriber/src/executors/ytdlp-json.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/executors/ytdlp.ts",
+      "target": "file:apps/transcriber/src/types.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/lease-keeper.ts",
+      "target": "file:apps/transcriber/src/error-message.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/lease-keeper.ts",
+      "target": "file:apps/transcriber/src/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/transcriber/src/lease-keeper.ts",
+      "target": "file:apps/transcriber/src/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/transcriber/src/executors/local-tools.ts:WhisperCpp",
+      "target": "function:apps/transcriber/src/executors/whisper-json.ts:parseWhisperJson",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/transcriber/src/executors/local-tools.ts:PyannoteDiarizer",
+      "target": "function:apps/transcriber/src/executors/diarization-json.ts:parseDiarization",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/transcriber/src/executors/ytdlp.ts:RealYtDlp",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseMetadata",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "class:apps/transcriber/src/executors/ytdlp.ts:RealYtDlp",
+      "target": "function:apps/transcriber/src/executors/ytdlp-json.ts:parseComments",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

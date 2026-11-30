@@ -1,0 +1,198 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/domain/agent/ports/entity-batch-writer.ts",
+      "language": "typescript",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/entities/artifact.entity.test.ts",
+      "language": "typescript",
+      "sizeLines": 452,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/entities/artifact.entity.ts",
+      "language": "typescript",
+      "sizeLines": 276,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "language": "typescript",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/artifact-repository.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/food-generation-repository.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/workout-catalog.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/agent-file-data.ts",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts",
+      "language": "typescript",
+      "sizeLines": 275,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/artifact-type-registry.ts",
+      "language": "typescript",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/food-data.test.ts",
+      "language": "typescript",
+      "sizeLines": 309,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/food-data.ts",
+      "language": "typescript",
+      "sizeLines": 248,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/sleep-data.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/text-data.ts",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/training-data.ts",
+      "language": "typescript",
+      "sizeLines": 183,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/workout-data.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/value-objects/artifact-id.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/domain/projects/ports/project-query.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/domain/agent/ports/entity-batch-writer.ts": [
+      "apps/api/src/domain/artifacts/entities/artifact.entity.ts",
+      "apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "apps/api/src/domain/tasks/entities/task.entity.ts"
+    ],
+    "apps/api/src/domain/artifacts/entities/artifact.entity.test.ts": [
+      "apps/api/src/domain/artifacts/entities/artifact.entity.ts",
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    ],
+    "apps/api/src/domain/artifacts/entities/artifact.entity.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "apps/api/src/domain/artifacts/types/artifact-type-registry.ts",
+      "apps/api/src/domain/artifacts/value-objects/artifact-id.ts",
+      "apps/api/src/domain/tasks/value-objects/tag-list.ts"
+    ],
+    "apps/api/src/domain/artifacts/errors/artifact.errors.ts": [],
+    "apps/api/src/domain/artifacts/ports/artifact-repository.ts": [
+      "apps/api/src/domain/artifacts/entities/artifact.entity.ts"
+    ],
+    "apps/api/src/domain/artifacts/ports/food-generation-repository.ts": [
+      "apps/api/src/domain/artifacts/entities/artifact.entity.ts",
+      "apps/api/src/domain/artifacts/types/food-data.ts"
+    ],
+    "apps/api/src/domain/artifacts/ports/workout-catalog.ts": [
+      "apps/api/src/domain/artifacts/types/training-data.ts",
+      "apps/api/src/domain/artifacts/types/workout-data.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/agent-file-data.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "apps/api/src/domain/artifacts/types/agent-file-data.ts",
+      "apps/api/src/domain/artifacts/types/artifact-type-registry.ts",
+      "apps/api/src/domain/artifacts/types/sleep-data.ts",
+      "apps/api/src/domain/artifacts/types/text-data.ts",
+      "apps/api/src/domain/artifacts/types/training-data.ts",
+      "apps/api/src/domain/artifacts/types/workout-data.ts",
+      "apps/api/src/domain/sets.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/artifact-type-registry.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "apps/api/src/domain/artifacts/types/agent-file-data.ts",
+      "apps/api/src/domain/artifacts/types/food-data.ts",
+      "apps/api/src/domain/artifacts/types/sleep-data.ts",
+      "apps/api/src/domain/artifacts/types/text-data.ts",
+      "apps/api/src/domain/artifacts/types/training-data.ts",
+      "apps/api/src/domain/artifacts/types/workout-data.ts",
+      "apps/api/src/domain/sets.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/artifact-writes.ts": [
+      "apps/api/src/domain/artifacts/entities/artifact.entity.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/food-data.test.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "apps/api/src/domain/artifacts/types/food-data.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/food-data.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/sleep-data.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/text-data.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/training-data.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    ],
+    "apps/api/src/domain/artifacts/types/workout-data.ts": [
+      "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "apps/api/src/domain/artifacts/types/training-data.ts"
+    ],
+    "apps/api/src/domain/artifacts/value-objects/artifact-id.ts": [],
+    "apps/api/src/domain/projects/ports/project-query.ts": [
+      "apps/api/src/domain/projects/types/project.ts"
+    ]
+  }
+}

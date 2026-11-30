@@ -1,0 +1,5191 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 240,
+      "nonEmptyLines": 219,
+      "functions": [
+        {
+          "name": "TaskEditArtifactsSection",
+          "startLine": 35,
+          "endLine": 75,
+          "params": [
+            "{ draft, onChange }"
+          ]
+        },
+        {
+          "name": "LinkPicker",
+          "startLine": 112,
+          "endLine": 132,
+          "params": [
+            "{ kind, list, onChange }"
+          ]
+        },
+        {
+          "name": "artifactSource",
+          "startLine": 135,
+          "endLine": 137,
+          "params": [
+            "kind"
+          ]
+        },
+        {
+          "name": "ArtifactPickerDialog",
+          "startLine": 151,
+          "endLine": 167,
+          "params": [
+            "{ kind, linkedIds, onPick, onClose }"
+          ]
+        },
+        {
+          "name": "textFilter",
+          "startLine": 170,
+          "endLine": 172,
+          "params": [
+            "query"
+          ]
+        },
+        {
+          "name": "searchOwnArtifacts",
+          "startLine": 175,
+          "endLine": 177,
+          "params": [
+            "query"
+          ]
+        },
+        {
+          "name": "searchFoods",
+          "startLine": 180,
+          "endLine": 184,
+          "params": [
+            "query"
+          ]
+        },
+        {
+          "name": "searchExercises",
+          "startLine": 187,
+          "endLine": 189,
+          "params": [
+            "query"
+          ]
+        },
+        {
+          "name": "ChoiceView",
+          "startLine": 192,
+          "endLine": 203,
+          "params": [
+            "{ artifact }"
+          ]
+        },
+        {
+          "name": "ArtifactMeta",
+          "startLine": 205,
+          "endLine": 215,
+          "params": [
+            "{ item, hasPosition }"
+          ]
+        },
+        {
+          "name": "StepButton",
+          "startLine": 226,
+          "endLine": 240,
+          "params": [
+            "{ item, list, step, label, onChange }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditArtifactsSection",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "artifactSource",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactPickerDialog",
+          "line": 151,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditArtifactsSection",
+          "callee": "draftArtifactPositions",
+          "lineNumber": 37
+        },
+        {
+          "caller": "TaskEditArtifactsSection",
+          "callee": "list.map",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TaskEditArtifactsSection",
+          "callee": "onChange",
+          "lineNumber": 57
+        },
+        {
+          "caller": "TaskEditArtifactsSection",
+          "callee": "setCopyQuantity",
+          "lineNumber": 57
+        },
+        {
+          "caller": "TaskEditArtifactsSection",
+          "callee": "onChange",
+          "lineNumber": 67
+        },
+        {
+          "caller": "TaskEditArtifactsSection",
+          "callee": "removeDraftArtifact",
+          "lineNumber": 67
+        },
+        {
+          "caller": "LinkPicker",
+          "callee": "useState",
+          "lineNumber": 113
+        },
+        {
+          "caller": "LinkPicker",
+          "callee": "artifactSource",
+          "lineNumber": 114
+        },
+        {
+          "caller": "pick",
+          "callee": "onChange",
+          "lineNumber": 118
+        },
+        {
+          "caller": "pick",
+          "callee": "addFoodCopy",
+          "lineNumber": 118
+        },
+        {
+          "caller": "pick",
+          "callee": "crypto.randomUUID",
+          "lineNumber": 118
+        },
+        {
+          "caller": "pick",
+          "callee": "addDraftArtifact",
+          "lineNumber": 118
+        },
+        {
+          "caller": "LinkPicker",
+          "callee": "setPicking",
+          "lineNumber": 124
+        },
+        {
+          "caller": "LinkPicker",
+          "callee": "list.map",
+          "lineNumber": 128
+        },
+        {
+          "caller": "LinkPicker",
+          "callee": "setPicking",
+          "lineNumber": 128
+        },
+        {
+          "caller": "ArtifactPickerDialog",
+          "callee": "artifactSource",
+          "lineNumber": 152
+        },
+        {
+          "caller": "ArtifactPickerDialog",
+          "callee": "linkedIds.includes",
+          "lineNumber": 161
+        },
+        {
+          "caller": "searchOwnArtifacts",
+          "callee": "listArtifacts",
+          "lineNumber": 176
+        },
+        {
+          "caller": "searchOwnArtifacts",
+          "callee": "textFilter",
+          "lineNumber": 176
+        },
+        {
+          "caller": "searchFoods",
+          "callee": "Promise.all([listArtifacts({ type: \"food\", scope: \"global\", ...textFilter(query) }), listArtifacts({ type: \"food\", ...textFilter(query) })]).then",
+          "lineNumber": 181
+        },
+        {
+          "caller": "searchFoods",
+          "callee": "Promise.all",
+          "lineNumber": 181
+        },
+        {
+          "caller": "searchFoods",
+          "callee": "listArtifacts",
+          "lineNumber": 181
+        },
+        {
+          "caller": "searchFoods",
+          "callee": "textFilter",
+          "lineNumber": 181
+        },
+        {
+          "caller": "searchFoods",
+          "callee": "listArtifacts",
+          "lineNumber": 181
+        },
+        {
+          "caller": "searchFoods",
+          "callee": "textFilter",
+          "lineNumber": 181
+        },
+        {
+          "caller": "searchExercises",
+          "callee": "listArtifacts",
+          "lineNumber": 188
+        },
+        {
+          "caller": "searchExercises",
+          "callee": "textFilter",
+          "lineNumber": 188
+        },
+        {
+          "caller": "ChoiceView",
+          "callee": "Math.round",
+          "lineNumber": 199
+        },
+        {
+          "caller": "StepButton",
+          "callee": "moveDraftArtifact",
+          "lineNumber": 227
+        },
+        {
+          "caller": "StepButton",
+          "callee": "sameArtifactLinks",
+          "lineNumber": 234
+        },
+        {
+          "caller": "StepButton",
+          "callee": "onChange",
+          "lineNumber": 235
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 3,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 104,
+      "nonEmptyLines": 96,
+      "functions": [
+        {
+          "name": "TaskEditHeaderFields",
+          "startLine": 32,
+          "endLine": 104,
+          "params": [
+            "{ draft, errors, onChange }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditHeaderFields",
+          "line": 32,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "humanStatusOptions",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "statuses.map",
+          "lineNumber": 34
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "taskStatusName",
+          "lineNumber": 34
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "statusOptions.push",
+          "lineNumber": 35
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "KINDS.map",
+          "lineNumber": 45
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "visualForItemType",
+          "lineNumber": 45
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "onChange",
+          "lineNumber": 46
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "onChange",
+          "lineNumber": 63
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "Boolean",
+          "lineNumber": 73
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "onChange",
+          "lineNumber": 75
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "taskStatusName",
+          "lineNumber": 80
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "PRIORITY_ORDER.map",
+          "lineNumber": 91
+        },
+        {
+          "caller": "TaskEditHeaderFields",
+          "callee": "onChange",
+          "lineNumber": 92
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 210,
+      "nonEmptyLines": 198,
+      "functions": [
+        {
+          "name": "TaskEditHierarchySection",
+          "startLine": 36,
+          "endLine": 127,
+          "params": [
+            "{ taskId, userId, draft, onChange }"
+          ]
+        },
+        {
+          "name": "LinkedTasksPicker",
+          "startLine": 154,
+          "endLine": 201,
+          "params": [
+            "{ title, addLabel, searchLabel, removeLabel, emptyLabel, ids, canAdd, excluded, cards, loadFailed, now, userId, onPick, onDrop }"
+          ]
+        },
+        {
+          "name": "LinkedTaskGlyph",
+          "startLine": 204,
+          "endLine": 210,
+          "params": [
+            "{ card }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditHierarchySection",
+          "line": 36,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "useNow",
+          "lineNumber": 37
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "useState",
+          "lineNumber": 38
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "useState",
+          "lineNumber": 39
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "[...new Set(linked)].filter",
+          "lineNumber": 42
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "missing.join",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "useEffect",
+          "lineNumber": 45
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "missingKey.split",
+          "lineNumber": 48
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "getTask(id)\n        .then((task) => {\n          if (!stale) setCards((current) => ({ ...current, [id]: task }));\n        })\n        .catch",
+          "lineNumber": 49
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "getTask(id)\n        .then",
+          "lineNumber": 49
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "getTask",
+          "lineNumber": 49
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "setCards",
+          "lineNumber": 51
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "setLoadFailed",
+          "lineNumber": 54
+        },
+        {
+          "caller": "remember",
+          "callee": "setCards",
+          "lineNumber": 63
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "remember",
+          "lineNumber": 93
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "onChange",
+          "lineNumber": 94
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "onChange",
+          "lineNumber": 96
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "draft.subtaskIds.some",
+          "lineNumber": 100
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "remember",
+          "lineNumber": 118
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "picked.map((card) => card.id).filter",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "picked.map",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "draft.subtaskIds.includes",
+          "lineNumber": 119
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "onChange",
+          "lineNumber": 120
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "onChange",
+          "lineNumber": 122
+        },
+        {
+          "caller": "TaskEditHierarchySection",
+          "callee": "draft.subtaskIds.filter",
+          "lineNumber": 122
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "useState",
+          "lineNumber": 155
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "ids.map",
+          "lineNumber": 161
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "cardWhenLabel",
+          "lineNumber": 172
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "removeLabel",
+          "lineNumber": 176
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "onDrop",
+          "lineNumber": 176
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "setPicking",
+          "lineNumber": 184
+        },
+        {
+          "caller": "LinkedTasksPicker",
+          "callee": "setPicking",
+          "lineNumber": 196
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 82,
+      "nonEmptyLines": 76,
+      "functions": [
+        {
+          "name": "TaskEditInfoSection",
+          "startLine": 24,
+          "endLine": 82,
+          "params": [
+            "{ draft, errors, onChange, children }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditInfoSection",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "Boolean",
+          "lineNumber": 38
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "onChange",
+          "lineNumber": 40
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "Boolean",
+          "lineNumber": 46
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "onChange",
+          "lineNumber": 48
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "Boolean",
+          "lineNumber": 61
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "onChange",
+          "lineNumber": 63
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "Boolean",
+          "lineNumber": 69
+        },
+        {
+          "caller": "TaskEditInfoSection",
+          "callee": "onChange",
+          "lineNumber": 71
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditLocationSection.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 116,
+      "nonEmptyLines": 93,
+      "functions": [
+        {
+          "name": "Harness",
+          "startLine": 11,
+          "endLine": 14,
+          "params": [
+            "{ initial = \"\" }"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "Harness",
+          "callee": "useState",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 137,
+      "nonEmptyLines": 129,
+      "functions": [
+        {
+          "name": "TaskEditLocationSection",
+          "startLine": 26,
+          "endLine": 137,
+          "params": [
+            "{ value, error, onChange }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditLocationSection",
+          "line": 26,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "useId",
+          "lineNumber": 27
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "useState",
+          "lineNumber": 28
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "useState",
+          "lineNumber": 29
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "useState",
+          "lineNumber": 30
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "useState",
+          "lineNumber": 32
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "typed.trim",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "useEffect",
+          "lineNumber": 36
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setTimeout",
+          "lineNumber": 39
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "searchPlaces(query, SUGGESTION_LIMIT)\n        .then((places) => {\n          if (stale) return;\n          setFound(places);\n          setHighlighted(0);\n        })\n        .catch",
+          "lineNumber": 40
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "searchPlaces(query, SUGGESTION_LIMIT)\n        .then",
+          "lineNumber": 40
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "searchPlaces",
+          "lineNumber": 40
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setFound",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setHighlighted",
+          "lineNumber": 44
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setFound",
+          "lineNumber": 47
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "clearTimeout",
+          "lineNumber": 52
+        },
+        {
+          "caller": "choose",
+          "callee": "onChange",
+          "lineNumber": 57
+        },
+        {
+          "caller": "choose",
+          "callee": "setTyped",
+          "lineNumber": 58
+        },
+        {
+          "caller": "choose",
+          "callee": "setFound",
+          "lineNumber": 59
+        },
+        {
+          "caller": "choose",
+          "callee": "setOpen",
+          "lineNumber": 60
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "event.preventDefault",
+          "lineNumber": 65
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "setHighlighted",
+          "lineNumber": 66
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "event.preventDefault",
+          "lineNumber": 68
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "setHighlighted",
+          "lineNumber": 69
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "event.preventDefault",
+          "lineNumber": 72
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "choose",
+          "lineNumber": 73
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "setOpen",
+          "lineNumber": 75
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "Boolean",
+          "lineNumber": 91
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "onChange",
+          "lineNumber": 98
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setTyped",
+          "lineNumber": 99
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setOpen",
+          "lineNumber": 100
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setOpen",
+          "lineNumber": 103
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "setOpen",
+          "lineNumber": 104
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "shown.map",
+          "lineNumber": 110
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "event.preventDefault",
+          "lineNumber": 120
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "choose",
+          "lineNumber": 121
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "value.trim",
+          "lineNumber": 130
+        },
+        {
+          "caller": "TaskEditLocationSection",
+          "callee": "mapsUrl",
+          "lineNumber": 131
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 39,
+      "functions": [
+        {
+          "name": "TaskEditPersistentSection",
+          "startLine": 22,
+          "endLine": 43,
+          "params": [
+            "{ draft, onChange }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditPersistentSection",
+          "line": 22,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditPersistentSection",
+          "callee": "CHOICES.map",
+          "lineNumber": 28
+        },
+        {
+          "caller": "TaskEditPersistentSection",
+          "callee": "onChange",
+          "lineNumber": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 56,
+      "nonEmptyLines": 51,
+      "functions": [
+        {
+          "name": "TaskEditProjectField",
+          "startLine": 24,
+          "endLine": 56,
+          "params": [
+            "{ draft, onChange }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditProjectField",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditProjectField",
+          "callee": "useState",
+          "lineNumber": 25
+        },
+        {
+          "caller": "TaskEditProjectField",
+          "callee": "useRef",
+          "lineNumber": 26
+        },
+        {
+          "caller": "TaskEditProjectField",
+          "callee": "useId",
+          "lineNumber": 27
+        },
+        {
+          "caller": "TaskEditProjectField",
+          "callee": "setPicking",
+          "lineNumber": 41
+        },
+        {
+          "caller": "TaskEditProjectField",
+          "callee": "onChange",
+          "lineNumber": 50
+        },
+        {
+          "caller": "TaskEditProjectField",
+          "callee": "setPicking",
+          "lineNumber": 51
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 380,
+      "nonEmptyLines": 358,
+      "functions": [
+        {
+          "name": "TaskEditRecurrenceSection",
+          "startLine": 67,
+          "endLine": 221,
+          "params": [
+            "{ task, draft, recurrence, errors, onSeriesDeleted }"
+          ]
+        },
+        {
+          "name": "RuleBlock",
+          "startLine": 224,
+          "endLine": 249,
+          "params": [
+            "{ summary, meta, open, onToggle, children }"
+          ]
+        },
+        {
+          "name": "RuleEditor",
+          "startLine": 252,
+          "endLine": 354,
+          "params": [
+            "{ draft, errors, onChange }"
+          ]
+        },
+        {
+          "name": "unitOf",
+          "startLine": 356,
+          "endLine": 368,
+          "params": [
+            "frequency",
+            "interval"
+          ]
+        },
+        {
+          "name": "creationSummary",
+          "startLine": 371,
+          "endLine": 374,
+          "params": [
+            "draft",
+            "form"
+          ]
+        },
+        {
+          "name": "creationMeta",
+          "startLine": 376,
+          "endLine": 380,
+          "params": [
+            "draft",
+            "form"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditRecurrenceSection",
+          "line": 67,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "useState",
+          "lineNumber": 68
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "useState",
+          "lineNumber": 69
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "useState",
+          "lineNumber": 70
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "useState",
+          "lineNumber": 71
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "scheduleAfterTask",
+          "lineNumber": 77
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrence.setDraft",
+          "lineNumber": 86
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "emptyRecurrenceDraft",
+          "lineNumber": 86
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setOpen",
+          "lineNumber": 87
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "creationSummary",
+          "lineNumber": 97
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "creationMeta",
+          "lineNumber": 98
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setOpen",
+          "lineNumber": 100
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrence.setDraft",
+          "lineNumber": 104
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrence.setDraft",
+          "lineNumber": 115
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setOpen",
+          "lineNumber": 116
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrenceLines",
+          "lineNumber": 156
+        },
+        {
+          "caller": "remove",
+          "callee": "setDeleting",
+          "lineNumber": 160
+        },
+        {
+          "caller": "remove",
+          "callee": "setDeleteFailed",
+          "lineNumber": 161
+        },
+        {
+          "caller": "remove",
+          "callee": "deleteRecurrence",
+          "lineNumber": 163
+        },
+        {
+          "caller": "remove",
+          "callee": "setConfirming",
+          "lineNumber": 164
+        },
+        {
+          "caller": "remove",
+          "callee": "onSeriesDeleted",
+          "lineNumber": 165
+        },
+        {
+          "caller": "remove",
+          "callee": "setDeleteFailed",
+          "lineNumber": 167
+        },
+        {
+          "caller": "remove",
+          "callee": "setDeleting",
+          "lineNumber": 169
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setOpen",
+          "lineNumber": 179
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrence.setDraft",
+          "lineNumber": 183
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrence.setDraft",
+          "lineNumber": 190
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "recurrenceDraftFromRule",
+          "lineNumber": 190
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setOpen",
+          "lineNumber": 191
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setConfirming",
+          "lineNumber": 203
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "setConfirming",
+          "lineNumber": 211
+        },
+        {
+          "caller": "TaskEditRecurrenceSection",
+          "callee": "remove",
+          "lineNumber": 212
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "unitOf",
+          "lineNumber": 257
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "onChange",
+          "lineNumber": 267
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "onChange",
+          "lineNumber": 281
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "Number",
+          "lineNumber": 281
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "WEEKDAYS.map",
+          "lineNumber": 292
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "onChange",
+          "lineNumber": 301
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "onChange",
+          "lineNumber": 322
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "Number",
+          "lineNumber": 322
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "String",
+          "lineNumber": 333
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "MONTHS.map",
+          "lineNumber": 334
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "String",
+          "lineNumber": 334
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "onChange",
+          "lineNumber": 335
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "Number",
+          "lineNumber": 335
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "Boolean",
+          "lineNumber": 346
+        },
+        {
+          "caller": "RuleEditor",
+          "callee": "onChange",
+          "lineNumber": 348
+        },
+        {
+          "caller": "creationSummary",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 373
+        },
+        {
+          "caller": "creationSummary",
+          "callee": "buildRecurrenceRule",
+          "lineNumber": 373
+        },
+        {
+          "caller": "creationSummary",
+          "callee": "browserTimeZone",
+          "lineNumber": 373
+        },
+        {
+          "caller": "creationMeta",
+          "callee": "shortDate(form.startDate).toLowerCase",
+          "lineNumber": 377
+        },
+        {
+          "caller": "creationMeta",
+          "callee": "shortDate",
+          "lineNumber": 377
+        },
+        {
+          "caller": "creationMeta",
+          "callee": "shortDate(draft.endsOn).toLowerCase",
+          "lineNumber": 378
+        },
+        {
+          "caller": "creationMeta",
+          "callee": "shortDate",
+          "lineNumber": 378
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 1,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 123,
+      "nonEmptyLines": 115,
+      "functions": [
+        {
+          "name": "TaskEditReminderSection",
+          "startLine": 30,
+          "endLine": 123,
+          "params": [
+            "{ draft, noDeadline = false, error: refusal, onChange }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditReminderSection",
+          "line": 30,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "useState",
+          "lineNumber": 31
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "useState",
+          "lineNumber": 32
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "useState",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "useState",
+          "lineNumber": 34
+        },
+        {
+          "caller": "close",
+          "callee": "setAdding",
+          "lineNumber": 37
+        },
+        {
+          "caller": "close",
+          "callee": "setAmount",
+          "lineNumber": 38
+        },
+        {
+          "caller": "close",
+          "callee": "setUnit",
+          "lineNumber": 39
+        },
+        {
+          "caller": "close",
+          "callee": "setError",
+          "lineNumber": 40
+        },
+        {
+          "caller": "add",
+          "callee": "reminderMinutes",
+          "lineNumber": 44
+        },
+        {
+          "caller": "add",
+          "callee": "Number",
+          "lineNumber": 44
+        },
+        {
+          "caller": "add",
+          "callee": "setError",
+          "lineNumber": 46
+        },
+        {
+          "caller": "add",
+          "callee": "onChange",
+          "lineNumber": 49
+        },
+        {
+          "caller": "add",
+          "callee": "addReminder",
+          "lineNumber": 49
+        },
+        {
+          "caller": "add",
+          "callee": "close",
+          "lineNumber": 50
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "draft.reminders.map",
+          "lineNumber": 59
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "reminderLabel",
+          "lineNumber": 60
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "onChange",
+          "lineNumber": 67
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "removeReminder",
+          "lineNumber": 67
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "setAdding",
+          "lineNumber": 77
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "setAmount",
+          "lineNumber": 98
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "setError",
+          "lineNumber": 99
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "key.preventDefault",
+          "lineNumber": 103
+        },
+        {
+          "caller": "TaskEditReminderSection",
+          "callee": "add",
+          "lineNumber": 104
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 80,
+      "nonEmptyLines": 69,
+      "functions": [
+        {
+          "name": "TaskEditRoute",
+          "startLine": 18,
+          "endLine": 75,
+          "params": [
+            "{ userId, taskId }"
+          ]
+        },
+        {
+          "name": "isMissing",
+          "startLine": 78,
+          "endLine": 80,
+          "params": [
+            "error"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditRoute",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditRoute",
+          "callee": "useMotionRouter",
+          "lineNumber": 19
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "useState",
+          "lineNumber": 20
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "useState",
+          "lineNumber": 21
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "useEffect",
+          "lineNumber": 23
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "setState",
+          "lineNumber": 25
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "getTask(taskId).then",
+          "lineNumber": 26
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "getTask",
+          "lineNumber": 26
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "setTask",
+          "lineNumber": 29
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "setState",
+          "lineNumber": 30
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "setState",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "isMissing",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "useCallback",
+          "lineNumber": 40
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "setTask",
+          "lineNumber": 42
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "getTask",
+          "lineNumber": 42
+        },
+        {
+          "caller": "leave",
+          "callee": "router.replace",
+          "lineNumber": 49
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "useEffect",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "router.prefetch",
+          "lineNumber": 54
+        },
+        {
+          "caller": "frame",
+          "callee": "router.back",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "frame",
+          "lineNumber": 69
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "frame",
+          "lineNumber": 70
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "frame",
+          "lineNumber": 71
+        },
+        {
+          "caller": "TaskEditRoute",
+          "callee": "frame",
+          "lineNumber": 72
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditView.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 199,
+      "nonEmptyLines": 190,
+      "functions": [
+        {
+          "name": "TaskEditView",
+          "startLine": 61,
+          "endLine": 193,
+          "params": [
+            "{ task: loaded, userId, initialName, onReload, onLeave }"
+          ]
+        },
+        {
+          "name": "failureMessage",
+          "startLine": 196,
+          "endLine": 199,
+          "params": [
+            "cause",
+            "editing"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskEditView",
+          "line": 61,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskEditView",
+          "callee": "useTaskDraft",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useRecurrenceDraft",
+          "lineNumber": 64
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useState",
+          "lineNumber": 65
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useState",
+          "lineNumber": 66
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useState",
+          "lineNumber": 67
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useState",
+          "lineNumber": 68
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useState",
+          "lineNumber": 70
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "useRef",
+          "lineNumber": 72
+        },
+        {
+          "caller": "save",
+          "callee": "validateTaskDraft",
+          "lineNumber": 76
+        },
+        {
+          "caller": "save",
+          "callee": "scheduleAfterTask",
+          "lineNumber": 80
+        },
+        {
+          "caller": "save",
+          "callee": "validateNewRecurrence",
+          "lineNumber": 83
+        },
+        {
+          "caller": "save",
+          "callee": "validateSeriesEdit",
+          "lineNumber": 84
+        },
+        {
+          "caller": "save",
+          "callee": "setErrors",
+          "lineNumber": 85
+        },
+        {
+          "caller": "save",
+          "callee": "setRecurrenceErrors",
+          "lineNumber": 86
+        },
+        {
+          "caller": "save",
+          "callee": "Object.keys",
+          "lineNumber": 87
+        },
+        {
+          "caller": "save",
+          "callee": "Object.keys",
+          "lineNumber": 87
+        },
+        {
+          "caller": "save",
+          "callee": "buildTaskPatch",
+          "lineNumber": 89
+        },
+        {
+          "caller": "save",
+          "callee": "planSeriesEdit",
+          "lineNumber": 91
+        },
+        {
+          "caller": "save",
+          "callee": "buildCreateRecurrenceInput",
+          "lineNumber": 93
+        },
+        {
+          "caller": "save",
+          "callee": "browserTimeZone",
+          "lineNumber": 93
+        },
+        {
+          "caller": "save",
+          "callee": "onLeave",
+          "lineNumber": 95
+        },
+        {
+          "caller": "save",
+          "callee": "setSaving",
+          "lineNumber": 100
+        },
+        {
+          "caller": "save",
+          "callee": "setFailure",
+          "lineNumber": 101
+        },
+        {
+          "caller": "save",
+          "callee": "createRecurrence",
+          "lineNumber": 106
+        },
+        {
+          "caller": "save",
+          "callee": "editRecurrence",
+          "lineNumber": 107
+        },
+        {
+          "caller": "save",
+          "callee": "updateTask",
+          "lineNumber": 108
+        },
+        {
+          "caller": "save",
+          "callee": "createRecurrence",
+          "lineNumber": 110
+        },
+        {
+          "caller": "save",
+          "callee": "createTask",
+          "lineNumber": 113
+        },
+        {
+          "caller": "save",
+          "callee": "buildCreateTaskInput",
+          "lineNumber": 113
+        },
+        {
+          "caller": "save",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 115
+        },
+        {
+          "caller": "save",
+          "callee": "onLeave",
+          "lineNumber": 116
+        },
+        {
+          "caller": "save",
+          "callee": "setSaving",
+          "lineNumber": 119
+        },
+        {
+          "caller": "save",
+          "callee": "onReload",
+          "lineNumber": 121
+        },
+        {
+          "caller": "save",
+          "callee": "recurrence.reloadSeries",
+          "lineNumber": 122
+        },
+        {
+          "caller": "save",
+          "callee": "setFailure",
+          "lineNumber": 123
+        },
+        {
+          "caller": "save",
+          "callee": "setFailure",
+          "lineNumber": 125
+        },
+        {
+          "caller": "save",
+          "callee": "failureMessage",
+          "lineNumber": 125
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "submit.preventDefault",
+          "lineNumber": 148
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "save",
+          "lineNumber": 149
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 164
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "onReload",
+          "lineNumber": 165
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "recurrence.reloadSeries",
+          "lineNumber": 166
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "setField",
+          "lineNumber": 172
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "setField",
+          "lineNumber": 173
+        },
+        {
+          "caller": "TaskEditView",
+          "callee": "setField",
+          "lineNumber": 181
+        }
+      ],
+      "metrics": {
+        "importCount": 20,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 120,
+      "nonEmptyLines": 110,
+      "functions": [
+        {
+          "name": "TaskHierarchySection",
+          "startLine": 26,
+          "endLine": 48,
+          "params": [
+            "{ userId, task }"
+          ]
+        },
+        {
+          "name": "LinkedTasksSection",
+          "startLine": 60,
+          "endLine": 106,
+          "params": [
+            "{ userId, ids, title, labelId, loadingMessage, failedMessage }"
+          ]
+        },
+        {
+          "name": "loaded",
+          "startLine": 109,
+          "endLine": 111,
+          "params": [
+            "results"
+          ]
+        },
+        {
+          "name": "LinkedTaskGlyph",
+          "startLine": 114,
+          "endLine": 120,
+          "params": [
+            "{ card }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskHierarchySection",
+          "line": 26,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "useNow",
+          "lineNumber": 61
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "ids.join",
+          "lineNumber": 62
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "useState",
+          "lineNumber": 63
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "useState",
+          "lineNumber": 64
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "useEffect",
+          "lineNumber": 66
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "setFailed",
+          "lineNumber": 68
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "setCards",
+          "lineNumber": 69
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "key.split",
+          "lineNumber": 70
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "Promise.allSettled(wanted.map((id) => getTask(id))).then",
+          "lineNumber": 71
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "Promise.allSettled",
+          "lineNumber": 71
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "wanted.map",
+          "lineNumber": 71
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "getTask",
+          "lineNumber": 71
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "setCards",
+          "lineNumber": 73
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "loaded",
+          "lineNumber": 73
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "results.some",
+          "lineNumber": 74
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "setFailed",
+          "lineNumber": 74
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "cards.map",
+          "lineNumber": 90
+        },
+        {
+          "caller": "LinkedTasksSection",
+          "callee": "cardWhenLabel",
+          "lineNumber": 97
+        },
+        {
+          "caller": "loaded",
+          "callee": "results.flatMap",
+          "lineNumber": 110
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 74,
+      "nonEmptyLines": 71,
+      "functions": [
+        {
+          "name": "TaskInfoSection",
+          "startLine": 18,
+          "endLine": 74,
+          "params": [
+            "{ task }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskInfoSection",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskInfoSection",
+          "callee": "cardDurationLabel",
+          "lineNumber": 20
+        },
+        {
+          "caller": "TaskInfoSection",
+          "callee": "task.notifyOffsetsMinutes.map",
+          "lineNumber": 21
+        },
+        {
+          "caller": "TaskInfoSection",
+          "callee": "recurrenceLines",
+          "lineNumber": 22
+        },
+        {
+          "caller": "TaskInfoSection",
+          "callee": "momentLabel",
+          "lineNumber": 30
+        },
+        {
+          "caller": "TaskInfoSection",
+          "callee": "momentLabel",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskInfoSection",
+          "callee": "mapsUrl",
+          "lineNumber": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 104,
+      "nonEmptyLines": 99,
+      "functions": [
+        {
+          "name": "TaskMealContent",
+          "startLine": 19,
+          "endLine": 104,
+          "params": [
+            "{ data }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskMealContent",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskMealContent",
+          "callee": "useState",
+          "lineNumber": 20
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "useId",
+          "lineNumber": 21
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "macroShares",
+          "lineNumber": 34
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "formatDecimal",
+          "lineNumber": 41
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "macros.map",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "formatDecimal",
+          "lineNumber": 57
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "macros.map((macro) => `${macro.name.toLowerCase()} ${macro.share}%`).join",
+          "lineNumber": 66
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "macros.map",
+          "lineNumber": 66
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "macro.name.toLowerCase",
+          "lineNumber": 66
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "macros.map",
+          "lineNumber": 68
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "setFoodsOpen",
+          "lineNumber": 79
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "data.items.map",
+          "lineNumber": 86
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "formatDecimal",
+          "lineNumber": 90
+        },
+        {
+          "caller": "TaskMealContent",
+          "callee": "formatDecimal",
+          "lineNumber": 92
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "TaskRequestsSection",
+          "startLine": 27,
+          "endLine": 37,
+          "params": [
+            "{ userId, task }"
+          ]
+        },
+        {
+          "name": "RequestGroup",
+          "startLine": 39,
+          "endLine": 57,
+          "params": [
+            "{ id, label, userId, requests }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskRequestsSection",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskRequestsSection",
+          "callee": "GROUPS.map",
+          "lineNumber": 31
+        },
+        {
+          "caller": "TaskRequestsSection",
+          "callee": "task.requests.filter",
+          "lineNumber": 32
+        },
+        {
+          "caller": "RequestGroup",
+          "callee": "requests.map",
+          "lineNumber": 45
+        },
+        {
+          "caller": "RequestGroup",
+          "callee": "momentLabel",
+          "lineNumber": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-artifact-draft.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 143,
+      "nonEmptyLines": 119,
+      "functions": [
+        {
+          "name": "draft",
+          "startLine": 16,
+          "endLine": 18,
+          "params": [
+            "id",
+            "relation"
+          ]
+        },
+        {
+          "name": "artifact",
+          "startLine": 20,
+          "endLine": 22,
+          "params": [
+            "id"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 107,
+      "nonEmptyLines": 95,
+      "functions": [
+        {
+          "name": "draftArtifactsFromTask",
+          "startLine": 27,
+          "endLine": 39,
+          "params": [
+            "links"
+          ]
+        },
+        {
+          "name": "addDraftArtifact",
+          "startLine": 42,
+          "endLine": 45,
+          "params": [
+            "list",
+            "artifact"
+          ]
+        },
+        {
+          "name": "addFoodCopy",
+          "startLine": 51,
+          "endLine": 53,
+          "params": [
+            "list",
+            "food",
+            "key"
+          ]
+        },
+        {
+          "name": "setCopyQuantity",
+          "startLine": 56,
+          "endLine": 58,
+          "params": [
+            "list",
+            "key",
+            "quantity"
+          ]
+        },
+        {
+          "name": "removeDraftArtifact",
+          "startLine": 61,
+          "endLine": 63,
+          "params": [
+            "list",
+            "id"
+          ]
+        },
+        {
+          "name": "moveDraftArtifact",
+          "startLine": 69,
+          "endLine": 81,
+          "params": [
+            "list",
+            "id",
+            "step"
+          ]
+        },
+        {
+          "name": "draftArtifactPositions",
+          "startLine": 84,
+          "endLine": 87,
+          "params": [
+            "list"
+          ]
+        },
+        {
+          "name": "artifactLinkInputs",
+          "startLine": 93,
+          "endLine": 99,
+          "params": [
+            "list"
+          ]
+        },
+        {
+          "name": "sameArtifactLinks",
+          "startLine": 102,
+          "endLine": 107,
+          "params": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "draftArtifactsFromTask",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "addDraftArtifact",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "addFoodCopy",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "setCopyQuantity",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "removeDraftArtifact",
+          "line": 61,
+          "isDefault": false
+        },
+        {
+          "name": "moveDraftArtifact",
+          "line": 69,
+          "isDefault": false
+        },
+        {
+          "name": "draftArtifactPositions",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "artifactLinkInputs",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "sameArtifactLinks",
+          "line": 102,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "draftArtifactsFromTask",
+          "callee": "links.map",
+          "lineNumber": 28
+        },
+        {
+          "caller": "addDraftArtifact",
+          "callee": "list.some",
+          "lineNumber": 43
+        },
+        {
+          "caller": "setCopyQuantity",
+          "callee": "list.map",
+          "lineNumber": 57
+        },
+        {
+          "caller": "removeDraftArtifact",
+          "callee": "list.filter",
+          "lineNumber": 62
+        },
+        {
+          "caller": "moveDraftArtifact",
+          "callee": "list.findIndex",
+          "lineNumber": 70
+        },
+        {
+          "caller": "moveDraftArtifact",
+          "callee": "list.flatMap",
+          "lineNumber": 73
+        },
+        {
+          "caller": "moveDraftArtifact",
+          "callee": "positioned.indexOf",
+          "lineNumber": 74
+        },
+        {
+          "caller": "draftArtifactPositions",
+          "callee": "list.map",
+          "lineNumber": 86
+        },
+        {
+          "caller": "artifactLinkInputs",
+          "callee": "list.map",
+          "lineNumber": 94
+        },
+        {
+          "caller": "artifactLinkInputs",
+          "callee": "item.quantity?.trim",
+          "lineNumber": 96
+        },
+        {
+          "caller": "sameArtifactLinks",
+          "callee": "a.every",
+          "lineNumber": 103
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 9,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-draft.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 250,
+      "nonEmptyLines": 236,
+      "functions": [
+        {
+          "name": "draftFromTask",
+          "startLine": 85,
+          "endLine": 107,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "emptyTaskDraft",
+          "startLine": 110,
+          "endLine": 130,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "buildCreateTaskInput",
+          "startLine": 138,
+          "endLine": 159,
+          "params": [
+            "draft",
+            "now"
+          ]
+        },
+        {
+          "name": "splitInstant",
+          "startLine": 161,
+          "endLine": 166,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "instantFromDraft",
+          "startLine": 169,
+          "endLine": 172,
+          "params": [
+            "date",
+            "time"
+          ]
+        },
+        {
+          "name": "buildTaskPatch",
+          "startLine": 179,
+          "endLine": 204,
+          "params": [
+            "task",
+            "draft",
+            "now"
+          ]
+        },
+        {
+          "name": "validateTaskDraft",
+          "startLine": 211,
+          "endLine": 227,
+          "params": [
+            "draft"
+          ]
+        },
+        {
+          "name": "rebaseDraft",
+          "startLine": 233,
+          "endLine": 241,
+          "params": [
+            "draft",
+            "previous",
+            "next"
+          ]
+        },
+        {
+          "name": "sameDraftValue",
+          "startLine": 247,
+          "endLine": 250,
+          "params": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TASK_DRAFT_FIELDS",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "draftFromTask",
+          "line": 85,
+          "isDefault": false
+        },
+        {
+          "name": "emptyTaskDraft",
+          "line": 110,
+          "isDefault": false
+        },
+        {
+          "name": "buildCreateTaskInput",
+          "line": 138,
+          "isDefault": false
+        },
+        {
+          "name": "instantFromDraft",
+          "line": 169,
+          "isDefault": false
+        },
+        {
+          "name": "buildTaskPatch",
+          "line": 179,
+          "isDefault": false
+        },
+        {
+          "name": "validateTaskDraft",
+          "line": 211,
+          "isDefault": false
+        },
+        {
+          "name": "rebaseDraft",
+          "line": 233,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "draftFromTask",
+          "callee": "splitInstant",
+          "lineNumber": 86
+        },
+        {
+          "caller": "draftFromTask",
+          "callee": "splitInstant",
+          "lineNumber": 87
+        },
+        {
+          "caller": "draftFromTask",
+          "callee": "sortReminders",
+          "lineNumber": 99
+        },
+        {
+          "caller": "draftFromTask",
+          "callee": "draftArtifactsFromTask",
+          "lineNumber": 104
+        },
+        {
+          "caller": "buildCreateTaskInput",
+          "callee": "draft.name.trim",
+          "lineNumber": 141
+        },
+        {
+          "caller": "buildCreateTaskInput",
+          "callee": "now.toISOString",
+          "lineNumber": 147
+        },
+        {
+          "caller": "buildCreateTaskInput",
+          "callee": "instantFromDraft",
+          "lineNumber": 149
+        },
+        {
+          "caller": "buildCreateTaskInput",
+          "callee": "instantFromDraft",
+          "lineNumber": 151
+        },
+        {
+          "caller": "buildCreateTaskInput",
+          "callee": "draft.location.trim",
+          "lineNumber": 153
+        },
+        {
+          "caller": "buildCreateTaskInput",
+          "callee": "draft.location.trim",
+          "lineNumber": 153
+        },
+        {
+          "caller": "splitInstant",
+          "callee": "dayKeyOf",
+          "lineNumber": 163
+        },
+        {
+          "caller": "splitInstant",
+          "callee": "zonedDayStart(date).getTime",
+          "lineNumber": 164
+        },
+        {
+          "caller": "splitInstant",
+          "callee": "zonedDayStart",
+          "lineNumber": 164
+        },
+        {
+          "caller": "splitInstant",
+          "callee": "new Date(instant).getTime",
+          "lineNumber": 164
+        },
+        {
+          "caller": "splitInstant",
+          "callee": "formatTime",
+          "lineNumber": 165
+        },
+        {
+          "caller": "instantFromDraft",
+          "callee": "(time ? zonedTimeAt(date, time) : zonedDayStart(date)).toISOString",
+          "lineNumber": 171
+        },
+        {
+          "caller": "instantFromDraft",
+          "callee": "zonedTimeAt",
+          "lineNumber": 171
+        },
+        {
+          "caller": "instantFromDraft",
+          "callee": "zonedDayStart",
+          "lineNumber": 171
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "draftFromTask",
+          "lineNumber": 180
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "draft.name.trim",
+          "lineNumber": 183
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "base.name.trim",
+          "lineNumber": 183
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "draft.name.trim",
+          "lineNumber": 183
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "draft.location.trim",
+          "lineNumber": 186
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "base.location.trim",
+          "lineNumber": 186
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "draft.location.trim",
+          "lineNumber": 186
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "Object.assign",
+          "lineNumber": 188
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "statusPatch",
+          "lineNumber": 188
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "instantFromDraft",
+          "lineNumber": 190
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "instantFromDraft",
+          "lineNumber": 193
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "sameList",
+          "lineNumber": 195
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "sameList",
+          "lineNumber": 196
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "sameList",
+          "lineNumber": 199
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "sameArtifactLinks",
+          "lineNumber": 200
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "artifactLinkInputs",
+          "lineNumber": 200
+        },
+        {
+          "caller": "buildTaskPatch",
+          "callee": "Object.keys",
+          "lineNumber": 203
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "draft.name.trim",
+          "lineNumber": 213
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "instantFromDraft",
+          "lineNumber": 217
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "instantFromDraft",
+          "lineNumber": 218
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "Date.parse",
+          "lineNumber": 223
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "Date.parse",
+          "lineNumber": 223
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "Date.parse",
+          "lineNumber": 224
+        },
+        {
+          "caller": "validateTaskDraft",
+          "callee": "Date.parse",
+          "lineNumber": 224
+        },
+        {
+          "caller": "rebaseDraft",
+          "callee": "draftFromTask",
+          "lineNumber": 234
+        },
+        {
+          "caller": "rebaseDraft",
+          "callee": "draftFromTask",
+          "lineNumber": 235
+        },
+        {
+          "caller": "rebaseDraft",
+          "callee": "sameDraftValue",
+          "lineNumber": 238
+        },
+        {
+          "caller": "rebaseDraft",
+          "callee": "Object.assign",
+          "lineNumber": 238
+        },
+        {
+          "caller": "sameDraftValue",
+          "callee": "JSON.stringify",
+          "lineNumber": 248
+        },
+        {
+          "caller": "sameDraftValue",
+          "callee": "JSON.stringify",
+          "lineNumber": 248
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 8,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 204,
+      "nonEmptyLines": 183,
+      "functions": [
+        {
+          "name": "partsOf",
+          "startLine": 47,
+          "endLine": 52,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "emptyRecurrenceDraft",
+          "startLine": 55,
+          "endLine": 65,
+          "params": [
+            "startDate"
+          ]
+        },
+        {
+          "name": "recurrenceDraftFromRule",
+          "startLine": 68,
+          "endLine": 77,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "editableRuleOf",
+          "startLine": 80,
+          "endLine": 92,
+          "params": [
+            "draft"
+          ]
+        },
+        {
+          "name": "validateRecurrenceDraft",
+          "startLine": 95,
+          "endLine": 108,
+          "params": [
+            "draft",
+            "startsOn"
+          ]
+        },
+        {
+          "name": "validateNewRecurrence",
+          "startLine": 111,
+          "endLine": 116,
+          "params": [
+            "draft",
+            "schedule"
+          ]
+        },
+        {
+          "name": "validateSeriesEdit",
+          "startLine": 119,
+          "endLine": 123,
+          "params": [
+            "series",
+            "draft"
+          ]
+        },
+        {
+          "name": "scheduleAfterTask",
+          "startLine": 130,
+          "endLine": 134,
+          "params": [
+            "form"
+          ]
+        },
+        {
+          "name": "durationOf",
+          "startLine": 137,
+          "endLine": 143,
+          "params": [
+            "schedule"
+          ]
+        },
+        {
+          "name": "buildRecurrenceRule",
+          "startLine": 149,
+          "endLine": 158,
+          "params": [
+            "draft",
+            "schedule",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "templateOf",
+          "startLine": 161,
+          "endLine": 172,
+          "params": [
+            "form"
+          ]
+        },
+        {
+          "name": "buildCreateRecurrenceInput",
+          "startLine": 175,
+          "endLine": 177,
+          "params": [
+            "draft",
+            "form",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "planSeriesEdit",
+          "startLine": 187,
+          "endLine": 199,
+          "params": [
+            "series",
+            "draft"
+          ]
+        },
+        {
+          "name": "browserTimeZone",
+          "startLine": 202,
+          "endLine": 204,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "START_DATE_MESSAGE",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "START_TIME_MESSAGE",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "emptyRecurrenceDraft",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceDraftFromRule",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "validateRecurrenceDraft",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "validateNewRecurrence",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "validateSeriesEdit",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "scheduleAfterTask",
+          "line": 130,
+          "isDefault": false
+        },
+        {
+          "name": "buildRecurrenceRule",
+          "line": 149,
+          "isDefault": false
+        },
+        {
+          "name": "buildCreateRecurrenceInput",
+          "line": 175,
+          "isDefault": false
+        },
+        {
+          "name": "planSeriesEdit",
+          "line": 187,
+          "isDefault": false
+        },
+        {
+          "name": "browserTimeZone",
+          "line": 202,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "partsOf",
+          "callee": "/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec",
+          "lineNumber": 48
+        },
+        {
+          "caller": "partsOf",
+          "callee": "Number",
+          "lineNumber": 50
+        },
+        {
+          "caller": "partsOf",
+          "callee": "Number",
+          "lineNumber": 50
+        },
+        {
+          "caller": "partsOf",
+          "callee": "Number",
+          "lineNumber": 50
+        },
+        {
+          "caller": "partsOf",
+          "callee": "new Date(Date.UTC(year, month - 1, day)).getUTCDay",
+          "lineNumber": 51
+        },
+        {
+          "caller": "partsOf",
+          "callee": "Date.UTC",
+          "lineNumber": 51
+        },
+        {
+          "caller": "emptyRecurrenceDraft",
+          "callee": "partsOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "validateRecurrenceDraft",
+          "callee": "Number.isInteger",
+          "lineNumber": 97
+        },
+        {
+          "caller": "validateRecurrenceDraft",
+          "callee": "Number.isInteger",
+          "lineNumber": 100
+        },
+        {
+          "caller": "validateNewRecurrence",
+          "callee": "validateRecurrenceDraft",
+          "lineNumber": 112
+        },
+        {
+          "caller": "validateSeriesEdit",
+          "callee": "validateRecurrenceDraft",
+          "lineNumber": 120
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "shiftDayKey",
+          "lineNumber": 133
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "shiftDayKey",
+          "lineNumber": 133
+        },
+        {
+          "caller": "durationOf",
+          "callee": "instantFromDraft",
+          "lineNumber": 138
+        },
+        {
+          "caller": "durationOf",
+          "callee": "instantFromDraft",
+          "lineNumber": 139
+        },
+        {
+          "caller": "durationOf",
+          "callee": "Math.round",
+          "lineNumber": 141
+        },
+        {
+          "caller": "durationOf",
+          "callee": "Date.parse",
+          "lineNumber": 141
+        },
+        {
+          "caller": "durationOf",
+          "callee": "Date.parse",
+          "lineNumber": 141
+        },
+        {
+          "caller": "buildRecurrenceRule",
+          "callee": "durationOf",
+          "lineNumber": 150
+        },
+        {
+          "caller": "buildRecurrenceRule",
+          "callee": "editableRuleOf",
+          "lineNumber": 152
+        },
+        {
+          "caller": "templateOf",
+          "callee": "form.name.trim",
+          "lineNumber": 164
+        },
+        {
+          "caller": "buildCreateRecurrenceInput",
+          "callee": "buildRecurrenceRule",
+          "lineNumber": 176
+        },
+        {
+          "caller": "buildCreateRecurrenceInput",
+          "callee": "templateOf",
+          "lineNumber": 176
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "editableRuleOf",
+          "lineNumber": 189
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "Object.entries",
+          "lineNumber": 192
+        },
+        {
+          "caller": "browserTimeZone",
+          "callee": "Intl.DateTimeFormat().resolvedOptions",
+          "lineNumber": 203
+        },
+        {
+          "caller": "browserTimeZone",
+          "callee": "Intl.DateTimeFormat",
+          "lineNumber": 203
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 12,
+        "functionCount": 14,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-reminders-tags.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 81,
+      "nonEmptyLines": 69,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 63,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "reminderMinutes",
+          "startLine": 15,
+          "endLine": 19,
+          "params": [
+            "amount",
+            "unit"
+          ]
+        },
+        {
+          "name": "reminderLabel",
+          "startLine": 22,
+          "endLine": 28,
+          "params": [
+            "minutes"
+          ]
+        },
+        {
+          "name": "addReminder",
+          "startLine": 31,
+          "endLine": 34,
+          "params": [
+            "reminders",
+            "minutes"
+          ]
+        },
+        {
+          "name": "removeReminder",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "reminders",
+            "minutes"
+          ]
+        },
+        {
+          "name": "sortReminders",
+          "startLine": 40,
+          "endLine": 42,
+          "params": [
+            "reminders"
+          ]
+        },
+        {
+          "name": "normalizeTag",
+          "startLine": 45,
+          "endLine": 47,
+          "params": [
+            "raw"
+          ]
+        },
+        {
+          "name": "addTag",
+          "startLine": 50,
+          "endLine": 54,
+          "params": [
+            "tags",
+            "raw"
+          ]
+        },
+        {
+          "name": "removeTag",
+          "startLine": 56,
+          "endLine": 58,
+          "params": [
+            "tags",
+            "tag"
+          ]
+        },
+        {
+          "name": "sameList",
+          "startLine": 61,
+          "endLine": 63,
+          "params": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MINUTES_PER_DAY",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "REMINDER_MIN_MINUTES",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "REMINDER_MAX_MINUTES",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "reminderMinutes",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "reminderLabel",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "addReminder",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "removeReminder",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "sortReminders",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "normalizeTag",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "addTag",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "removeTag",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "sameList",
+          "line": 61,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "reminderMinutes",
+          "callee": "Number.isInteger",
+          "lineNumber": 16
+        },
+        {
+          "caller": "addReminder",
+          "callee": "reminders.includes",
+          "lineNumber": 32
+        },
+        {
+          "caller": "addReminder",
+          "callee": "sortReminders",
+          "lineNumber": 32
+        },
+        {
+          "caller": "addReminder",
+          "callee": "sortReminders",
+          "lineNumber": 33
+        },
+        {
+          "caller": "removeReminder",
+          "callee": "reminders.filter",
+          "lineNumber": 37
+        },
+        {
+          "caller": "sortReminders",
+          "callee": "[...reminders].sort",
+          "lineNumber": 41
+        },
+        {
+          "caller": "normalizeTag",
+          "callee": "raw.trim().toLowerCase",
+          "lineNumber": 46
+        },
+        {
+          "caller": "normalizeTag",
+          "callee": "raw.trim",
+          "lineNumber": 46
+        },
+        {
+          "caller": "addTag",
+          "callee": "normalizeTag",
+          "lineNumber": 51
+        },
+        {
+          "caller": "addTag",
+          "callee": "tags.includes",
+          "lineNumber": 52
+        },
+        {
+          "caller": "removeTag",
+          "callee": "tags.filter",
+          "lineNumber": 57
+        },
+        {
+          "caller": "sameList",
+          "callee": "a.every",
+          "lineNumber": 62
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 12,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/use-agent-request.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 87,
+      "nonEmptyLines": 76,
+      "functions": [
+        {
+          "name": "useAgentRequest",
+          "startLine": 20,
+          "endLine": 82,
+          "params": [
+            "requestId",
+            "onTick"
+          ]
+        },
+        {
+          "name": "isMissing",
+          "startLine": 85,
+          "endLine": 87,
+          "params": [
+            "error"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AGENT_REQUEST_POLL_MS",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "useAgentRequest",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useAgentRequest",
+          "callee": "useState",
+          "lineNumber": 24
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "useState",
+          "lineNumber": 25
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "useRef",
+          "lineNumber": 26
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "useEffect",
+          "lineNumber": 28
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "useEffect",
+          "lineNumber": 32
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setLoad",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "getRequest(requestId).then",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "getRequest",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setRequest",
+          "lineNumber": 38
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setLoad",
+          "lineNumber": 39
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setLoad",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "isMissing",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "isOpenRequest",
+          "lineNumber": 48
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "useEffect",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setInterval",
+          "lineNumber": 54
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "(async () => {\n        try {\n          const next = await getRequest(requestId);\n          if (cancelled) return;\n          setRequest(next);\n          await tickRef.current();\n        } catch {\n          // Falha numa releitura: a tela mantém o que já mostra e a próxima batida tenta de novo.\n        } finally {\n          busy = false;\n        }\n      })",
+          "lineNumber": 57
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "getRequest",
+          "lineNumber": 59
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setRequest",
+          "lineNumber": 61
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "tickRef.current",
+          "lineNumber": 62
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "clearInterval",
+          "lineNumber": 72
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "useCallback",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setRequest",
+          "lineNumber": 77
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "getRequest",
+          "lineNumber": 77
+        },
+        {
+          "caller": "useAgentRequest",
+          "callee": "setLoad",
+          "lineNumber": 78
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 79,
+      "nonEmptyLines": 72,
+      "functions": [
+        {
+          "name": "isNotFound",
+          "startLine": 10,
+          "endLine": 12,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "useRecurrenceDraft",
+          "startLine": 20,
+          "endLine": 77,
+          "params": [
+            "recurrenceId"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useRecurrenceDraft",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "useState",
+          "lineNumber": 21
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "useState",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "useState",
+          "lineNumber": 23
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "useRef",
+          "lineNumber": 27
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "useEffect",
+          "lineNumber": 29
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setSeries",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setDraft",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setLoadState",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setLoadState",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "getRecurrence(recurrenceId).then",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "getRecurrence",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setSeries",
+          "lineNumber": 45
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setDraft",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "recurrenceDraftFromRule",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setLoadState",
+          "lineNumber": 47
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setLoadState",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "isNotFound",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "useCallback",
+          "lineNumber": 62
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setSeries",
+          "lineNumber": 65
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "getRecurrence",
+          "lineNumber": 65
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setLoadState",
+          "lineNumber": 66
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "isNotFound",
+          "lineNumber": 68
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setSeries",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useRecurrenceDraft",
+          "callee": "setLoadState",
+          "lineNumber": 70
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/use-task-draft.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 33,
+      "nonEmptyLines": 29,
+      "functions": [
+        {
+          "name": "useTaskDraft",
+          "startLine": 17,
+          "endLine": 33,
+          "params": [
+            "task",
+            "initialName"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useTaskDraft",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useTaskDraft",
+          "callee": "useState",
+          "lineNumber": 18
+        },
+        {
+          "caller": "useTaskDraft",
+          "callee": "draftFromTask",
+          "lineNumber": 20
+        },
+        {
+          "caller": "useTaskDraft",
+          "callee": "emptyTaskDraft",
+          "lineNumber": 20
+        },
+        {
+          "caller": "useTaskDraft",
+          "callee": "rebaseDraft",
+          "lineNumber": 24
+        },
+        {
+          "caller": "useTaskDraft",
+          "callee": "setState",
+          "lineNumber": 25
+        },
+        {
+          "caller": "useTaskDraft",
+          "callee": "useCallback",
+          "lineNumber": 28
+        },
+        {
+          "caller": "useTaskDraft",
+          "callee": "setState",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-list/TaskListScreen.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 340,
+      "nonEmptyLines": 319,
+      "functions": [
+        {
+          "name": "toggleIn",
+          "startLine": 29,
+          "endLine": 31,
+          "params": [
+            "list",
+            "value"
+          ]
+        },
+        {
+          "name": "TaskListScreen",
+          "startLine": 54,
+          "endLine": 340,
+          "params": [
+            "{ userId }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskListScreen",
+          "line": 54,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "toggleIn",
+          "callee": "list.includes",
+          "lineNumber": 30
+        },
+        {
+          "caller": "toggleIn",
+          "callee": "list.filter",
+          "lineNumber": 30
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useNow",
+          "lineNumber": 55
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 56
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 57
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 58
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 60
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 63
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 64
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 66
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 67
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 68
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 69
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 70
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 71
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 72
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useState",
+          "lineNumber": 73
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useRef",
+          "lineNumber": 75
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useMotionRouter",
+          "lineNumber": 76
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useViewMode",
+          "lineNumber": 78
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useEffect",
+          "lineNumber": 80
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setTimeout",
+          "lineNumber": 81
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setQuery",
+          "lineNumber": 81
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "typed.trim",
+          "lineNumber": 81
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "clearTimeout",
+          "lineNumber": 82
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useMemo",
+          "lineNumber": 85
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "taskFilterCount",
+          "lineNumber": 86
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useCallback",
+          "lineNumber": 94
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "listTrackedTasks",
+          "lineNumber": 97
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "trackedFilters",
+          "lineNumber": 97
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setCards",
+          "lineNumber": 99
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setError",
+          "lineNumber": 100
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "taskFilterCount",
+          "lineNumber": 102
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setFacets",
+          "lineNumber": 102
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setError",
+          "lineNumber": 106
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useEffect",
+          "lineNumber": 111
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "refresh",
+          "lineNumber": 112
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useOpenAgentRefresh",
+          "lineNumber": 116
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "hasOpenAgentTask",
+          "lineNumber": 116
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "refresh",
+          "lineNumber": 117
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "usePullRefresh",
+          "lineNumber": 121
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setNotice",
+          "lineNumber": 122
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "refresh",
+          "lineNumber": 123
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setNotice",
+          "lineNumber": 123
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useCallback",
+          "lineNumber": 126
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setError",
+          "lineNumber": 127
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setCards",
+          "lineNumber": 128
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "refresh",
+          "lineNumber": 129
+        },
+        {
+          "caller": "clearFilters",
+          "callee": "setTag",
+          "lineNumber": 133
+        },
+        {
+          "caller": "clearFilters",
+          "callee": "setPriorities",
+          "lineNumber": 134
+        },
+        {
+          "caller": "clearFilters",
+          "callee": "setTyped",
+          "lineNumber": 135
+        },
+        {
+          "caller": "clearFilters",
+          "callee": "setQuery",
+          "lineNumber": 136
+        },
+        {
+          "caller": "openStatusPicker",
+          "callee": "setStatusAnchor",
+          "lineNumber": 142
+        },
+        {
+          "caller": "openStatusPicker",
+          "callee": "setStatusCard",
+          "lineNumber": 143
+        },
+        {
+          "caller": "openSituationPicker",
+          "callee": "setSituationAnchor",
+          "lineNumber": 148
+        },
+        {
+          "caller": "openSituationPicker",
+          "callee": "setSituationCard",
+          "lineNumber": 149
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "setStatusCard",
+          "lineNumber": 157
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "setSaving",
+          "lineNumber": 159
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "setNotice",
+          "lineNumber": 160
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "updateTask",
+          "lineNumber": 162
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "statusPatch",
+          "lineNumber": 162
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 163
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "refresh",
+          "lineNumber": 164
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "refresh",
+          "lineNumber": 167
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "setNotice",
+          "lineNumber": 168
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "setNotice",
+          "lineNumber": 170
+        },
+        {
+          "caller": "changeStatus",
+          "callee": "setSaving",
+          "lineNumber": 173
+        },
+        {
+          "caller": "apply",
+          "callee": "list?.map",
+          "lineNumber": 180
+        },
+        {
+          "caller": "showSituation",
+          "callee": "setCards",
+          "lineNumber": 181
+        },
+        {
+          "caller": "showSituation",
+          "callee": "setFacets",
+          "lineNumber": 182
+        },
+        {
+          "caller": "changeSituation",
+          "callee": "setSituationCard",
+          "lineNumber": 190
+        },
+        {
+          "caller": "changeSituation",
+          "callee": "setNotice",
+          "lineNumber": 192
+        },
+        {
+          "caller": "changeSituation",
+          "callee": "showSituation",
+          "lineNumber": 193
+        },
+        {
+          "caller": "changeSituation",
+          "callee": "setTaskSituation",
+          "lineNumber": 195
+        },
+        {
+          "caller": "changeSituation",
+          "callee": "showSituation",
+          "lineNumber": 198
+        },
+        {
+          "caller": "changeSituation",
+          "callee": "setNotice",
+          "lineNumber": 199
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useMemo",
+          "lineNumber": 205
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "listedCards",
+          "lineNumber": 205
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "oneRowPerSeries",
+          "lineNumber": 205
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useMemo",
+          "lineNumber": 206
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "nestSubtasks",
+          "lineNumber": 206
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useMemo",
+          "lineNumber": 207
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "drawersOf",
+          "lineNumber": 207
+        },
+        {
+          "caller": "toggleSubtasks",
+          "callee": "setClosedSubtasks",
+          "lineNumber": 208
+        },
+        {
+          "caller": "toggleSubtasks",
+          "callee": "toggleIn",
+          "lineNumber": 208
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "(cards ?? []).some",
+          "lineNumber": 210
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "drawerOf",
+          "lineNumber": 210
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "drawers.find",
+          "lineNumber": 211
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "useMemo",
+          "lineNumber": 212
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "tagsByUse",
+          "lineNumber": 212
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "tagCounts.set",
+          "lineNumber": 216
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "tagCounts.get",
+          "lineNumber": 216
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "usePublishSectionMenu",
+          "lineNumber": 217
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "tags.map",
+          "lineNumber": 219
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "tagCounts.get",
+          "lineNumber": 224
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setTag",
+          "lineNumber": 226
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "PRIORITY_ORDER.map",
+          "lineNumber": 232
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "priorities.includes",
+          "lineNumber": 234
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setPriorities",
+          "lineNumber": 235
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "toggleIn",
+          "lineNumber": 235
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "toNowLabel",
+          "lineNumber": 246
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "router.push",
+          "lineNumber": 271
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "drawers.map",
+          "lineNumber": 276
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "flipped.includes",
+          "lineNumber": 278
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setFlipped",
+          "lineNumber": 282
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "toggleIn",
+          "lineNumber": 282
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "drawer.cards.map",
+          "lineNumber": 288
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "tree.subtasksOf",
+          "lineNumber": 289
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "showsSeriesRule",
+          "lineNumber": 296
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "changeSituation",
+          "lineNumber": 326
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setSituationCard",
+          "lineNumber": 327
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "changeStatus",
+          "lineNumber": 334
+        },
+        {
+          "caller": "TaskListScreen",
+          "callee": "setStatusCard",
+          "lineNumber": 335
+        }
+      ],
+      "metrics": {
+        "importCount": 22,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-list/subtask-drawer.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 117,
+      "nonEmptyLines": 113,
+      "functions": [
+        {
+          "name": "progressText",
+          "startLine": 18,
+          "endLine": 20,
+          "params": [
+            "done",
+            "total"
+          ]
+        },
+        {
+          "name": "SubtaskDrawer",
+          "startLine": 40,
+          "endLine": 117,
+          "params": [
+            "{ parent, tree, userId, now, closedIds, onToggle, onStatusClick }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SubtaskDrawer",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "tree.subtasksOf",
+          "lineNumber": 41
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "closedIds.includes",
+          "lineNumber": 42
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "subtasks.filter",
+          "lineNumber": 43
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "countsAsDone",
+          "lineNumber": 43
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "progressText",
+          "lineNumber": 51
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "onToggle",
+          "lineNumber": 52
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "progressText",
+          "lineNumber": 59
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "subtasks.map",
+          "lineNumber": 64
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "cardWhenLabel",
+          "lineNumber": 68
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "taskStatusName",
+          "lineNumber": 81
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "onStatusClick",
+          "lineNumber": 82
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "isClosedStatus",
+          "lineNumber": 90
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "cardIsOverdue",
+          "lineNumber": 94
+        },
+        {
+          "caller": "SubtaskDrawer",
+          "callee": "tree.subtasksOf",
+          "lineNumber": 99
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 141,
+      "nonEmptyLines": 129,
+      "functions": [
+        {
+          "name": "DeleteTaskDialog",
+          "startLine": 23,
+          "endLine": 141,
+          "params": [
+            "{ taskId, taskName, onClose, onDeleted }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DeleteTaskDialog",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "useState",
+          "lineNumber": 24
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "useState",
+          "lineNumber": 26
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "useState",
+          "lineNumber": 27
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "useEffect",
+          "lineNumber": 29
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "useEffect",
+          "lineNumber": 36
+        },
+        {
+          "caller": "handleKeyDown",
+          "callee": "onClose",
+          "lineNumber": 38
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "document.addEventListener",
+          "lineNumber": 40
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "document.removeEventListener",
+          "lineNumber": 41
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setDeleting",
+          "lineNumber": 45
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setError",
+          "lineNumber": 46
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "deleteTask",
+          "lineNumber": 49
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "onDeleted",
+          "lineNumber": 51
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "onClose",
+          "lineNumber": 52
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setGone",
+          "lineNumber": 55
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setError",
+          "lineNumber": 56
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setError",
+          "lineNumber": 58
+        },
+        {
+          "caller": "handleDelete",
+          "callee": "setDeleting",
+          "lineNumber": 60
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "createPortal",
+          "lineNumber": 64
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "onClose",
+          "lineNumber": 71
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "event.preventDefault",
+          "lineNumber": 75
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "onClose",
+          "lineNumber": 76
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "cn",
+          "lineNumber": 81
+        },
+        {
+          "caller": "DeleteTaskDialog",
+          "callee": "handleDelete",
+          "lineNumber": 128
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/TaskDetailScreen.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 172,
+      "nonEmptyLines": 145,
+      "functions": [
+        {
+          "name": "taskAt",
+          "startLine": 7,
+          "endLine": 24,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/TaskDetailScreen.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 437,
+      "nonEmptyLines": 395,
+      "functions": [
+        {
+          "name": "TaskDetailScreen",
+          "startLine": 130,
+          "endLine": 208,
+          "params": [
+            "{ task, linkedTasks = [], backHref, actions, actionError }"
+          ]
+        },
+        {
+          "name": "TaskSummary",
+          "startLine": 214,
+          "endLine": 260,
+          "params": [
+            "{ task, dayKey }"
+          ]
+        },
+        {
+          "name": "DurationReadout",
+          "startLine": 267,
+          "endLine": 277,
+          "params": [
+            "{ task, now, running }"
+          ]
+        },
+        {
+          "name": "PositionBadge",
+          "startLine": 289,
+          "endLine": 296,
+          "params": [
+            "{ position }"
+          ]
+        },
+        {
+          "name": "TaskMenu",
+          "startLine": 299,
+          "endLine": 343,
+          "params": [
+            "{ missed, actions }"
+          ]
+        },
+        {
+          "name": "Section",
+          "startLine": 345,
+          "endLine": 347,
+          "params": [
+            "{ title, children }"
+          ]
+        },
+        {
+          "name": "metadataOf",
+          "startLine": 361,
+          "endLine": 368,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "NoteSection",
+          "startLine": 370,
+          "endLine": 409,
+          "params": [
+            "{ note }"
+          ]
+        },
+        {
+          "name": "Nutrition",
+          "startLine": 411,
+          "endLine": 429,
+          "params": [
+            "{ data }"
+          ]
+        },
+        {
+          "name": "durationLabel",
+          "startLine": 432,
+          "endLine": 437,
+          "params": [
+            "startedAt",
+            "finishedAt"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskDetailScreen",
+          "line": 130,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "visualForItemType",
+          "lineNumber": 131
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "dayKeyOf",
+          "lineNumber": 133
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "longDate",
+          "lineNumber": 151
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "compactDate",
+          "lineNumber": 152
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "task.notes.map",
+          "lineNumber": 165
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "task.interruptions.map",
+          "lineNumber": 170
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "durationLabel",
+          "lineNumber": 176
+        },
+        {
+          "caller": "TaskDetailScreen",
+          "callee": "linkedTasks.map",
+          "lineNumber": 186
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "useNow",
+          "lineNumber": 215
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "positionOf",
+          "lineNumber": 218
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "dayKeyOf",
+          "lineNumber": 220
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "metadataOf",
+          "lineNumber": 221
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "formatTime",
+          "lineNumber": 227
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "formatTime",
+          "lineNumber": 231
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "longDate",
+          "lineNumber": 233
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "metadata.map",
+          "lineNumber": 245
+        },
+        {
+          "caller": "TaskSummary",
+          "callee": "task.tags.map",
+          "lineNumber": 254
+        },
+        {
+          "caller": "DurationReadout",
+          "callee": "formatStopwatch",
+          "lineNumber": 271
+        },
+        {
+          "caller": "DurationReadout",
+          "callee": "elapsedSecondsOf",
+          "lineNumber": 271
+        },
+        {
+          "caller": "DurationReadout",
+          "callee": "durationLabel",
+          "lineNumber": 276
+        },
+        {
+          "caller": "run",
+          "callee": "target.closest",
+          "lineNumber": 309
+        },
+        {
+          "caller": "run",
+          "callee": "action",
+          "lineNumber": 311
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "keyboardTask.currentTarget.querySelector(\"summary\")?.focus",
+          "lineNumber": 320
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "keyboardTask.currentTarget.querySelector",
+          "lineNumber": 320
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "focusTask.currentTarget.contains",
+          "lineNumber": 323
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "run",
+          "lineNumber": 330
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "run",
+          "lineNumber": 333
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "missedLabel.toLowerCase",
+          "lineNumber": 335
+        },
+        {
+          "caller": "TaskMenu",
+          "callee": "run",
+          "lineNumber": 337
+        },
+        {
+          "caller": "metadataOf",
+          "callee": "rows.push",
+          "lineNumber": 363
+        },
+        {
+          "caller": "metadataOf",
+          "callee": "rows.push",
+          "lineNumber": 365
+        },
+        {
+          "caller": "metadataOf",
+          "callee": "task.notifyOffsetsMinutes.map(notificationOffsetLabel).join",
+          "lineNumber": 365
+        },
+        {
+          "caller": "metadataOf",
+          "callee": "task.notifyOffsetsMinutes.map",
+          "lineNumber": 365
+        },
+        {
+          "caller": "NoteSection",
+          "callee": "note.data.workouts.map",
+          "lineNumber": 383
+        },
+        {
+          "caller": "NoteSection",
+          "callee": "isFreeTextArtifact",
+          "lineNumber": 402
+        },
+        {
+          "caller": "Nutrition",
+          "callee": "values.map",
+          "lineNumber": 424
+        },
+        {
+          "caller": "durationLabel",
+          "callee": "Math.max",
+          "lineNumber": 433
+        },
+        {
+          "caller": "durationLabel",
+          "callee": "Math.round",
+          "lineNumber": 433
+        },
+        {
+          "caller": "durationLabel",
+          "callee": "new Date(finishedAt).getTime",
+          "lineNumber": 433
+        },
+        {
+          "caller": "durationLabel",
+          "callee": "new Date(startedAt).getTime",
+          "lineNumber": 433
+        },
+        {
+          "caller": "durationLabel",
+          "callee": "Math.floor",
+          "lineNumber": 436
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 1,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/WeekStrip.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 43,
+      "functions": [
+        {
+          "name": "WeekStrip",
+          "startLine": 20,
+          "endLine": 46,
+          "params": [
+            "{ selectedDayKey, todayKey, onSelect }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "WeekStrip",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "WeekStrip",
+          "callee": "weekOf",
+          "lineNumber": 21
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "Math.max",
+          "lineNumber": 24
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "days.indexOf",
+          "lineNumber": 24
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "days.map",
+          "lineNumber": 25
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "onSelect",
+          "lineNumber": 32
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "longDate",
+          "lineNumber": 34
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "longDate",
+          "lineNumber": 34
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "weekday(dayKey).slice",
+          "lineNumber": 37
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "weekday",
+          "lineNumber": 37
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "dayNumber",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/agent-status-icon.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 133,
+      "functions": [
+        {
+          "name": "drawn",
+          "startLine": 12,
+          "endLine": 15,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "attr",
+          "startLine": 17,
+          "endLine": 17,
+          "params": [
+            "element",
+            "name"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "drawn",
+          "callee": "render",
+          "lineNumber": 13
+        },
+        {
+          "caller": "drawn",
+          "callee": "screen.getByRole",
+          "lineNumber": 14
+        },
+        {
+          "caller": "attr",
+          "callee": "element?.getAttribute",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

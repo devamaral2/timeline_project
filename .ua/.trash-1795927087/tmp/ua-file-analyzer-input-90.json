@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-done-to-review.json",
+      "language": "json",
+      "sizeLines": 116,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-done.json",
+      "language": "json",
+      "sizeLines": 115,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-failed-bare.json",
+      "language": "json",
+      "sizeLines": 107,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-failed.json",
+      "language": "json",
+      "sizeLines": 108,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-first.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-follow-done.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-follow-failed.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-follow-running.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-no-progress.json",
+      "language": "json",
+      "sizeLines": 107,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-queued.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-running.json",
+      "language": "json",
+      "sizeLines": 108,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/request-waiting.json",
+      "language": "json",
+      "sizeLines": 107,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/session-current-user.json",
+      "language": "json",
+      "sizeLines": 14,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/session-login-request.json",
+      "language": "json",
+      "sizeLines": 35,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/session-login-tokens.json",
+      "language": "json",
+      "sizeLines": 6,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/session-refresh-request.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/session-refreshed-tokens.json",
+      "language": "json",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/speech-functions.json",
+      "language": "json",
+      "sizeLines": 198,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/summary-cards.json",
+      "language": "json",
+      "sizeLines": 1453,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tag-colors.json",
+      "language": "json",
+      "sizeLines": 168,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/request-done-to-review.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-failed-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-first.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-follow-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-follow-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-follow-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-no-progress.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-queued.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/request-waiting.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/session-current-user.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/session-login-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/session-login-tokens.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/session-refresh-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/session-refreshed-tokens.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/speech-functions.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/summary-cards.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/tag-colors.json": []
+  }
+}

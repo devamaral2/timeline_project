@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/01-apagar-o-app-e-entrar.md",
+      "language": "markdown",
+      "sizeLines": 28,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/02-ci-do-mobile.md",
+      "language": "markdown",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/03-agenda-do-dia-e-barra-inferior.md",
+      "language": "markdown",
+      "sizeLines": 24,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/04-status-pela-agenda.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/05-menu-da-secao-e-filtro-de-executor.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/06-agenda-em-sequencia-e-tempo-livre.md",
+      "language": "markdown",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/07-lista-de-tarefas-por-status.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/08-gaveta-de-subtarefas.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/09-detalhe-da-tarefa-de-pessoa.md",
+      "language": "markdown",
+      "sizeLines": 20,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/10-detalhe-da-tarefa-de-agente.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/11-lista-e-leitura-de-documentos.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md",
+      "language": "markdown",
+      "sizeLines": 31,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/14-recorrencia-na-edicao.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/15-hierarquia-na-edicao.md",
+      "language": "markdown",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/16-documentos-da-tarefa.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/17-nota-e-alimento.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/18-arquivos-do-agente.md",
+      "language": "markdown",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/19-voz-no-chat.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/20-edicao-por-ia-nos-detalhes.md",
+      "language": "markdown",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    ".scratch/android-reconstruido-do-web/issues/01-apagar-o-app-e-entrar.md": [],
+    ".scratch/android-reconstruido-do-web/issues/02-ci-do-mobile.md": [],
+    ".scratch/android-reconstruido-do-web/issues/03-agenda-do-dia-e-barra-inferior.md": [],
+    ".scratch/android-reconstruido-do-web/issues/04-status-pela-agenda.md": [],
+    ".scratch/android-reconstruido-do-web/issues/05-menu-da-secao-e-filtro-de-executor.md": [],
+    ".scratch/android-reconstruido-do-web/issues/06-agenda-em-sequencia-e-tempo-livre.md": [],
+    ".scratch/android-reconstruido-do-web/issues/07-lista-de-tarefas-por-status.md": [],
+    ".scratch/android-reconstruido-do-web/issues/08-gaveta-de-subtarefas.md": [],
+    ".scratch/android-reconstruido-do-web/issues/09-detalhe-da-tarefa-de-pessoa.md": [],
+    ".scratch/android-reconstruido-do-web/issues/10-detalhe-da-tarefa-de-agente.md": [],
+    ".scratch/android-reconstruido-do-web/issues/11-lista-e-leitura-de-documentos.md": [],
+    ".scratch/android-reconstruido-do-web/issues/12-chat-com-pedido-e-caixa-de-processo.md": [],
+    ".scratch/android-reconstruido-do-web/issues/13-criar-e-editar-tarefa.md": [],
+    ".scratch/android-reconstruido-do-web/issues/14-recorrencia-na-edicao.md": [],
+    ".scratch/android-reconstruido-do-web/issues/15-hierarquia-na-edicao.md": [],
+    ".scratch/android-reconstruido-do-web/issues/16-documentos-da-tarefa.md": [],
+    ".scratch/android-reconstruido-do-web/issues/17-nota-e-alimento.md": [],
+    ".scratch/android-reconstruido-do-web/issues/18-arquivos-do-agente.md": [],
+    ".scratch/android-reconstruido-do-web/issues/19-voz-no-chat.md": [],
+    ".scratch/android-reconstruido-do-web/issues/20-edicao-por-ia-nos-detalhes.md": []
+  }
+}

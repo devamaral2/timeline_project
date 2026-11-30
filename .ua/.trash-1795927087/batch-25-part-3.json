@@ -1,0 +1,733 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "type": "file",
+      "name": "request-transcription.route.test.ts",
+      "summary": "Teste de rota do pedido de transcrição, validando payload, autenticação e o corpo de resposta do endpoint.",
+      "tags": [
+        "test",
+        "route-test",
+        "transcription",
+        "http"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/request-transcription/request-transcription.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/request-transcription/request-transcription.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria a instância Fastify de teste com o caso de uso de transcrição mockado.",
+      "tags": [
+        "test-helper",
+        "fastify",
+        "setup"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 11,
+        "end": 20
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "type": "file",
+      "name": "request-transcription.route.ts",
+      "summary": "Rota HTTP que recebe um pedido de transcrição de vídeo, valida o link com Zod e dispara o caso de uso correspondente.",
+      "tags": [
+        "route",
+        "http",
+        "transcription",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/request-transcription/request-transcription.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/request-transcription/request-transcription.route.ts:requestTranscriptionRoute",
+      "type": "function",
+      "name": "requestTranscriptionRoute",
+      "summary": "Registra o endpoint de pedido de transcrição, valida o link do vídeo e delega ao caso de uso.",
+      "tags": [
+        "route-handler",
+        "validation",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 21,
+        "end": 32
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "type": "file",
+      "name": "request-transcription.usecase.test.ts",
+      "summary": "Testes do caso de uso de pedido de transcrição: exercitam a criação da tarefa 'Leitura diária', os vínculos e a fila de pedidos.",
+      "tags": [
+        "test",
+        "unit-test",
+        "transcription",
+        "tasks"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/features/request-transcription/request-transcription.usecase.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria o kit de tarefas, repositórios em memória e o caso de uso de pedido de transcrição para os testes.",
+      "tags": [
+        "test-helper",
+        "setup",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 35
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts:withStatus",
+      "type": "function",
+      "name": "withStatus",
+      "summary": "Reidrata uma tarefa forçando status e instante de conclusão, simulando leituras diárias já finalizadas.",
+      "tags": [
+        "test-helper",
+        "fixture",
+        "tasks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 42,
+        "end": 54
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "file",
+      "name": "request-transcription.usecase.ts",
+      "summary": "Caso de uso que registra um pedido de transcrição: garante a leitura diária, cria a tarefa de vídeo, grava vínculos e enfileira o pedido.",
+      "tags": [
+        "usecase",
+        "transcription",
+        "tasks",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/request-transcription/request-transcription.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/request-transcription/request-transcription.usecase.ts:RequestTranscriptionUseCase",
+      "type": "class",
+      "name": "RequestTranscriptionUseCase",
+      "summary": "Registra o pedido de transcrição: compõe o artigo do vídeo, garante a leitura diária exclusiva, cria a tarefa e enfileira o pedido com vínculos.",
+      "tags": [
+        "usecase",
+        "transcription",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 24,
+        "end": 85
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts",
+      "type": "file",
+      "name": "reserve-transcription.route.test.ts",
+      "summary": "Teste de rota da reserva de transcrição, verificando a resposta do worker e o comportamento quando não há pedido disponível.",
+      "tags": [
+        "test",
+        "route-test",
+        "transcription",
+        "worker"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "type": "file",
+      "name": "reserve-transcription.route.ts",
+      "summary": "Rota HTTP que permite ao worker reservar o próximo pedido de transcrição disponível.",
+      "tags": [
+        "route",
+        "http",
+        "transcription",
+        "worker"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/reserve-transcription/reserve-transcription.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts:reserveTranscriptionRoute",
+      "type": "function",
+      "name": "reserveTranscriptionRoute",
+      "summary": "Registra o endpoint que deixa o worker reservar o próximo pedido de transcrição disponível.",
+      "tags": [
+        "route-handler",
+        "worker",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 27
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "type": "file",
+      "name": "restore-agent-file.route.test.ts",
+      "summary": "Teste de rota da restauração de backup de arquivo de agente, cobrindo autenticação e caminho inválido.",
+      "tags": [
+        "test",
+        "route-test",
+        "agent",
+        "backup"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Monta a instância Fastify de teste com o serviço de arquivos de agente mockado.",
+      "tags": [
+        "test-helper",
+        "fastify",
+        "mocks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 14,
+        "end": 25
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "type": "file",
+      "name": "restore-agent-file.route.ts",
+      "summary": "Rota HTTP que restaura uma versão de backup de um arquivo de agente, exigindo o dono da configuração.",
+      "tags": [
+        "route",
+        "http",
+        "agent",
+        "backup"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/restore-agent-file/restore-agent-file.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts:restoreAgentFileRoute",
+      "type": "function",
+      "name": "restoreAgentFileRoute",
+      "summary": "Valida o dono da configuração, o caminho informado e restaura o backup do arquivo de agente.",
+      "tags": [
+        "route-handler",
+        "backup",
+        "permissions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 29
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "type": "file",
+      "name": "save-daily-reading.route.test.ts",
+      "summary": "Teste de rota do salvamento da leitura diária, verificando validação do corpo e propagação do resultado do caso de uso.",
+      "tags": [
+        "test",
+        "route-test",
+        "daily-reading",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria a instância Fastify de teste com o caso de uso de salvamento da leitura diária mockado.",
+      "tags": [
+        "test-helper",
+        "fastify",
+        "setup"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 16,
+        "end": 25
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "type": "file",
+      "name": "save-daily-reading.route.ts",
+      "summary": "Rota HTTP que salva o conteúdo da leitura diária, validando a entrada com Zod e delegando ao caso de uso.",
+      "tags": [
+        "route",
+        "http",
+        "daily-reading",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/save-daily-reading/save-daily-reading.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts:saveDailyReadingRoute",
+      "type": "function",
+      "name": "saveDailyReadingRoute",
+      "summary": "Registra o endpoint de salvamento da leitura diária, valida o corpo e executa o caso de uso.",
+      "tags": [
+        "route-handler",
+        "validation",
+        "daily-reading"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 31
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "target": "function:apps/api/src/features/request-transcription/request-transcription.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "target": "function:apps/api/src/features/request-transcription/request-transcription.route.ts:requestTranscriptionRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "target": "function:apps/api/src/features/request-transcription/request-transcription.route.ts:requestTranscriptionRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "function:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "function:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts:withStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "class:apps/api/src/features/request-transcription/request-transcription.usecase.ts:RequestTranscriptionUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "class:apps/api/src/features/request-transcription/request-transcription.usecase.ts:RequestTranscriptionUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "target": "function:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts:reserveTranscriptionRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "target": "function:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts:reserveTranscriptionRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "target": "function:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "target": "function:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts:restoreAgentFileRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "target": "function:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts:restoreAgentFileRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "target": "function:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "target": "function:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts:saveDailyReadingRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "target": "function:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts:saveDailyReadingRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/transcription/video-article.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts",
+      "target": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "target": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.route.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.ts",
+      "target": "file:apps/api/src/features/reserve-transcription/reserve-transcription.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.ts",
+      "target": "file:apps/api/src/features/restore-agent-file/restore-agent-file.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

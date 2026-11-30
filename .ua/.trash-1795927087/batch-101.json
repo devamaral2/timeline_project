@@ -1,0 +1,72 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/hub/agent-trace.module.css",
+      "type": "file",
+      "name": "agent-trace.module.css",
+      "summary": "Estilos da aba \"Processo\" do chat do hub, que mostra o rastro de cada pedido ao agente: cabeçalho do turno, totais, linha do tempo em raias com barras proporcionais à duração, lista de passos expansíveis e o detalhe de cada passo. Define os tokens de cor `--trace-talk`, `--trace-model` e `--trace-tool` e usa fios em vez de caixas, no mesmo vocabulário visual do shell.",
+      "tags": ["css-module", "estilo", "chat", "timeline", "hub"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/agent-trace.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/chat-answer.module.css",
+      "type": "file",
+      "name": "chat-answer.module.css",
+      "summary": "Estilos da resposta formatada do agente no chat: prosa com termos técnicos em `code`, endereços em mono, listas numeradas com contador CSS entre fios, tabelas com rolagem horizontal, blockquotes e os botões de alternativas que enviam a resposta ao toque. Cobre também o estado desabilitado das escolhas e a redução de movimento.",
+      "tags": ["css-module", "estilo", "chat", "markdown", "acessibilidade"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/chat-answer.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/conversation-link.module.css",
+      "type": "file",
+      "name": "conversation-link.module.css",
+      "summary": "Estilo do link \"Ver tarefa\" exibido no topo do chat quando há uma conversa aberta: um cartão em linha com ícone de marca, título truncado com reticências e rótulo de ação, incluindo estados de hover e foco visível.",
+      "tags": ["css-module", "estilo", "chat", "link", "hub"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/hub/conversation-link.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/model-picker.module.css",
+      "type": "file",
+      "name": "model-picker.module.css",
+      "summary": "Estilos da folha de escolha de provedor, modelo e esforço do Hermes, aberta pelo comando `/model`: overlay com scrim animado, folha que sobe do pé da tela em mobile, blocos em cascata, quadrados de provedores e favoritos, busca, lista rolável de modelos, trilha de quatro níveis de esforço e ajustes para teclado virtual (`--vv-top`/`--vv-bottom`). Traz os próprios apelidos de token por ser montada no `<body>`.",
+      "tags": ["css-module", "estilo", "modal", "sheet", "animacao"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/model-picker.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/hub/other-conversations.module.css",
+      "type": "file",
+      "name": "other-conversations.module.css",
+      "summary": "Estilos da faixa \"Em andamento\" do chat, que lista em um cartão de linha de 1 px as conversas que ainda rodam, com cabeçalho em mono e contador, linhas clicáveis que abrem a conversa e o status reaproveitado do ícone de status de tarefa via `composes`.",
+      "tags": ["css-module", "estilo", "chat", "lista", "hub"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/hub/other-conversations.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.module.css",
+      "target": "file:apps/web/src/components/tasks/agent-status-icon.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/chat-answer.module.css",
+      "target": "file:apps/web/src/components/hub/agent-trace.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/hub/other-conversations.module.css",
+      "target": "file:apps/web/src/components/hub/conversation-link.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "design system/Tarefa · detalhe · celular · Noite-html/Tarefa-Detalhe-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Tarefa · detalhe · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Tarefa · detalhe · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Tarefa · detalhe · desktop · Névoa-html/Tarefa-Detalhe-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Tarefa · detalhe · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Tarefas · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Tarefas · celular · Noite-html/Tarefas-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 43,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Tarefas · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Tarefas · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Tarefas · desktop · Névoa-html/Tarefas-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 42,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Tarefas · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Tipografia-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Tipografia-html/Tipografia.dc.html",
+      "language": "html",
+      "sizeLines": 37,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Tipografia-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Tipos, estados e tags-html/Cores-Funcao.dc.html",
+      "language": "html",
+      "sizeLines": 47,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Tipos, estados e tags-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Tipos, estados e tags-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/Buscar-Chat-Comandos-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 36,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/Buscar-Chat-Expandido-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 36,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "design system/Tarefa · detalhe · celular · Noite-html/Tarefa-Detalhe-Celular-Noite.dc.html": [],
+    "design system/Tarefa · detalhe · celular · Noite-html/support.js": [],
+    "design system/Tarefa · detalhe · desktop · Névoa-html/README.md": [],
+    "design system/Tarefa · detalhe · desktop · Névoa-html/Tarefa-Detalhe-Desktop-Nevoa.dc.html": [],
+    "design system/Tarefa · detalhe · desktop · Névoa-html/support.js": [],
+    "design system/Tarefas · celular · Noite-html/README.md": [],
+    "design system/Tarefas · celular · Noite-html/Tarefas-Celular-Noite.dc.html": [],
+    "design system/Tarefas · celular · Noite-html/support.js": [],
+    "design system/Tarefas · desktop · Névoa-html/README.md": [],
+    "design system/Tarefas · desktop · Névoa-html/Tarefas-Desktop-Nevoa.dc.html": [],
+    "design system/Tarefas · desktop · Névoa-html/support.js": [],
+    "design system/Tipografia-html/README.md": [],
+    "design system/Tipografia-html/Tipografia.dc.html": [],
+    "design system/Tipografia-html/support.js": [],
+    "design system/Tipos, estados e tags-html/Cores-Funcao.dc.html": [],
+    "design system/Tipos, estados e tags-html/README.md": [],
+    "design system/Tipos, estados e tags-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/Buscar-Chat-Comandos-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · comandos · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · painel · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/Buscar-Chat-Expandido-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/README.md": []
+  }
+}

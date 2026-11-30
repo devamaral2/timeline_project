@@ -1,0 +1,65 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": ".agents/browser/Dockerfile",
+      "language": "dockerfile",
+      "fileCategory": "infra",
+      "totalLines": 5,
+      "nonEmptyLines": 4,
+      "services": [
+        {
+          "name": "playwright",
+          "image": "mcr.microsoft.com/playwright:v1.51.1-noble",
+          "ports": [],
+          "startLine": 1,
+          "endLine": 6
+        }
+      ],
+      "steps": [
+        {
+          "name": "FROM mcr.microsoft.com/playwright:v1.51.1-noble",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "name": "WORKDIR /runner",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "name": "COPY runner.mjs .",
+          "startLine": 4,
+          "endLine": 4
+        },
+        {
+          "name": "ENTRYPOINT [\"node\", \"/runner/runner.mjs\"]",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "serviceCount": 1,
+        "stepCount": 4
+      }
+    }
+  ]
+}

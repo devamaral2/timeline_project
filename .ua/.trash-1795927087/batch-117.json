@@ -1,0 +1,63 @@
+{
+  "nodes": [
+    {
+      "id": "config:packages/timeline/biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração do Biome para o pacote @repo/timeline, herdando as regras da raiz e proibindo com erro qualquer import de @repo/entities ou @repo/persistence, garantindo que o pacote dependa apenas dos tipos de @repo/contracts.",
+      "tags": ["configuration", "linter", "biome", "arquitetura", "dependencias"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/biome.json"
+    },
+    {
+      "id": "config:packages/timeline/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do pacote @repo/timeline, publicado como build TypeScript em dist com entrypoint src/index.ts para React Native; declara os scripts de build, lint e typecheck e a única dependência de runtime, @repo/contracts.",
+      "tags": ["configuration", "manifest", "monorepo", "build", "pacote-compartilhado"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/package.json"
+    },
+    {
+      "id": "config:packages/timeline/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Configuração de compilação do pacote @repo/timeline: estende o tsconfig.json e exclui dist e os arquivos de teste/spec, de modo que apenas o código de produção seja emitido para a pasta dist.",
+      "tags": ["configuration", "typescript", "build", "compilacao"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/tsconfig.build.json"
+    },
+    {
+      "id": "config:packages/timeline/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript base do pacote @repo/timeline, herdada de tsconfig.base.json, com módulo Node16, geração de declarações e source maps a partir de src para dist.",
+      "tags": ["configuration", "typescript", "compilacao", "tipos"],
+      "complexity": "simple",
+      "filePath": "packages/timeline/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "from": "config:packages/timeline/tsconfig.build.json",
+      "to": "config:packages/timeline/tsconfig.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "config:packages/timeline/biome.json",
+      "to": "document:AGENTS.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:packages/timeline/package.json",
+      "to": "config:packages/contracts/package.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

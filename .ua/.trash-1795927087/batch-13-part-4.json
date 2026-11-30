@@ -1,0 +1,854 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "file",
+      "name": "TaskEditArtifactsViewModelTest.kt",
+      "summary": "Testes da seção de documentos no formulário de edição: ordem, reordenação, desvínculo sem exclusão, envio da lista inteira e conflito de revisão.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-edit",
+        "artifacts",
+        "ordering"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt:TaskEditArtifactsViewModelTest",
+      "type": "class",
+      "name": "TaskEditArtifactsViewModelTest",
+      "summary": "Suíte do TaskEditArtifactsViewModel que cobre quantidades de alimentos, exercícios por referência e manutenção de tipos desconhecidos pelo app.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-edit",
+        "artifacts"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "lineRange": [
+        56,
+        408
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "file",
+      "name": "TaskEditProjectViewModelTest.kt",
+      "summary": "Testes do seletor de projeto na edição de tarefa: lista pessoal e demais, busca sem acento, envio de projectId, criação de projeto e troca apenas na ocorrência da série.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-edit",
+        "projects",
+        "picker"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt:TaskEditProjectViewModelTest",
+      "type": "class",
+      "name": "TaskEditProjectViewModelTest",
+      "summary": "Suíte do TaskEditProjectViewModel que valida mensagens de nome repetido ou inválido e a preservação do projeto do rascunho ao fechar o seletor.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-edit",
+        "projects"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "lineRange": [
+        52,
+        408
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "file",
+      "name": "TaskEditRecurrenceViewModelTest.kt",
+      "summary": "Testes da regra de recorrência: criação de série, conversão de tarefa avulsa em série, edição de ocorrência, conflito de revisão e exclusão da série.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-edit",
+        "recurrence",
+        "series"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt:TaskEditRecurrenceViewModelTest",
+      "type": "class",
+      "name": "TaskEditRecurrenceViewModelTest",
+      "summary": "Suíte do TaskEditRecurrenceViewModel que cobre a reutilização da chave de idempotência, as recusas de regra na tela e a distinção entre série inexistente e falha de leitura.",
+      "tags": [
+        "test",
+        "unit-test",
+        "task-edit",
+        "recurrence"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "lineRange": [
+        57,
+        444
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt:TaskEditArtifactsViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt:TaskEditArtifactsViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditArtifactsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt:TaskEditProjectViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt:TaskEditProjectViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditProjectViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt:TaskEditRecurrenceViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt:TaskEditRecurrenceViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultRecurrenceRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskEditRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskPickerRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskPickerApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/taskedit/TaskEditRecurrenceViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

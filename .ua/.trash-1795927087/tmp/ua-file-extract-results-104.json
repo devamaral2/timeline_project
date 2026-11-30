@@ -1,0 +1,27 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 0,
+  "filesSkipped": [
+    "apps/web/src/components/task-detail/agent-task-detail.module.css",
+    "apps/web/src/components/task-detail/chat-task-detail.module.css",
+    "apps/web/src/components/task-detail/task-add-video.module.css",
+    "apps/web/src/components/task-detail/task-artifacts.module.css",
+    "apps/web/src/components/task-detail/task-detail.module.css",
+    "apps/web/src/components/task-detail/task-edit-artifacts.module.css",
+    "apps/web/src/components/task-detail/task-edit-recurrence.module.css",
+    "apps/web/src/components/task-detail/task-relations.module.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 0,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": []
+}

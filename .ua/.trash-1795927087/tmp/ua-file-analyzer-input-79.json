@@ -1,0 +1,77 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/api-core/requests/agents/agent-file-edit.md",
+      "language": "markdown",
+      "sizeLines": 37,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/artifact-edit.md",
+      "language": "markdown",
+      "sizeLines": 43,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/chat-title.md",
+      "language": "markdown",
+      "sizeLines": 33,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/entity.md",
+      "language": "markdown",
+      "sizeLines": 152,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/failure-explainer.md",
+      "language": "markdown",
+      "sizeLines": 44,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/food-edit.md",
+      "language": "markdown",
+      "sizeLines": 38,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/query.md",
+      "language": "markdown",
+      "sizeLines": 31,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/sleep-edit.md",
+      "language": "markdown",
+      "sizeLines": 38,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/task-edit.md",
+      "language": "markdown",
+      "sizeLines": 76,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/agents/training-edit.md",
+      "language": "markdown",
+      "sizeLines": 49,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/api-core/requests/agents/agent-file-edit.md": [],
+    "apps/api/src/api-core/requests/agents/artifact-edit.md": [],
+    "apps/api/src/api-core/requests/agents/chat-title.md": [],
+    "apps/api/src/api-core/requests/agents/entity.md": [],
+    "apps/api/src/api-core/requests/agents/failure-explainer.md": [],
+    "apps/api/src/api-core/requests/agents/food-edit.md": [],
+    "apps/api/src/api-core/requests/agents/query.md": [],
+    "apps/api/src/api-core/requests/agents/sleep-edit.md": [],
+    "apps/api/src/api-core/requests/agents/task-edit.md": [],
+    "apps/api/src/api-core/requests/agents/training-edit.md": []
+  }
+}

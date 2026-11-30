@@ -1,0 +1,615 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 5,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 5,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 5,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "scripts/onepassword/check-one.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/onepassword/check.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 9,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/onepassword/exec.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 27,
+      "callGraph": [
+        {
+          "caller": "forward",
+          "callee": "child.kill",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/onepassword/loader.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 342,
+      "nonEmptyLines": 317,
+      "functions": [
+        {
+          "name": "error",
+          "startLine": 145,
+          "endLine": 147,
+          "params": [
+            "message"
+          ]
+        },
+        {
+          "name": "readEnvKeys",
+          "startLine": 149,
+          "endLine": 158,
+          "params": []
+        },
+        {
+          "name": "readLocalOverrides",
+          "startLine": 160,
+          "endLine": 168,
+          "params": []
+        },
+        {
+          "name": "worktreeValues",
+          "startLine": 172,
+          "endLine": 175,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "missingRequired",
+          "startLine": 178,
+          "endLine": 184,
+          "params": [
+            "required",
+            "variables",
+            "localOverrides"
+          ]
+        },
+        {
+          "name": "applyLocalOverrides",
+          "startLine": 186,
+          "endLine": 211,
+          "params": [
+            "environment",
+            "overrides"
+          ]
+        },
+        {
+          "name": "createClient",
+          "startLine": 213,
+          "endLine": 221,
+          "params": [
+            "token"
+          ]
+        },
+        {
+          "name": "readEnvironmentVariables",
+          "startLine": 223,
+          "endLine": 229,
+          "params": [
+            "response",
+            "environmentId"
+          ]
+        },
+        {
+          "name": "resolveEnvironmentWithClient",
+          "startLine": 235,
+          "endLine": 259,
+          "params": [
+            "client",
+            "environmentId",
+            "keys"
+          ]
+        },
+        {
+          "name": "defaultScope",
+          "startLine": 261,
+          "endLine": 267,
+          "params": []
+        },
+        {
+          "name": "scopeKeys",
+          "startLine": 269,
+          "endLine": 273,
+          "params": [
+            "scope"
+          ]
+        },
+        {
+          "name": "resolveOnePasswordSecret",
+          "startLine": 275,
+          "endLine": 290,
+          "params": [
+            "key"
+          ]
+        },
+        {
+          "name": "loadOnePasswordEnvironment",
+          "startLine": 292,
+          "endLine": 338,
+          "params": []
+        },
+        {
+          "name": "rootPath",
+          "startLine": 340,
+          "endLine": 342,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "readEnvKeys",
+          "line": 149,
+          "isDefault": false
+        },
+        {
+          "name": "readLocalOverrides",
+          "line": 160,
+          "isDefault": false
+        },
+        {
+          "name": "missingRequired",
+          "line": 178,
+          "isDefault": false
+        },
+        {
+          "name": "applyLocalOverrides",
+          "line": 186,
+          "isDefault": false
+        },
+        {
+          "name": "resolveEnvironmentWithClient",
+          "line": 235,
+          "isDefault": false
+        },
+        {
+          "name": "defaultScope",
+          "line": 261,
+          "isDefault": false
+        },
+        {
+          "name": "scopeKeys",
+          "line": 269,
+          "isDefault": false
+        },
+        {
+          "name": "resolveOnePasswordSecret",
+          "line": 275,
+          "isDefault": false
+        },
+        {
+          "name": "loadOnePasswordEnvironment",
+          "line": 292,
+          "isDefault": false
+        },
+        {
+          "name": "rootPath",
+          "line": 340,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "readEnvKeys",
+          "callee": "existsSync",
+          "lineNumber": 150
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "error",
+          "lineNumber": 150
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "readFileSync(file, \"utf8\")\n    .split(/\\r?\\n/)\n    .map((line) => line.trim())\n    .filter((line) => line && !line.startsWith(\"#\"))\n    .map((line) => line.match(/^([A-Z][A-Z0-9_]*)\\s*=/)?.[1])\n    .filter",
+          "lineNumber": 152
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "readFileSync(file, \"utf8\")\n    .split(/\\r?\\n/)\n    .map((line) => line.trim())\n    .filter((line) => line && !line.startsWith(\"#\"))\n    .map",
+          "lineNumber": 152
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "readFileSync(file, \"utf8\")\n    .split(/\\r?\\n/)\n    .map((line) => line.trim())\n    .filter",
+          "lineNumber": 152
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "readFileSync(file, \"utf8\")\n    .split(/\\r?\\n/)\n    .map",
+          "lineNumber": 152
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "readFileSync(file, \"utf8\")\n    .split",
+          "lineNumber": 152
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "readFileSync",
+          "lineNumber": 152
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "line.trim",
+          "lineNumber": 154
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "line.startsWith",
+          "lineNumber": 155
+        },
+        {
+          "caller": "readEnvKeys",
+          "callee": "line.match",
+          "lineNumber": 156
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "resolve",
+          "lineNumber": 160
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "existsSync",
+          "lineNumber": 161
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "readFileSync(file, \"utf8\").split",
+          "lineNumber": 163
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "readFileSync",
+          "lineNumber": 163
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "line.trim().match",
+          "lineNumber": 164
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "line.trim",
+          "lineNumber": 164
+        },
+        {
+          "caller": "readLocalOverrides",
+          "callee": "LOCAL_OVERRIDE_KEYS.has",
+          "lineNumber": 165
+        },
+        {
+          "caller": "missingRequired",
+          "callee": "worktreeValues",
+          "lineNumber": 179
+        },
+        {
+          "caller": "missingRequired",
+          "callee": "required.filter",
+          "lineNumber": 180
+        },
+        {
+          "caller": "missingRequired",
+          "callee": "variables.get",
+          "lineNumber": 181
+        },
+        {
+          "caller": "applyLocalOverrides",
+          "callee": "worktreeValues",
+          "lineNumber": 187
+        },
+        {
+          "caller": "applyLocalOverrides",
+          "callee": "encodeURIComponent",
+          "lineNumber": 196
+        },
+        {
+          "caller": "applyLocalOverrides",
+          "callee": "encodeURIComponent",
+          "lineNumber": 197
+        },
+        {
+          "caller": "applyLocalOverrides",
+          "callee": "encodeURIComponent",
+          "lineNumber": 198
+        },
+        {
+          "caller": "createClient",
+          "callee": "import",
+          "lineNumber": 214
+        },
+        {
+          "caller": "createClient",
+          "callee": "sdk.createClient",
+          "lineNumber": 216
+        },
+        {
+          "caller": "readEnvironmentVariables",
+          "callee": "Array.isArray",
+          "lineNumber": 224
+        },
+        {
+          "caller": "readEnvironmentVariables",
+          "callee": "error",
+          "lineNumber": 225
+        },
+        {
+          "caller": "readEnvironmentVariables",
+          "callee": "response.variables.map",
+          "lineNumber": 228
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "readEnvironmentVariables",
+          "lineNumber": 238
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "client.environments.getVariables",
+          "lineNumber": 239
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "cause.message.startsWith",
+          "lineNumber": 243
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "error",
+          "lineNumber": 244
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "keys.flatMap",
+          "lineNumber": 247
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "variables.get",
+          "lineNumber": 248
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "error",
+          "lineNumber": 253
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "failures.join",
+          "lineNumber": 254
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "keys.map",
+          "lineNumber": 258
+        },
+        {
+          "caller": "resolveEnvironmentWithClient",
+          "callee": "variables.get",
+          "lineNumber": 258
+        },
+        {
+          "caller": "defaultScope",
+          "callee": "readEnvKeys",
+          "lineNumber": 262
+        },
+        {
+          "caller": "defaultScope",
+          "callee": "keys.filter",
+          "lineNumber": 264
+        },
+        {
+          "caller": "defaultScope",
+          "callee": "DEFAULT_SCOPE_OPTIONAL_KEYS.has",
+          "lineNumber": 264
+        },
+        {
+          "caller": "defaultScope",
+          "callee": "keys.filter",
+          "lineNumber": 265
+        },
+        {
+          "caller": "defaultScope",
+          "callee": "DEFAULT_SCOPE_OPTIONAL_KEYS.has",
+          "lineNumber": 265
+        },
+        {
+          "caller": "scopeKeys",
+          "callee": "error",
+          "lineNumber": 271
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "/^[A-Z][A-Z0-9_]*$/.test",
+          "lineNumber": 276
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "error",
+          "lineNumber": 277
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "readEnvKeys().includes",
+          "lineNumber": 279
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "readEnvKeys",
+          "lineNumber": 279
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "error",
+          "lineNumber": 280
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "error",
+          "lineNumber": 285
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "error",
+          "lineNumber": 286
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "resolveEnvironmentWithClient",
+          "lineNumber": 288
+        },
+        {
+          "caller": "resolveOnePasswordSecret",
+          "callee": "createClient",
+          "lineNumber": 288
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "error",
+          "lineNumber": 295
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "error",
+          "lineNumber": 296
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "scopeKeys",
+          "lineNumber": 299
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "defaultScope",
+          "lineNumber": 299
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "createClient",
+          "lineNumber": 301
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "readLocalOverrides",
+          "lineNumber": 302
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "readEnvironmentVariables",
+          "lineNumber": 305
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "client.environments.getVariables",
+          "lineNumber": 306
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "cause.message.startsWith",
+          "lineNumber": 310
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "error",
+          "lineNumber": 311
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "missingRequired",
+          "lineNumber": 313
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "error",
+          "lineNumber": 315
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "missing.join",
+          "lineNumber": 316
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "keys.flatMap",
+          "lineNumber": 319
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "variables.get",
+          "lineNumber": 320
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "Object.fromEntries",
+          "lineNumber": 323
+        },
+        {
+          "caller": "loadOnePasswordEnvironment",
+          "callee": "applyLocalOverrides",
+          "lineNumber": 334
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 10,
+        "functionCount": 14,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/onepassword/loader.test.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 258,
+      "nonEmptyLines": 217,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

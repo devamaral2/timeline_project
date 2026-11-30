@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "design system/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · desktop · Névoa-html/Buscar-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 40,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · desktop · Névoa-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · escolher status · celular · Noite-html/Buscar-Status-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · escolher status · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · escolher status · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Componentes-html/Componentes.dc.html",
+      "language": "html",
+      "sizeLines": 105,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Componentes-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Componentes-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Criar conta · celular · Noite-html/Cadastro-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Criar conta · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/Criar conta · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/Criar conta · desktop · Névoa-html/Cadastro-Desktop-Nevoa.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/Criar conta · desktop · Névoa-html/README.md",
+      "language": "markdown",
+      "sizeLines": 29,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "design system/Buscar e criar · criar evento · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · criar evento · celular · Noite-html/support.js": [],
+    "design system/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html": [],
+    "design system/Buscar e criar · criar nota · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · criar nota · celular · Noite-html/support.js": [],
+    "design system/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html": [],
+    "design system/Buscar e criar · criar tarefa · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · criar tarefa · celular · Noite-html/support.js": [],
+    "design system/Buscar e criar · desktop · Névoa-html/Buscar-Desktop-Nevoa.dc.html": [],
+    "design system/Buscar e criar · desktop · Névoa-html/README.md": [],
+    "design system/Buscar e criar · desktop · Névoa-html/support.js": [],
+    "design system/Buscar e criar · escolher status · celular · Noite-html/Buscar-Status-Celular-Noite.dc.html": [],
+    "design system/Buscar e criar · escolher status · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · escolher status · celular · Noite-html/support.js": [],
+    "design system/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html": [],
+    "design system/Buscar e criar · pesquisar · celular · Noite-html/README.md": [],
+    "design system/Buscar e criar · pesquisar · celular · Noite-html/support.js": [],
+    "design system/Componentes-html/Componentes.dc.html": [],
+    "design system/Componentes-html/README.md": [],
+    "design system/Componentes-html/support.js": [],
+    "design system/Criar conta · celular · Noite-html/Cadastro-Celular-Noite.dc.html": [],
+    "design system/Criar conta · celular · Noite-html/README.md": [],
+    "design system/Criar conta · celular · Noite-html/support.js": [],
+    "design system/Criar conta · desktop · Névoa-html/Cadastro-Desktop-Nevoa.dc.html": [],
+    "design system/Criar conta · desktop · Névoa-html/README.md": []
+  }
+}

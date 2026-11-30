@@ -1,0 +1,28 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".agents/.skill-lock.json",
+      "language": "json",
+      "sizeLines": 16,
+      "fileCategory": "config"
+    },
+    {
+      "path": ".agents/README.md",
+      "language": "markdown",
+      "sizeLines": 49,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/manifest.yaml",
+      "language": "yaml",
+      "sizeLines": 49,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    ".agents/.skill-lock.json": [],
+    ".agents/README.md": [],
+    ".agents/manifest.yaml": []
+  }
+}

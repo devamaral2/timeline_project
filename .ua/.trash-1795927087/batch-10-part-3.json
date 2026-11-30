@@ -1,0 +1,310 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/common/clock.ts",
+      "type": "file",
+      "name": "clock.ts",
+      "summary": "Contrato de relógio e implementação baseada no relógio do sistema, usados para injetar tempo determinístico nos casos de uso.",
+      "tags": ["time", "abstraction", "utility", "dependency-injection"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/common/clock.ts"
+    },
+    {
+      "id": "file:apps/auth/src/common/errors.ts",
+      "type": "file",
+      "name": "errors.ts",
+      "summary": "Hierarquia de erros de domínio do auth, cobrindo falha de autenticação, acesso negado, entrada semântica, conflito, não encontrado, rate limit e dependência indisponível.",
+      "tags": ["errors", "domain", "http-mapping", "shared"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/common/errors.ts"
+    },
+    {
+      "id": "file:apps/auth/src/common/logger.ts",
+      "type": "file",
+      "name": "logger.ts",
+      "summary": "Contrato de logger com implementações para console e para gravação em memória, usada nos testes.",
+      "tags": ["logging", "abstraction", "testing", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/common/logger.ts"
+    },
+    {
+      "id": "file:apps/auth/src/common/request-context.test.ts",
+      "type": "file",
+      "name": "request-context.test.ts",
+      "summary": "Testa a resolução do contexto de request, incluindo validação de correlation id e geração de fallback.",
+      "tags": ["test", "request-context", "unit-test", "correlation-id"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/common/request-context.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/common/request-context.ts",
+      "type": "file",
+      "name": "request-context.ts",
+      "summary": "Resolve o contexto de request com correlation id validado, contexto anônimo padrão e geração de id quando ausente.",
+      "tags": ["request-context", "correlation-id", "observability", "shared"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/common/request-context.ts"
+    },
+    {
+      "id": "file:apps/auth/src/common/secret-generator.ts",
+      "type": "file",
+      "name": "secret-generator.ts",
+      "summary": "Contrato e implementação criptográfica para geração de ids ULID e bytes aleatórios usados em tokens e chaves.",
+      "tags": ["secrets", "crypto", "abstraction", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/common/secret-generator.ts"
+    },
+    {
+      "id": "file:apps/auth/src/composition-root.integration.test.ts",
+      "type": "file",
+      "name": "composition-root.integration.test.ts",
+      "summary": "Teste de integração que sobe a composição do auth com banco temporário e exercita o servidor HTTP montado.",
+      "tags": ["integration-test", "composition-root", "http", "testing"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/composition-root.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/composition-root.ts",
+      "type": "file",
+      "name": "composition-root.ts",
+      "summary": "Composition root do serviço de auth: instancia banco, repositórios, serviços, casos de uso e servidor HTTP, além de orquestrar start e close.",
+      "tags": ["composition-root", "dependency-injection", "bootstrap", "entry-point"],
+      "complexity": "complex",
+      "filePath": "apps/auth/src/composition-root.ts"
+    },
+    {
+      "id": "file:apps/auth/src/config/env.test.ts",
+      "type": "file",
+      "name": "env.test.ts",
+      "summary": "Testa o parse e a validação das variáveis de ambiente do auth, cobrindo defaults e valores inválidos.",
+      "tags": ["test", "configuration", "validation", "unit-test"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/config/env.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/config/env.ts",
+      "type": "file",
+      "name": "env.ts",
+      "summary": "Parse e validação das variáveis de ambiente do auth com Zod, incluindo chave canônica, URLs de serviço e caminhos de banco.",
+      "tags": ["configuration", "validation", "zod", "environment"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/config/env.ts"
+    },
+    {
+      "id": "class:apps/auth/src/common/clock.ts:Clock",
+      "type": "class",
+      "name": "Clock",
+      "summary": "Contrato de relógio com o método now, permitindo substituir o tempo real em testes.",
+      "tags": ["time", "abstraction", "contract"],
+      "complexity": "simple",
+      "lineRange": [1, 3]
+    },
+    {
+      "id": "class:apps/auth/src/common/clock.ts:SystemClock",
+      "type": "class",
+      "name": "SystemClock",
+      "summary": "Implementação de Clock que devolve a data atual do sistema.",
+      "tags": ["time", "clock", "implementation"],
+      "complexity": "simple",
+      "lineRange": [5, 9]
+    },
+    {
+      "id": "class:apps/auth/src/common/errors.ts:AuthenticationFailedError",
+      "type": "class",
+      "name": "AuthenticationFailedError",
+      "summary": "Erro de domínio para credenciais inválidas ou falha de autenticação.",
+      "tags": ["errors", "authentication", "domain"],
+      "complexity": "simple",
+      "lineRange": [24, 28]
+    },
+    {
+      "id": "class:apps/auth/src/common/errors.ts:RateLimitedError",
+      "type": "class",
+      "name": "RateLimitedError",
+      "summary": "Erro de domínio que carrega o tempo de espera quando uma operação é limitada por rate limit.",
+      "tags": ["errors", "rate-limit", "domain"],
+      "complexity": "simple",
+      "lineRange": [46, 53]
+    },
+    {
+      "id": "class:apps/auth/src/common/errors.ts:RequiredDependencyUnavailableError",
+      "type": "class",
+      "name": "RequiredDependencyUnavailableError",
+      "summary": "Erro de domínio indicando que uma dependência obrigatória (por exemplo, um gateway externo) está indisponível.",
+      "tags": ["errors", "dependency", "domain"],
+      "complexity": "simple",
+      "lineRange": [55, 59]
+    },
+    {
+      "id": "class:apps/auth/src/common/logger.ts:AuthLogger",
+      "type": "class",
+      "name": "AuthLogger",
+      "summary": "Contrato de logger com o método error, usado para registrar falhas de autenticação e infraestrutura.",
+      "tags": ["logging", "contract", "observability"],
+      "complexity": "simple",
+      "lineRange": [22, 24]
+    },
+    {
+      "id": "class:apps/auth/src/common/logger.ts:ConsoleAuthLogger",
+      "type": "class",
+      "name": "ConsoleAuthLogger",
+      "summary": "Logger que serializa o registro em JSON e escreve no stderr.",
+      "tags": ["logging", "console", "json"],
+      "complexity": "simple",
+      "lineRange": [26, 30]
+    },
+    {
+      "id": "function:apps/auth/src/common/request-context.ts:resolveRequestContext",
+      "type": "function",
+      "name": "resolveRequestContext",
+      "summary": "Monta o contexto da requisição validando o correlation id recebido e gerando um novo quando inválido ou ausente.",
+      "tags": ["request-context", "correlation-id", "validation"],
+      "complexity": "simple",
+      "lineRange": [29, 42]
+    },
+    {
+      "id": "class:apps/auth/src/common/secret-generator.ts:SecretGenerator",
+      "type": "class",
+      "name": "SecretGenerator",
+      "summary": "Contrato para geração de ids aleatórios e bytes criptográficos.",
+      "tags": ["secrets", "contract", "crypto"],
+      "complexity": "simple",
+      "lineRange": [4, 7]
+    },
+    {
+      "id": "class:apps/auth/src/common/secret-generator.ts:CryptoSecretGenerator",
+      "type": "class",
+      "name": "CryptoSecretGenerator",
+      "summary": "Implementação de SecretGenerator baseada em ULID para ids e em randomBytes para segredos.",
+      "tags": ["secrets", "crypto", "implementation"],
+      "complexity": "simple",
+      "lineRange": [9, 17]
+    },
+    {
+      "id": "function:apps/auth/src/composition-root.ts:composeAuthCore",
+      "type": "function",
+      "name": "composeAuthCore",
+      "summary": "Monta o núcleo do auth com banco, repositórios, gateways, serviços e casos de uso, devolvendo o bundle congelado e o fechamento do banco.",
+      "tags": ["composition-root", "dependency-injection", "wiring"],
+      "complexity": "complex",
+      "lineRange": [75, 162]
+    },
+    {
+      "id": "function:apps/auth/src/composition-root.ts:startAuth",
+      "type": "function",
+      "name": "startAuth",
+      "summary": "Sobe o servidor HTTP do auth, garante a chave de assinatura ativa, conecta o proxy de upgrade e devolve o handle de encerramento.",
+      "tags": ["bootstrap", "http-server", "startup"],
+      "complexity": "complex",
+      "lineRange": [188, 237]
+    },
+    {
+      "id": "function:apps/auth/src/config/env.ts:getRuntimeEnv",
+      "type": "function",
+      "name": "getRuntimeEnv",
+      "summary": "Valida e congela o ambiente de runtime do auth, normalizando chave canônica, caminho de banco e URLs internas.",
+      "tags": ["configuration", "validation", "zod"],
+      "complexity": "moderate",
+      "lineRange": [81, 107]
+    },
+    {
+      "id": "function:apps/auth/src/config/env.ts:getDatabaseEnv",
+      "type": "function",
+      "name": "getDatabaseEnv",
+      "summary": "Resolve o caminho absoluto do banco de dados do auth a partir das variáveis de ambiente.",
+      "tags": ["configuration", "database", "paths"],
+      "complexity": "simple",
+      "lineRange": [118, 120]
+    },
+    {
+      "id": "function:apps/auth/src/config/env.ts:getPostgresCopyEnv",
+      "type": "function",
+      "name": "getPostgresCopyEnv",
+      "summary": "Monta a configuração usada na cópia para Postgres, a partir da URL do banco do auth.",
+      "tags": ["configuration", "postgres", "migration"],
+      "complexity": "simple",
+      "lineRange": [126, 130]
+    }
+  ],
+  "edges": [
+    {"source": "file:apps/auth/src/common/request-context.test.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.integration.test.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-user.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.integration.test.ts", "target": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.integration.test.ts", "target": "file:apps/auth/src/composition-root.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.integration.test.ts", "target": "file:apps/auth/src/config/env.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.integration.test.ts", "target": "file:apps/auth/src/testing/sqlite-test-database.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/password/prepare-password.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/password/pwned-passwords.gateway.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-session.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-user.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/security/authorization.service.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/security/postgres-signing-key.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/auth-core/security/signing-key.service.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/bootstrap/signing-key-startup.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/common/clock.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/common/logger.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/common/secret-generator.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/config/env.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/current-user/usecases/current-user.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/logout-all/usecases/logout-all.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/logout/usecases/logout.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/http/api-proxy/api-upgrade-proxy.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/server/auth-server.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/server/routes.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.test.ts", "target": "file:apps/auth/src/config/env.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.test.ts", "target": "file:apps/auth/src/config/load-env.ts", "type": "imports", "weight": 0.7, "direction": "forward"},
+
+    {"source": "file:apps/auth/src/common/clock.ts", "target": "class:apps/auth/src/common/clock.ts:Clock", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/clock.ts", "target": "class:apps/auth/src/common/clock.ts:SystemClock", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/errors.ts", "target": "class:apps/auth/src/common/errors.ts:AuthenticationFailedError", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/errors.ts", "target": "class:apps/auth/src/common/errors.ts:RateLimitedError", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/errors.ts", "target": "class:apps/auth/src/common/errors.ts:RequiredDependencyUnavailableError", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/logger.ts", "target": "class:apps/auth/src/common/logger.ts:AuthLogger", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/logger.ts", "target": "class:apps/auth/src/common/logger.ts:ConsoleAuthLogger", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/request-context.ts", "target": "function:apps/auth/src/common/request-context.ts:resolveRequestContext", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/secret-generator.ts", "target": "class:apps/auth/src/common/secret-generator.ts:SecretGenerator", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/secret-generator.ts", "target": "class:apps/auth/src/common/secret-generator.ts:CryptoSecretGenerator", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "function:apps/auth/src/composition-root.ts:composeAuthCore", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "function:apps/auth/src/composition-root.ts:startAuth", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "function:apps/auth/src/config/env.ts:getRuntimeEnv", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "function:apps/auth/src/config/env.ts:getDatabaseEnv", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "function:apps/auth/src/config/env.ts:getPostgresCopyEnv", "type": "contains", "weight": 1.0, "direction": "forward"},
+
+    {"source": "file:apps/auth/src/common/clock.ts", "target": "class:apps/auth/src/common/clock.ts:Clock", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/clock.ts", "target": "class:apps/auth/src/common/clock.ts:SystemClock", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/errors.ts", "target": "class:apps/auth/src/common/errors.ts:AuthenticationFailedError", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/errors.ts", "target": "class:apps/auth/src/common/errors.ts:RateLimitedError", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/errors.ts", "target": "class:apps/auth/src/common/errors.ts:RequiredDependencyUnavailableError", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/logger.ts", "target": "class:apps/auth/src/common/logger.ts:AuthLogger", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/logger.ts", "target": "class:apps/auth/src/common/logger.ts:ConsoleAuthLogger", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/request-context.ts", "target": "function:apps/auth/src/common/request-context.ts:resolveRequestContext", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/secret-generator.ts", "target": "class:apps/auth/src/common/secret-generator.ts:SecretGenerator", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/common/secret-generator.ts", "target": "class:apps/auth/src/common/secret-generator.ts:CryptoSecretGenerator", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "function:apps/auth/src/composition-root.ts:composeAuthCore", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "function:apps/auth/src/composition-root.ts:startAuth", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "function:apps/auth/src/config/env.ts:getRuntimeEnv", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "function:apps/auth/src/config/env.ts:getDatabaseEnv", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "function:apps/auth/src/config/env.ts:getPostgresCopyEnv", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "function:apps/auth/src/composition-root.ts:startAuth", "target": "function:apps/auth/src/bootstrap/signing-key-startup.ts:ensureSigningKeyActive", "type": "calls", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/auth/src/common/request-context.ts", "target": "file:apps/auth/src/common/request-context.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward"},
+    {"source": "file:apps/auth/src/composition-root.ts", "target": "file:apps/auth/src/composition-root.integration.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward"},
+    {"source": "file:apps/auth/src/config/env.ts", "target": "file:apps/auth/src/config/env.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward"}
+  ]
+}

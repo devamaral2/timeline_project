@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthDtos.kt",
+      "language": "kotlin",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt",
+      "language": "kotlin",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidMicrophonePermission.kt",
+      "language": "kotlin",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceBodies.kt",
+      "language": "kotlin",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditBodies.kt",
+      "language": "kotlin",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt",
+      "language": "kotlin",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt",
+      "language": "kotlin",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt",
+      "language": "kotlin",
+      "sizeLines": 70,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt",
+      "language": "kotlin",
+      "sizeLines": 149,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt",
+      "language": "kotlin",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt",
+      "language": "kotlin",
+      "sizeLines": 142,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt",
+      "language": "kotlin",
+      "sizeLines": 153,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt",
+      "language": "kotlin",
+      "sizeLines": 123,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt",
+      "language": "kotlin",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt",
+      "language": "kotlin",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt",
+      "language": "kotlin",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt",
+      "language": "kotlin",
+      "sizeLines": 576,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt",
+      "language": "kotlin",
+      "sizeLines": 577,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt",
+      "language": "kotlin",
+      "sizeLines": 150,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt",
+      "language": "kotlin",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ExactAlarm.kt",
+      "language": "kotlin",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt",
+      "language": "kotlin",
+      "sizeLines": 90,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt",
+      "language": "kotlin",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt",
+      "language": "kotlin",
+      "sizeLines": 96,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt",
+      "language": "kotlin",
+      "sizeLines": 70,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthDtos.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DataStoreSessionStorage.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/speech/AndroidMicrophonePermission.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/RecurrenceBodies.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskEditBodies.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTime.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/agentfile/AgentFileText.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactActor.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactDrawers.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactModel.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/DocumentFormat.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/AnswerFormat.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatCommands.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ExactAlarm.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt": []
+  }
+}

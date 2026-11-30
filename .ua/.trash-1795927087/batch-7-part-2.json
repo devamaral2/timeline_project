@@ -1,0 +1,397 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ProjectMarkTest.kt",
+      "type": "file",
+      "name": "ProjectMarkTest.kt",
+      "summary": "Testa a marca de projeto (iniciais e cores) contra as fixtures geradas do web, garantindo paridade visual em ambos os esquemas.",
+      "tags": [
+        "test",
+        "unit-test",
+        "design-system",
+        "parity-web",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ProjectMarkTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/TagColorsTest.kt",
+      "type": "file",
+      "name": "TagColorsTest.kt",
+      "summary": "Verifica que o matiz de uma tag usa o mesmo hash do web e que as cores resolvidas batem com o tema claro e escuro.",
+      "tags": [
+        "test",
+        "unit-test",
+        "design-system",
+        "tag-colors",
+        "android"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/TagColorsTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ThemeTokensFixtureTest.kt",
+      "type": "file",
+      "name": "ThemeTokensFixtureTest.kt",
+      "summary": "Compara cada token de cor do pacote de tema com a paleta Kotlin nos dois esquemas e confere luminosidade/croma das tags.",
+      "tags": [
+        "test",
+        "unit-test",
+        "design-tokens",
+        "theme",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ThemeTokensFixtureTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/artifacts/ArtifactRepositoryTest.kt",
+      "type": "file",
+      "name": "ArtifactRepositoryTest.kt",
+      "summary": "Testes de integração do repositório de artefatos contra um backend falso: filtros enviados à API, decodificação dos tipos conhecidos e desconhecidos e casos 404.",
+      "tags": [
+        "test",
+        "integration-test",
+        "artifacts",
+        "api-contract",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/artifacts/ArtifactRepositoryTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/chat/ModelSelectionStoreTest.kt",
+      "type": "file",
+      "name": "ModelSelectionStoreTest.kt",
+      "summary": "Testa a persistência local da escolha de modelo e dos favoritos, verificando o formato do web, tolerância a texto corrompido e sobrevivência ao fechamento do app.",
+      "tags": [
+        "test",
+        "unit-test",
+        "persistence",
+        "model-selection",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/chat/ModelSelectionStoreTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/executor/ViewModeStoreTest.kt",
+      "type": "file",
+      "name": "ViewModeStoreTest.kt",
+      "summary": "Verifica a persistência do modo de visualização do executor, incluindo o padrão \"everyone\" e valores armazenados desconhecidos.",
+      "tags": [
+        "test",
+        "unit-test",
+        "persistence",
+        "view-mode",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/executor/ViewModeStoreTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/ChatRequestDtoTest.kt",
+      "type": "file",
+      "name": "ChatRequestDtoTest.kt",
+      "summary": "Confere a decodificação de um request de chat, o tipo do contrato, o espelhamento do último turno e o padrão de skip review quando ausente.",
+      "tags": [
+        "test",
+        "unit-test",
+        "dto",
+        "serialization",
+        "android"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/requests/ChatRequestDtoTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/RequestStartedTest.kt",
+      "type": "file",
+      "name": "RequestStartedTest.kt",
+      "summary": "Testa o anúncio de requests iniciados (tarefa, edição e chat) pelo repositório de chat, incluindo o caso em que o servidor recusa a criação.",
+      "tags": [
+        "test",
+        "integration-test",
+        "requests",
+        "chat",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/requests/RequestStartedTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionFixturesTest.kt",
+      "type": "file",
+      "name": "SessionFixturesTest.kt",
+      "summary": "Valida a decodificação dos DTOs de sessão (login, refresh e usuário atual) contra as fixtures e os corpos enviados pela API.",
+      "tags": [
+        "test",
+        "unit-test",
+        "session",
+        "serialization",
+        "android"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionTest.kt",
+      "type": "file",
+      "name": "SessionTest.kt",
+      "summary": "Testa o ciclo de sessão ponta a ponta: restauração sem rede, renovação em 401 concorrente, falha de renovação, logout e requests sem bearer.",
+      "tags": [
+        "test",
+        "integration-test",
+        "session",
+        "auth",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/ChatTaskDetailDtoTest.kt",
+      "type": "file",
+      "name": "ChatTaskDetailDtoTest.kt",
+      "summary": "Verifica o detalhe de tarefa de conversa: provedor do primeiro turno, flag do Hermes e ausência da marca em tarefas de outro tipo.",
+      "tags": [
+        "test",
+        "unit-test",
+        "dto",
+        "task-detail",
+        "android"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/ChatTaskDetailDtoTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskProjectDtoTest.kt",
+      "type": "file",
+      "name": "TaskProjectDtoTest.kt",
+      "summary": "Confere que cards da agenda, detalhes de tarefa e requests carregam o projeto associado na decodificação.",
+      "tags": [
+        "test",
+        "unit-test",
+        "dto",
+        "project",
+        "android"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskProjectDtoTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskStatusRepositoryTest.kt",
+      "type": "file",
+      "name": "TaskStatusRepositoryTest.kt",
+      "summary": "Testa o envio de mudança de status: finishedAt nulo ao sair de concluída, omissão quando a conclusão é mantida e tratamento de 409 como revisão obsoleta.",
+      "tags": [
+        "test",
+        "integration-test",
+        "task-status",
+        "repository",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskStatusRepositoryTest.kt"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ProjectMarkTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ProjectMarkTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/TagColorsTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/designsystem/ThemeTokensFixtureTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/artifacts/ArtifactRepositoryTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/artifacts/ArtifactRepositoryTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/chat/ModelSelectionStoreTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/executor/ViewModeStoreTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/ChatRequestDtoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/ChatRequestDtoTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/RequestStartedTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/RequestStartedTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/RequestStartedTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/requests/RequestStartedTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/ChatTaskDetailDtoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/ChatTaskDetailDtoTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskProjectDtoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskProjectDtoTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskProjectDtoTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskStatusRepositoryTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskStatusRepositoryTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskStatusRepositoryTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/tasks/TaskStatusRepositoryTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

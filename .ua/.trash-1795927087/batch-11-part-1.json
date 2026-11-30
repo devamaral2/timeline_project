@@ -1,0 +1,982 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/config/load-env.ts",
+      "type": "file",
+      "name": "load-env.ts",
+      "summary": "Carrega as variáveis de ambiente do .env na raiz do monorepo para os processos do serviço de auth, resolvendo a raiz do repositório a partir do diretório de execução.",
+      "tags": [
+        "configuration",
+        "environment",
+        "bootstrap",
+        "monorepo"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/config/load-env.ts"
+    },
+    {
+      "id": "function:apps/auth/src/config/load-env.ts:parseEnvFile",
+      "type": "function",
+      "name": "parseEnvFile",
+      "summary": "Lê um arquivo .env e devolve um mapa de chaves e valores, ignorando comentários e linhas vazias.",
+      "tags": [
+        "environment",
+        "parser",
+        "utility"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        5,
+        21
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/config/load-env.ts:findMonorepoRoot",
+      "type": "function",
+      "name": "findMonorepoRoot",
+      "summary": "Sobe diretórios a partir de um caminho até encontrar o pnpm-workspace.yaml e devolve a raiz do monorepo.",
+      "tags": [
+        "monorepo",
+        "filesystem",
+        "utility"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        32
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/config/load-env.ts:loadRootEnv",
+      "type": "function",
+      "name": "loadRootEnv",
+      "summary": "Mescla .env e .env.local da raiz em um objeto congelado de variáveis de ambiente.",
+      "tags": [
+        "environment",
+        "configuration",
+        "bootstrap"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        41
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/config/security-policy.ts",
+      "type": "file",
+      "name": "security-policy.ts",
+      "summary": "Centraliza as políticas de segurança de sessão, tokens e convites consumidas pelos use cases de autenticação.",
+      "tags": [
+        "configuration",
+        "security",
+        "auth",
+        "policy"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/config/security-policy.ts"
+    },
+    {
+      "id": "file:apps/auth/src/db/client.ts",
+      "type": "file",
+      "name": "client.ts",
+      "summary": "Abre o banco SQLite do auth já com as migrations aplicadas e adapta o driver para a interface de query usada pelos repositórios, incluindo conversão de tipos.",
+      "tags": [
+        "database",
+        "sqlite",
+        "data-access",
+        "migrations"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/db/client.ts"
+    },
+    {
+      "id": "function:apps/auth/src/db/client.ts:decodeValue",
+      "type": "function",
+      "name": "decodeValue",
+      "summary": "Converte o valor bruto retornado pelo driver SQLite para o tipo esperado (booleano, JSON ou número).",
+      "tags": [
+        "database",
+        "serialization",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        56,
+        68
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/db/client.ts:openAuthDatabase",
+      "type": "function",
+      "name": "openAuthDatabase",
+      "summary": "Abre o SQLite do auth, aplica as migrations pendentes e devolve um handle com query e transações.",
+      "tags": [
+        "database",
+        "sqlite",
+        "migrations",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        97,
+        107
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/db/copy-from-postgres.cli.ts",
+      "type": "file",
+      "name": "copy-from-postgres.cli.ts",
+      "summary": "Entry point de linha de comando que lê um dump JSON do Postgres pela stdin e importa os dados para o SQLite local do serviço de auth.",
+      "tags": [
+        "cli",
+        "database",
+        "migration",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/db/copy-from-postgres.cli.ts"
+    },
+    {
+      "id": "function:apps/auth/src/db/copy-from-postgres.cli.ts:main",
+      "type": "function",
+      "name": "main",
+      "summary": "Executa a importação: carrega o ambiente, lê o dump da stdin, abre o banco alvo e relata as contagens por tabela.",
+      "tags": [
+        "cli",
+        "orchestration",
+        "migration"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        20,
+        36
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/db/copy-from-postgres.test.ts",
+      "type": "file",
+      "name": "copy-from-postgres.test.ts",
+      "summary": "Testes da cópia de dados do Postgres para o SQLite, cobrindo contagem por tabela e recusa de alvo já populado.",
+      "tags": [
+        "test",
+        "database",
+        "migration",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/db/copy-from-postgres.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "type": "file",
+      "name": "copy-from-postgres.ts",
+      "summary": "Implementa a migração de dados do Postgres legado para o SQLite tabela por tabela, recusando alvos que já contenham registros.",
+      "tags": [
+        "database",
+        "migration",
+        "data-transfer",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/db/copy-from-postgres.ts"
+    },
+    {
+      "id": "function:apps/auth/src/db/copy-from-postgres.ts:copyAuthDataFromPostgres",
+      "type": "function",
+      "name": "copyAuthDataFromPostgres",
+      "summary": "Copia as tabelas listadas do Postgres para o SQLite em transação, recusando alvos que já tenham registros.",
+      "tags": [
+        "migration",
+        "data-transfer",
+        "database",
+        "transaction"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        73,
+        112
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/db/migrate.cli.ts",
+      "type": "file",
+      "name": "migrate.cli.ts",
+      "summary": "Entry point de linha de comando que carrega o ambiente, aplica as migrations pendentes no banco do auth e encerra a conexão.",
+      "tags": [
+        "cli",
+        "database",
+        "migrations",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/db/migrate.cli.ts"
+    },
+    {
+      "id": "file:apps/auth/src/db/migrations.integration.test.ts",
+      "type": "file",
+      "name": "migrations.integration.test.ts",
+      "summary": "Testes de integração que verificam o estado do schema após as migrations e a checagem de readiness do banco.",
+      "tags": [
+        "test",
+        "integration-test",
+        "database",
+        "migrations"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/db/migrations.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/db/readiness.ts",
+      "type": "file",
+      "name": "readiness.ts",
+      "summary": "Verifica se o banco do auth está acessível e na versão de schema esperada, servindo de base para o health/readiness check.",
+      "tags": [
+        "database",
+        "health-check",
+        "readiness",
+        "schema"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/db/readiness.ts"
+    },
+    {
+      "id": "function:apps/auth/src/db/readiness.ts:checkReadiness",
+      "type": "function",
+      "name": "checkReadiness",
+      "summary": "Consulta o banco e compara a versão de schema com a esperada, lançando erro quando ainda não está pronto.",
+      "tags": [
+        "health-check",
+        "readiness",
+        "database"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        3,
+        24
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/db/runtime-privileges.integration.test.ts",
+      "type": "file",
+      "name": "runtime-privileges.integration.test.ts",
+      "summary": "Teste de integração que confirma que o usuário de runtime possui os privilégios mínimos necessários no SQLite.",
+      "tags": [
+        "test",
+        "integration-test",
+        "database",
+        "security"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/db/runtime-privileges.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/crypto/jwk.ts",
+      "type": "file",
+      "name": "jwk.ts",
+      "summary": "Valida se um objeto recebido é uma JWK pública de assinatura (Ed25519) aceitável pelo serviço de auth.",
+      "tags": [
+        "crypto",
+        "jwk",
+        "validation",
+        "domain"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/crypto/jwk.ts"
+    },
+    {
+      "id": "function:apps/auth/src/domain/crypto/jwk.ts:isPublicSigningJwk",
+      "type": "function",
+      "name": "isPublicSigningJwk",
+      "summary": "Type guard que confirma se o valor tem o formato de uma JWK pública Ed25519 de assinatura.",
+      "tags": [
+        "crypto",
+        "jwk",
+        "validation",
+        "type-guard"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        25
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "type": "file",
+      "name": "signing-key.ts",
+      "summary": "Gera e converte pares de chaves Ed25519 usados para assinar tokens, produzindo o JWK público e o PEM da chave privada.",
+      "tags": [
+        "crypto",
+        "signing",
+        "jwt",
+        "domain"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/domain/crypto/signing-key.ts"
+    },
+    {
+      "id": "function:apps/auth/src/domain/crypto/signing-key.ts:generateSigningKey",
+      "type": "function",
+      "name": "generateSigningKey",
+      "summary": "Gera um par de chaves Ed25519, exporta a privada em PEM e devolve também o JWK público com kid.",
+      "tags": [
+        "crypto",
+        "signing",
+        "key-generation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        20,
+        29
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/domain/crypto/signing-key.ts:toPublicJwk",
+      "type": "function",
+      "name": "toPublicJwk",
+      "summary": "Converte a chave pública exportada em JWK, validando o componente x do Ed25519.",
+      "tags": [
+        "crypto",
+        "jwk",
+        "conversion"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        31,
+        44
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/domain/device-keys/device-key.ts",
+      "type": "file",
+      "name": "device-key.ts",
+      "summary": "Define o prefixo, as permissões e o formato reconhecível das chaves de dispositivo usadas pelos clientes nativos.",
+      "tags": [
+        "domain",
+        "device-key",
+        "authentication",
+        "constants"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/device-keys/device-key.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/invites/invite.ts",
+      "type": "file",
+      "name": "invite.ts",
+      "summary": "Monta o link de convite enviado ao usuário, combinando a URL do web app com o token de convite.",
+      "tags": [
+        "domain",
+        "invite",
+        "url",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/invites/invite.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/rbac/effective-permissions.test.ts",
+      "type": "file",
+      "name": "effective-permissions.test.ts",
+      "summary": "Testes do cálculo de permissões efetivas, cobrindo precedência entre negações diretas e permissões herdadas do papel.",
+      "tags": [
+        "test",
+        "rbac",
+        "permissions",
+        "domain"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/domain/rbac/effective-permissions.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "type": "file",
+      "name": "effective-permissions.ts",
+      "summary": "Resolve o conjunto final de permissões de um usuário combinando roles, concessões e negações diretas, e expõe a checagem de acesso.",
+      "tags": [
+        "rbac",
+        "permissions",
+        "authorization",
+        "domain"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/domain/rbac/effective-permissions.ts"
+    },
+    {
+      "id": "function:apps/auth/src/domain/rbac/effective-permissions.ts:resolveEffectivePermissions",
+      "type": "function",
+      "name": "resolveEffectivePermissions",
+      "summary": "Combina permissões das roles com concessões e negações diretas, aplicando a negação como precedência.",
+      "tags": [
+        "rbac",
+        "permissions",
+        "resolution"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        37,
+        52
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/domain/rbac/effective-permissions.ts:isAllowed",
+      "type": "function",
+      "name": "isAllowed",
+      "summary": "Verifica se o usuário pode executar uma ação sobre um recurso, descontando as permissões negadas.",
+      "tags": [
+        "rbac",
+        "authorization",
+        "check"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        54,
+        61
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/domain/rbac/permissions.test.ts",
+      "type": "file",
+      "name": "permissions.test.ts",
+      "summary": "Testes do catálogo de permissões e da cobertura de escopo por recurso e ação.",
+      "tags": [
+        "test",
+        "rbac",
+        "permissions",
+        "domain"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/rbac/permissions.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "file",
+      "name": "permissions.ts",
+      "summary": "Define o catálogo de recursos, ações e permissões do RBAC, incluindo super admin e a regra de cobertura de escopo.",
+      "tags": [
+        "rbac",
+        "permissions",
+        "domain",
+        "constants"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/domain/rbac/permissions.ts"
+    },
+    {
+      "id": "function:apps/auth/src/domain/rbac/permissions.ts:permissionSetCovers",
+      "type": "function",
+      "name": "permissionSetCovers",
+      "summary": "Checa se um conjunto de permissões cobre a ação pedida, aceitando ações gerenciadas em bloco.",
+      "tags": [
+        "rbac",
+        "permissions",
+        "scoping"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        45,
+        59
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "type": "file",
+      "name": "resolve-user-permissions.ts",
+      "summary": "Barrel que resolve permissões a partir das roles do usuário e expõe a checagem de super admin.",
+      "tags": [
+        "rbac",
+        "barrel",
+        "permissions",
+        "domain"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/rbac/resolve-user-permissions.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/rbac/system-roles.ts",
+      "type": "file",
+      "name": "system-roles.ts",
+      "summary": "Declara os papéis de sistema do produto com suas permissões padrão e o papel atribuído a novos convidados.",
+      "tags": [
+        "rbac",
+        "roles",
+        "domain",
+        "seed-data"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/domain/rbac/system-roles.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/sessions/session.ts",
+      "type": "file",
+      "name": "session.ts",
+      "summary": "Reexporta o tipo de sessão do usuário para uso no domínio de autenticação.",
+      "tags": [
+        "domain",
+        "session",
+        "barrel",
+        "types"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/sessions/session.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/users/user.ts",
+      "type": "file",
+      "name": "user.ts",
+      "summary": "Modelo de usuário do auth com normalização de e-mail e a regra que define quem pode entrar no sistema.",
+      "tags": [
+        "domain",
+        "user",
+        "data-model",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/users/user.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/auth/src/config/load-env.ts",
+      "target": "function:apps/auth/src/config/load-env.ts:parseEnvFile",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/config/load-env.ts",
+      "target": "function:apps/auth/src/config/load-env.ts:findMonorepoRoot",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/config/load-env.ts",
+      "target": "function:apps/auth/src/config/load-env.ts:findMonorepoRoot",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/config/load-env.ts",
+      "target": "function:apps/auth/src/config/load-env.ts:loadRootEnv",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/config/load-env.ts",
+      "target": "function:apps/auth/src/config/load-env.ts:loadRootEnv",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/config/load-env.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/client.ts",
+      "target": "function:apps/auth/src/db/client.ts:decodeValue",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/client.ts",
+      "target": "function:apps/auth/src/db/client.ts:openAuthDatabase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/client.ts",
+      "target": "function:apps/auth/src/db/client.ts:openAuthDatabase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.cli.ts",
+      "target": "function:apps/auth/src/db/copy-from-postgres.cli.ts:main",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.cli.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.cli.ts",
+      "target": "file:apps/auth/src/config/load-env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.cli.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.cli.ts",
+      "target": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.test.ts",
+      "target": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "target": "function:apps/auth/src/db/copy-from-postgres.ts:copyAuthDataFromPostgres",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "target": "function:apps/auth/src/db/copy-from-postgres.ts:copyAuthDataFromPostgres",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/migrate.cli.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/migrate.cli.ts",
+      "target": "file:apps/auth/src/config/load-env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/migrate.cli.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/migrations.integration.test.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/migrations.integration.test.ts",
+      "target": "file:apps/auth/src/db/readiness.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/migrations.integration.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/readiness.ts",
+      "target": "function:apps/auth/src/db/readiness.ts:checkReadiness",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/readiness.ts",
+      "target": "function:apps/auth/src/db/readiness.ts:checkReadiness",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/readiness.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/readiness.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/runtime-privileges.integration.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/jwk.ts",
+      "target": "function:apps/auth/src/domain/crypto/jwk.ts:isPublicSigningJwk",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/jwk.ts",
+      "target": "function:apps/auth/src/domain/crypto/jwk.ts:isPublicSigningJwk",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "target": "function:apps/auth/src/domain/crypto/signing-key.ts:generateSigningKey",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "target": "function:apps/auth/src/domain/crypto/signing-key.ts:generateSigningKey",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "target": "function:apps/auth/src/domain/crypto/signing-key.ts:toPublicJwk",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "target": "function:apps/auth/src/domain/crypto/signing-key.ts:toPublicJwk",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "target": "file:apps/auth/src/domain/crypto/jwk.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/invites/invite.ts",
+      "target": "file:apps/auth/src/audit/audit-event.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.test.ts",
+      "target": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "target": "function:apps/auth/src/domain/rbac/effective-permissions.ts:resolveEffectivePermissions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "target": "function:apps/auth/src/domain/rbac/effective-permissions.ts:resolveEffectivePermissions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "target": "function:apps/auth/src/domain/rbac/effective-permissions.ts:isAllowed",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "target": "function:apps/auth/src/domain/rbac/effective-permissions.ts:isAllowed",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/permissions.test.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "target": "function:apps/auth/src/domain/rbac/permissions.ts:permissionSetCovers",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "target": "function:apps/auth/src/domain/rbac/permissions.ts:permissionSetCovers",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "target": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/system-roles.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/sessions/session.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/users/user.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/users/user.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/copy-from-postgres.ts",
+      "target": "file:apps/auth/src/db/copy-from-postgres.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/client.ts",
+      "target": "file:apps/auth/src/db/migrations.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/db/readiness.ts",
+      "target": "file:apps/auth/src/db/migrations.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/effective-permissions.ts",
+      "target": "file:apps/auth/src/domain/rbac/effective-permissions.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/db/copy-from-postgres.cli.ts:main",
+      "target": "function:apps/auth/src/config/load-env.ts:loadRootEnv",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/db/copy-from-postgres.cli.ts:main",
+      "target": "function:apps/auth/src/db/copy-from-postgres.ts:copyAuthDataFromPostgres",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/db/copy-from-postgres.cli.ts:main",
+      "target": "function:apps/auth/src/db/client.ts:openAuthDatabase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/auth/src/domain/rbac/effective-permissions.ts:isAllowed",
+      "target": "function:apps/auth/src/domain/rbac/permissions.ts:permissionSetCovers",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

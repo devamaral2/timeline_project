@@ -1,0 +1,63 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/api/biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração local do Biome para o app de API: herda as regras da raiz, habilita decorators de parâmetro no parser JavaScript e desliga as regras useImportType e noStaticOnlyClass para acomodar o estilo do código da API.",
+      "tags": ["configuration", "linting", "biome", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/biome.json"
+    },
+    {
+      "id": "config:apps/api/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do workspace @repo/api: define os scripts de dev/build/start/lint/typecheck e de migração do banco, além das dependências de runtime (Fastify, Zod, SDKs da Anthropic/OpenAI/MCP, ulid) e das dependências internas @repo/contracts, @repo/sqlite e @repo/timeline.",
+      "tags": ["configuration", "package-manifest", "scripts", "dependencies", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/package.json"
+    },
+    {
+      "id": "config:apps/api/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Variante de compilação do TypeScript da API que estende o tsconfig principal e exclui a pasta dist e os arquivos de teste, garantindo que apenas o código de produção seja emitido no build.",
+      "tags": ["configuration", "typescript", "build", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/tsconfig.build.json"
+    },
+    {
+      "id": "config:apps/api/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript do app de API: estende o tsconfig base do monorepo, usa módulos/resolução Node16, emite em ./dist a partir de ./src com source maps e restringe o escopo ao código em src.",
+      "tags": ["configuration", "typescript", "compiler-options", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/api/tsconfig.build.json",
+      "target": "config:apps/api/tsconfig.json",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:apps/api/tsconfig.json",
+      "target": "config:tsconfig.base.json",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:apps/api/tsconfig.json",
+      "target": "config:apps/api/package.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

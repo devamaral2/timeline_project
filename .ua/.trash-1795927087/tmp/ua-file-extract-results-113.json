@@ -1,0 +1,621 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 10,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 10,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 10
+    }
+  },
+  "results": [
+    {
+      "path": "ops/production/ai-memory.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 146,
+      "nonEmptyLines": 146,
+      "sections": [
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 30
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 31
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 34
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 98
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 99
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 100
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 103
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 109
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 110
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 111
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 116
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 130
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 131
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 132
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 135
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 23
+      }
+    },
+    {
+      "path": "ops/production/apps.template.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 258,
+      "nonEmptyLines": 258,
+      "sections": [
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 51
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 52
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 53
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 56
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 62
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 63
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 64
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 67
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 73
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 74
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 75
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 78
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 113
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 114
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 115
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 118
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 124
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 125
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 126
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 129
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 171
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 172
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 173
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 176
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 181
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 182
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 183
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 186
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 195
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 196
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 197
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 200
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 230
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 231
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 232
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 235
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 241
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 242
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 243
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 246
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 44
+      }
+    },
+    {
+      "path": "ops/production/backup.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 79,
+      "nonEmptyLines": 72,
+      "functions": [
+        {
+          "name": "backup_sqlite",
+          "startLine": 15,
+          "endLine": 33,
+          "params": []
+        },
+        {
+          "name": "list_dump",
+          "startLine": 55,
+          "endLine": 59,
+          "params": []
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "ops/production/braid-deploy-wrapper.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 17,
+      "nonEmptyLines": 15,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "ops/production/check-auth-schema.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 14,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "ops/production/deploy-release.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 106,
+      "nonEmptyLines": 94,
+      "functions": [
+        {
+          "name": "rollout_diagnostics",
+          "startLine": 40,
+          "endLine": 50,
+          "params": []
+        },
+        {
+          "name": "auth_users",
+          "startLine": 62,
+          "endLine": 66,
+          "params": []
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "ops/production/hermes-update.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 59,
+      "nonEmptyLines": 51,
+      "functions": [
+        {
+          "name": "log",
+          "startLine": 18,
+          "endLine": 18,
+          "params": []
+        },
+        {
+          "name": "running_image",
+          "startLine": 20,
+          "endLine": 23,
+          "params": []
+        },
+        {
+          "name": "smoke",
+          "startLine": 27,
+          "endLine": 40,
+          "params": []
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "ops/production/hermes.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 92,
+      "nonEmptyLines": 92,
+      "sections": [
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 25
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 67
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 68
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 69
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 72
+        },
+        {
+          "heading": "apiVersion",
+          "level": 1,
+          "line": 78
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 79
+        },
+        {
+          "heading": "metadata",
+          "level": 1,
+          "line": 80
+        },
+        {
+          "heading": "spec",
+          "level": 1,
+          "line": 83
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 16
+      }
+    },
+    {
+      "path": "ops/production/ssh-deploy-entry.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "ops/production/sync-hermes-skills.sh",
+      "language": "shell",
+      "fileCategory": "script",
+      "totalLines": 50,
+      "nonEmptyLines": 44,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

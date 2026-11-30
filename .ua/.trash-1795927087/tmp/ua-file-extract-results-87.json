@@ -1,0 +1,1049 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 35,
+      "nonEmptyLines": 35,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "tasks",
+          "level": 1,
+          "line": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-workout.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-youtube-transcript.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 15,
+      "nonEmptyLines": 15,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "schemaVersion",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "global",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "derived",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 10
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 11
+        },
+        {
+          "heading": "data",
+          "level": 1,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-drawers.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1037,
+      "nonEmptyLines": 1037,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "drawers",
+          "level": 1,
+          "line": 591
+        },
+        {
+          "heading": "rows",
+          "level": 1,
+          "line": 684
+        },
+        {
+          "heading": "startsOpen",
+          "level": 1,
+          "line": 963
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-global-foods.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list-filtered.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 20,
+      "nonEmptyLines": 20,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list-unknown.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 69,
+      "nonEmptyLines": 69,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-list.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 310,
+      "nonEmptyLines": 310,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-model.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 619,
+      "nonEmptyLines": 619,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "typeOrder",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "labels",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "counts",
+          "level": 1,
+          "line": 73
+        },
+        {
+          "heading": "whenLabels",
+          "level": 1,
+          "line": 91
+        },
+        {
+          "heading": "markdown",
+          "level": 1,
+          "line": 157
+        },
+        {
+          "heading": "sleepAgenda",
+          "level": 1,
+          "line": 214
+        },
+        {
+          "heading": "dateLines",
+          "level": 1,
+          "line": 299
+        },
+        {
+          "heading": "minutesBetween",
+          "level": 1,
+          "line": 326
+        },
+        {
+          "heading": "decimals",
+          "level": 1,
+          "line": 338
+        },
+        {
+          "heading": "minutes",
+          "level": 1,
+          "line": 432
+        },
+        {
+          "heading": "paces",
+          "level": 1,
+          "line": 482
+        },
+        {
+          "heading": "plurals",
+          "level": 1,
+          "line": 520
+        },
+        {
+          "heading": "macros",
+          "level": 1,
+          "line": 534
+        },
+        {
+          "heading": "setGroups",
+          "level": 1,
+          "line": 576
+        },
+        {
+          "heading": "messages",
+          "level": 1,
+          "line": 615
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 16
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-accepted.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "requestId",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-cancelled.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-done-bare.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "message",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 25,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "message",
+          "level": 1,
+          "line": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed-bare.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "errorCode",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-model.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 187,
+      "nonEmptyLines": 187,
+      "sections": [
+        {
+          "heading": "targets",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 32
+        },
+        {
+          "heading": "pendingMealMessage",
+          "level": 1,
+          "line": 144
+        },
+        {
+          "heading": "modelCommands",
+          "level": 1,
+          "line": 145
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-queued.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-running-steps.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 35,
+      "nonEmptyLines": 35,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/entity-edit-running.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "progress",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    }
+  ]
+}

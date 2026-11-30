@@ -1,0 +1,249 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-after-stale-request.json",
+      "type": "config",
+      "name": "document-edit-update-after-stale-request.json",
+      "summary": "Fixture de requisição de edição de documento enviada depois de outra edição já ter alterado a revisão esperada; serve para testar o tratamento de conflito de revisão (stale) no app Android.",
+      "tags": ["fixture", "test-data", "conflict-handling", "document-edit"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-after-stale-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-news-after-stale-request.json",
+      "type": "config",
+      "name": "document-edit-update-news-after-stale-request.json",
+      "summary": "Variante do cenário de edição com revisão desatualizada para um documento do tipo news, validando o mesmo conflito em outro tipo de conteúdo.",
+      "tags": ["fixture", "test-data", "conflict-handling", "news"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-news-after-stale-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json",
+      "type": "config",
+      "name": "document-edit-update-request.json",
+      "summary": "Requisição válida de atualização de documento textual (nome, tags, revisão esperada e novo corpo markdown), usada como base dos testes de edição no mobile.",
+      "tags": ["fixture", "test-data", "request-payload", "document-edit"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-unnamed-request.json",
+      "type": "config",
+      "name": "document-edit-update-unnamed-request.json",
+      "summary": "Requisição de atualização sem o campo opcional de nome, cobrindo o caminho em que a edição preserva o título atual do documento.",
+      "tags": ["fixture", "test-data", "request-payload", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-unnamed-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-agent.json",
+      "type": "config",
+      "name": "documents-detail-agent.json",
+      "summary": "Documento de detalhe do tipo agent usado nos testes de contrato da tela de documento, com metadados de revisão, tags e payload específico do tipo.",
+      "tags": ["fixture", "test-data", "document-detail", "agent"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-agent.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-email-summary.json",
+      "type": "config",
+      "name": "documents-detail-email-summary.json",
+      "summary": "Documento de detalhe do tipo resumo de e-mail, exercitando a renderização da tela de documento para conteúdo derivado de e-mails.",
+      "tags": ["fixture", "test-data", "document-detail", "email"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-email-summary.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food-done.json",
+      "type": "config",
+      "name": "documents-detail-food-done.json",
+      "summary": "Documento de refeição com análise nutricional já concluída (itens, totais e receita), usado para validar o estado final do fluxo de food no detalhe do documento.",
+      "tags": ["fixture", "test-data", "document-detail", "food"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food-failed.json",
+      "type": "config",
+      "name": "documents-detail-food-failed.json",
+      "summary": "Documento de refeição cuja análise nutricional falhou, cobrindo a UI de erro e a ausência de dados derivados.",
+      "tags": ["fixture", "test-data", "document-detail", "error-state"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food-pending.json",
+      "type": "config",
+      "name": "documents-detail-food-pending.json",
+      "summary": "Documento de refeição com análise nutricional ainda pendente, usado para testar o estado de carregamento/processamento do detalhe.",
+      "tags": ["fixture", "test-data", "document-detail", "loading-state"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-pending.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json",
+      "type": "config",
+      "name": "documents-detail-food.json",
+      "summary": "Documento de refeição completo com itens, macronutrientes, totais e receita, além da tarefa vinculada; base dos testes de renderização de food no detalhe.",
+      "tags": ["fixture", "test-data", "document-detail", "food"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-news-global.json",
+      "type": "config",
+      "name": "documents-detail-news-global.json",
+      "summary": "Documento de notícia marcado como global, cobrindo a variação de escopo compartilhado na tela de detalhe.",
+      "tags": ["fixture", "test-data", "document-detail", "news"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-news-global.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-news.json",
+      "type": "config",
+      "name": "documents-detail-news.json",
+      "summary": "Documento de detalhe do tipo news com payload de notícia e tarefas relacionadas, usado nos testes de contrato do detalhe no mobile.",
+      "tags": ["fixture", "test-data", "document-detail", "news"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-news.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-router.json",
+      "type": "config",
+      "name": "documents-detail-router.json",
+      "summary": "Documento do tipo router usado para validar a exibição de decisões de roteamento registradas como documento.",
+      "tags": ["fixture", "test-data", "document-detail", "router"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-router.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-skill.json",
+      "type": "config",
+      "name": "documents-detail-skill.json",
+      "summary": "Documento do tipo skill, cobrindo a renderização de habilidades e procedimentos salvos na tela de detalhe.",
+      "tags": ["fixture", "test-data", "document-detail", "skill"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-skill.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-sleep.json",
+      "type": "config",
+      "name": "documents-detail-sleep.json",
+      "summary": "Documento de sono com tarefas associadas, exercitando o detalhe de registros de sono no app Android.",
+      "tags": ["fixture", "test-data", "document-detail", "sleep"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-sleep.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text-global.json",
+      "type": "config",
+      "name": "documents-detail-text-global.json",
+      "summary": "Documento de texto com escopo global, variante usada para testar conteúdo compartilhado entre usuários no detalhe.",
+      "tags": ["fixture", "test-data", "document-detail", "text"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-global.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text-single-task.json",
+      "type": "config",
+      "name": "documents-detail-text-single-task.json",
+      "summary": "Documento de texto com uma única tarefa vinculada, cobrindo a lista de tarefas em seu caso mínimo.",
+      "tags": ["fixture", "test-data", "document-detail", "text"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-single-task.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json",
+      "type": "config",
+      "name": "documents-detail-text.json",
+      "summary": "Documento de texto em markdown com múltiplas tarefas vinculadas (relações creates e uses), base dos testes de renderização de conteúdo textual no detalhe.",
+      "tags": ["fixture", "test-data", "document-detail", "text"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-training.json",
+      "type": "config",
+      "name": "documents-detail-training.json",
+      "summary": "Documento de treino com dados estruturados de exercícios, usado para validar o detalhe de treinos no mobile.",
+      "tags": ["fixture", "test-data", "document-detail", "training"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-training.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown-no-body.json",
+      "type": "config",
+      "name": "documents-detail-unknown-no-body.json",
+      "summary": "Documento de tipo desconhecido sem corpo, cobrindo o fallback da tela de detalhe quando o payload não é reconhecido.",
+      "tags": ["fixture", "test-data", "document-detail", "fallback"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown-no-body.json"
+    }
+  ],
+  "edges": [
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-after-stale-request.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-news-after-stale-request.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-unnamed-request.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food-done.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food-failed.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food-pending.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-news-global.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-news.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text-global.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text-single-task.json",
+      "to": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

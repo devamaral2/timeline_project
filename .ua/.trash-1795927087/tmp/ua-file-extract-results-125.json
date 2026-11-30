@@ -1,0 +1,5793 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 25,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 25,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 25,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/Prompt.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 8,
+      "functions": [
+        {
+          "name": "appendTranscript",
+          "startLine": 7,
+          "endLine": 10,
+          "params": [
+            "current",
+            "transcript"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "appendTranscript",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "appendTranscript",
+          "callee": "take",
+          "lineNumber": 10
+        },
+        {
+          "caller": "appendTranscript",
+          "callee": "isNotEmpty",
+          "lineNumber": 10
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 51,
+      "nonEmptyLines": 39,
+      "functions": [
+        {
+          "name": "restore",
+          "startLine": 42,
+          "endLine": 42,
+          "params": []
+        },
+        {
+          "name": "signIn",
+          "startLine": 44,
+          "endLine": 47,
+          "params": [
+            "email",
+            "password"
+          ]
+        },
+        {
+          "name": "signOut",
+          "startLine": 50,
+          "endLine": 50,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "SessionUser",
+          "startLine": 5,
+          "endLine": 9,
+          "methods": [],
+          "properties": [
+            "userId",
+            "name",
+            "email"
+          ]
+        },
+        {
+          "name": "SessionState",
+          "startLine": 11,
+          "endLine": 20,
+          "methods": [],
+          "properties": [
+            "Unknown",
+            "SignedOut"
+          ]
+        },
+        {
+          "name": "SignInFailure",
+          "startLine": 22,
+          "endLine": 26,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "SignInResult",
+          "startLine": 28,
+          "endLine": 36,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "SessionRepository",
+          "startLine": 38,
+          "endLine": 51,
+          "methods": [
+            "restore",
+            "signIn",
+            "signOut"
+          ],
+          "properties": [
+            "state"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SessionUser",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "SessionState",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "SignInFailure",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "SignInResult",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "state",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "restore",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "signIn",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "signOut",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "SessionRepository",
+          "line": 38,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 9,
+        "functionCount": 3,
+        "classCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/settings/Theme.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 32,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "isDark",
+          "startLine": 20,
+          "endLine": 25,
+          "params": [
+            "systemDark"
+          ]
+        },
+        {
+          "name": "select",
+          "startLine": 31,
+          "endLine": 31,
+          "params": [
+            "choice"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ThemeChoice",
+          "startLine": 6,
+          "endLine": 17,
+          "methods": [],
+          "properties": [
+            "code"
+          ]
+        },
+        {
+          "name": "ThemeRepository",
+          "startLine": 27,
+          "endLine": 32,
+          "methods": [
+            "select"
+          ],
+          "properties": [
+            "choice"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ThemeChoice",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "isDark",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "choice",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "select",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "ThemeRepository",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "fromCode",
+          "callee": "firstOrNull",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "speechErrorMessage",
+          "startLine": 7,
+          "endLine": 15,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "isStopSpeech",
+          "startLine": 24,
+          "endLine": 31,
+          "params": [
+            "transcript"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "speechErrorMessage",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "isStopSpeech",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isStopSpeech",
+          "callee": "lowercase",
+          "lineNumber": 26
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "replace",
+          "lineNumber": 26
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "normalize",
+          "lineNumber": 26
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "forLanguageTag",
+          "lineNumber": 29
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "matches",
+          "lineNumber": 30
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "trim",
+          "lineNumber": 30
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "replace",
+          "lineNumber": 30
+        },
+        {
+          "caller": "isStopSpeech",
+          "callee": "replace",
+          "lineNumber": 30
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 18,
+      "functions": [
+        {
+          "name": "plainText",
+          "startLine": 10,
+          "endLine": 11,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "nameMatchesSearch",
+          "startLine": 14,
+          "endLine": 20,
+          "params": [
+            "name",
+            "search"
+          ]
+        },
+        {
+          "name": "matchingSearch",
+          "startLine": 23,
+          "endLine": 23,
+          "params": [
+            "search"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "plainText",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "nameMatchesSearch",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "matchingSearch",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "plainText",
+          "callee": "replace",
+          "lineNumber": 11
+        },
+        {
+          "caller": "plainText",
+          "callee": "normalize",
+          "lineNumber": 11
+        },
+        {
+          "caller": "plainText",
+          "callee": "lowercase",
+          "lineNumber": 11
+        },
+        {
+          "caller": "nameMatchesSearch",
+          "callee": "plainText",
+          "lineNumber": 18
+        },
+        {
+          "caller": "nameMatchesSearch",
+          "callee": "trim",
+          "lineNumber": 18
+        },
+        {
+          "caller": "nameMatchesSearch",
+          "callee": "isEmpty",
+          "lineNumber": 19
+        },
+        {
+          "caller": "nameMatchesSearch",
+          "callee": "contains",
+          "lineNumber": 19
+        },
+        {
+          "caller": "nameMatchesSearch",
+          "callee": "plainText",
+          "lineNumber": 19
+        },
+        {
+          "caller": "matchingSearch",
+          "callee": "filter",
+          "lineNumber": 23
+        },
+        {
+          "caller": "matchingSearch",
+          "callee": "nameMatchesSearch",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 25,
+      "functions": [
+        {
+          "name": "isAgendaCard",
+          "startLine": 9,
+          "endLine": 9,
+          "params": []
+        },
+        {
+          "name": "agendaTasksByDay",
+          "startLine": 16,
+          "endLine": 29,
+          "params": [
+            "cards"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "isAgendaCard",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "agendaTasksByDay",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "mutableMapOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "mutableSetOf",
+          "lineNumber": 18
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "add",
+          "lineNumber": 20
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "isAgendaCard",
+          "lineNumber": 20
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "checkNotNull",
+          "lineNumber": 21
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "taskDayKeysOf",
+          "lineNumber": 22
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "add",
+          "lineNumber": 23
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "getOrPut",
+          "lineNumber": 23
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "mutableListOf",
+          "lineNumber": 23
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "mapValues",
+          "lineNumber": 26
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "sortedWith",
+          "lineNumber": 27
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "thenBy",
+          "lineNumber": 27
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "compareBy",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgentStatusGroups.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 74,
+      "nonEmptyLines": 56,
+      "functions": [
+        {
+          "name": "isOpenAgentStatus",
+          "startLine": 37,
+          "endLine": 37,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isInProgressAgentStatus",
+          "startLine": 39,
+          "endLine": 39,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isFinalAgentStatus",
+          "startLine": 41,
+          "endLine": 41,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isSuccessAgentStatus",
+          "startLine": 43,
+          "endLine": 43,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isInterruptedAgentStatus",
+          "startLine": 45,
+          "endLine": 45,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isCancelledAgentStatus",
+          "startLine": 47,
+          "endLine": 47,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "endsReminders",
+          "startLine": 59,
+          "endLine": 62,
+          "params": [
+            "actor",
+            "status"
+          ]
+        },
+        {
+          "name": "isClosedStatus",
+          "startLine": 65,
+          "endLine": 68,
+          "params": [
+            "actor",
+            "status"
+          ]
+        },
+        {
+          "name": "countsAsDone",
+          "startLine": 71,
+          "endLine": 74,
+          "params": [
+            "actor",
+            "status"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "isOpenAgentStatus",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "isInProgressAgentStatus",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "isFinalAgentStatus",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "isSuccessAgentStatus",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "isInterruptedAgentStatus",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "isCancelledAgentStatus",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "endsReminders",
+          "line": 59,
+          "isDefault": false
+        },
+        {
+          "name": "isClosedStatus",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "countsAsDone",
+          "line": 71,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 9,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 144,
+      "nonEmptyLines": 128,
+      "functions": [
+        {
+          "name": "cardWhenLabel",
+          "startLine": 31,
+          "endLine": 44,
+          "params": [
+            "card",
+            "now",
+            "ruleInPlaceOfTime"
+          ]
+        },
+        {
+          "name": "cardIsOverdue",
+          "startLine": 47,
+          "endLine": 59,
+          "params": [
+            "card",
+            "now"
+          ]
+        },
+        {
+          "name": "cardDurationLabel",
+          "startLine": 62,
+          "endLine": 72,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "elapsedLabel",
+          "startLine": 75,
+          "endLine": 81,
+          "params": [
+            "instant",
+            "now"
+          ]
+        },
+        {
+          "name": "recurrenceRuleLabel",
+          "startLine": 86,
+          "endLine": 87,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "ruleDaysLabel",
+          "startLine": 89,
+          "endLine": 103,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "weekdayList",
+          "startLine": 106,
+          "endLine": 110,
+          "params": [
+            "mask"
+          ]
+        },
+        {
+          "name": "agentWhenLabel",
+          "startLine": 112,
+          "endLine": 123,
+          "params": [
+            "card",
+            "now"
+          ]
+        },
+        {
+          "name": "dayWhenLabel",
+          "startLine": 125,
+          "endLine": 138,
+          "params": [
+            "startedAt",
+            "status",
+            "now"
+          ]
+        },
+        {
+          "name": "dayMonthLabel",
+          "startLine": 141,
+          "endLine": 141,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "isDayStart",
+          "startLine": 144,
+          "endLine": 144,
+          "params": [
+            "instant"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "cardWhenLabel",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "cardIsOverdue",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "cardDurationLabel",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "elapsedLabel",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceRuleLabel",
+          "line": 86,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cardWhenLabel",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 37
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "agentWhenLabel",
+          "lineNumber": 38
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "let",
+          "lineNumber": 40
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "dayMonthLabel",
+          "lineNumber": 40
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 40
+        },
+        {
+          "caller": "cardWhenLabel",
+          "callee": "dayWhenLabel",
+          "lineNumber": 43
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "dayKeyOf",
+          "lineNumber": 52
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "dayKeyOf",
+          "lineNumber": 55
+        },
+        {
+          "caller": "cardIsOverdue",
+          "callee": "dayKeyOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "isDayStart",
+          "lineNumber": 66
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "round",
+          "lineNumber": 67
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "toDouble",
+          "lineNumber": 67
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "toEpochMilli",
+          "lineNumber": 67
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "toEpochMilli",
+          "lineNumber": 67
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "hoursAndMinutes",
+          "lineNumber": 70
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "toInt",
+          "lineNumber": 70
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "padStart",
+          "lineNumber": 71
+        },
+        {
+          "caller": "cardDurationLabel",
+          "callee": "toString",
+          "lineNumber": 71
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "maxOf",
+          "lineNumber": 79
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "floorDiv",
+          "lineNumber": 79
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "toEpochMilli",
+          "lineNumber": 79
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "toEpochMilli",
+          "lineNumber": 79
+        },
+        {
+          "caller": "elapsedLabel",
+          "callee": "agoLabel",
+          "lineNumber": 80
+        },
+        {
+          "caller": "recurrenceRuleLabel",
+          "callee": "replaceFirstChar",
+          "lineNumber": 87
+        },
+        {
+          "caller": "recurrenceRuleLabel",
+          "callee": "ruleDaysLabel",
+          "lineNumber": 87
+        },
+        {
+          "caller": "recurrenceRuleLabel",
+          "callee": "uppercase",
+          "lineNumber": 87
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "weekdayList",
+          "lineNumber": 94
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "orEmpty",
+          "lineNumber": 98
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "toString",
+          "lineNumber": 98
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "orEmpty",
+          "lineNumber": 101
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "toString",
+          "lineNumber": 101
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "orEmpty",
+          "lineNumber": 101
+        },
+        {
+          "caller": "ruleDaysLabel",
+          "callee": "toString",
+          "lineNumber": 101
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "filterIndexed",
+          "lineNumber": 107
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "orEmpty",
+          "lineNumber": 108
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "firstOrNull",
+          "lineNumber": 108
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "joinToString",
+          "lineNumber": 109
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "dropLast",
+          "lineNumber": 109
+        },
+        {
+          "caller": "weekdayList",
+          "callee": "last",
+          "lineNumber": 109
+        },
+        {
+          "caller": "agentWhenLabel",
+          "callee": "elapsedLabel",
+          "lineNumber": 120
+        },
+        {
+          "caller": "agentWhenLabel",
+          "callee": "elapsedLabel",
+          "lineNumber": 122
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 130
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 131
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 133
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayMonthLabel",
+          "lineNumber": 133
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "listOf",
+          "lineNumber": 135
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 135
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 135
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "relativeDayLabel",
+          "lineNumber": 136
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "dayMonthLabel",
+          "lineNumber": 136
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "isDayStart",
+          "lineNumber": 137
+        },
+        {
+          "caller": "dayWhenLabel",
+          "callee": "formatTime",
+          "lineNumber": 137
+        },
+        {
+          "caller": "dayMonthLabel",
+          "callee": "lowercase",
+          "lineNumber": 141
+        },
+        {
+          "caller": "dayMonthLabel",
+          "callee": "shortDate",
+          "lineNumber": 141
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "zonedDayStart",
+          "lineNumber": 144
+        },
+        {
+          "caller": "isDayStart",
+          "callee": "dayKeyOf",
+          "lineNumber": 144
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 112,
+      "nonEmptyLines": 99,
+      "functions": [
+        {
+          "name": "reminderLabel",
+          "startLine": 20,
+          "endLine": 26,
+          "params": [
+            "minutes"
+          ]
+        },
+        {
+          "name": "momentLabel",
+          "startLine": 29,
+          "endLine": 33,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "recurrenceLines",
+          "startLine": 41,
+          "endLine": 47,
+          "params": [
+            "recurrence"
+          ]
+        },
+        {
+          "name": "encodeUriComponent",
+          "startLine": 55,
+          "endLine": 67,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "mapsUrl",
+          "startLine": 70,
+          "endLine": 70,
+          "params": [
+            "location"
+          ]
+        },
+        {
+          "name": "mapsGeoUri",
+          "startLine": 73,
+          "endLine": 73,
+          "params": [
+            "location"
+          ]
+        },
+        {
+          "name": "taskInfo",
+          "startLine": 92,
+          "endLine": 112,
+          "params": [
+            "task"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RecurrenceLines",
+          "startLine": 35,
+          "endLine": 38,
+          "methods": [],
+          "properties": [
+            "rule",
+            "detail"
+          ]
+        },
+        {
+          "name": "TaskInfo",
+          "startLine": 76,
+          "endLine": 90,
+          "methods": [],
+          "properties": [
+            "start",
+            "endLabel",
+            "end",
+            "duration",
+            "persistent",
+            "recurrence",
+            "location",
+            "reminders",
+            "tags",
+            "description"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "reminderLabel",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "momentLabel",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceLines",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceLines",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "mapsUrl",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "mapsGeoUri",
+          "line": 73,
+          "isDefault": false
+        },
+        {
+          "name": "TaskInfo",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "taskInfo",
+          "line": 92,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "momentLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 30
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "take",
+          "lineNumber": 31
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "weekday",
+          "lineNumber": 31
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "lowercase",
+          "lineNumber": 31
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "shortDate",
+          "lineNumber": 31
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "zonedDayStart",
+          "lineNumber": 32
+        },
+        {
+          "caller": "momentLabel",
+          "callee": "formatTime",
+          "lineNumber": 32
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "lowercase",
+          "lineNumber": 43
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "shortDate",
+          "lineNumber": 43
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "let",
+          "lineNumber": 44
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "lowercase",
+          "lineNumber": 44
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "shortDate",
+          "lineNumber": 44
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "RecurrenceLines",
+          "lineNumber": 46
+        },
+        {
+          "caller": "recurrenceLines",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 46
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "StringBuilder",
+          "lineNumber": 56
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "toByteArray",
+          "lineNumber": 57
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "toInt",
+          "lineNumber": 58
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "toChar",
+          "lineNumber": 59
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "isLetterOrDigit",
+          "lineNumber": 60
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "append",
+          "lineNumber": 61
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "append",
+          "lineNumber": 63
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "append",
+          "lineNumber": 63
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "append",
+          "lineNumber": 63
+        },
+        {
+          "caller": "encodeUriComponent",
+          "callee": "toString",
+          "lineNumber": 66
+        },
+        {
+          "caller": "mapsUrl",
+          "callee": "encodeUriComponent",
+          "lineNumber": 70
+        },
+        {
+          "caller": "mapsUrl",
+          "callee": "trim",
+          "lineNumber": 70
+        },
+        {
+          "caller": "mapsGeoUri",
+          "callee": "encodeUriComponent",
+          "lineNumber": 73
+        },
+        {
+          "caller": "mapsGeoUri",
+          "callee": "trim",
+          "lineNumber": 73
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "momentLabel",
+          "lineNumber": 96
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "TaskInfo",
+          "lineNumber": 100
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "let",
+          "lineNumber": 103
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "cardDurationLabel",
+          "lineNumber": 104
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "let",
+          "lineNumber": 106
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "ifEmpty",
+          "lineNumber": 107
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "map",
+          "lineNumber": 108
+        },
+        {
+          "caller": "taskInfo",
+          "callee": "ifEmpty",
+          "lineNumber": 110
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 7,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 295,
+      "nonEmptyLines": 271,
+      "functions": [
+        {
+          "name": "schedule",
+          "startLine": 45,
+          "endLine": 45,
+          "params": []
+        },
+        {
+          "name": "emptyRecurrenceDraft",
+          "startLine": 125,
+          "endLine": 136,
+          "params": [
+            "startDate"
+          ]
+        },
+        {
+          "name": "recurrenceDraftFromRule",
+          "startLine": 141,
+          "endLine": 149,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "validateRecurrenceDraft",
+          "startLine": 152,
+          "endLine": 172,
+          "params": [
+            "draft",
+            "startsOn"
+          ]
+        },
+        {
+          "name": "validateNewRecurrence",
+          "startLine": 175,
+          "endLine": 183,
+          "params": [
+            "draft",
+            "schedule"
+          ]
+        },
+        {
+          "name": "validateSeriesEdit",
+          "startLine": 186,
+          "endLine": 193,
+          "params": [
+            "series",
+            "draft"
+          ]
+        },
+        {
+          "name": "scheduleAfterTask",
+          "startLine": 200,
+          "endLine": 206,
+          "params": [
+            "schedule"
+          ]
+        },
+        {
+          "name": "durationOf",
+          "startLine": 209,
+          "endLine": 214,
+          "params": [
+            "schedule"
+          ]
+        },
+        {
+          "name": "buildNewSeries",
+          "startLine": 220,
+          "endLine": 250,
+          "params": [
+            "draft",
+            "form",
+            "timeZone",
+            "schedule"
+          ]
+        },
+        {
+          "name": "planSeriesEdit",
+          "startLine": 256,
+          "endLine": 274,
+          "params": [
+            "series",
+            "draft"
+          ]
+        },
+        {
+          "name": "newSeriesMeta",
+          "startLine": 277,
+          "endLine": 284,
+          "params": [
+            "draft",
+            "schedule"
+          ]
+        },
+        {
+          "name": "newSeriesSummary",
+          "startLine": 287,
+          "endLine": 295,
+          "params": [
+            "draft",
+            "form",
+            "timeZone",
+            "schedule"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RecurrenceDraft",
+          "startLine": 12,
+          "endLine": 23,
+          "methods": [],
+          "properties": [
+            "frequency",
+            "interval",
+            "weekdays",
+            "monthDay",
+            "month",
+            "endsOn"
+          ]
+        },
+        {
+          "name": "RecurrenceField",
+          "startLine": 26,
+          "endLine": 33,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "RecurrenceSchedule",
+          "startLine": 38,
+          "endLine": 43,
+          "methods": [],
+          "properties": [
+            "startDate",
+            "startTime",
+            "endDate",
+            "endTime"
+          ]
+        },
+        {
+          "name": "RecurrenceSeries",
+          "startLine": 48,
+          "endLine": 52,
+          "methods": [],
+          "properties": [
+            "id",
+            "revision",
+            "rule"
+          ]
+        },
+        {
+          "name": "SeriesTemplate",
+          "startLine": 55,
+          "endLine": 67,
+          "methods": [],
+          "properties": [
+            "kind",
+            "name",
+            "description",
+            "priority",
+            "tags",
+            "notifyOffsetsMinutes",
+            "projectId"
+          ]
+        },
+        {
+          "name": "NewSeries",
+          "startLine": 70,
+          "endLine": 96,
+          "methods": [],
+          "properties": [
+            "frequency",
+            "interval",
+            "byWeekday",
+            "byMonthDay",
+            "byMonth",
+            "timeOfDay",
+            "durationMinutes",
+            "timeZone",
+            "startsOn",
+            "endsOn",
+            "template",
+            "rule"
+          ]
+        },
+        {
+          "name": "SeriesPatch",
+          "startLine": 99,
+          "endLine": 107,
+          "methods": [],
+          "properties": [
+            "expectedRevision",
+            "frequency",
+            "interval",
+            "byWeekday",
+            "byMonthDay",
+            "byMonth",
+            "endsOn"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RecurrenceDraft",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceField",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceSchedule",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "schedule",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "RecurrenceSeries",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "SeriesTemplate",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "rule",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "NewSeries",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "SeriesPatch",
+          "line": 99,
+          "isDefault": false
+        },
+        {
+          "name": "emptyRecurrenceDraft",
+          "line": 125,
+          "isDefault": false
+        },
+        {
+          "name": "recurrenceDraftFromRule",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "validateRecurrenceDraft",
+          "line": 152,
+          "isDefault": false
+        },
+        {
+          "name": "validateNewRecurrence",
+          "line": 175,
+          "isDefault": false
+        },
+        {
+          "name": "validateSeriesEdit",
+          "line": 186,
+          "isDefault": false
+        },
+        {
+          "name": "scheduleAfterTask",
+          "line": 200,
+          "isDefault": false
+        },
+        {
+          "name": "buildNewSeries",
+          "line": 220,
+          "isDefault": false
+        },
+        {
+          "name": "planSeriesEdit",
+          "line": 256,
+          "isDefault": false
+        },
+        {
+          "name": "newSeriesMeta",
+          "line": 277,
+          "isDefault": false
+        },
+        {
+          "name": "newSeriesSummary",
+          "line": 287,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "schedule",
+          "callee": "RecurrenceSchedule",
+          "lineNumber": 45
+        },
+        {
+          "caller": "emptyRecurrenceDraft",
+          "callee": "getOrNull",
+          "lineNumber": 126
+        },
+        {
+          "caller": "emptyRecurrenceDraft",
+          "callee": "runCatching",
+          "lineNumber": 126
+        },
+        {
+          "caller": "emptyRecurrenceDraft",
+          "callee": "parse",
+          "lineNumber": 126
+        },
+        {
+          "caller": "emptyRecurrenceDraft",
+          "callee": "RecurrenceDraft",
+          "lineNumber": 127
+        },
+        {
+          "caller": "recurrenceDraftFromRule",
+          "callee": "RecurrenceDraft",
+          "lineNumber": 142
+        },
+        {
+          "caller": "recurrenceDraftFromRule",
+          "callee": "orEmpty",
+          "lineNumber": 148
+        },
+        {
+          "caller": "validateRecurrenceDraft",
+          "callee": "linkedMapOf",
+          "lineNumber": 156
+        },
+        {
+          "caller": "validateRecurrenceDraft",
+          "callee": "getOrNull",
+          "lineNumber": 164
+        },
+        {
+          "caller": "validateRecurrenceDraft",
+          "callee": "isNotEmpty",
+          "lineNumber": 168
+        },
+        {
+          "caller": "validateRecurrenceDraft",
+          "callee": "isNullOrEmpty",
+          "lineNumber": 168
+        },
+        {
+          "caller": "validateNewRecurrence",
+          "callee": "LinkedHashMap",
+          "lineNumber": 179
+        },
+        {
+          "caller": "validateNewRecurrence",
+          "callee": "validateRecurrenceDraft",
+          "lineNumber": 179
+        },
+        {
+          "caller": "validateNewRecurrence",
+          "callee": "isEmpty",
+          "lineNumber": 180
+        },
+        {
+          "caller": "validateNewRecurrence",
+          "callee": "isEmpty",
+          "lineNumber": 181
+        },
+        {
+          "caller": "validateSeriesEdit",
+          "callee": "LinkedHashMap",
+          "lineNumber": 190
+        },
+        {
+          "caller": "validateSeriesEdit",
+          "callee": "validateRecurrenceDraft",
+          "lineNumber": 190
+        },
+        {
+          "caller": "validateSeriesEdit",
+          "callee": "isEmpty",
+          "lineNumber": 191
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "isEmpty",
+          "lineNumber": 201
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "copy",
+          "lineNumber": 202
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "shiftDayKey",
+          "lineNumber": 203
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "isEmpty",
+          "lineNumber": 204
+        },
+        {
+          "caller": "scheduleAfterTask",
+          "callee": "shiftDayKey",
+          "lineNumber": 204
+        },
+        {
+          "caller": "durationOf",
+          "callee": "instantFromDraft",
+          "lineNumber": 210
+        },
+        {
+          "caller": "durationOf",
+          "callee": "instantFromDraft",
+          "lineNumber": 211
+        },
+        {
+          "caller": "durationOf",
+          "callee": "roundToInt",
+          "lineNumber": 212
+        },
+        {
+          "caller": "durationOf",
+          "callee": "toEpochMilli",
+          "lineNumber": 212
+        },
+        {
+          "caller": "durationOf",
+          "callee": "toEpochMilli",
+          "lineNumber": 212
+        },
+        {
+          "caller": "durationOf",
+          "callee": "takeIf",
+          "lineNumber": 213
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "schedule",
+          "lineNumber": 224
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "NewSeries",
+          "lineNumber": 228
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "takeIf",
+          "lineNumber": 231
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "takeIf",
+          "lineNumber": 232
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "takeIf",
+          "lineNumber": 233
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "durationOf",
+          "lineNumber": 235
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "ifEmpty",
+          "lineNumber": 238
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "SeriesTemplate",
+          "lineNumber": 240
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "trim",
+          "lineNumber": 242
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "ifEmpty",
+          "lineNumber": 245
+        },
+        {
+          "caller": "buildNewSeries",
+          "callee": "ifEmpty",
+          "lineNumber": 246
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "SeriesPatch",
+          "lineNumber": 264
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeIf",
+          "lineNumber": 266
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeIf",
+          "lineNumber": 267
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeIf",
+          "lineNumber": 268
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeIf",
+          "lineNumber": 269
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeIf",
+          "lineNumber": 270
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeIf",
+          "lineNumber": 271
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "isNotEmpty",
+          "lineNumber": 271
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "takeUnless",
+          "lineNumber": 273
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "SeriesPatch",
+          "lineNumber": 273
+        },
+        {
+          "caller": "newSeriesMeta",
+          "callee": "isEmpty",
+          "lineNumber": 281
+        },
+        {
+          "caller": "newSeriesMeta",
+          "callee": "lowercase",
+          "lineNumber": 281
+        },
+        {
+          "caller": "newSeriesMeta",
+          "callee": "shortDate",
+          "lineNumber": 281
+        },
+        {
+          "caller": "newSeriesMeta",
+          "callee": "isEmpty",
+          "lineNumber": 282
+        },
+        {
+          "caller": "newSeriesMeta",
+          "callee": "lowercase",
+          "lineNumber": 282
+        },
+        {
+          "caller": "newSeriesMeta",
+          "callee": "shortDate",
+          "lineNumber": 282
+        },
+        {
+          "caller": "newSeriesSummary",
+          "callee": "isEmpty",
+          "lineNumber": 293
+        },
+        {
+          "caller": "newSeriesSummary",
+          "callee": "isEmpty",
+          "lineNumber": 293
+        },
+        {
+          "caller": "newSeriesSummary",
+          "callee": "recurrenceRuleLabel",
+          "lineNumber": 294
+        },
+        {
+          "caller": "newSeriesSummary",
+          "callee": "buildNewSeries",
+          "lineNumber": 294
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 19,
+        "functionCount": 12,
+        "classCount": 7
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/ReminderTags.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 58,
+      "nonEmptyLines": 47,
+      "functions": [
+        {
+          "name": "reminderMinutes",
+          "startLine": 18,
+          "endLine": 25,
+          "params": [
+            "amount",
+            "unit"
+          ]
+        },
+        {
+          "name": "sortReminders",
+          "startLine": 28,
+          "endLine": 28,
+          "params": [
+            "reminders"
+          ]
+        },
+        {
+          "name": "addReminder",
+          "startLine": 31,
+          "endLine": 34,
+          "params": [
+            "reminders",
+            "minutes"
+          ]
+        },
+        {
+          "name": "removeReminder",
+          "startLine": 36,
+          "endLine": 39,
+          "params": [
+            "reminders",
+            "minutes"
+          ]
+        },
+        {
+          "name": "normalizeTag",
+          "startLine": 44,
+          "endLine": 44,
+          "params": [
+            "raw"
+          ]
+        },
+        {
+          "name": "addTag",
+          "startLine": 47,
+          "endLine": 53,
+          "params": [
+            "tags",
+            "raw"
+          ]
+        },
+        {
+          "name": "removeTag",
+          "startLine": 55,
+          "endLine": 58,
+          "params": [
+            "tags",
+            "tag"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ReminderUnit",
+          "startLine": 15,
+          "endLine": 15,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ReminderUnit",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "reminderMinutes",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "sortReminders",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "addReminder",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "removeReminder",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "normalizeTag",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "addTag",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "removeTag",
+          "line": 55,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "reminderMinutes",
+          "callee": "toInt",
+          "lineNumber": 24
+        },
+        {
+          "caller": "sortReminders",
+          "callee": "sorted",
+          "lineNumber": 28
+        },
+        {
+          "caller": "addReminder",
+          "callee": "sortReminders",
+          "lineNumber": 34
+        },
+        {
+          "caller": "removeReminder",
+          "callee": "filter",
+          "lineNumber": 39
+        },
+        {
+          "caller": "normalizeTag",
+          "callee": "lowercase",
+          "lineNumber": 44
+        },
+        {
+          "caller": "normalizeTag",
+          "callee": "trim",
+          "lineNumber": 44
+        },
+        {
+          "caller": "addTag",
+          "callee": "normalizeTag",
+          "lineNumber": 51
+        },
+        {
+          "caller": "addTag",
+          "callee": "isEmpty",
+          "lineNumber": 52
+        },
+        {
+          "caller": "removeTag",
+          "callee": "filter",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 7,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 50,
+      "functions": [
+        {
+          "name": "humanStatusOptions",
+          "startLine": 36,
+          "endLine": 36,
+          "params": [
+            "longRunning"
+          ]
+        },
+        {
+          "name": "statusPatch",
+          "startLine": 42,
+          "endLine": 56,
+          "params": [
+            "card",
+            "status",
+            "now"
+          ]
+        },
+        {
+          "name": "hasOpenAgentTask",
+          "startLine": 59,
+          "endLine": 59,
+          "params": [
+            "cards"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "FinishedAtChange",
+          "startLine": 6,
+          "endLine": 14,
+          "methods": [],
+          "properties": [
+            "Unchanged",
+            "Cleared"
+          ]
+        },
+        {
+          "name": "StatusPatch",
+          "startLine": 17,
+          "endLine": 21,
+          "methods": [],
+          "properties": [
+            "expectedRevision",
+            "status",
+            "finishedAt"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "FinishedAtChange",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "StatusPatch",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "humanStatusOptions",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "statusPatch",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "hasOpenAgentTask",
+          "line": 59,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "humanStatusOptions",
+          "callee": "filterNot",
+          "lineNumber": 36
+        },
+        {
+          "caller": "statusPatch",
+          "callee": "StatusPatch",
+          "lineNumber": 47
+        },
+        {
+          "caller": "statusPatch",
+          "callee": "Set",
+          "lineNumber": 52
+        },
+        {
+          "caller": "hasOpenAgentTask",
+          "callee": "any",
+          "lineNumber": 59
+        },
+        {
+          "caller": "hasOpenAgentTask",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 59
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 3,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 94,
+      "nonEmptyLines": 85,
+      "functions": [
+        {
+          "name": "drawerOfSituation",
+          "startLine": 36,
+          "endLine": 41,
+          "params": [
+            "situation"
+          ]
+        },
+        {
+          "name": "drawerOfHuman",
+          "startLine": 44,
+          "endLine": 49,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "drawerOf",
+          "startLine": 56,
+          "endLine": 68,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "listedCards",
+          "startLine": 74,
+          "endLine": 74,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "drawersOf",
+          "startLine": 80,
+          "endLine": 86,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "toNowLabel",
+          "startLine": 89,
+          "endLine": 94,
+          "params": [
+            "count"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "TaskDrawerKey",
+          "startLine": 10,
+          "endLine": 24,
+          "methods": [],
+          "properties": [
+            "code",
+            "title",
+            "collapsedByDefault",
+            "listed"
+          ]
+        },
+        {
+          "name": "TaskDrawer",
+          "startLine": 26,
+          "endLine": 33,
+          "methods": [],
+          "properties": [
+            "key",
+            "cards",
+            "title",
+            "collapsedByDefault"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskDrawerKey",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "title",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "collapsedByDefault",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "TaskDrawer",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "drawerOf",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "listedCards",
+          "line": 74,
+          "isDefault": false
+        },
+        {
+          "name": "drawersOf",
+          "line": 80,
+          "isDefault": false
+        },
+        {
+          "name": "toNowLabel",
+          "line": 89,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "drawerOf",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 61
+        },
+        {
+          "caller": "drawerOf",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 62
+        },
+        {
+          "caller": "drawerOf",
+          "callee": "drawerOfSituation",
+          "lineNumber": 63
+        },
+        {
+          "caller": "drawerOf",
+          "callee": "drawerOfHuman",
+          "lineNumber": 67
+        },
+        {
+          "caller": "listedCards",
+          "callee": "filter",
+          "lineNumber": 74
+        },
+        {
+          "caller": "listedCards",
+          "callee": "drawerOf",
+          "lineNumber": 74
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "filter",
+          "lineNumber": 81
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "map",
+          "lineNumber": 81
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "filter",
+          "lineNumber": 81
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "filter",
+          "lineNumber": 84
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "drawerOf",
+          "lineNumber": 84
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "TaskDrawer",
+          "lineNumber": 85
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "filter",
+          "lineNumber": 85
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "filter",
+          "lineNumber": 85
+        },
+        {
+          "caller": "drawersOf",
+          "callee": "isNotEmpty",
+          "lineNumber": 86
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 6,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 50,
+      "functions": [
+        {
+          "name": "pickerExclusions",
+          "startLine": 10,
+          "endLine": 20,
+          "params": [
+            "slot",
+            "openTaskId",
+            "draft"
+          ]
+        },
+        {
+          "name": "linkedTaskIds",
+          "startLine": 23,
+          "endLine": 23,
+          "params": [
+            "draft"
+          ]
+        },
+        {
+          "name": "draftWithPicked",
+          "startLine": 29,
+          "endLine": 41,
+          "params": [
+            "slot",
+            "draft",
+            "picked"
+          ]
+        },
+        {
+          "name": "draftWithoutParent",
+          "startLine": 43,
+          "endLine": 43,
+          "params": [
+            "draft"
+          ]
+        },
+        {
+          "name": "draftWithoutSubtask",
+          "startLine": 45,
+          "endLine": 48,
+          "params": [
+            "draft",
+            "id"
+          ]
+        },
+        {
+          "name": "topCreatedTasks",
+          "startLine": 54,
+          "endLine": 57,
+          "params": [
+            "created"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "HierarchySlot",
+          "startLine": 7,
+          "endLine": 7,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "HierarchySlot",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "pickerExclusions",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "linkedTaskIds",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "draftWithPicked",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "draftWithoutParent",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "draftWithoutSubtask",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "topCreatedTasks",
+          "line": 54,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "pickerExclusions",
+          "callee": "setOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "pickerExclusions",
+          "callee": "setOf",
+          "lineNumber": 19
+        },
+        {
+          "caller": "pickerExclusions",
+          "callee": "listOfNotNull",
+          "lineNumber": 19
+        },
+        {
+          "caller": "linkedTaskIds",
+          "callee": "distinct",
+          "lineNumber": 23
+        },
+        {
+          "caller": "linkedTaskIds",
+          "callee": "listOfNotNull",
+          "lineNumber": 23
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "let",
+          "lineNumber": 35
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "firstOrNull",
+          "lineNumber": 35
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "copy",
+          "lineNumber": 35
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "copy",
+          "lineNumber": 37
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "distinct",
+          "lineNumber": 39
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "filter",
+          "lineNumber": 39
+        },
+        {
+          "caller": "draftWithPicked",
+          "callee": "map",
+          "lineNumber": 39
+        },
+        {
+          "caller": "draftWithoutParent",
+          "callee": "copy",
+          "lineNumber": 43
+        },
+        {
+          "caller": "draftWithoutSubtask",
+          "callee": "copy",
+          "lineNumber": 48
+        },
+        {
+          "caller": "draftWithoutSubtask",
+          "callee": "filter",
+          "lineNumber": 48
+        },
+        {
+          "caller": "topCreatedTasks",
+          "callee": "toSet",
+          "lineNumber": 55
+        },
+        {
+          "caller": "topCreatedTasks",
+          "callee": "map",
+          "lineNumber": 55
+        },
+        {
+          "caller": "topCreatedTasks",
+          "callee": "filter",
+          "lineNumber": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 7,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 129,
+      "nonEmptyLines": 113,
+      "functions": [
+        {
+          "name": "subtasksOf",
+          "startLine": 19,
+          "endLine": 19,
+          "params": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "nestSubtasks",
+          "startLine": 28,
+          "endLine": 52,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "followsSeries",
+          "startLine": 58,
+          "endLine": 58,
+          "params": []
+        },
+        {
+          "name": "showsSeriesRule",
+          "startLine": 61,
+          "endLine": 61,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "oneRowPerSeries",
+          "startLine": 68,
+          "endLine": 76,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "isPreferredOccurrence",
+          "startLine": 78,
+          "endLine": 86,
+          "params": [
+            "candidate",
+            "current"
+          ]
+        },
+        {
+          "name": "trackedQuery",
+          "startLine": 109,
+          "endLine": 114,
+          "params": [
+            "filters"
+          ]
+        },
+        {
+          "name": "tagsByUse",
+          "startLine": 117,
+          "endLine": 122,
+          "params": [
+            "cards"
+          ]
+        },
+        {
+          "name": "tagCounts",
+          "startLine": 125,
+          "endLine": 129,
+          "params": [
+            "cards"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SubtaskTree",
+          "startLine": 13,
+          "endLine": 20,
+          "methods": [
+            "subtasksOf"
+          ],
+          "properties": [
+            "roots",
+            "children"
+          ]
+        },
+        {
+          "name": "TaskFilters",
+          "startLine": 89,
+          "endLine": 99,
+          "methods": [],
+          "properties": [
+            "tag",
+            "priorities",
+            "query",
+            "count"
+          ]
+        },
+        {
+          "name": "TrackedQuery",
+          "startLine": 102,
+          "endLine": 107,
+          "methods": [],
+          "properties": [
+            "tag",
+            "priorities",
+            "query"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "subtasksOf",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "SubtaskTree",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "nestSubtasks",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "showsSeriesRule",
+          "line": 61,
+          "isDefault": false
+        },
+        {
+          "name": "oneRowPerSeries",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "count",
+          "line": 98,
+          "isDefault": false
+        },
+        {
+          "name": "TaskFilters",
+          "line": 89,
+          "isDefault": false
+        },
+        {
+          "name": "TrackedQuery",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "trackedQuery",
+          "line": 109,
+          "isDefault": false
+        },
+        {
+          "name": "tagsByUse",
+          "line": 117,
+          "isDefault": false
+        },
+        {
+          "name": "tagCounts",
+          "line": 125,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "subtasksOf",
+          "callee": "orEmpty",
+          "lineNumber": 19
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "associateBy",
+          "lineNumber": 29
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "hashSetOf",
+          "lineNumber": 32
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "takeIf",
+          "lineNumber": 35
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "isNotEmpty",
+          "lineNumber": 35
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "add",
+          "lineNumber": 36
+        },
+        {
+          "caller": "reachesRoot",
+          "callee": "getValue",
+          "lineNumber": 37
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "LinkedHashMap",
+          "lineNumber": 41
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "mutableListOf",
+          "lineNumber": 42
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "isNullOrEmpty",
+          "lineNumber": 45
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "reachesRoot",
+          "lineNumber": 45
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "add",
+          "lineNumber": 46
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "getOrPut",
+          "lineNumber": 46
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "mutableListOf",
+          "lineNumber": 46
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "add",
+          "lineNumber": 48
+        },
+        {
+          "caller": "nestSubtasks",
+          "callee": "SubtaskTree",
+          "lineNumber": 51
+        },
+        {
+          "caller": "showsSeriesRule",
+          "callee": "followsSeries",
+          "lineNumber": 61
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "HashMap",
+          "lineNumber": 69
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "takeIf",
+          "lineNumber": 71
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "followsSeries",
+          "lineNumber": 71
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "isPreferredOccurrence",
+          "lineNumber": 73
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "filter",
+          "lineNumber": 75
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "followsSeries",
+          "lineNumber": 75
+        },
+        {
+          "caller": "oneRowPerSeries",
+          "callee": "let",
+          "lineNumber": 75
+        },
+        {
+          "caller": "isPreferredOccurrence",
+          "callee": "orEmpty",
+          "lineNumber": 85
+        },
+        {
+          "caller": "isPreferredOccurrence",
+          "callee": "orEmpty",
+          "lineNumber": 85
+        },
+        {
+          "caller": "trackedQuery",
+          "callee": "TrackedQuery",
+          "lineNumber": 110
+        },
+        {
+          "caller": "trackedQuery",
+          "callee": "filter",
+          "lineNumber": 112
+        },
+        {
+          "caller": "trackedQuery",
+          "callee": "ifEmpty",
+          "lineNumber": 113
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "LinkedHashMap",
+          "lineNumber": 118
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "getInstance",
+          "lineNumber": 120
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "forLanguageTag",
+          "lineNumber": 120
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "sortedWith",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "thenComparator",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "compareByDescending",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "getValue",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tagsByUse",
+          "callee": "compare",
+          "lineNumber": 121
+        },
+        {
+          "caller": "tagCounts",
+          "callee": "LinkedHashMap",
+          "lineNumber": 126
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 11,
+        "functionCount": 9,
+        "classCount": 3
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Calendar.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 33,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 24,
+      "functions": [
+        {
+          "name": "hoursAndMinutes",
+          "startLine": 12,
+          "endLine": 12,
+          "params": [
+            "totalMinutes"
+          ]
+        },
+        {
+          "name": "agoLabel",
+          "startLine": 18,
+          "endLine": 28,
+          "params": [
+            "minutes",
+            "withDays"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "HoursAndMinutes",
+          "startLine": 7,
+          "endLine": 10,
+          "methods": [],
+          "properties": [
+            "hours",
+            "minutes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "HoursAndMinutes",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "hoursAndMinutes",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "agoLabel",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "hoursAndMinutes",
+          "callee": "HoursAndMinutes",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 206,
+      "nonEmptyLines": 170,
+      "functions": [
+        {
+          "name": "offsetMillisAt",
+          "startLine": 37,
+          "endLine": 37,
+          "params": [
+            "epochMillis"
+          ]
+        },
+        {
+          "name": "partsOf",
+          "startLine": 39,
+          "endLine": 42,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dayKeyOf",
+          "startLine": 45,
+          "endLine": 45,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "zonedWallClock",
+          "startLine": 51,
+          "endLine": 60,
+          "params": [
+            "dayKey",
+            "hour",
+            "minute"
+          ]
+        },
+        {
+          "name": "zonedDayStart",
+          "startLine": 63,
+          "endLine": 63,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "zonedTimeAt",
+          "startLine": 66,
+          "endLine": 72,
+          "params": [
+            "dayKey",
+            "timeOfDay"
+          ]
+        },
+        {
+          "name": "zonedDayEnd",
+          "startLine": 75,
+          "endLine": 75,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "shiftDayKey",
+          "startLine": 78,
+          "endLine": 81,
+          "params": [
+            "dayKey",
+            "days"
+          ]
+        },
+        {
+          "name": "formatTime",
+          "startLine": 84,
+          "endLine": 84,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "toIsoMillis",
+          "startLine": 87,
+          "endLine": 87,
+          "params": [
+            "instant"
+          ]
+        },
+        {
+          "name": "shortDate",
+          "startLine": 90,
+          "endLine": 93,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "longDate",
+          "startLine": 96,
+          "endLine": 99,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "weekday",
+          "startLine": 102,
+          "endLine": 102,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "briefDate",
+          "startLine": 105,
+          "endLine": 108,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dayNumber",
+          "startLine": 111,
+          "endLine": 111,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "mediumDate",
+          "startLine": 114,
+          "endLine": 117,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "relativeDayLabel",
+          "startLine": 120,
+          "endLine": 129,
+          "params": [
+            "dayKey",
+            "todayKey"
+          ]
+        },
+        {
+          "name": "weekdayIndexOf",
+          "startLine": 132,
+          "endLine": 132,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "daysBetween",
+          "startLine": 135,
+          "endLine": 138,
+          "params": [
+            "from",
+            "to"
+          ]
+        },
+        {
+          "name": "weekOf",
+          "startLine": 141,
+          "endLine": 144,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "dayKeyRange",
+          "startLine": 147,
+          "endLine": 150,
+          "params": [
+            "startKey",
+            "count"
+          ]
+        },
+        {
+          "name": "monthLabel",
+          "startLine": 153,
+          "endLine": 156,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "isSameMonth",
+          "startLine": 159,
+          "endLine": 162,
+          "params": [
+            "dayKey",
+            "other"
+          ]
+        },
+        {
+          "name": "shiftMonthKey",
+          "startLine": 165,
+          "endLine": 172,
+          "params": [
+            "dayKey",
+            "delta"
+          ]
+        },
+        {
+          "name": "firstDayOfMonth",
+          "startLine": 174,
+          "endLine": 177,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "monthGridOf",
+          "startLine": 180,
+          "endLine": 184,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "taskDayKeysOf",
+          "startLine": 191,
+          "endLine": 206,
+          "params": [
+            "startedAt",
+            "estimatedFinishAt"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "dayKeyOf",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "zonedDayStart",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "zonedTimeAt",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "zonedDayEnd",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "shiftDayKey",
+          "line": 78,
+          "isDefault": false
+        },
+        {
+          "name": "formatTime",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "toIsoMillis",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "shortDate",
+          "line": 90,
+          "isDefault": false
+        },
+        {
+          "name": "longDate",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "weekday",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "briefDate",
+          "line": 105,
+          "isDefault": false
+        },
+        {
+          "name": "dayNumber",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "mediumDate",
+          "line": 114,
+          "isDefault": false
+        },
+        {
+          "name": "relativeDayLabel",
+          "line": 120,
+          "isDefault": false
+        },
+        {
+          "name": "weekdayIndexOf",
+          "line": 132,
+          "isDefault": false
+        },
+        {
+          "name": "daysBetween",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "weekOf",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "dayKeyRange",
+          "line": 147,
+          "isDefault": false
+        },
+        {
+          "name": "monthLabel",
+          "line": 153,
+          "isDefault": false
+        },
+        {
+          "name": "isSameMonth",
+          "line": 159,
+          "isDefault": false
+        },
+        {
+          "name": "shiftMonthKey",
+          "line": 165,
+          "isDefault": false
+        },
+        {
+          "name": "monthGridOf",
+          "line": 180,
+          "isDefault": false
+        },
+        {
+          "name": "taskDayKeysOf",
+          "line": 191,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "offsetMillisAt",
+          "callee": "getOffset",
+          "lineNumber": 37
+        },
+        {
+          "caller": "offsetMillisAt",
+          "callee": "ofEpochMilli",
+          "lineNumber": 37
+        },
+        {
+          "caller": "partsOf",
+          "callee": "map",
+          "lineNumber": 40
+        },
+        {
+          "caller": "partsOf",
+          "callee": "split",
+          "lineNumber": 40
+        },
+        {
+          "caller": "partsOf",
+          "callee": "Triple",
+          "lineNumber": 41
+        },
+        {
+          "caller": "dayKeyOf",
+          "callee": "toString",
+          "lineNumber": 45
+        },
+        {
+          "caller": "dayKeyOf",
+          "callee": "toLocalDate",
+          "lineNumber": 45
+        },
+        {
+          "caller": "dayKeyOf",
+          "callee": "atZone",
+          "lineNumber": 45
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "partsOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "toEpochMilli",
+          "lineNumber": 57
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "toInstant",
+          "lineNumber": 57
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "of",
+          "lineNumber": 57
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "offsetMillisAt",
+          "lineNumber": 58
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "ofEpochMilli",
+          "lineNumber": 59
+        },
+        {
+          "caller": "zonedWallClock",
+          "callee": "offsetMillisAt",
+          "lineNumber": 59
+        },
+        {
+          "caller": "zonedDayStart",
+          "callee": "zonedWallClock",
+          "lineNumber": 63
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "map",
+          "lineNumber": 70
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "split",
+          "lineNumber": 70
+        },
+        {
+          "caller": "zonedTimeAt",
+          "callee": "zonedWallClock",
+          "lineNumber": 71
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "ofEpochMilli",
+          "lineNumber": 75
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "toEpochMilli",
+          "lineNumber": 75
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "zonedDayStart",
+          "lineNumber": 75
+        },
+        {
+          "caller": "zonedDayEnd",
+          "callee": "shiftDayKey",
+          "lineNumber": 75
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "toString",
+          "lineNumber": 81
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "plusDays",
+          "lineNumber": 81
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "parse",
+          "lineNumber": 81
+        },
+        {
+          "caller": "shiftDayKey",
+          "callee": "toLong",
+          "lineNumber": 81
+        },
+        {
+          "caller": "formatTime",
+          "callee": "format",
+          "lineNumber": 84
+        },
+        {
+          "caller": "toIsoMillis",
+          "callee": "format",
+          "lineNumber": 87
+        },
+        {
+          "caller": "shortDate",
+          "callee": "partsOf",
+          "lineNumber": 91
+        },
+        {
+          "caller": "shortDate",
+          "callee": "uppercase",
+          "lineNumber": 92
+        },
+        {
+          "caller": "longDate",
+          "callee": "partsOf",
+          "lineNumber": 97
+        },
+        {
+          "caller": "weekday",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 102
+        },
+        {
+          "caller": "briefDate",
+          "callee": "partsOf",
+          "lineNumber": 106
+        },
+        {
+          "caller": "briefDate",
+          "callee": "lowercase",
+          "lineNumber": 107
+        },
+        {
+          "caller": "briefDate",
+          "callee": "take",
+          "lineNumber": 107
+        },
+        {
+          "caller": "briefDate",
+          "callee": "weekday",
+          "lineNumber": 107
+        },
+        {
+          "caller": "dayNumber",
+          "callee": "toString",
+          "lineNumber": 111
+        },
+        {
+          "caller": "dayNumber",
+          "callee": "partsOf",
+          "lineNumber": 111
+        },
+        {
+          "caller": "mediumDate",
+          "callee": "partsOf",
+          "lineNumber": 115
+        },
+        {
+          "caller": "mediumDate",
+          "callee": "lowercase",
+          "lineNumber": 116
+        },
+        {
+          "caller": "mediumDate",
+          "callee": "weekday",
+          "lineNumber": 116
+        },
+        {
+          "caller": "relativeDayLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 126
+        },
+        {
+          "caller": "relativeDayLabel",
+          "callee": "shiftDayKey",
+          "lineNumber": 127
+        },
+        {
+          "caller": "relativeDayLabel",
+          "callee": "weekday",
+          "lineNumber": 128
+        },
+        {
+          "caller": "weekdayIndexOf",
+          "callee": "parse",
+          "lineNumber": 132
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "toInt",
+          "lineNumber": 138
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "between",
+          "lineNumber": 138
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "parse",
+          "lineNumber": 138
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "parse",
+          "lineNumber": 138
+        },
+        {
+          "caller": "weekOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 142
+        },
+        {
+          "caller": "weekOf",
+          "callee": "List",
+          "lineNumber": 143
+        },
+        {
+          "caller": "weekOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 143
+        },
+        {
+          "caller": "dayKeyRange",
+          "callee": "List",
+          "lineNumber": 150
+        },
+        {
+          "caller": "dayKeyRange",
+          "callee": "maxOf",
+          "lineNumber": 150
+        },
+        {
+          "caller": "dayKeyRange",
+          "callee": "shiftDayKey",
+          "lineNumber": 150
+        },
+        {
+          "caller": "monthLabel",
+          "callee": "partsOf",
+          "lineNumber": 154
+        },
+        {
+          "caller": "isSameMonth",
+          "callee": "take",
+          "lineNumber": 162
+        },
+        {
+          "caller": "isSameMonth",
+          "callee": "take",
+          "lineNumber": 162
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "partsOf",
+          "lineNumber": 169
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "plusMonths",
+          "lineNumber": 170
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "of",
+          "lineNumber": 170
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "toLong",
+          "lineNumber": 170
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "toString",
+          "lineNumber": 171
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "withDayOfMonth",
+          "lineNumber": 171
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "minOf",
+          "lineNumber": 171
+        },
+        {
+          "caller": "shiftMonthKey",
+          "callee": "lengthOfMonth",
+          "lineNumber": 171
+        },
+        {
+          "caller": "firstDayOfMonth",
+          "callee": "partsOf",
+          "lineNumber": 175
+        },
+        {
+          "caller": "firstDayOfMonth",
+          "callee": "toString",
+          "lineNumber": 176
+        },
+        {
+          "caller": "firstDayOfMonth",
+          "callee": "of",
+          "lineNumber": 176
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "firstDayOfMonth",
+          "lineNumber": 181
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 182
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "List",
+          "lineNumber": 183
+        },
+        {
+          "caller": "monthGridOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 183
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 195
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "toEpochMilli",
+          "lineNumber": 196
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "toEpochMilli",
+          "lineNumber": 196
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "listOf",
+          "lineNumber": 196
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 198
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "ofEpochMilli",
+          "lineNumber": 198
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "toEpochMilli",
+          "lineNumber": 198
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "mutableListOf",
+          "lineNumber": 199
+        },
+        {
+          "caller": "taskDayKeysOf",
+          "callee": "shiftDayKey",
+          "lineNumber": 202
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 23,
+        "functionCount": 27,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 28,
+      "functions": [
+        {
+          "name": "monthName",
+          "startLine": 10,
+          "endLine": 13,
+          "params": [
+            "dayKey",
+            "todayKey"
+          ]
+        },
+        {
+          "name": "pickerMonthTitle",
+          "startLine": 16,
+          "endLine": 16,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "freeStartLabel",
+          "startLine": 19,
+          "endLine": 19,
+          "params": [
+            "slot"
+          ]
+        },
+        {
+          "name": "freeEndLabel",
+          "startLine": 22,
+          "endLine": 22,
+          "params": [
+            "slot"
+          ]
+        },
+        {
+          "name": "freeRangeLabel",
+          "startLine": 25,
+          "endLine": 25,
+          "params": [
+            "slot"
+          ]
+        },
+        {
+          "name": "freeDurationLabel",
+          "startLine": 28,
+          "endLine": 35,
+          "params": [
+            "minutes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "monthName",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "pickerMonthTitle",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "freeStartLabel",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "freeEndLabel",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "freeRangeLabel",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "freeDurationLabel",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "monthName",
+          "callee": "take",
+          "lineNumber": 13
+        },
+        {
+          "caller": "monthName",
+          "callee": "take",
+          "lineNumber": 13
+        },
+        {
+          "caller": "monthName",
+          "callee": "replace",
+          "lineNumber": 13
+        },
+        {
+          "caller": "monthName",
+          "callee": "monthLabel",
+          "lineNumber": 13
+        },
+        {
+          "caller": "monthName",
+          "callee": "Regex",
+          "lineNumber": 13
+        },
+        {
+          "caller": "monthName",
+          "callee": "monthLabel",
+          "lineNumber": 13
+        },
+        {
+          "caller": "pickerMonthTitle",
+          "callee": "replace",
+          "lineNumber": 16
+        },
+        {
+          "caller": "pickerMonthTitle",
+          "callee": "monthLabel",
+          "lineNumber": 16
+        },
+        {
+          "caller": "freeStartLabel",
+          "callee": "formatTime",
+          "lineNumber": 19
+        },
+        {
+          "caller": "freeStartLabel",
+          "callee": "ofEpochMilli",
+          "lineNumber": 19
+        },
+        {
+          "caller": "freeEndLabel",
+          "callee": "formatTime",
+          "lineNumber": 22
+        },
+        {
+          "caller": "freeEndLabel",
+          "callee": "ofEpochMilli",
+          "lineNumber": 22
+        },
+        {
+          "caller": "freeRangeLabel",
+          "callee": "freeStartLabel",
+          "lineNumber": 25
+        },
+        {
+          "caller": "freeRangeLabel",
+          "callee": "freeEndLabel",
+          "lineNumber": 25
+        },
+        {
+          "caller": "freeDurationLabel",
+          "callee": "hoursAndMinutes",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 134,
+      "nonEmptyLines": 129,
+      "functions": [
+        {
+          "name": "onPrimaryMuted",
+          "startLine": 41,
+          "endLine": 42,
+          "params": []
+        },
+        {
+          "name": "dayDescription",
+          "startLine": 44,
+          "endLine": 47,
+          "params": [
+            "dayKey",
+            "todayKey"
+          ]
+        },
+        {
+          "name": "WeekStrip",
+          "startLine": 54,
+          "endLine": 73,
+          "params": [
+            "selectedDay",
+            "todayKey",
+            "onSelect",
+            "modifier"
+          ]
+        },
+        {
+          "name": "WeekDay",
+          "startLine": 75,
+          "endLine": 134,
+          "params": [
+            "dayKey",
+            "isToday",
+            "isSelected",
+            "description",
+            "onClick",
+            "modifier"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "onPrimaryMuted",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "dayDescription",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "WeekStrip",
+          "line": 54,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onPrimaryMuted",
+          "callee": "lerp",
+          "lineNumber": 42
+        },
+        {
+          "caller": "dayDescription",
+          "callee": "longDate",
+          "lineNumber": 47
+        },
+        {
+          "caller": "dayDescription",
+          "callee": "longDate",
+          "lineNumber": 47
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "Row",
+          "lineNumber": 61
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "fillMaxWidth",
+          "lineNumber": 61
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "spacedBy",
+          "lineNumber": 61
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "weekOf",
+          "lineNumber": 62
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "WeekDay",
+          "lineNumber": 63
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "dayDescription",
+          "lineNumber": 67
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "onSelect",
+          "lineNumber": 68
+        },
+        {
+          "caller": "WeekStrip",
+          "callee": "weight",
+          "lineNumber": 69
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "braidTokens",
+          "lineNumber": 85
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "animateColorAsState",
+          "lineNumber": 86
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "scaledSpring",
+          "lineNumber": 89
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "Column",
+          "lineNumber": 104
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "padding",
+          "lineNumber": 106
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "semantics",
+          "lineNumber": 106
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "clickable",
+          "lineNumber": 106
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "background",
+          "lineNumber": 106
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "clip",
+          "lineNumber": 106
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "RoundedCornerShape",
+          "lineNumber": 107
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "spacedBy",
+          "lineNumber": 115
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "Text",
+          "lineNumber": 117
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "uppercase",
+          "lineNumber": 118
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "take",
+          "lineNumber": 118
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "weekday",
+          "lineNumber": 118
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "onPrimaryMuted",
+          "lineNumber": 119
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "Text",
+          "lineNumber": 125
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "dayNumber",
+          "lineNumber": 126
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "Box",
+          "lineNumber": 132
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "background",
+          "lineNumber": 132
+        },
+        {
+          "caller": "WeekDay",
+          "callee": "size",
+          "lineNumber": 132
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/StartFailure.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 8,
+      "nonEmptyLines": 6,
+      "functions": [
+        {
+          "name": "startFailureCode",
+          "startLine": 7,
+          "endLine": 8,
+          "params": [
+            "failure"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "startFailureCode",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 67,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "AssistantAnswer",
+          "startLine": 24,
+          "endLine": 31,
+          "params": [
+            "text",
+            "modifier"
+          ]
+        },
+        {
+          "name": "Blocks",
+          "startLine": 33,
+          "endLine": 67,
+          "params": [
+            "blocks"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AssistantAnswer",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "AssistantAnswer",
+          "callee": "remember",
+          "lineNumber": 29
+        },
+        {
+          "caller": "AssistantAnswer",
+          "callee": "parseMarkdown",
+          "lineNumber": 29
+        },
+        {
+          "caller": "AssistantAnswer",
+          "callee": "Column",
+          "lineNumber": 30
+        },
+        {
+          "caller": "AssistantAnswer",
+          "callee": "spacedBy",
+          "lineNumber": 30
+        },
+        {
+          "caller": "AssistantAnswer",
+          "callee": "Blocks",
+          "lineNumber": 30
+        },
+        {
+          "caller": "Blocks",
+          "callee": "forEach",
+          "lineNumber": 36
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Text",
+          "lineNumber": 38
+        },
+        {
+          "caller": "Blocks",
+          "callee": "plainText",
+          "lineNumber": 38
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Text",
+          "lineNumber": 40
+        },
+        {
+          "caller": "Blocks",
+          "callee": "plainText",
+          "lineNumber": 40
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Text",
+          "lineNumber": 42
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Column",
+          "lineNumber": 44
+        },
+        {
+          "caller": "Blocks",
+          "callee": "spacedBy",
+          "lineNumber": 44
+        },
+        {
+          "caller": "Blocks",
+          "callee": "forEachIndexed",
+          "lineNumber": 45
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Row",
+          "lineNumber": 46
+        },
+        {
+          "caller": "Blocks",
+          "callee": "spacedBy",
+          "lineNumber": 46
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Text",
+          "lineNumber": 47
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Column",
+          "lineNumber": 53
+        },
+        {
+          "caller": "Blocks",
+          "callee": "spacedBy",
+          "lineNumber": 53
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Blocks",
+          "lineNumber": 53
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Column",
+          "lineNumber": 57
+        },
+        {
+          "caller": "Blocks",
+          "callee": "padding",
+          "lineNumber": 57
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Blocks",
+          "lineNumber": 57
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Column",
+          "lineNumber": 60
+        },
+        {
+          "caller": "Blocks",
+          "callee": "spacedBy",
+          "lineNumber": 60
+        },
+        {
+          "caller": "Blocks",
+          "callee": "forEach",
+          "lineNumber": 61
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Text",
+          "lineNumber": 62
+        },
+        {
+          "caller": "Blocks",
+          "callee": "joinToString",
+          "lineNumber": 62
+        },
+        {
+          "caller": "Blocks",
+          "callee": "plainText",
+          "lineNumber": 62
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 65,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "onEmailChange",
+          "startLine": 38,
+          "endLine": 38,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "onPasswordChange",
+          "startLine": 40,
+          "endLine": 40,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "submit",
+          "startLine": 42,
+          "endLine": 56,
+          "params": []
+        },
+        {
+          "name": "message",
+          "startLine": 59,
+          "endLine": 65,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "LoginUiState",
+          "startLine": 20,
+          "endLine": 27,
+          "methods": [],
+          "properties": [
+            "email",
+            "password",
+            "submitting",
+            "error",
+            "canSubmit"
+          ]
+        },
+        {
+          "name": "LoginViewModel",
+          "startLine": 29,
+          "endLine": 57,
+          "methods": [
+            "onEmailChange",
+            "onPasswordChange",
+            "submit"
+          ],
+          "properties": [
+            "session",
+            "mutableState",
+            "state"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "canSubmit",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "LoginUiState",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "state",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "onEmailChange",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "onPasswordChange",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "submit",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "LoginViewModel",
+          "line": 29,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onEmailChange",
+          "callee": "update",
+          "lineNumber": 38
+        },
+        {
+          "caller": "onEmailChange",
+          "callee": "copy",
+          "lineNumber": 38
+        },
+        {
+          "caller": "onEmailChange",
+          "callee": "take",
+          "lineNumber": 38
+        },
+        {
+          "caller": "onPasswordChange",
+          "callee": "update",
+          "lineNumber": 40
+        },
+        {
+          "caller": "onPasswordChange",
+          "callee": "copy",
+          "lineNumber": 40
+        },
+        {
+          "caller": "onPasswordChange",
+          "callee": "take",
+          "lineNumber": 40
+        },
+        {
+          "caller": "submit",
+          "callee": "update",
+          "lineNumber": 45
+        },
+        {
+          "caller": "submit",
+          "callee": "copy",
+          "lineNumber": 45
+        },
+        {
+          "caller": "submit",
+          "callee": "launch",
+          "lineNumber": 46
+        },
+        {
+          "caller": "submit",
+          "callee": "signIn",
+          "lineNumber": 47
+        },
+        {
+          "caller": "submit",
+          "callee": "trim",
+          "lineNumber": 47
+        },
+        {
+          "caller": "submit",
+          "callee": "update",
+          "lineNumber": 49
+        },
+        {
+          "caller": "submit",
+          "callee": "copy",
+          "lineNumber": 51
+        },
+        {
+          "caller": "submit",
+          "callee": "copy",
+          "lineNumber": 52
+        },
+        {
+          "caller": "submit",
+          "callee": "message",
+          "lineNumber": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 7,
+        "functionCount": 4,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 321,
+      "nonEmptyLines": 307,
+      "functions": [
+        {
+          "name": "ChatAnswer",
+          "startLine": 63,
+          "endLine": 73,
+          "params": [
+            "text",
+            "onChoose",
+            "modifier"
+          ]
+        },
+        {
+          "name": "Blocks",
+          "startLine": 75,
+          "endLine": 96,
+          "params": [
+            "blocks",
+            "onChoose"
+          ]
+        },
+        {
+          "name": "Paragraph",
+          "startLine": 100,
+          "endLine": 113,
+          "params": [
+            "block",
+            "nextIsList",
+            "onChoose"
+          ]
+        },
+        {
+          "name": "SectionLabel",
+          "startLine": 116,
+          "endLine": 131,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "Choices",
+          "startLine": 134,
+          "endLine": 169,
+          "params": [
+            "choices",
+            "onChoose"
+          ]
+        },
+        {
+          "name": "CodeBlock",
+          "startLine": 171,
+          "endLine": 181,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "Quote",
+          "startLine": 183,
+          "endLine": 193,
+          "params": [
+            "block",
+            "onChoose"
+          ]
+        },
+        {
+          "name": "ListBlock",
+          "startLine": 196,
+          "endLine": 240,
+          "params": [
+            "block",
+            "onChoose"
+          ]
+        },
+        {
+          "name": "TableBlock",
+          "startLine": 244,
+          "endLine": 276,
+          "params": [
+            "block"
+          ]
+        },
+        {
+          "name": "inlineText",
+          "startLine": 279,
+          "endLine": 287,
+          "params": [
+            "children"
+          ]
+        },
+        {
+          "name": "appendInline",
+          "startLine": 289,
+          "endLine": 321,
+          "params": [
+            "children",
+            "link",
+            "code"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ChatAnswer",
+          "line": 63,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ChatAnswer",
+          "callee": "remember",
+          "lineNumber": 69
+        },
+        {
+          "caller": "ChatAnswer",
+          "callee": "parseMarkdown",
+          "lineNumber": 69
+        },
+        {
+          "caller": "ChatAnswer",
+          "callee": "Column",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ChatAnswer",
+          "callee": "fillMaxWidth",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ChatAnswer",
+          "callee": "spacedBy",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ChatAnswer",
+          "callee": "Blocks",
+          "lineNumber": 71
+        },
+        {
+          "caller": "Blocks",
+          "callee": "forEachIndexed",
+          "lineNumber": 80
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Paragraph",
+          "lineNumber": 83
+        },
+        {
+          "caller": "Blocks",
+          "callee": "getOrNull",
+          "lineNumber": 85
+        },
+        {
+          "caller": "Blocks",
+          "callee": "SectionLabel",
+          "lineNumber": 88
+        },
+        {
+          "caller": "Blocks",
+          "callee": "plainText",
+          "lineNumber": 88
+        },
+        {
+          "caller": "Blocks",
+          "callee": "CodeBlock",
+          "lineNumber": 89
+        },
+        {
+          "caller": "Blocks",
+          "callee": "ListBlock",
+          "lineNumber": 90
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Quote",
+          "lineNumber": 91
+        },
+        {
+          "caller": "Blocks",
+          "callee": "TableBlock",
+          "lineNumber": 92
+        },
+        {
+          "caller": "Blocks",
+          "callee": "Box",
+          "lineNumber": 93
+        },
+        {
+          "caller": "Blocks",
+          "callee": "background",
+          "lineNumber": 93
+        },
+        {
+          "caller": "Blocks",
+          "callee": "height",
+          "lineNumber": 93
+        },
+        {
+          "caller": "Blocks",
+          "callee": "fillMaxWidth",
+          "lineNumber": 93
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "remember",
+          "lineNumber": 106
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "polishParagraph",
+          "lineNumber": 106
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "SectionLabel",
+          "lineNumber": 107
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "Text",
+          "lineNumber": 109
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "inlineText",
+          "lineNumber": 109
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "isNotEmpty",
+          "lineNumber": 110
+        },
+        {
+          "caller": "Paragraph",
+          "callee": "Choices",
+          "lineNumber": 110
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "Column",
+          "lineNumber": 118
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "padding",
+          "lineNumber": 118
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "fillMaxWidth",
+          "lineNumber": 118
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "Text",
+          "lineNumber": 119
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "uppercase",
+          "lineNumber": 120
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "padding",
+          "lineNumber": 121
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "Box",
+          "lineNumber": 129
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "background",
+          "lineNumber": 129
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "height",
+          "lineNumber": 129
+        },
+        {
+          "caller": "SectionLabel",
+          "callee": "fillMaxWidth",
+          "lineNumber": 129
+        },
+        {
+          "caller": "Choices",
+          "callee": "FlowRow",
+          "lineNumber": 141
+        },
+        {
+          "caller": "Choices",
+          "callee": "semantics",
+          "lineNumber": 142
+        },
+        {
+          "caller": "Choices",
+          "callee": "fillMaxWidth",
+          "lineNumber": 142
+        },
+        {
+          "caller": "Choices",
+          "callee": "spacedBy",
+          "lineNumber": 143
+        },
+        {
+          "caller": "Choices",
+          "callee": "spacedBy",
+          "lineNumber": 144
+        },
+        {
+          "caller": "Choices",
+          "callee": "Box",
+          "lineNumber": 149
+        },
+        {
+          "caller": "Choices",
+          "callee": "padding",
+          "lineNumber": 151
+        },
+        {
+          "caller": "Choices",
+          "callee": "clickable",
+          "lineNumber": 151
+        },
+        {
+          "caller": "Choices",
+          "callee": "border",
+          "lineNumber": 151
+        },
+        {
+          "caller": "Choices",
+          "callee": "heightIn",
+          "lineNumber": 151
+        },
+        {
+          "caller": "Choices",
+          "callee": "weight",
+          "lineNumber": 151
+        },
+        {
+          "caller": "Choices",
+          "callee": "RoundedCornerShape",
+          "lineNumber": 154
+        },
+        {
+          "caller": "Choices",
+          "callee": "invoke",
+          "lineNumber": 155
+        },
+        {
+          "caller": "Choices",
+          "callee": "Text",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Choices",
+          "callee": "choiceLabel",
+          "lineNumber": 160
+        },
+        {
+          "caller": "CodeBlock",
+          "callee": "Box",
+          "lineNumber": 173
+        },
+        {
+          "caller": "CodeBlock",
+          "callee": "padding",
+          "lineNumber": 174
+        },
+        {
+          "caller": "CodeBlock",
+          "callee": "background",
+          "lineNumber": 174
+        },
+        {
+          "caller": "CodeBlock",
+          "callee": "fillMaxWidth",
+          "lineNumber": 174
+        },
+        {
+          "caller": "CodeBlock",
+          "callee": "RoundedCornerShape",
+          "lineNumber": 176
+        },
+        {
+          "caller": "CodeBlock",
+          "callee": "Text",
+          "lineNumber": 179
+        },
+        {
+          "caller": "Quote",
+          "callee": "Row",
+          "lineNumber": 189
+        },
+        {
+          "caller": "Quote",
+          "callee": "height",
+          "lineNumber": 189
+        },
+        {
+          "caller": "Quote",
+          "callee": "Box",
+          "lineNumber": 190
+        },
+        {
+          "caller": "Quote",
+          "callee": "background",
+          "lineNumber": 190
+        },
+        {
+          "caller": "Quote",
+          "callee": "fillMaxHeight",
+          "lineNumber": 190
+        },
+        {
+          "caller": "Quote",
+          "callee": "width",
+          "lineNumber": 190
+        },
+        {
+          "caller": "Quote",
+          "callee": "Column",
+          "lineNumber": 191
+        },
+        {
+          "caller": "Quote",
+          "callee": "padding",
+          "lineNumber": 191
+        },
+        {
+          "caller": "Quote",
+          "callee": "spacedBy",
+          "lineNumber": 191
+        },
+        {
+          "caller": "Quote",
+          "callee": "Blocks",
+          "lineNumber": 191
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Column",
+          "lineNumber": 202
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "fillMaxWidth",
+          "lineNumber": 202
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "forEachIndexed",
+          "lineNumber": 203
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Column",
+          "lineNumber": 204
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Row",
+          "lineNumber": 205
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "padding",
+          "lineNumber": 205
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "fillMaxWidth",
+          "lineNumber": 205
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Box",
+          "lineNumber": 206
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "width",
+          "lineNumber": 206
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Text",
+          "lineNumber": 209
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "semantics",
+          "lineNumber": 211
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "braidTokens",
+          "lineNumber": 212
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Text",
+          "lineNumber": 217
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "toString",
+          "lineNumber": 218
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Box",
+          "lineNumber": 225
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "background",
+          "lineNumber": 226
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "height",
+          "lineNumber": 226
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "width",
+          "lineNumber": 226
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "padding",
+          "lineNumber": 226
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Column",
+          "lineNumber": 234
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "weight",
+          "lineNumber": 234
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "spacedBy",
+          "lineNumber": 234
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Blocks",
+          "lineNumber": 234
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "Box",
+          "lineNumber": 236
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "background",
+          "lineNumber": 236
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "height",
+          "lineNumber": 236
+        },
+        {
+          "caller": "ListBlock",
+          "callee": "fillMaxWidth",
+          "lineNumber": 236
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Column",
+          "lineNumber": 247
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "horizontalScroll",
+          "lineNumber": 247
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "fillMaxWidth",
+          "lineNumber": 247
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "rememberScrollState",
+          "lineNumber": 247
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Row",
+          "lineNumber": 248
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Text",
+          "lineNumber": 250
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "inlineText",
+          "lineNumber": 251
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "polishInline",
+          "lineNumber": 251
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "padding",
+          "lineNumber": 252
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "width",
+          "lineNumber": 252
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Box",
+          "lineNumber": 260
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "background",
+          "lineNumber": 260
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "height",
+          "lineNumber": 260
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "width",
+          "lineNumber": 260
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Row",
+          "lineNumber": 262
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Text",
+          "lineNumber": 264
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "inlineText",
+          "lineNumber": 265
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "polishInline",
+          "lineNumber": 265
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "padding",
+          "lineNumber": 266
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "width",
+          "lineNumber": 266
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "Box",
+          "lineNumber": 273
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "background",
+          "lineNumber": 273
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "height",
+          "lineNumber": 273
+        },
+        {
+          "caller": "TableBlock",
+          "callee": "width",
+          "lineNumber": 273
+        },
+        {
+          "caller": "inlineText",
+          "callee": "SpanStyle",
+          "lineNumber": 282
+        },
+        {
+          "caller": "inlineText",
+          "callee": "SpanStyle",
+          "lineNumber": 283
+        },
+        {
+          "caller": "inlineText",
+          "callee": "remember",
+          "lineNumber": 284
+        },
+        {
+          "caller": "inlineText",
+          "callee": "buildAnnotatedString",
+          "lineNumber": 285
+        },
+        {
+          "caller": "inlineText",
+          "callee": "appendInline",
+          "lineNumber": 285
+        },
+        {
+          "caller": "appendInline",
+          "callee": "append",
+          "lineNumber": 296
+        },
+        {
+          "caller": "appendInline",
+          "callee": "withStyle",
+          "lineNumber": 297
+        },
+        {
+          "caller": "appendInline",
+          "callee": "append",
+          "lineNumber": 297
+        },
+        {
+          "caller": "appendInline",
+          "callee": "withStyle",
+          "lineNumber": 298
+        },
+        {
+          "caller": "appendInline",
+          "callee": "SpanStyle",
+          "lineNumber": 298
+        },
+        {
+          "caller": "appendInline",
+          "callee": "appendInline",
+          "lineNumber": 298
+        },
+        {
+          "caller": "appendInline",
+          "callee": "withStyle",
+          "lineNumber": 299
+        },
+        {
+          "caller": "appendInline",
+          "callee": "SpanStyle",
+          "lineNumber": 299
+        },
+        {
+          "caller": "appendInline",
+          "callee": "appendInline",
+          "lineNumber": 299
+        },
+        {
+          "caller": "appendInline",
+          "callee": "withStyle",
+          "lineNumber": 301
+        },
+        {
+          "caller": "appendInline",
+          "callee": "SpanStyle",
+          "lineNumber": 302
+        },
+        {
+          "caller": "appendInline",
+          "callee": "appendInline",
+          "lineNumber": 303
+        },
+        {
+          "caller": "appendInline",
+          "callee": "append",
+          "lineNumber": 305
+        },
+        {
+          "caller": "appendInline",
+          "callee": "append",
+          "lineNumber": 306
+        },
+        {
+          "caller": "appendInline",
+          "callee": "let",
+          "lineNumber": 309
+        },
+        {
+          "caller": "appendInline",
+          "callee": "singleOrNull",
+          "lineNumber": 309
+        },
+        {
+          "caller": "appendInline",
+          "callee": "trimEnd",
+          "lineNumber": 309
+        },
+        {
+          "caller": "appendInline",
+          "callee": "trimEnd",
+          "lineNumber": 309
+        },
+        {
+          "caller": "appendInline",
+          "callee": "withLink",
+          "lineNumber": 311
+        },
+        {
+          "caller": "appendInline",
+          "callee": "Url",
+          "lineNumber": 311
+        },
+        {
+          "caller": "appendInline",
+          "callee": "TextLinkStyles",
+          "lineNumber": 311
+        },
+        {
+          "caller": "appendInline",
+          "callee": "withStyle",
+          "lineNumber": 313
+        },
+        {
+          "caller": "appendInline",
+          "callee": "SpanStyle",
+          "lineNumber": 313
+        },
+        {
+          "caller": "appendInline",
+          "callee": "append",
+          "lineNumber": 313
+        },
+        {
+          "caller": "appendInline",
+          "callee": "shortUrl",
+          "lineNumber": 313
+        },
+        {
+          "caller": "appendInline",
+          "callee": "appendInline",
+          "lineNumber": 315
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "track",
+          "startLine": 26,
+          "endLine": 43,
+          "params": [
+            "after"
+          ]
+        },
+        {
+          "name": "withBot",
+          "startLine": 45,
+          "endLine": 45,
+          "params": [
+            "state"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ChatBotMood",
+          "startLine": 15,
+          "endLine": 46,
+          "methods": [
+            "track",
+            "withBot"
+          ],
+          "properties": [
+            "scope",
+            "settled",
+            "thinking",
+            "timer",
+            "base"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "track",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "withBot",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "ChatBotMood",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "track",
+          "callee": "cancel",
+          "lineNumber": 29
+        },
+        {
+          "caller": "track",
+          "callee": "lastOrNull",
+          "lineNumber": 33
+        },
+        {
+          "caller": "track",
+          "callee": "cancel",
+          "lineNumber": 35
+        },
+        {
+          "caller": "track",
+          "callee": "launch",
+          "lineNumber": 37
+        },
+        {
+          "caller": "track",
+          "callee": "delay",
+          "lineNumber": 38
+        },
+        {
+          "caller": "track",
+          "callee": "settled",
+          "lineNumber": 40
+        },
+        {
+          "caller": "withBot",
+          "callee": "copy",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/auth/FEATURE-ORGANIZATION-PLAN.md",
+      "language": "markdown",
+      "sizeLines": 156,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "apps/auth/biome.json",
+      "language": "json",
+      "sizeLines": 14,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/auth/package.json",
+      "language": "json",
+      "sizeLines": 35,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/auth/tsconfig.build.json",
+      "language": "json",
+      "sizeLines": 4,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/auth/tsconfig.json",
+      "language": "json",
+      "sizeLines": 14,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/auth/FEATURE-ORGANIZATION-PLAN.md": [],
+    "apps/auth/biome.json": [],
+    "apps/auth/package.json": [],
+    "apps/auth/tsconfig.build.json": [],
+    "apps/auth/tsconfig.json": []
+  }
+}

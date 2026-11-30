@@ -1,0 +1,69 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "packages/theme/src/oklch.test.ts",
+      "language": "typescript",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/oklch.ts",
+      "language": "typescript",
+      "sizeLines": 129,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/theme.test.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/theme.ts",
+      "language": "typescript",
+      "sizeLines": 67,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/theme/src/tokens.ts",
+      "language": "typescript",
+      "sizeLines": 189,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/theme.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/generate-theme.ts",
+      "language": "typescript",
+      "sizeLines": 179,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "packages/theme/src/oklch.test.ts": [
+      "packages/theme/src/oklch.ts"
+    ],
+    "packages/theme/src/oklch.ts": [],
+    "packages/theme/src/theme.test.ts": [
+      "packages/theme/src/theme.ts"
+    ],
+    "packages/theme/src/theme.ts": [
+      "packages/theme/src/oklch.ts",
+      "packages/theme/src/tokens.ts"
+    ],
+    "packages/theme/src/tokens.ts": [],
+    "scripts/mobile/fixtures/theme.ts": [
+      "packages/theme/src/tokens.ts",
+      "scripts/mobile/generate-theme.ts"
+    ],
+    "scripts/mobile/generate-theme.ts": [
+      "packages/theme/src/oklch.ts",
+      "packages/theme/src/tokens.ts"
+    ]
+  }
+}

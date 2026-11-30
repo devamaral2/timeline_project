@@ -1,0 +1,98 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/01-liberar-nome-task-no-web.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/02-glossario-adr-e-instrucoes.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/03-varredura-de-residuos.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/04-banco-da-api-renomeado.md",
+      "language": "markdown",
+      "sizeLines": 19,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/05-permissao-de-tarefa-no-auth.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/06-contrato-de-tarefa.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/07-rotas-api-tasks.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/08-codigo-interno-da-api.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/09-agentes-falam-de-tarefa.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/10-codigo-interno-do-web.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/11-telas-e-enderecos-de-tarefa.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/12-fechamento-e-validacao.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "language": "markdown",
+      "sizeLines": 49,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    ".scratch/tarefa-no-lugar-de-evento/issues/01-liberar-nome-task-no-web.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/02-glossario-adr-e-instrucoes.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/03-varredura-de-residuos.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/04-banco-da-api-renomeado.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/05-permissao-de-tarefa-no-auth.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/06-contrato-de-tarefa.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/07-rotas-api-tasks.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/08-codigo-interno-da-api.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/09-agentes-falam-de-tarefa.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/10-codigo-interno-do-web.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/11-telas-e-enderecos-de-tarefa.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/12-fechamento-e-validacao.md": [],
+    ".scratch/tarefa-no-lugar-de-evento/issues/README.md": []
+  }
+}

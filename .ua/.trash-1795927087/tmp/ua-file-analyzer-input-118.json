@@ -1,0 +1,42 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "scripts/mobile/dev-all.sh",
+      "language": "shell",
+      "sizeLines": 153,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/mobile/dev.sh",
+      "language": "shell",
+      "sizeLines": 37,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/mobile/generate-release-keystore.sh",
+      "language": "shell",
+      "sizeLines": 29,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/mobile/release.sh",
+      "language": "shell",
+      "sizeLines": 214,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/mobile/tsconfig.json",
+      "language": "json",
+      "sizeLines": 21,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "scripts/mobile/dev-all.sh": [],
+    "scripts/mobile/dev.sh": [],
+    "scripts/mobile/generate-release-keystore.sh": [],
+    "scripts/mobile/release.sh": [],
+    "scripts/mobile/tsconfig.json": []
+  }
+}

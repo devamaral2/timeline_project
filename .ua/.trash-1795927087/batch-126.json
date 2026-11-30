@@ -1,0 +1,572 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt",
+      "type": "file",
+      "name": "ChatRefresh.kt",
+      "summary": "Gancho de Compose que reexecuta uma ação sempre que o fluxo de entidades emite, usado pela tela de chat para recarregar a conversa quando chegam mensagens novas.",
+      "tags": ["compose", "hook", "chat", "effects"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt:OnEntitiesChanged",
+      "type": "function",
+      "name": "OnEntitiesChanged",
+      "summary": "Coleta o fluxo de entidades e dispara o callback recebido a cada emissão, mantendo a referência da ação sempre atualizada.",
+      "tags": ["compose", "hook", "flow", "chat"],
+      "complexity": "simple",
+      "lineRange": { "start": 15, "end": 20 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt",
+      "type": "file",
+      "name": "ProviderMarks.kt",
+      "summary": "Desenha as marcas (logos) vetoriais dos provedores de IA no chat: mantém a tabela de paths por provider e escala o desenho ao espaço disponível com Canvas do Compose.",
+      "tags": ["compose", "vector-drawing", "chat", "canvas", "provider-branding"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt:markOf",
+      "type": "function",
+      "name": "markOf",
+      "summary": "Mapeia o identificador do provider para a marca vetorial correspondente, com viewBox e lista de paths de cada logo.",
+      "tags": ["vector-drawing", "provider-branding", "mapping"],
+      "complexity": "simple",
+      "lineRange": { "start": 41, "end": 87 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt:ProviderMark",
+      "type": "function",
+      "name": "ProviderMark",
+      "summary": "Composable que transforma os paths da marca em Path do Compose e os desenha num Canvas, centralizando e escalando ao tamanho pedido.",
+      "tags": ["compose", "canvas", "vector-drawing", "component"],
+      "complexity": "simple",
+      "lineRange": { "start": 93, "end": 121 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt",
+      "type": "file",
+      "name": "UserMessageTime.kt",
+      "summary": "Calcula os metadados de horário das mensagens do usuário (hora e, na troca de dia, a data curta), alimentando o cabeçalho de agrupamento do chat.",
+      "tags": ["chat", "time-formatting", "utility", "message-metadata"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt:userMessageMeta",
+      "type": "function",
+      "name": "userMessageMeta",
+      "summary": "Percorre as mensagens e devolve um mapa id→rótulo com a hora de cada uma e a data quando o dia muda em relação à mensagem anterior.",
+      "tags": ["chat", "time-formatting", "grouping"],
+      "complexity": "simple",
+      "lineRange": { "start": 18, "end": 35 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt",
+      "type": "file",
+      "name": "YouTubeEmbed.kt",
+      "summary": "Exibe um vídeo do YouTube embutido num WebView controlado: monta o HTML do player, bloqueia navegação interna e libera o WebView ao sair da composição.",
+      "tags": ["compose", "webview", "youtube", "embed", "android-view"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt:YouTubeEmbed",
+      "type": "function",
+      "name": "YouTubeEmbed",
+      "summary": "Cria o WebView com fundo escuro, carrega o HTML do player gerado a partir da URL do vídeo e abre links externos no navegador do sistema.",
+      "tags": ["compose", "webview", "youtube", "component"],
+      "complexity": "simple",
+      "lineRange": { "start": 25, "end": 66 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/Routes.kt",
+      "type": "file",
+      "name": "Routes.kt",
+      "summary": "Declara as rotas tipadas de navegação do app (documento novo, detalhe e edição de documento, detalhe e edição de tarefa) com os parâmetros de id e nome.",
+      "tags": ["navigation", "routes", "android", "type-safety"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/Routes.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt",
+      "type": "file",
+      "name": "SessionGateViewModel.kt",
+      "summary": "ViewModel do gate de navegação que expõe o estado da sessão para decidir entre a tela de login e o conteúdo do app.",
+      "tags": ["viewmodel", "session", "navigation", "hilt"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt:SessionGateViewModel",
+      "type": "class",
+      "name": "SessionGateViewModel",
+      "summary": "Observa o repositório de sessão e deriva o estado consumido pela navegação inicial do app.",
+      "tags": ["viewmodel", "session", "state"],
+      "complexity": "simple",
+      "lineRange": { "start": 12, "end": 23 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt",
+      "type": "file",
+      "name": "ExactAlarmViewModel.kt",
+      "summary": "ViewModel que reavalia se o app pode agendar alarmes exatos e mantém o aviso de permissão visível até a pessoa dispensá-lo.",
+      "tags": ["viewmodel", "reminders", "permissions", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt:ExactAlarmViewModel",
+      "type": "class",
+      "name": "ExactAlarmViewModel",
+      "summary": "Reúne o agendador de alarmes e a leitura de lembretes pendentes para decidir se vale explicar a permissão de alarme exato.",
+      "tags": ["viewmodel", "reminders", "permissions"],
+      "complexity": "simple",
+      "lineRange": { "start": 17, "end": 44 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt:refresh",
+      "type": "function",
+      "name": "refresh",
+      "summary": "Recalcula se o aviso deve aparecer, combinando a permissão de alarme exato com a existência de lembretes pendentes.",
+      "tags": ["reminders", "permissions", "state"],
+      "complexity": "simple",
+      "lineRange": { "start": 29, "end": 38 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt",
+      "type": "file",
+      "name": "ReminderPermission.kt",
+      "summary": "Banners de permissão dos lembretes (notificações, alarme exato, intent em tela cheia, otimização de bateria e sobreposição), com os Intents que abrem cada tela de ajustes do Android.",
+      "tags": ["compose", "reminders", "permissions", "android-intents", "ui-banner"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPermissionPrompt",
+      "type": "function",
+      "name": "ReminderPermissionPrompt",
+      "summary": "Pede a permissão de notificações pelo launcher do Android, registra que o pedido foi feito e reabre os ajustes quando ela foi negada.",
+      "tags": ["compose", "permissions", "notifications", "banner"],
+      "complexity": "simple",
+      "lineRange": { "start": 48, "end": 84 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ExactAlarmPrompt",
+      "type": "function",
+      "name": "ExactAlarmPrompt",
+      "summary": "Banner que acompanha a permissão de alarme exato, revalidando no resume e levando à tela de ajustes do sistema.",
+      "tags": ["compose", "permissions", "reminders", "banner"],
+      "complexity": "simple",
+      "lineRange": { "start": 94, "end": 116 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:FullScreenIntentPrompt",
+      "type": "function",
+      "name": "FullScreenIntentPrompt",
+      "summary": "Banner que avisa da falta de permissão para intents em tela cheia, necessária para o lembrete abrir por cima da tela bloqueada.",
+      "tags": ["compose", "permissions", "reminders", "banner"],
+      "complexity": "simple",
+      "lineRange": { "start": 126, "end": 146 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:BatteryPrompt",
+      "type": "function",
+      "name": "BatteryPrompt",
+      "summary": "Banner que oferece isentar o app da otimização de bateria, para os lembretes não serem adiados pelo sistema.",
+      "tags": ["compose", "battery", "permissions", "banner"],
+      "complexity": "simple",
+      "lineRange": { "start": 156, "end": 176 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:OverlayPrompt",
+      "type": "function",
+      "name": "OverlayPrompt",
+      "summary": "Banner que pede a permissão de sobreposição de tela (draw over other apps) usada pelo lembrete em tela cheia.",
+      "tags": ["compose", "permissions", "overlay", "banner"],
+      "complexity": "simple",
+      "lineRange": { "start": 186, "end": 206 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPrompts",
+      "type": "function",
+      "name": "ReminderPrompts",
+      "summary": "Empilha todos os banners de permissão de lembrete no topo da tela, respeitando o status bar.",
+      "tags": ["compose", "reminders", "composite", "banner"],
+      "complexity": "simple",
+      "lineRange": { "start": 209, "end": 218 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:PromptBanner",
+      "type": "function",
+      "name": "PromptBanner",
+      "summary": "Layout compartilhado dos banners de permissão: texto explicativo, botão de ação principal e botão de dispensa.",
+      "tags": ["compose", "component", "banner", "layout"],
+      "complexity": "simple",
+      "lineRange": { "start": 220, "end": 242 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt",
+      "type": "file",
+      "name": "ReminderPermissionViewModel.kt",
+      "summary": "ViewModel que guarda se o pedido de permissão de notificação já foi feito, evitando que o banner volte a cada abertura do app.",
+      "tags": ["viewmodel", "permissions", "reminders", "state"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt:ReminderPermissionViewModel",
+      "type": "class",
+      "name": "ReminderPermissionViewModel",
+      "summary": "Expõe o estado persistido de 'já perguntamos' e a operação de marcar o pedido como feito.",
+      "tags": ["viewmodel", "permissions", "state"],
+      "complexity": "simple",
+      "lineRange": { "start": 14, "end": 26 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt",
+      "type": "file",
+      "name": "AssistantRole.kt",
+      "summary": "Pede e acompanha o papel de assistente padrão do Android (ROLE_ASSISTANT), permitindo abrir o app pelo atalho de voz do sistema.",
+      "tags": ["assistant", "role", "permissions", "compose"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt:AssistantRole",
+      "type": "class",
+      "name": "AssistantRole",
+      "summary": "Encapsula o pedido do papel de assistente e o estado de posse do papel, com mensagem de apoio quando o sistema não oferece o atalho.",
+      "tags": ["assistant", "role", "android"],
+      "complexity": "simple",
+      "lineRange": { "start": 20, "end": 45 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt:rememberAssistantRole",
+      "type": "function",
+      "name": "rememberAssistantRole",
+      "summary": "Composable que memoriza o estado do papel de assistente e o revalida sempre que a tela volta ao primeiro plano.",
+      "tags": ["compose", "assistant", "state", "lifecycle"],
+      "complexity": "simple",
+      "lineRange": { "start": 47, "end": 57 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt",
+      "type": "file",
+      "name": "SettingsIcons.kt",
+      "summary": "Ícones vetoriais da tela de configurações (lua, sol, sair e microfone) desenhados como ImageVector do Compose.",
+      "tags": ["compose", "icons", "settings", "vector"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt:SettingsIcons",
+      "type": "class",
+      "name": "SettingsIcons",
+      "summary": "Agrupa os quatro ícones usados nas opções de tema, saída da conta e microfone.",
+      "tags": ["icons", "settings", "vector"],
+      "complexity": "simple",
+      "lineRange": { "start": 7, "end": 31 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt",
+      "type": "file",
+      "name": "AddVideo.kt",
+      "summary": "Formulário do detalhe da tarefa para adicionar um vídeo, com escolha entre link e arquivo, validação e callbacks de submissão.",
+      "tags": ["compose", "task-detail", "form", "video"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt:AddVideo",
+      "type": "function",
+      "name": "AddVideo",
+      "summary": "Renderiza o campo de vídeo com alternância de tipo, mensagem de erro acessível e botões de adicionar e cancelar.",
+      "tags": ["compose", "form", "video", "component"],
+      "complexity": "simple",
+      "lineRange": { "start": 43, "end": 93 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt",
+      "type": "file",
+      "name": "DateTimePickers.kt",
+      "summary": "Folhas de seleção de data e hora do editor de tarefa, com roda de rolagem própria para horas e minutos e conversão entre epoch e data local.",
+      "tags": ["compose", "date-picker", "time-picker", "task-edit"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:DatePickerSheet",
+      "type": "function",
+      "name": "DatePickerSheet",
+      "summary": "Abre o DatePickerDialog do Material com atalhos de hoje e amanhã e devolve a data escolhida como chave de dia.",
+      "tags": ["compose", "date-picker", "dialog", "component"],
+      "complexity": "simple",
+      "lineRange": { "start": 61, "end": 108 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:TimePickerSheet",
+      "type": "function",
+      "name": "TimePickerSheet",
+      "summary": "Diálogo de hora e minuto com duas rodas de rolagem, permitindo confirmar, limpar ou cancelar a escolha.",
+      "tags": ["compose", "time-picker", "dialog", "component"],
+      "complexity": "simple",
+      "lineRange": { "start": 111, "end": 143 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:Wheel",
+      "type": "function",
+      "name": "Wheel",
+      "summary": "Roda de rolagem genérica sobre LazyColumn que destaca o item selecionado e notifica a escolha ao toque.",
+      "tags": ["compose", "wheel", "lazy-column", "component"],
+      "complexity": "simple",
+      "lineRange": { "start": 145, "end": 178 }
+    },
+    {
+      "id": "config:apps/mobile/app/src/main/res/drawable/ic_stat_reminder.xml",
+      "type": "config",
+      "name": "ic_stat_reminder.xml",
+      "summary": "Ícone pequeno e monocromático exigido pelo Android na barra de status das notificações de lembrete.",
+      "tags": ["android-drawable", "notification", "icon", "vector"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/res/drawable/ic_stat_reminder.xml"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/res/raw/reminder_chime.ogg",
+      "type": "file",
+      "name": "reminder_chime.ogg",
+      "summary": "Som curto de campainha tocado junto das notificações de lembrete, empacotado como recurso bruto do app.",
+      "tags": ["audio-asset", "notification-sound", "resource", "android"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/res/raw/reminder_chime.ogg"
+    },
+    {
+      "id": "config:apps/mobile/app/src/main/res/values/strings.xml",
+      "type": "config",
+      "name": "strings.xml",
+      "summary": "Strings padrão do app usadas pelo Android quando não há tradução específica para o idioma do aparelho.",
+      "tags": ["android-resource", "strings", "localization", "configuration"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/res/values/strings.xml"
+    },
+    {
+      "id": "config:apps/mobile/app/src/main/res/values/themes.xml",
+      "type": "config",
+      "name": "themes.xml",
+      "summary": "Tema base das activities do app, estendendo o tema do Material sem action bar para deixar o Compose desenhar a interface inteira.",
+      "tags": ["android-resource", "theme", "styling", "configuration"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/res/values/themes.xml"
+    },
+    {
+      "id": "config:apps/mobile/app/src/main/res/xml/voice_interaction_service.xml",
+      "type": "config",
+      "name": "voice_interaction_service.xml",
+      "summary": "Declaração do VoiceInteractionService que habilita o app a assumir o papel de assistente de voz do sistema.",
+      "tags": ["android-resource", "voice-interaction", "assistant", "service"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/res/xml/voice_interaction_service.xml"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt",
+      "type": "file",
+      "name": "ThirdPartyHttpClientTest.kt",
+      "summary": "Garante que o cliente HTTP de conteúdo de terceiros não envia Referer, Authorization nem cookies e não guarda cookies das respostas, usando MockWebServer.",
+      "tags": ["test", "network", "privacy", "mockwebserver"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt:ThirdPartyHttpClientTest",
+      "type": "class",
+      "name": "ThirdPartyHttpClientTest",
+      "summary": "Dois cenários de privacidade: requisição sem cabeçalhos sensíveis e ausência de cookie jar entre chamadas.",
+      "tags": ["test", "network", "privacy"],
+      "complexity": "simple",
+      "lineRange": { "start": 11, "end": 50 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt",
+      "type": "file",
+      "name": "FreeTimeStoreTest.kt",
+      "summary": "Testa a preferência de tempo livre com DataStore real num arquivo temporário, cobrindo padrão, persistência após 'fechar o app' e valor ilegível.",
+      "tags": ["test", "datastore", "persistence", "preferences"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt:FreeTimeStoreTest",
+      "type": "class",
+      "name": "FreeTimeStoreTest",
+      "summary": "Abre e fecha DataStores no mesmo arquivo para simular reinícios e comparar o comportamento com o web.",
+      "tags": ["test", "datastore", "persistence"],
+      "complexity": "moderate",
+      "lineRange": { "start": 19, "end": 62 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt",
+      "type": "file",
+      "name": "ExecutionDrawerModeStoreTest.kt",
+      "summary": "Verifica a altura escolhida da gaveta de execução: padrão de três linhas, persistência após reinício e valor desconhecido caindo no padrão.",
+      "tags": ["test", "datastore", "persistence", "execution"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt:ExecutionDrawerModeStoreTest",
+      "type": "class",
+      "name": "ExecutionDrawerModeStoreTest",
+      "summary": "Exercita o repositório de modo da gaveta contra um DataStore temporário real.",
+      "tags": ["test", "datastore", "execution"],
+      "complexity": "simple",
+      "lineRange": { "start": 20, "end": 58 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt",
+      "type": "file",
+      "name": "FiredKeysStoreTest.kt",
+      "summary": "Cobre o armazenamento das chaves de lembrete já disparadas e suas âncoras: vazio por padrão, sobrevive ao reinício, escrita substitui e entrada ilegível é ignorada.",
+      "tags": ["test", "datastore", "reminders", "persistence"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt:FiredKeysStoreTest",
+      "type": "class",
+      "name": "FiredKeysStoreTest",
+      "summary": "Usa DataStore temporário para garantir que o dedupe de lembretes disparados não se perde ao fechar o app.",
+      "tags": ["test", "datastore", "reminders"],
+      "complexity": "moderate",
+      "lineRange": { "start": 19, "end": 72 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt",
+      "type": "file",
+      "name": "SessionCipherTest.kt",
+      "summary": "Valida a cifra da sessão com Tink: ida e volta preservando os dados, texto gravado sem token em claro e envelope adulterado rejeitado.",
+      "tags": ["test", "crypto", "session", "tink"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt:SessionCipherTest",
+      "type": "class",
+      "name": "SessionCipherTest",
+      "summary": "Monta um Aead do Tink em memória e verifica o contrato de criptografia da sessão armazenada.",
+      "tags": ["test", "crypto", "session"],
+      "complexity": "simple",
+      "lineRange": { "start": 14, "end": 54 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt",
+      "type": "file",
+      "name": "ThemeRepositoryTest.kt",
+      "summary": "Cobre a escolha de tema persistida: sistema por padrão, escolha manual sobrevivendo ao reinício, última escolha vencendo e compatibilidade com o valor gravado pelo web.",
+      "tags": ["test", "datastore", "theme", "persistence"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt:ThemeRepositoryTest",
+      "type": "class",
+      "name": "ThemeRepositoryTest",
+      "summary": "Garante a paridade web↔mobile do tema, inclusive para valores desconhecidos que devem voltar ao automático.",
+      "tags": ["test", "theme", "parity", "datastore"],
+      "complexity": "moderate",
+      "lineRange": { "start": 22, "end": 87 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt",
+      "type": "file",
+      "name": "ArtifactTypeGroupsTest.kt",
+      "summary": "Testa os grupos de tipos de artefato do contrato: texto livre, corpo em markdown, tipo desconhecido fora de todos os grupos e exibição do markdown do corpo.",
+      "tags": ["test", "contract", "artifacts", "domain"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt:ArtifactTypeGroupsTest",
+      "type": "class",
+      "name": "ArtifactTypeGroupsTest",
+      "summary": "Fixa o mapeamento de códigos de artefato para tipos e grupos, protegendo a leitura de tipos novos vindos dos contratos compartilhados.",
+      "tags": ["test", "artifacts", "contract", "domain"],
+      "complexity": "moderate",
+      "lineRange": { "start": 9, "end": 68 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt:OnEntitiesChanged", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatRefresh.kt:OnEntitiesChanged", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt:markOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt:ProviderMark", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ProviderMarks.kt:ProviderMark", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt:userMessageMeta", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/UserMessageTime.kt:userMessageMeta", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt:YouTubeEmbed", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/YouTubeEmbed.kt:YouTubeEmbed", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt:SessionGateViewModel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/SessionGateViewModel.kt:SessionGateViewModel", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt:ExactAlarmViewModel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt:refresh", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt:ExactAlarmViewModel", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPermissionPrompt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ExactAlarmPrompt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:FullScreenIntentPrompt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:BatteryPrompt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:OverlayPrompt", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPrompts", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:PromptBanner", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPermissionPrompt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ExactAlarmPrompt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:FullScreenIntentPrompt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:BatteryPrompt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:OverlayPrompt", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPrompts", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ExactAlarmPrompt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt:refresh", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt:ReminderPermissionPrompt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt:ReminderPermissionViewModel", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ExactAlarmViewModel.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermission.kt", "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt:ReminderPermissionViewModel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/reminders/ReminderPermissionViewModel.kt:ReminderPermissionViewModel", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt:AssistantRole", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt:rememberAssistantRole", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt:AssistantRole", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/AssistantRole.kt:rememberAssistantRole", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt:SettingsIcons", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsIcons.kt:SettingsIcons", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt:AddVideo", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideo.kt:AddVideo", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:DatePickerSheet", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:TimePickerSheet", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:Wheel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:DatePickerSheet", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/DateTimePickers.kt:TimePickerSheet", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/core/network/ThirdPartyHttpClientTest.kt:ThirdPartyHttpClientTest", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/agenda/FreeTimeStoreTest.kt:FreeTimeStoreTest", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/execution/ExecutionDrawerModeStoreTest.kt:ExecutionDrawerModeStoreTest", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/reminder/FiredKeysStoreTest.kt:FiredKeysStoreTest", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/session/SessionCipherTest.kt:SessionCipherTest", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/data/settings/ThemeRepositoryTest.kt:ThemeRepositoryTest", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactTypeGroupsTest.kt:ArtifactTypeGroupsTest", "type": "contains", "weight": 1.0, "direction": "forward" }
+  ]
+}

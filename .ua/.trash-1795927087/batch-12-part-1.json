@@ -1,0 +1,688 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "type": "file",
+      "name": "issue-device-key.usecase.ts",
+      "summary": "Use case que emite uma chave de dispositivo para um usuário elegível, gerando um segredo aleatório e persistindo apenas o hash do token com sua data de emissão.",
+      "tags": [
+        "use-case",
+        "device-keys",
+        "authentication",
+        "secrets"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts:IssueDeviceKeyUseCase",
+      "type": "class",
+      "name": "IssueDeviceKeyUseCase",
+      "summary": "Orquestra a emissão da chave: busca o usuário por e-mail normalizado, confere se ele pode entrar, gera o segredo e delega a persistência ao repositório de device keys.",
+      "tags": [
+        "use-case",
+        "device-keys",
+        "orchestration",
+        "token-issuance"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        31
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "type": "file",
+      "name": "revoke-device-key.usecase.ts",
+      "summary": "Use case que revoga uma chave de dispositivo existente, marcando-a como revogada no repositório com o instante atual do clock.",
+      "tags": [
+        "use-case",
+        "device-keys",
+        "revocation",
+        "authentication"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts:RevokeDeviceKeyUseCase",
+      "type": "class",
+      "name": "RevokeDeviceKeyUseCase",
+      "summary": "Recebe o identificador da chave e o contexto de requisição e delega ao repositório a revogação com timestamp do clock injetado.",
+      "tags": [
+        "use-case",
+        "device-keys",
+        "revocation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        5,
+        14
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "type": "file",
+      "name": "inspect-invite.routes.ts",
+      "summary": "Rota HTTP que expõe a inspeção de um convite por token, validando a requisição e devolvendo nome, e-mail mascarado e validade sem exigir autenticação.",
+      "tags": [
+        "http-route",
+        "invites",
+        "api-handler",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts"
+    },
+    {
+      "id": "function:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts:inspectInviteRoutes",
+      "type": "function",
+      "name": "inspectInviteRoutes",
+      "summary": "Registra o endpoint de inspeção de convite: faz o parse da requisição, chama InspectInviteUseCase com o token e responde com os dados públicos do convite.",
+      "tags": [
+        "http-route",
+        "handler",
+        "invites"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        25
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "type": "file",
+      "name": "inspect-invite.usecase.ts",
+      "summary": "Use case que inspeciona um convite a partir do token bruto, aplicando hash do segredo e mascarando o e-mail antes de expor os dados ao cliente.",
+      "tags": [
+        "use-case",
+        "invites",
+        "privacy",
+        "authentication"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts:InspectInviteUseCase",
+      "type": "class",
+      "name": "InspectInviteUseCase",
+      "summary": "Busca o convite pelo hash do token e devolve apenas nome, e-mail mascarado e expiração, lançando AuthenticationFailedError quando o convite é inválido.",
+      "tags": [
+        "use-case",
+        "invites",
+        "privacy",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        6,
+        6
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "type": "file",
+      "name": "login-with-password-flow.integration.test.ts",
+      "summary": "Teste de integração do fluxo completo de login com senha, cobrindo hash scrypt, contexto de requisição e app de teste apoiado em SQLite.",
+      "tags": [
+        "test",
+        "integration-test",
+        "authentication",
+        "login"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "type": "file",
+      "name": "login-with-password.routes.ts",
+      "summary": "Rota HTTP de login com e-mail e senha, que valida o corpo da requisição e aciona o use case correspondente.",
+      "tags": [
+        "http-route",
+        "login",
+        "api-handler",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/login-with-password/http/login-with-password.routes.ts"
+    },
+    {
+      "id": "function:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts:loginWithPasswordRoutes",
+      "type": "function",
+      "name": "loginWithPasswordRoutes",
+      "summary": "Registra o endpoint de login: converte a requisição em entrada validada, executa LoginWithPasswordUseCase e devolve a resposta de sessão.",
+      "tags": [
+        "http-route",
+        "handler",
+        "login"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        32
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "type": "file",
+      "name": "postgres-login.repository.test.ts",
+      "summary": "Teste do repositório de login sobre SQLite, verificando a transação de conclusão de login e o registro de eventos de auditoria.",
+      "tags": [
+        "test",
+        "repository",
+        "login",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/login-with-password/postgres-login.repository.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "type": "file",
+      "name": "postgres-login.repository.ts",
+      "summary": "Repositório que conclui o login dentro de uma transação: grava sessão e tokens, resolve o acesso do usuário, assina o access token e registra auditoria.",
+      "tags": [
+        "repository",
+        "database",
+        "login",
+        "transaction"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/features/login-with-password/postgres-login.repository.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/login-with-password/postgres-login.repository.ts:PostgresLoginRepository",
+      "type": "class",
+      "name": "PostgresLoginRepository",
+      "summary": "Implementa a conclusão de login numa transação única: persiste sessão e refresh token, resolve papéis e permissões e emite o access token assinado junto dos eventos de auditoria.",
+      "tags": [
+        "repository",
+        "transaction",
+        "jwt",
+        "audit"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        37,
+        74
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts",
+      "type": "file",
+      "name": "login-credential-checker.test.ts",
+      "summary": "Arquivo de teste mínimo do verificador de credenciais, que apenas importa o módulo sem casos de teste próprios.",
+      "tags": [
+        "test",
+        "placeholder",
+        "login",
+        "credentials"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "type": "file",
+      "name": "login-credential-checker.ts",
+      "summary": "Verificador de credenciais que só aceita hash scrypt bem formado antes de comparar a senha normalizada com a senha do usuário.",
+      "tags": [
+        "service",
+        "credentials",
+        "password-hashing",
+        "login"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/login-with-password/services/login-credential-checker.ts"
+    },
+    {
+      "id": "class:apps/auth/src/features/login-with-password/services/login-credential-checker.ts:LoginCredentialChecker",
+      "type": "class",
+      "name": "LoginCredentialChecker",
+      "summary": "Valida o formato do hash scrypt armazenado e delega a verificação ao PasswordHasher, evitando comparações contra hashes corrompidos.",
+      "tags": [
+        "service",
+        "credentials",
+        "password-hashing"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        5,
+        5
+      ]
+    },
+    {
+      "id": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "type": "file",
+      "name": "postgres-rate-limiter.integration.test.ts",
+      "summary": "Teste de integração do rate limiter persistido, exercitando janelas de contagem por sujeito hasheado em banco SQLite.",
+      "tags": [
+        "test",
+        "integration-test",
+        "rate-limit",
+        "sqlite"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/common/secret-generator.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "target": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "target": "file:apps/auth/src/http/validation.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "target": "file:apps/auth/src/auth-core/security/secret-token.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/clock.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/testing/create-test-app.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/testing/test-user.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "target": "file:apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "target": "file:apps/auth/src/http/validation.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "target": "file:apps/auth/src/common/request-context.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "file:apps/auth/src/audit/audit-event.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "file:apps/auth/src/auth-core/persistence/postgres-access.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "file:apps/auth/src/auth-core/security/jwt.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "target": "file:apps/auth/src/auth-core/password/password-hasher.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/services/rate-limit/rate-limit-key.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "target": "file:apps/auth/src/testing/sqlite-test-database.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "class:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts:IssueDeviceKeyUseCase",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "target": "class:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts:RevokeDeviceKeyUseCase",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "target": "function:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts:inspectInviteRoutes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "target": "class:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts:InspectInviteUseCase",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "target": "function:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts:loginWithPasswordRoutes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "class:apps/auth/src/features/login-with-password/postgres-login.repository.ts:PostgresLoginRepository",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "target": "class:apps/auth/src/features/login-with-password/services/login-credential-checker.ts:LoginCredentialChecker",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "target": "class:apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts:IssueDeviceKeyUseCase",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "target": "class:apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts:RevokeDeviceKeyUseCase",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "target": "function:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts:inspectInviteRoutes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "target": "class:apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts:InspectInviteUseCase",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "target": "function:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts:loginWithPasswordRoutes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "target": "class:apps/auth/src/features/login-with-password/postgres-login.repository.ts:PostgresLoginRepository",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "target": "class:apps/auth/src/features/login-with-password/services/login-credential-checker.ts:LoginCredentialChecker",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

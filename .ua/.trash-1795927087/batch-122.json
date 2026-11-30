@@ -1,0 +1,337 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/api/src/api-core/requests/ui.json",
+      "type": "config",
+      "name": "ui.json",
+      "summary": "Catálogo de textos fixos (pt-BR) dos pedidos do chat da API: rótulos de etapa em `steps` e mensagens de falha. Nada aqui passa por modelo, então a UI sempre mostra texto previsível.",
+      "tags": ["configuration", "ui-copy", "chat-requests", "i18n"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/ui.json"
+    },
+    {
+      "id": "file:apps/api/src/architecture/build.architecture.test.ts",
+      "type": "file",
+      "name": "build.architecture.test.ts",
+      "summary": "Teste de arquitetura que valida as regras de build do app de API (scripts e configuração esperados no pacote), travando o pipeline de compilação contra desvios.",
+      "tags": ["test", "architecture-guard", "build", "ci-cd"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/architecture/build.architecture.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/architecture/feature-organization.architecture.test.ts",
+      "type": "file",
+      "name": "feature-organization.architecture.test.ts",
+      "summary": "Teste de arquitetura que percorre os diretórios de features da API e garante a organização esperada por feature (camadas domain/application/infrastructure), impedindo pastas soltas ou mal posicionadas.",
+      "tags": ["test", "architecture-guard", "feature-folders", "filesystem"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/architecture/feature-organization.architecture.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/architecture/no-nest.architecture.test.ts",
+      "type": "file",
+      "name": "no-nest.architecture.test.ts",
+      "summary": "Teste de arquitetura que varre o código-fonte da API e rejeita qualquer uso de NestJS (decorators, imports), preservando a escolha por composição explícita em vez de framework DI.",
+      "tags": ["test", "architecture-guard", "no-framework", "source-scan"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/architecture/no-nest.architecture.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/agent/errors/entity-batch.errors.ts",
+      "type": "file",
+      "name": "entity-batch.errors.ts",
+      "summary": "Define `EntityBatchConflictError`, o erro de domínio lançado quando um lote de entidades enviado ao agente conflita com o estado atual (por exemplo, edição concorrente), para a camada HTTP traduzir em resposta de conflito.",
+      "tags": ["domain", "error", "agent", "entity-batch"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/agent/errors/entity-batch.errors.ts"
+    },
+    {
+      "id": "class:apps/api/src/domain/agent/errors/entity-batch.errors.ts:EntityBatchConflictError",
+      "type": "class",
+      "name": "EntityBatchConflictError",
+      "summary": "Erro exportado que representa conflito ao aplicar um lote de entidades; carrega a mensagem herdada de `Error` para identificação por `instanceof` nas camadas superiores.",
+      "tags": ["domain", "error", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 2, "end": 7 }
+    },
+    {
+      "id": "file:apps/api/src/domain/agent/ports/scoped-sql-query.ts",
+      "type": "file",
+      "name": "scoped-sql-query.ts",
+      "summary": "Porta `ScopedSqlQuery` que descreve como o agente executa SELECTs somente sobre os dados de um usuário; o contrato deixa claro que o escopo é garantido pela implementação (validação por AST e CTEs), nunca pelo texto da query.",
+      "tags": ["domain", "port", "agent", "sql", "security"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/agent/ports/scoped-sql-query.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/chat-title.test.ts",
+      "type": "file",
+      "name": "chat-title.test.ts",
+      "summary": "Testes de `chatTitleOf`: cobrem normalização de espaços, remoção do comando inicial, capitalização e truncamento por palavra do título gerado a partir da primeira mensagem do chat.",
+      "tags": ["test", "unit-test", "chat-title", "text-processing"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/domain/chat-title.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/chat-title.ts",
+      "type": "file",
+      "name": "chat-title.ts",
+      "summary": "Regra pura de domínio que deriva o título de uma conversa a partir do primeiro texto do usuário: limpa espaços, remove o comando (`/algo`), capitaliza e trunca em limite de palavra respeitando `CHAT_TITLE_CHARS`.",
+      "tags": ["domain", "utility", "text-processing", "chat"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/chat-title.ts"
+    },
+    {
+      "id": "function:apps/api/src/domain/chat-title.ts:chatTitleOf",
+      "type": "function",
+      "name": "chatTitleOf",
+      "summary": "Função exportada e determinística: recebe o texto inicial do chat e devolve o título já normalizado, sem comando inicial, capitalizado e truncado por palavra.",
+      "tags": ["exported", "pure-function", "text-processing"],
+      "complexity": "simple",
+      "lineRange": { "start": 30, "end": 41 }
+    },
+    {
+      "id": "file:apps/api/src/domain/idempotency/ports/idempotency-store.ts",
+      "type": "file",
+      "name": "idempotency-store.ts",
+      "summary": "Porta `IdempotencyStore` para as rotas de criação: define `claim`/`complete`/`release` e o resultado `IdempotencyClaim` (claimed, replay, in_progress, mismatch), garantindo que duas chamadas com a mesma chave nunca executem a operação duas vezes.",
+      "tags": ["domain", "port", "idempotency", "reliability"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/idempotency/ports/idempotency-store.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/ports/tag-repository.ts",
+      "type": "file",
+      "name": "tag-repository.ts",
+      "summary": "Porta do repositório de tags que expõe o DTO `TagSuggestionDto`, usado para devolver sugestões de tags ao cliente a partir das tarefas do usuário.",
+      "tags": ["domain", "port", "tags", "dto"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/ports/tag-repository.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/ports/task-request-link-query.ts",
+      "type": "file",
+      "name": "task-request-link-query.ts",
+      "summary": "Porta de consulta que liga tarefas aos pedidos do agente que as criaram ou editaram, permitindo mostrar de qual pedido do chat cada tarefa nasceu.",
+      "tags": ["domain", "port", "tasks", "agent-requests"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/ports/task-request-link-query.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/testing/test-user.ts",
+      "type": "file",
+      "name": "test-user.ts",
+      "summary": "Ajuda de teste que gera um usuário isolado por arquivo de teste (UUID + nome derivado do caminho do arquivo), evitando colisão de dados entre suítes que compartilham o SQLite.",
+      "tags": ["testing", "fixture", "persistence", "isolation"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/testing/test-user.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/testing/test-user.ts:createTestUserForFile",
+      "type": "function",
+      "name": "createTestUserForFile",
+      "summary": "Cria um usuário de teste com id aleatório e nome slugificado a partir do caminho do arquivo, dando a cada suite um dono de dados próprio.",
+      "tags": ["exported", "testing", "fixture"],
+      "complexity": "simple",
+      "lineRange": { "start": 3, "end": 7 }
+    },
+    {
+      "id": "file:apps/auth/scripts/build.mjs",
+      "type": "file",
+      "name": "build.mjs",
+      "summary": "Script de build do app de autenticação: limpa a saída e dispara a compilação do bundle do gateway de identidade, usado pelo pipeline de produção.",
+      "tags": ["script", "build", "auth", "entry-point"],
+      "complexity": "simple",
+      "filePath": "apps/auth/scripts/build.mjs"
+    },
+    {
+      "id": "file:apps/auth/src/architecture.test.ts",
+      "type": "file",
+      "name": "architecture.test.ts",
+      "summary": "Teste de arquitetura do app de auth: percorre os diretórios de código e verifica a separação entre domínio, aplicação e infraestrutura, barrando imports que atravessem as camadas na direção errada.",
+      "tags": ["test", "architecture-guard", "auth", "source-scan"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/architecture.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/domain/sessions/refresh-token.ts",
+      "type": "file",
+      "name": "refresh-token.ts",
+      "summary": "Reexportação/barrel de uma linha do conceito de refresh token na camada de domínio de sessões do auth; existe para manter o caminho de import estável.",
+      "tags": ["domain", "barrel", "sessions", "auth"],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/domain/sessions/refresh-token.ts"
+    },
+    {
+      "id": "file:apps/auth/src/scope-boundary.test.ts",
+      "type": "file",
+      "name": "scope-boundary.test.ts",
+      "summary": "Teste que garante a fronteira de escopo do auth: verifica que o código de identidade não importa nem acessa dados de outros apps, mantendo o banco e as responsabilidades isolados.",
+      "tags": ["test", "architecture-guard", "scope", "auth"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/scope-boundary.test.ts"
+    },
+    {
+      "id": "file:apps/extension/build.mjs",
+      "type": "file",
+      "name": "build.mjs",
+      "summary": "Build da extensão Chrome: empacota os bundles com esbuild e copia os estáticos (manifest, HTML, CSS, ícones) para a pasta de saída via `copyStatic`.",
+      "tags": ["script", "build", "extension", "bundler"],
+      "complexity": "simple",
+      "filePath": "apps/extension/build.mjs"
+    },
+    {
+      "id": "file:apps/extension/src/options/options.css",
+      "type": "file",
+      "name": "options.css",
+      "summary": "Folha de estilo da página de opções da extensão, cobrindo os dois esquemas de cor (light/dark) e o layout do formulário de endereço do Candeia.",
+      "tags": ["stylesheet", "extension", "options-page", "dark-mode"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/src/options/options.css"
+    },
+    {
+      "id": "file:apps/extension/src/options/options.html",
+      "type": "file",
+      "name": "options.html",
+      "summary": "Página de opções da extensão: formulário onde o usuário salva o endereço do seu Candeia, mais a explicação de como o clique no ícone guarda a página em markdown na tarefa \"Leitura diária\".",
+      "tags": ["markup", "extension", "options-page", "form"],
+      "complexity": "simple",
+      "filePath": "apps/extension/src/options/options.html"
+    },
+    {
+      "id": "file:apps/extension/src/turndown-plugin-gfm.d.ts",
+      "type": "file",
+      "name": "turndown-plugin-gfm.d.ts",
+      "summary": "Declarações de tipo para `turndown-plugin-gfm`, que não publica tipos próprios; permite converter tabelas e outros elementos GFM em markdown na extensão sem erro de compilação.",
+      "tags": ["typescript", "type-declaration", "extension", "markdown"],
+      "complexity": "simple",
+      "filePath": "apps/extension/src/turndown-plugin-gfm.d.ts"
+    },
+    {
+      "id": "file:apps/mcp/scripts/dev.mjs",
+      "type": "file",
+      "name": "dev.mjs",
+      "summary": "Script de desenvolvimento do servidor MCP: prepara o ambiente e roda o processo em modo watch, recarregando a cada alteração no código do servidor.",
+      "tags": ["script", "development", "mcp", "entry-point"],
+      "complexity": "simple",
+      "filePath": "apps/mcp/scripts/dev.mjs"
+    },
+    {
+      "id": "file:apps/mobile/app/build.gradle.kts",
+      "type": "file",
+      "name": "build.gradle.kts",
+      "summary": "Configuração Android do app mobile: SDKs, versão vinda do `release.sh`, assinatura de release por variáveis de ambiente, URLs de API/auth em BuildConfig e as dependências Compose/Hilt/Retrofit que sustentam a paridade com o web.",
+      "tags": ["build", "android", "gradle", "configuration", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/build.gradle.kts"
+    },
+    {
+      "id": "function:apps/mobile/app/build.gradle.kts:localProp",
+      "type": "function",
+      "name": "localProp",
+      "summary": "Lê uma propriedade do `local.properties` com fallback, permitindo apontar o app de debug para a API e o auth locais sem alterar o build.",
+      "tags": ["build-helper", "configuration", "mobile"],
+      "complexity": "simple",
+      "lineRange": { "start": 23, "end": 26 }
+    },
+    {
+      "id": "file:apps/mobile/app/proguard-rules.pro",
+      "type": "file",
+      "name": "proguard-rules.pro",
+      "summary": "Arquivo de regras do ProGuard/R8 do build de release do app Android; hoje praticamente vazio porque a minificação está desligada em `build.gradle.kts`.",
+      "tags": ["configuration", "android", "proguard", "release"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/proguard-rules.pro"
+    },
+    {
+      "id": "config:apps/mobile/app/src/debug/AndroidManifest.xml",
+      "type": "config",
+      "name": "AndroidManifest.xml",
+      "summary": "Manifest de debug que sobrepõe o principal apenas no build de desenvolvimento, liberando o tráfego local necessário para falar com a API e o auth na máquina do desenvolvedor.",
+      "tags": ["configuration", "android", "debug", "manifest"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/debug/AndroidManifest.xml"
+    },
+    {
+      "id": "config:apps/mobile/app/src/debug/res/xml/network_security_config.xml",
+      "type": "config",
+      "name": "network_security_config.xml",
+      "summary": "Política de segurança de rede do build de debug, permitindo HTTP em claro para os hosts locais de desenvolvimento sem afetar o release.",
+      "tags": ["configuration", "android", "security", "debug"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/debug/res/xml/network_security_config.xml"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/domain/agent/errors/entity-batch.errors.ts",
+      "target": "class:apps/api/src/domain/agent/errors/entity-batch.errors.ts:EntityBatchConflictError",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/chat-title.ts",
+      "target": "function:apps/api/src/domain/chat-title.ts:chatTitleOf",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/test-user.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/test-user.ts:createTestUserForFile",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent/errors/entity-batch.errors.ts",
+      "target": "class:apps/api/src/domain/agent/errors/entity-batch.errors.ts:EntityBatchConflictError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/chat-title.ts",
+      "target": "function:apps/api/src/domain/chat-title.ts:chatTitleOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/testing/test-user.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/testing/test-user.ts:createTestUserForFile",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/chat-title.test.ts",
+      "target": "file:apps/api/src/domain/chat-title.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/chat-title.ts",
+      "target": "file:apps/api/src/domain/chat-title.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/extension/src/options/options.html",
+      "target": "file:apps/extension/src/options/options.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/build.gradle.kts",
+      "target": "file:apps/mobile/app/proguard-rules.pro",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

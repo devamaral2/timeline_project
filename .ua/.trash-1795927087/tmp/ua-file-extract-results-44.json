@@ -1,0 +1,660 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 21,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 21,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 21,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "packages/contracts/src/agent/agent-trace.dto.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 63,
+      "nonEmptyLines": 57,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/agent/model.dto.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 50,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/agent/request.dto.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 214,
+      "nonEmptyLines": 199,
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifact-types.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 24,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifact-types.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 33,
+      "functions": [
+        {
+          "name": "isFreeTextArtifactType",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "isTextBodyArtifactType",
+          "startLine": 27,
+          "endLine": 29,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "isFreeTextArtifact",
+          "startLine": 32,
+          "endLine": 34,
+          "params": [
+            "artifact"
+          ]
+        },
+        {
+          "name": "hasTextBody",
+          "startLine": 37,
+          "endLine": 39,
+          "params": [
+            "artifact"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "FREE_TEXT_ARTIFACT_TYPES",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "TEXT_BODY_ARTIFACT_TYPES",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "isFreeTextArtifactType",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "isTextBodyArtifactType",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "isFreeTextArtifact",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "hasTextBody",
+          "line": 37,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isFreeTextArtifactType",
+          "callee": "(FREE_TEXT_ARTIFACT_TYPES as readonly unknown[]).includes",
+          "lineNumber": 24
+        },
+        {
+          "caller": "isTextBodyArtifactType",
+          "callee": "(TEXT_BODY_ARTIFACT_TYPES as readonly unknown[]).includes",
+          "lineNumber": 28
+        },
+        {
+          "caller": "isFreeTextArtifact",
+          "callee": "isFreeTextArtifactType",
+          "lineNumber": 33
+        },
+        {
+          "caller": "hasTextBody",
+          "callee": "isTextBodyArtifactType",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 6,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/artifact.dto.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 63,
+      "nonEmptyLines": 59,
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/artifact.input.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 63,
+      "nonEmptyLines": 55,
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/agent-file-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 11,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/food-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 53,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/sleep-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/text-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/training-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 51,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/workout-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 8,
+      "nonEmptyLines": 7,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/recurrences/recurrence-rule.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 15,
+      "nonEmptyLines": 14,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/recurrences/recurrence.dto.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 34,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/tasks/agent-status-groups.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 104,
+      "nonEmptyLines": 91,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/tasks/agent-status-groups.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 113,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "isOpenAgentStatus",
+          "startLine": 29,
+          "endLine": 31,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isInProgressAgentStatus",
+          "startLine": 33,
+          "endLine": 35,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isFinalAgentStatus",
+          "startLine": 37,
+          "endLine": 39,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isSuccessAgentStatus",
+          "startLine": 41,
+          "endLine": 43,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isInterruptedAgentStatus",
+          "startLine": 45,
+          "endLine": 47,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isCancelledAgentStatus",
+          "startLine": 49,
+          "endLine": 51,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isAgentRequest",
+          "startLine": 70,
+          "endLine": 72,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "acceptsSituation",
+          "startLine": 75,
+          "endLine": 77,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "isExecutionRun",
+          "startLine": 83,
+          "endLine": 85,
+          "params": [
+            "task"
+          ]
+        },
+        {
+          "name": "endsReminders",
+          "startLine": 95,
+          "endLine": 99,
+          "params": [
+            "actor",
+            "status"
+          ]
+        },
+        {
+          "name": "isClosedStatus",
+          "startLine": 102,
+          "endLine": 106,
+          "params": [
+            "actor",
+            "status"
+          ]
+        },
+        {
+          "name": "countsAsDone",
+          "startLine": 109,
+          "endLine": 113,
+          "params": [
+            "actor",
+            "status"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "OPEN_AGENT_STATUSES",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "IN_PROGRESS_AGENT_STATUSES",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "FINAL_AGENT_STATUSES",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "SUCCESS_AGENT_STATUSES",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "INTERRUPTED_AGENT_STATUSES",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "CANCELLED_AGENT_STATUSES",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "isOpenAgentStatus",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "isInProgressAgentStatus",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "isFinalAgentStatus",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "isSuccessAgentStatus",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "isInterruptedAgentStatus",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "isCancelledAgentStatus",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "KINDS_WITHOUT_SITUATION",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "KINDS_OUTSIDE_EXECUTION_DRAWER",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "isAgentRequest",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "acceptsSituation",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "isExecutionRun",
+          "line": 83,
+          "isDefault": false
+        },
+        {
+          "name": "endsReminders",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "isClosedStatus",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "countsAsDone",
+          "line": 109,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isOpenAgentStatus",
+          "callee": "OPEN_AGENT_STATUSES.includes",
+          "lineNumber": 30
+        },
+        {
+          "caller": "isInProgressAgentStatus",
+          "callee": "IN_PROGRESS_AGENT_STATUSES.includes",
+          "lineNumber": 34
+        },
+        {
+          "caller": "isFinalAgentStatus",
+          "callee": "FINAL_AGENT_STATUSES.includes",
+          "lineNumber": 38
+        },
+        {
+          "caller": "isSuccessAgentStatus",
+          "callee": "SUCCESS_AGENT_STATUSES.includes",
+          "lineNumber": 42
+        },
+        {
+          "caller": "isInterruptedAgentStatus",
+          "callee": "INTERRUPTED_AGENT_STATUSES.includes",
+          "lineNumber": 46
+        },
+        {
+          "caller": "isCancelledAgentStatus",
+          "callee": "CANCELLED_AGENT_STATUSES.includes",
+          "lineNumber": 50
+        },
+        {
+          "caller": "isAgentRequest",
+          "callee": "(KINDS_WITHOUT_SITUATION as readonly string[]).includes",
+          "lineNumber": 71
+        },
+        {
+          "caller": "acceptsSituation",
+          "callee": "isAgentRequest",
+          "lineNumber": 76
+        },
+        {
+          "caller": "acceptsSituation",
+          "callee": "isFinalAgentStatus",
+          "lineNumber": 76
+        },
+        {
+          "caller": "isExecutionRun",
+          "callee": "(KINDS_OUTSIDE_EXECUTION_DRAWER as readonly string[]).includes",
+          "lineNumber": 84
+        },
+        {
+          "caller": "isExecutionRun",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 84
+        },
+        {
+          "caller": "endsReminders",
+          "callee": "isFinalAgentStatus",
+          "lineNumber": 97
+        },
+        {
+          "caller": "isClosedStatus",
+          "callee": "isFinalAgentStatus",
+          "lineNumber": 104
+        },
+        {
+          "caller": "isClosedStatus",
+          "callee": "HUMAN_CLOSED.includes",
+          "lineNumber": 105
+        },
+        {
+          "caller": "countsAsDone",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 111
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 20,
+        "functionCount": 12,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/tasks/task-types.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 65,
+      "nonEmptyLines": 55,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/tasks/task.dto.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 112,
+      "nonEmptyLines": 105,
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "packages/contracts/src/tasks/task.input.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 99,
+      "nonEmptyLines": 91,
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

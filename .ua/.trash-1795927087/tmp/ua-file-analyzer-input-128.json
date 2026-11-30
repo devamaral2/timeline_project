@@ -1,0 +1,186 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/settings.gradle.kts",
+      "language": "kotlin",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/ops/braid-transcriber.service",
+      "language": "service",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/python/diarize.py",
+      "language": "python",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/next.config.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/postcss.config.mjs",
+      "language": "javascript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/[userId]/page.test.tsx",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/layout.tsx",
+      "language": "typescript",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/mockups/lista-tarefas/task-rail.module.css",
+      "language": "css",
+      "sizeLines": 429,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/almoco/page.tsx",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/notes.module.css",
+      "language": "css",
+      "sizeLines": 67,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-initial-day.test.tsx",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-screen.test.tsx",
+      "language": "typescript",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda.module.css",
+      "language": "css",
+      "sizeLines": 153,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/artifact-edit/artifact-edit.module.css",
+      "language": "css",
+      "sizeLines": 8,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/auth/login.module.css",
+      "language": "css",
+      "sizeLines": 32,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/detail/detail.module.css",
+      "language": "css",
+      "sizeLines": 221,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "language": "css",
+      "sizeLines": 74,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/projects/project-line.module.css",
+      "language": "css",
+      "sizeLines": 45,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-list/subtasks.module.css",
+      "language": "css",
+      "sizeLines": 120,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/task-list/tasks.module.css",
+      "language": "css",
+      "sizeLines": 125,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/ui/options-glyph.tsx",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/contracts.test.ts",
+      "language": "typescript",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/styles/css-module-colors.test.ts",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/styles/globals.css",
+      "language": "css",
+      "sizeLines": 387,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/styles/motion.css",
+      "language": "css",
+      "sizeLines": 49,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/settings.gradle.kts": [],
+    "apps/transcriber/ops/braid-transcriber.service": [],
+    "apps/transcriber/python/diarize.py": [],
+    "apps/web/next.config.ts": [],
+    "apps/web/postcss.config.mjs": [],
+    "apps/web/src/app/[userId]/page.test.tsx": [],
+    "apps/web/src/app/layout.tsx": [
+      "apps/web/src/styles/globals.css"
+    ],
+    "apps/web/src/app/mockups/lista-tarefas/task-rail.module.css": [],
+    "apps/web/src/app/mockups/tarefas/almoco/page.tsx": [
+      "apps/web/src/components/shell/shell.module.css"
+    ],
+    "apps/web/src/app/mockups/tarefas/notes.module.css": [],
+    "apps/web/src/components/agenda/agenda-initial-day.test.tsx": [],
+    "apps/web/src/components/agenda/agenda-screen.test.tsx": [],
+    "apps/web/src/components/agenda/agenda.module.css": [],
+    "apps/web/src/components/artifact-edit/artifact-edit.module.css": [],
+    "apps/web/src/components/auth/login.module.css": [],
+    "apps/web/src/components/detail/detail.module.css": [],
+    "apps/web/src/components/detail/entity-ai-edit-bar.module.css": [],
+    "apps/web/src/components/projects/project-line.module.css": [],
+    "apps/web/src/components/task-list/subtasks.module.css": [],
+    "apps/web/src/components/task-list/tasks.module.css": [],
+    "apps/web/src/components/ui/options-glyph.tsx": [],
+    "apps/web/src/lib/contracts.test.ts": [],
+    "apps/web/src/styles/css-module-colors.test.ts": [],
+    "apps/web/src/styles/globals.css": [],
+    "apps/web/src/styles/motion.css": []
+  }
+}

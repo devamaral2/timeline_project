@@ -1,0 +1,540 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt",
+      "type": "file",
+      "name": "ModelSearchTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt",
+      "summary": "Testes de unidade da busca de modelos do chat no app Android, cobrindo correspondência por nome e id, todas as palavras, sem acento e sem diferenciar maiúsculas, além da mensagem de lista vazia igual à do web.",
+      "tags": ["test", "unit-test", "chat", "model-search", "parity-web"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt",
+      "type": "file",
+      "name": "IcuRegexBracesTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt",
+      "summary": "Guarda-corpo que varre os fontes do app procurando regex com chave solta — a causa de um crash nas summaries — e testa o próprio detector de chaves (patternOf e looseBrace).",
+      "tags": ["test", "regex", "guardrail", "markdown", "kotlin"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt",
+      "type": "file",
+      "name": "MarkdownTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt",
+      "summary": "Suíte extensa do parser de markdown do mobile: títulos, ênfase, links, imagens, vídeo do YouTube, HTML cru, listas, tabelas, blocos cercados e âncoras de tempo, sempre comparando com o resultado do parser do web.",
+      "tags": ["test", "markdown-parser", "unit-test", "parity-web", "kotlin"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt",
+      "type": "file",
+      "name": "SummaryCardsFixturesTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt",
+      "summary": "Compara a leitura de cards de resumo do mobile com fixtures geradas pelo web, cobrindo texto, artefato e a transcrição que a leitura diária mantém.",
+      "tags": ["test", "fixtures", "summary-cards", "parity-web"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt",
+      "type": "file",
+      "name": "YouTubeFixturesTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt",
+      "summary": "Valida contra fixture compartilhada que o reconhecimento de endereço de vídeo do YouTube no mobile é idêntico ao do web.",
+      "tags": ["test", "fixtures", "youtube", "parity-web"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt",
+      "type": "file",
+      "name": "SpeechFixturesTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt",
+      "summary": "Garante que o comando falado de parada e as mensagens de erro de fala do mobile são exatamente os do web, usando fixtures compartilhadas.",
+      "tags": ["test", "fixtures", "speech", "parity-web"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt",
+      "type": "file",
+      "name": "AgentStatusGroupsTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt",
+      "summary": "Testa o modelo de status de agente do domínio: grupos (aberto, em progresso, final, sucesso), as quatro perguntas de cada status, silenciamento de cards e fechamento de subtarefas.",
+      "tags": ["test", "agent-status", "domain-model", "parity-web"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt",
+      "type": "file",
+      "name": "DataStoreScopes.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt",
+      "summary": "Suporte de testes que fecha escopos de DataStore e aguarda com timeout o valor persistido, evitando corridas entre escrita e leitura nos testes de repositório.",
+      "tags": ["test-support", "datastore", "coroutines", "utility"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt",
+      "type": "file",
+      "name": "TaskArtifactsBackend.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt",
+      "summary": "Backend falso em MockWebServer que responde as rotas de tarefas e de escolhas de artefato consumidas pelos testes de repositório e de UI.",
+      "tags": ["test-support", "mockwebserver", "http-fixture", "artifacts"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt",
+      "type": "file",
+      "name": "ViewModelStop.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt",
+      "summary": "Helper mínimo que cancela e aguarda o job de um ViewModel, usado no encerramento dos testes.",
+      "tags": ["test-support", "viewmodel", "coroutines"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt",
+      "type": "file",
+      "name": "AgendaLabelsTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt",
+      "summary": "Testa os rótulos da agenda: alternância de mês sem o ano corrente, seletor aberto, janela livre no fuso de São Paulo com meia-noite como 24-00 e duração com unidade só quando há valor.",
+      "tags": ["test", "agenda", "labels", "datetime"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt",
+      "type": "file",
+      "name": "HermesFlightTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt",
+      "summary": "Cobre a máquina de estados da animação de voo do ícone do Hermes: abrir e fechar o chat, detalhes que chegam enquanto a barra está no ar, ida e volta entre detalhes, redução de movimento e o trajeto lateral que depois sobe encolhendo.",
+      "tags": ["test", "animation", "chat", "ui-state", "motion-scale"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt",
+      "type": "file",
+      "name": "UserMessageTimeTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt",
+      "summary": "Testa quando a linha de horário aparece entre mensagens do usuário (primeira mensagem, a cada 10 minutos e na troca de dia), replicando a regra do web.",
+      "tags": ["test", "chat", "timeline", "parity-web"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt",
+      "type": "file",
+      "name": "ExecutionDrawerLayoutTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt",
+      "summary": "Testa o layout do drawer de execuções: as três alturas do web, encurtamento quando há menos execuções que linhas, teto de 60% da tela com rolagem e o espaço reservado incluindo a costura de 8 dp.",
+      "tags": ["test", "layout", "drawer", "ui", "parity-web"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt",
+      "type": "file",
+      "name": "AgentStatusIconTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt",
+      "summary": "Valida cor, moldura, desenho interno, centralização na grade de 20, animações (só starting gira e só running pulsa) e nomes dos status de agente nos ícones da lista de tarefas.",
+      "tags": ["test", "agent-status", "icon", "animation", "parity-web"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt",
+      "type": "file",
+      "name": "AgentStatusNamesTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt",
+      "summary": "Confere o nome acessível de cada status de agente e garante que os nomes dos status de pessoa permanecem inalterados.",
+      "tags": ["test", "agent-status", "accessibility", "labels"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt",
+      "type": "file",
+      "name": "AppVocabularyTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt",
+      "summary": "Varre os fontes do app Android para impedir o retorno dos nomes antigos de entidade (evento/nota) como identificadores, deixando-os apenas como rótulos de tela em strings.",
+      "tags": ["test", "vocabulary-guard", "source-scan", "guardrail"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt",
+      "type": "file",
+      "name": "VocabularyScanner.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt",
+      "summary": "Scanner de apoio aos testes que anula comentários, strings e linhas de import/package antes de tokenizar, devolvendo as violações de vocabulário com arquivo e linha.",
+      "tags": ["test-support", "scanner", "vocabulary-guard", "parser"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt",
+      "type": "file",
+      "name": "VocabularyScannerTest.kt",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt",
+      "summary": "Testa o VocabularyScanner: sinalização dos nomes antigos, arquivo e linha de cada violação, aceitação do vocabulário novo, rótulos dentro de strings, exclusão de comentários e complexidade linear em arquivos grandes.",
+      "tags": ["test", "scanner", "vocabulary-guard", "unit-test"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/build.gradle.kts",
+      "type": "file",
+      "name": "build.gradle.kts",
+      "filePath": "apps/mobile/build.gradle.kts",
+      "summary": "Build script raiz do módulo Android: apenas declara os plugins do catálogo de versões (AGP, Kotlin, Compose, serialization, KSP, Hilt e ktlint) com apply false, para cada submódulo aplicar o que precisa.",
+      "tags": ["configuration", "gradle", "build", "android"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:apps/mobile/gradle/gradle-daemon-jvm.properties",
+      "type": "config",
+      "name": "gradle-daemon-jvm.properties",
+      "filePath": "apps/mobile/gradle/gradle-daemon-jvm.properties",
+      "summary": "Define o toolchain JVM 21 do fornecedor JetBrains usado pelo daemon do Gradle, com URLs de download por plataforma; é gerado automaticamente pela tarefa updateDaemonJvm.",
+      "tags": ["configuration", "gradle", "toolchain", "jvm"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:apps/mobile/gradle/libs.versions.toml",
+      "type": "config",
+      "name": "libs.versions.toml",
+      "filePath": "apps/mobile/gradle/libs.versions.toml",
+      "summary": "Catálogo de versões Gradle do app Android, fixando AGP, Kotlin, Compose BOM, Hilt, Retrofit, OkHttp, Coil, coroutines, DataStore, Tink, WorkManager e as bibliotecas de teste.",
+      "tags": ["configuration", "gradle", "version-catalog", "dependencies"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mobile/gradle/wrapper/gradle-wrapper.jar",
+      "type": "file",
+      "name": "gradle-wrapper.jar",
+      "filePath": "apps/mobile/gradle/wrapper/gradle-wrapper.jar",
+      "summary": "Binário do Gradle Wrapper carregado pelo script gradlew para baixar e executar a distribuição Gradle fixada nas propriedades do wrapper.",
+      "tags": ["binary", "gradle", "wrapper", "build"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:apps/mobile/gradle/wrapper/gradle-wrapper.properties",
+      "type": "config",
+      "name": "gradle-wrapper.properties",
+      "filePath": "apps/mobile/gradle/wrapper/gradle-wrapper.properties",
+      "summary": "Fixa a distribuição Gradle 9.6.0 e as opções de download, timeout de rede e validação de URL usadas pelo wrapper.",
+      "tags": ["configuration", "gradle", "wrapper", "build"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/gradlew",
+      "type": "file",
+      "name": "gradlew",
+      "filePath": "apps/mobile/gradlew",
+      "summary": "Script shell de entrada do Gradle Wrapper para Linux/macOS; é o ponto de partida de todas as tarefas de build, lint e teste do app Android.",
+      "tags": ["entry-point", "gradle", "build", "shell-script"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt:ModelSearchTest",
+      "type": "class",
+      "name": "ModelSearchTest",
+      "summary": "Classe de teste que monta uma lista de modelos e verifica o filtro de busca e a mensagem de lista vazia.",
+      "tags": ["test", "chat", "model-search"],
+      "complexity": "simple",
+      "lineRange": [8, 39]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:IcuRegexBracesTest",
+      "type": "class",
+      "name": "IcuRegexBracesTest",
+      "summary": "Classe de teste que varre os fontes e exercita o detector de chaves soltas em literais de regex, com o regex de leitura de literais e o verificador no companion privado.",
+      "tags": ["test", "regex", "guardrail"],
+      "complexity": "moderate",
+      "lineRange": [14, 87]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt:MarkdownTest",
+      "type": "class",
+      "name": "MarkdownTest",
+      "summary": "Classe de teste do parser de markdown, com helpers de construção de blocos (text, paragraph, item) e cerca de trinta casos cobrindo blocos e inline comparados ao web.",
+      "tags": ["test", "markdown-parser", "parity-web"],
+      "complexity": "complex",
+      "lineRange": [23, 374]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt:SummaryCardsFixturesTest",
+      "type": "class",
+      "name": "SummaryCardsFixturesTest",
+      "summary": "Classe de teste que carrega as fixtures JSON do web e compara a decisão de leitura em cards por tipo de artefato.",
+      "tags": ["test", "fixtures", "summary-cards"],
+      "complexity": "moderate",
+      "lineRange": [16, 174]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt:YouTubeFixturesTest",
+      "type": "class",
+      "name": "YouTubeFixturesTest",
+      "summary": "Classe de teste que compara a leitura de um endereço de vídeo do YouTube com a fixture do web.",
+      "tags": ["test", "youtube", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [13, 28]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt:SpeechFixturesTest",
+      "type": "class",
+      "name": "SpeechFixturesTest",
+      "summary": "Classe de teste que confere o reconhecimento do pedido falado de parada e as mensagens de erro de fala contra as fixtures do web.",
+      "tags": ["test", "speech", "fixtures"],
+      "complexity": "simple",
+      "lineRange": [10, 25]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt:AgentStatusGroupsTest",
+      "type": "class",
+      "name": "AgentStatusGroupsTest",
+      "summary": "Classe de teste do modelo de status de agente, verificando grupos, perguntas por status, silenciamento de cards e regras de subtarefa.",
+      "tags": ["test", "agent-status", "domain-model"],
+      "complexity": "moderate",
+      "lineRange": [9, 129]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt:AgendaLabelsTest",
+      "type": "class",
+      "name": "AgendaLabelsTest",
+      "summary": "Classe de teste dos rótulos da agenda, com helper que monta um slot de horário para exercitar as formatações.",
+      "tags": ["test", "agenda", "labels"],
+      "complexity": "simple",
+      "lineRange": [7, 56]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt:HermesFlightTest",
+      "type": "class",
+      "name": "HermesFlightTest",
+      "summary": "Classe de teste da animação de voo do Hermes, cobrindo transições entre barra, chat e detalhe, tempos de tolerância e o caminho da curva.",
+      "tags": ["test", "animation", "chat"],
+      "complexity": "moderate",
+      "lineRange": [11, 182]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt:UserMessageTimeTest",
+      "type": "class",
+      "name": "UserMessageTimeTest",
+      "summary": "Classe de teste da linha de horário das mensagens do usuário, com helper que cria a mensagem e a regra de exibição.",
+      "tags": ["test", "chat", "timeline"],
+      "complexity": "simple",
+      "lineRange": [13, 35]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt:ExecutionDrawerLayoutTest",
+      "type": "class",
+      "name": "ExecutionDrawerLayoutTest",
+      "summary": "Classe de teste do layout do drawer de execuções, com helpers de montagem de barra e asserção em dp.",
+      "tags": ["test", "layout", "drawer"],
+      "complexity": "moderate",
+      "lineRange": [12, 79]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt:AgentStatusIconTest",
+      "type": "class",
+      "name": "AgentStatusIconTest",
+      "summary": "Classe de teste dos ícones de status de agente, verificando tons, molduras, desenhos distintos, animação condicionada ao status e nomes vindos do web.",
+      "tags": ["test", "agent-status", "icon", "animation"],
+      "complexity": "moderate",
+      "lineRange": [11, 140]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt:AgentStatusNamesTest",
+      "type": "class",
+      "name": "AgentStatusNamesTest",
+      "summary": "Classe de teste dos nomes acessíveis dos status de agente e da estabilidade dos nomes de pessoa.",
+      "tags": ["test", "agent-status", "accessibility"],
+      "complexity": "simple",
+      "lineRange": [9, 35]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt:AppVocabularyTest",
+      "type": "class",
+      "name": "AppVocabularyTest",
+      "summary": "Classe de teste que percorre os arquivos Kotlin do app e falha se algum usar os nomes antigos de entidade como identificador.",
+      "tags": ["test", "vocabulary-guard", "source-scan"],
+      "complexity": "simple",
+      "lineRange": [13, 48]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:VocabularyViolation",
+      "type": "class",
+      "name": "VocabularyViolation",
+      "summary": "Modelo de uma violação de vocabulário, carregando o arquivo, a linha e a palavra antiga encontrada.",
+      "tags": ["data-model", "vocabulary-guard", "test-support"],
+      "complexity": "simple",
+      "lineRange": [3, 7]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:VocabularyScanner",
+      "type": "class",
+      "name": "VocabularyScanner",
+      "summary": "Objeto de apoio que limpa o texto (comentários, strings, package e imports) e reporta onde o vocabulário antigo ainda aparece como identificador.",
+      "tags": ["test-support", "scanner", "vocabulary-guard"],
+      "complexity": "moderate",
+      "lineRange": [14, 86]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt:VocabularyScannerTest",
+      "type": "class",
+      "name": "VocabularyScannerTest",
+      "summary": "Classe de teste do VocabularyScanner, com helper local que injeta um conjunto de tipos permitidos e cobre desde casos simples até um arquivo grande.",
+      "tags": ["test", "scanner", "vocabulary-guard"],
+      "complexity": "moderate",
+      "lineRange": [7, 95]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:patternOf",
+      "type": "function",
+      "name": "patternOf",
+      "summary": "Converte o texto de um literal de regex Kotlin no padrão efetivo, removendo interpolações e resolvendo escapes de string.",
+      "tags": ["test-support", "regex", "parser"],
+      "complexity": "simple",
+      "lineRange": [48, 58]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:looseBrace",
+      "type": "function",
+      "name": "looseBrace",
+      "summary": "Percorre o padrão e devolve a posição da primeira chave que não é quantificador nem está escapada ou dentro de classe de caracteres, ignorando escapes como \\p{L} e \\x{FEFF}.",
+      "tags": ["test-support", "regex", "validator"],
+      "complexity": "simple",
+      "lineRange": [61, 85]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt:awaitStored",
+      "type": "function",
+      "name": "awaitStored",
+      "summary": "Aguarda com timeout até que a leitura do DataStore devolva o valor esperado, sincronizando os testes com a escrita assíncrona.",
+      "tags": ["test-support", "datastore", "coroutines"],
+      "complexity": "simple",
+      "lineRange": [32, 45]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt:serveArtifactTasks",
+      "type": "function",
+      "name": "serveArtifactTasks",
+      "summary": "Registra no MockWebServer a rota de listagem de tarefas com artefato, devolvendo o JSON preparado.",
+      "tags": ["test-support", "mockwebserver", "http-fixture"],
+      "complexity": "simple",
+      "lineRange": [11, 16]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt:serveArtifactChoices",
+      "type": "function",
+      "name": "serveArtifactChoices",
+      "summary": "Serve a rota de escolhas de artefato, aceitando o parâmetro de consulta usado pelos testes de repositório.",
+      "tags": ["test-support", "mockwebserver", "http-fixture"],
+      "complexity": "simple",
+      "lineRange": [22, 37]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt:stopAndJoin",
+      "type": "function",
+      "name": "stopAndJoin",
+      "summary": "Cancela o job do ViewModel e espera sua conclusão em runBlocking, garantindo que nenhum trabalho assíncrono escape do teste.",
+      "tags": ["test-support", "viewmodel", "coroutines"],
+      "complexity": "simple",
+      "lineRange": [14, 16]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:scan",
+      "type": "function",
+      "name": "scan",
+      "summary": "Lê o fonte linha a linha, ignora linhas de package/import e comentários, extrai os identificadores e devolve as violações encontradas com arquivo e linha.",
+      "tags": ["test-support", "scanner", "vocabulary-guard"],
+      "complexity": "moderate",
+      "lineRange": [17, 31]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:blankOutNonCode",
+      "type": "function",
+      "name": "blankOutNonCode",
+      "summary": "Substitui por espaços o conteúdo de comentários e strings de um fonte, preservando o número de linhas para que as posições continuem válidas.",
+      "tags": ["test-support", "scanner", "lexer"],
+      "complexity": "moderate",
+      "lineRange": [34, 56]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:endOfQuoted",
+      "type": "function",
+      "name": "endOfQuoted",
+      "summary": "Localiza o fim de uma string (simples, dupla, raw ou template) a partir da aspa de abertura, tratando escapes.",
+      "tags": ["test-support", "scanner", "lexer"],
+      "complexity": "simple",
+      "lineRange": [59, 74]
+    }
+  ],
+  "edges": [
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt:ModelSearchTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSearchTest.kt:ModelSearchTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:IcuRegexBracesTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:IcuRegexBracesTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:patternOf", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/IcuRegexBracesTest.kt:looseBrace", "type": "contains", "weight": 1.0, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt:MarkdownTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/MarkdownTest.kt:MarkdownTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt:SummaryCardsFixturesTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/SummaryCardsFixturesTest.kt:SummaryCardsFixturesTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt:YouTubeFixturesTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/markdown/YouTubeFixturesTest.kt:YouTubeFixturesTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt:SpeechFixturesTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/speech/SpeechFixturesTest.kt:SpeechFixturesTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt:AgentStatusGroupsTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/task/AgentStatusGroupsTest.kt:AgentStatusGroupsTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt:awaitStored", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/DataStoreScopes.kt:awaitStored", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt:serveArtifactTasks", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt:serveArtifactTasks", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt:serveArtifactChoices", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskArtifactsBackend.kt:serveArtifactChoices", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt:stopAndJoin", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/ViewModelStop.kt:stopAndJoin", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt:AgendaLabelsTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaLabelsTest.kt:AgendaLabelsTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt:HermesFlightTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/HermesFlightTest.kt:HermesFlightTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt:UserMessageTimeTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/UserMessageTimeTest.kt:UserMessageTimeTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt:ExecutionDrawerLayoutTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/shell/ExecutionDrawerLayoutTest.kt:ExecutionDrawerLayoutTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt:AgentStatusIconTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusIconTest.kt:AgentStatusIconTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt:AgentStatusNamesTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/AgentStatusNamesTest.kt:AgentStatusNamesTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt:AppVocabularyTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt:AppVocabularyTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/AppVocabularyTest.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "type": "depends_on", "weight": 0.6, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:VocabularyViolation", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:VocabularyViolation", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:VocabularyScanner", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:VocabularyScanner", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:scan", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:scan", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:blankOutNonCode", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "function:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt:endOfQuoted", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt", "type": "tested_by", "weight": 0.5, "direction": "forward"},
+
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt:VocabularyScannerTest", "type": "contains", "weight": 1.0, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt", "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt:VocabularyScannerTest", "type": "exports", "weight": 0.8, "direction": "forward"},
+    {"source": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScannerTest.kt", "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/vocabulary/VocabularyScanner.kt", "type": "depends_on", "weight": 0.6, "direction": "forward"},
+
+    {"source": "file:apps/mobile/build.gradle.kts", "target": "config:apps/mobile/gradle/libs.versions.toml", "type": "depends_on", "weight": 0.6, "direction": "forward"},
+    {"source": "file:apps/mobile/gradle/wrapper/gradle-wrapper.jar", "target": "config:apps/mobile/gradle/wrapper/gradle-wrapper.properties", "type": "related", "weight": 0.5, "direction": "forward"},
+    {"source": "file:apps/mobile/gradlew", "target": "file:apps/mobile/gradle/wrapper/gradle-wrapper.jar", "type": "depends_on", "weight": 0.6, "direction": "forward"},
+    {"source": "file:apps/mobile/gradlew", "target": "config:apps/mobile/gradle/wrapper/gradle-wrapper.properties", "type": "depends_on", "weight": 0.6, "direction": "forward"},
+    {"source": "config:apps/mobile/gradle/gradle-daemon-jvm.properties", "target": "file:apps/mobile/gradlew", "type": "configures", "weight": 0.6, "direction": "forward"}
+  ]
+}

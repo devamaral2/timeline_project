@@ -1,0 +1,35 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/shell/execution-drawer.module.css",
+      "language": "css",
+      "sizeLines": 274,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/shell/pull-to-refresh.module.css",
+      "language": "css",
+      "sizeLines": 50,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/shell/section-menu.module.css",
+      "language": "css",
+      "sizeLines": 587,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/shell/shell.module.css",
+      "language": "css",
+      "sizeLines": 707,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/shell/execution-drawer.module.css": [],
+    "apps/web/src/components/shell/pull-to-refresh.module.css": [],
+    "apps/web/src/components/shell/section-menu.module.css": [],
+    "apps/web/src/components/shell/shell.module.css": []
+  }
+}

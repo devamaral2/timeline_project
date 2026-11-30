@@ -1,0 +1,1236 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "type": "file",
+      "name": "AddVideoForm.kt",
+      "summary": "Formulário embutido para adicionar um vídeo do YouTube à tarefa, validando a URL e disparando o pedido de transcrição.",
+      "tags": [
+        "component",
+        "compose",
+        "form",
+        "transcription",
+        "youtube"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt:AddVideoForm",
+      "type": "class",
+      "name": "AddVideoForm",
+      "summary": "Estado e ações do formulário de adicionar vídeo: exibir, esconder, digitar e enviar.",
+      "tags": [
+        "form",
+        "state-management",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 32,
+        "end": 77
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt:submit",
+      "type": "function",
+      "name": "submit",
+      "summary": "Valida a URL informada, limpa o estado e envia o pedido de transcrição do vídeo.",
+      "tags": [
+        "form",
+        "validation",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 50,
+        "end": 76
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "type": "file",
+      "name": "AgentTaskScreen.kt",
+      "summary": "Tela da tarefa de um agente: mostra status, passos executados, produção, sessão e registro, além da barra de mensagens com ditado por voz.",
+      "tags": [
+        "screen",
+        "compose",
+        "agent",
+        "task-detail",
+        "chat"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskPage",
+      "type": "function",
+      "name": "AgentTaskPage",
+      "summary": "Ponto de entrada da tela de agente: coleta o estado do ViewModel, registra o ciclo de vida e delega para AgentTaskScreen.",
+      "tags": [
+        "screen",
+        "entry-point",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 96,
+        "end": 128
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskScreen",
+      "type": "function",
+      "name": "AgentTaskScreen",
+      "summary": "Layout rolável da tarefa de agente com barra superior, corpo e barra de requisição.",
+      "tags": [
+        "screen",
+        "layout",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 130,
+        "end": 183
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:Header",
+      "type": "function",
+      "name": "Header",
+      "summary": "Cabeçalho da tarefa de agente com título, status e ações.",
+      "tags": [
+        "component",
+        "header",
+        "agent"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 221,
+        "end": 273
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:SessionSection",
+      "type": "function",
+      "name": "SessionSection",
+      "summary": "Seção com as informações da sessão do agente (provider, modelo e duração).",
+      "tags": [
+        "component",
+        "section",
+        "session"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 446,
+        "end": 491
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:RequestBar",
+      "type": "function",
+      "name": "RequestBar",
+      "summary": "Barra inferior de envio de mensagem ao agente, com microfone e estado ocupado.",
+      "tags": [
+        "component",
+        "input",
+        "agent"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 513,
+        "end": 577
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "type": "file",
+      "name": "AgentTaskViewModel.kt",
+      "summary": "ViewModel do acompanhamento de uma tarefa de agente: carrega detalhe, histórico e passos, envia e cancela requisições e mantém o polling do progresso.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "agent",
+        "polling",
+        "speech"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:AgentTaskViewModel",
+      "type": "class",
+      "name": "AgentTaskViewModel",
+      "summary": "Orquestra carregamento, envio, cancelamento e polling da execução de um agente.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "agent"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 118,
+        "end": 407
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:load",
+      "type": "function",
+      "name": "load",
+      "summary": "Carrega em paralelo a tarefa, o pedido do agente e as tarefas vinculadas, compondo o estado da tela.",
+      "tags": [
+        "data-loading",
+        "parallel",
+        "state-update"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 157,
+        "end": 192
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:pull",
+      "type": "function",
+      "name": "pull",
+      "summary": "Atualiza o estado por pull-to-refresh preservando a hierarquia já carregada.",
+      "tags": [
+        "refresh",
+        "state-update",
+        "hierarchy"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 201,
+        "end": 233
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:chooseSituation",
+      "type": "function",
+      "name": "chooseSituation",
+      "summary": "Envia a escolha de situação de um passo pendente do agente.",
+      "tags": [
+        "agent",
+        "action",
+        "state-update"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 278,
+        "end": 305
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:send",
+      "type": "function",
+      "name": "send",
+      "summary": "Envia a mensagem digitada ao agente e inicia o acompanhamento da execução.",
+      "tags": [
+        "agent",
+        "action",
+        "polling"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 308,
+        "end": 328
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:cancel",
+      "type": "function",
+      "name": "cancel",
+      "summary": "Cancela a execução em andamento do agente e atualiza o estado.",
+      "tags": [
+        "agent",
+        "action",
+        "cancel"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 331,
+        "end": 354
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "type": "file",
+      "name": "ChatTaskSections.kt",
+      "summary": "Seções de uma tarefa de conversa: a faixa da conversa com prévia das mensagens e o bloco de informações de provider e modelo.",
+      "tags": [
+        "component",
+        "compose",
+        "chat",
+        "task-detail",
+        "section"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ChatConversationSection",
+      "type": "function",
+      "name": "ChatConversationSection",
+      "summary": "Seção que exibe a faixa resumida da conversa quando existe conversa vinculada à tarefa.",
+      "tags": [
+        "component",
+        "section",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 65,
+        "end": 76
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ConversationStrip",
+      "type": "function",
+      "name": "ConversationStrip",
+      "summary": "Faixa clicável que resume a conversa com última mensagem, horário e ícone do provider.",
+      "tags": [
+        "component",
+        "chat",
+        "preview"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 78,
+        "end": 151
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ChatInfoSection",
+      "type": "function",
+      "name": "ChatInfoSection",
+      "summary": "Seção de informações da conversa com provider, modelo e valores derivados.",
+      "tags": [
+        "component",
+        "section",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 157,
+        "end": 184
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ProviderValue",
+      "type": "function",
+      "name": "ProviderValue",
+      "summary": "Renderiza o rótulo e o valor de um campo de provider da conversa.",
+      "tags": [
+        "component",
+        "chat",
+        "field"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 187,
+        "end": 207
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt",
+      "type": "file",
+      "name": "DetailIcons.kt",
+      "summary": "Ícones SVG (lucide) usados pela tela de detalhe da tarefa: menu, local, excluir e alerta.",
+      "tags": [
+        "icons",
+        "design-system",
+        "compose",
+        "task-detail"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt:DetailIcons",
+      "type": "class",
+      "name": "DetailIcons",
+      "summary": "Agrupa os ícones vetoriais da tela de detalhe da tarefa.",
+      "tags": [
+        "icons",
+        "design-system",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 7,
+        "end": 31
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt",
+      "type": "file",
+      "name": "LinkedTasks.kt",
+      "summary": "Função suspensa que busca em paralelo as tarefas vinculadas a partir dos ids informados, sinalizando se alguma foi encontrada.",
+      "tags": [
+        "data-loading",
+        "coroutine",
+        "task-detail",
+        "linked-tasks"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt:readLinked",
+      "type": "function",
+      "name": "readLinked",
+      "summary": "Carrega em paralelo as tarefas vinculadas, ignorando ids sem resultado e indicando se há alguma.",
+      "tags": [
+        "coroutine",
+        "parallel",
+        "linked-tasks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 10,
+        "end": 26
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "type": "file",
+      "name": "TaskDetailScreen.kt",
+      "summary": "Tela de detalhe da tarefa: cabeçalho, fatos, informações, localização e artefatos, com as folhas de status e de artefatos e atualização por pull-to-refresh.",
+      "tags": [
+        "screen",
+        "compose",
+        "task-detail",
+        "artifacts",
+        "location"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailPage",
+      "type": "function",
+      "name": "TaskDetailPage",
+      "summary": "Ponto de entrada do detalhe: coleta o estado, trata retorno e ciclo de vida e compõe a tela com suas folhas.",
+      "tags": [
+        "screen",
+        "entry-point",
+        "compose"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 99,
+        "end": 165
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailScreen",
+      "type": "function",
+      "name": "TaskDetailScreen",
+      "summary": "Layout da tela de detalhe com barra superior, corpo rolável e refresh.",
+      "tags": [
+        "screen",
+        "layout",
+        "compose"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 167,
+        "end": 229
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TopBar",
+      "type": "function",
+      "name": "TopBar",
+      "summary": "Barra superior do detalhe com voltar, ações e menu de opções.",
+      "tags": [
+        "component",
+        "top-bar",
+        "navigation"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 231,
+        "end": 317
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:Header",
+      "type": "function",
+      "name": "Header",
+      "summary": "Cabeçalho com título da tarefa, status, prioridade e chips de escolha.",
+      "tags": [
+        "component",
+        "header",
+        "status"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 383,
+        "end": 445
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:InfoSection",
+      "type": "function",
+      "name": "InfoSection",
+      "summary": "Seção de fatos da tarefa: quando, projeto, recorrência, local e descrição.",
+      "tags": [
+        "component",
+        "section",
+        "facts"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 552,
+        "end": 631
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:openMap",
+      "type": "function",
+      "name": "openMap",
+      "summary": "Abre o aplicativo de mapas com o endereço ou as coordenadas do local da tarefa.",
+      "tags": [
+        "utility",
+        "location",
+        "intent"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 669,
+        "end": 681
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "type": "file",
+      "name": "TaskDetailViewModel.kt",
+      "summary": "ViewModel do detalhe da tarefa: carrega tarefa e vínculos, altera status e prioridade, gerencia artefatos e vídeo e conduz a exclusão com diálogo.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "task-detail",
+        "artifacts",
+        "hierarchy"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:TaskDetailViewModel",
+      "type": "class",
+      "name": "TaskDetailViewModel",
+      "summary": "Mantém o estado do detalhe e expõe ações de alteração, vínculo de artefatos e exclusão.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "task-detail"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 90,
+        "end": 295
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:pull",
+      "type": "function",
+      "name": "pull",
+      "summary": "Recarrega tarefa e vínculos por pull-to-refresh, mantendo o estado anterior enquanto atualiza.",
+      "tags": [
+        "refresh",
+        "state-update",
+        "coroutine"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 131,
+        "end": 148
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:readTask",
+      "type": "function",
+      "name": "readTask",
+      "summary": "Lê a tarefa atual do repositório e atualiza o estado com o conteúdo ou o erro.",
+      "tags": [
+        "data-loading",
+        "state-update",
+        "error-handling"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 161,
+        "end": 181
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:loadLinked",
+      "type": "function",
+      "name": "loadLinked",
+      "summary": "Carrega em paralelo pai, subtarefas e vínculos para compor o estado de hierarquia.",
+      "tags": [
+        "data-loading",
+        "parallel",
+        "hierarchy"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 184,
+        "end": 207
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:change",
+      "type": "function",
+      "name": "change",
+      "summary": "Aplica uma edição otimista na tarefa e recarrega os vínculos quando necessário.",
+      "tags": [
+        "optimistic-update",
+        "state-update",
+        "hierarchy"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 242,
+        "end": 263
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:confirmDelete",
+      "type": "function",
+      "name": "confirmDelete",
+      "summary": "Exclui a tarefa confirmada no diálogo e informa o resultado ao chamador.",
+      "tags": [
+        "delete",
+        "action",
+        "state-update"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 275,
+        "end": 291
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt:AddVideoForm",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt:submit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskPage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:Header",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:SessionSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:RequestBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:AgentTaskViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:load",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:pull",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:chooseSituation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:send",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:cancel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ChatConversationSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ConversationStrip",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ChatInfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ProviderValue",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt:DetailIcons",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt:readLinked",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailPage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TopBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:Header",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:InfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:openMap",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:TaskDetailViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:pull",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:readTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:loadLinked",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:change",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:confirmDelete",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt:AddVideoForm",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskPage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt:AgentTaskViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ChatConversationSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt:ChatInfoSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt:DetailIcons",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt:readLinked",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailPage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TopBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:openMap",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt:TaskDetailViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AddVideoForm.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/DocumentIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ChatConversation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/ChatTaskSections.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/LinkedTasks.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/ArtifactPickerSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactsSection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskedit/TaskEditIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailScreen.kt:TaskDetailPage",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/AgentTaskScreen.kt:AgentTaskPage",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/TaskDetailViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskartifacts/TaskArtifactPicker.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

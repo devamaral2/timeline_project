@@ -1,0 +1,3914 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 31,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 31,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 31,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/api-core/recurrences/revise-recurrence.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "reviseRecurrence",
+          "startLine": 39,
+          "endLine": 71,
+          "params": [
+            "deps",
+            "existing",
+            "revision",
+            "actor",
+            "now",
+            "options"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "reviseRecurrence",
+          "line": 39,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "reviseRecurrence",
+          "callee": "existing.revise",
+          "lineNumber": 48
+        },
+        {
+          "caller": "reviseRecurrence",
+          "callee": "prepareTemplate",
+          "lineNumber": 53
+        },
+        {
+          "caller": "reviseRecurrence",
+          "callee": "storedTemplateOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "reviseRecurrence",
+          "callee": "existing.revise",
+          "lineNumber": 59
+        },
+        {
+          "caller": "reviseRecurrence",
+          "callee": "todayOf",
+          "lineNumber": 64
+        },
+        {
+          "caller": "reviseRecurrence",
+          "callee": "shiftDayKey",
+          "lineNumber": 65
+        },
+        {
+          "caller": "reviseRecurrence",
+          "callee": "revised.materializedUntil",
+          "lineNumber": 68
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 183,
+      "nonEmptyLines": 166,
+      "functions": [
+        {
+          "name": "rewrite",
+          "startLine": 19,
+          "endLine": 46,
+          "params": [
+            "task",
+            "changes"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "InMemoryRecurrenceRepository",
+          "startLine": 53,
+          "endLine": 183,
+          "methods": [
+            "constructor",
+            "save",
+            "update",
+            "delete",
+            "findById",
+            "findNextOccurrenceId",
+            "listByUserId",
+            "listPendingMaterialization",
+            "listExceptions",
+            "addException",
+            "materialize",
+            "dropUpcoming"
+          ],
+          "properties": [
+            "recurrences",
+            "exceptions"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryRecurrenceRepository",
+          "line": 53,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "rewrite",
+          "callee": "Task.rehydrate",
+          "lineNumber": 23
+        },
+        {
+          "caller": "save",
+          "callee": "this.tasks.writeArtifacts",
+          "lineNumber": 61
+        },
+        {
+          "caller": "save",
+          "callee": "this.recurrences.push",
+          "lineNumber": 62
+        },
+        {
+          "caller": "update",
+          "callee": "this.recurrences.findIndex",
+          "lineNumber": 72
+        },
+        {
+          "caller": "update",
+          "callee": "this.tasks.writeArtifacts",
+          "lineNumber": 81
+        },
+        {
+          "caller": "update",
+          "callee": "this.dropUpcoming",
+          "lineNumber": 83
+        },
+        {
+          "caller": "delete",
+          "callee": "this.findById",
+          "lineNumber": 87
+        },
+        {
+          "caller": "delete",
+          "callee": "this.dropUpcoming",
+          "lineNumber": 91
+        },
+        {
+          "caller": "delete",
+          "callee": "this.tasks.tasks.map",
+          "lineNumber": 93
+        },
+        {
+          "caller": "delete",
+          "callee": "rewrite",
+          "lineNumber": 95
+        },
+        {
+          "caller": "delete",
+          "callee": "task.artifactLinks.map",
+          "lineNumber": 97
+        },
+        {
+          "caller": "delete",
+          "callee": "this.recurrences.filter",
+          "lineNumber": 101
+        },
+        {
+          "caller": "delete",
+          "callee": "this.exceptions.delete",
+          "lineNumber": 102
+        },
+        {
+          "caller": "findById",
+          "callee": "this.recurrences.find",
+          "lineNumber": 106
+        },
+        {
+          "caller": "findNextOccurrenceId",
+          "callee": "this.tasks.tasks\n      .filter(\n        (task) =>\n          task.occurrence?.recurrenceId === recurrenceId &&\n          !task.occurrence.detached &&\n          task.occurrence.occurrenceOn >= fromDay,\n      )\n      .sort",
+          "lineNumber": 110
+        },
+        {
+          "caller": "findNextOccurrenceId",
+          "callee": "this.tasks.tasks\n      .filter",
+          "lineNumber": 110
+        },
+        {
+          "caller": "findNextOccurrenceId",
+          "callee": "(left.occurrence?.occurrenceOn ?? \"\").localeCompare",
+          "lineNumber": 117
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "this.recurrences\n      .filter((stored) => stored.userId === userId)\n      .sort",
+          "lineNumber": 122
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "this.recurrences\n      .filter",
+          "lineNumber": 122
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "left.rule.startsOn.localeCompare",
+          "lineNumber": 124
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "left.id.localeCompare",
+          "lineNumber": 124
+        },
+        {
+          "caller": "listPendingMaterialization",
+          "callee": "this.recurrences.filter",
+          "lineNumber": 128
+        },
+        {
+          "caller": "listExceptions",
+          "callee": "this.exceptions.get",
+          "lineNumber": 138
+        },
+        {
+          "caller": "addException",
+          "callee": "this.exceptions.get",
+          "lineNumber": 142
+        },
+        {
+          "caller": "addException",
+          "callee": "days.add",
+          "lineNumber": 143
+        },
+        {
+          "caller": "addException",
+          "callee": "this.exceptions.set",
+          "lineNumber": 144
+        },
+        {
+          "caller": "materialize",
+          "callee": "this.recurrences.findIndex",
+          "lineNumber": 148
+        },
+        {
+          "caller": "materialize",
+          "callee": "this.tasks.tasks.some",
+          "lineNumber": 157
+        },
+        {
+          "caller": "materialize",
+          "callee": "this.tasks.tasks.some",
+          "lineNumber": 162
+        },
+        {
+          "caller": "materialize",
+          "callee": "this.tasks.tasks.push",
+          "lineNumber": 166
+        },
+        {
+          "caller": "materialize",
+          "callee": "inserted.push",
+          "lineNumber": 167
+        },
+        {
+          "caller": "materialize",
+          "callee": "this.tasks.edges.push",
+          "lineNumber": 171
+        },
+        {
+          "caller": "dropUpcoming",
+          "callee": "this.tasks.tasks.filter",
+          "lineNumber": 176
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-input.schemas.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 54,
+      "exports": [
+        {
+          "name": "startRequestBody",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "startEditRequestBody",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "startHermesRequestBody",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "startModelRequestBody",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "startVoiceRequestBody",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "listRequestsLimitQuery",
+          "line": 60,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 6,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-recurrence.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 121,
+      "nonEmptyLines": 105,
+      "functions": [
+        {
+          "name": "series",
+          "startLine": 9,
+          "endLine": 12,
+          "params": [
+            "over"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "seedSeries",
+          "callee": "addStep",
+          "lineNumber": 49
+        },
+        {
+          "caller": "seedSeries",
+          "callee": "ctx.gateway.outputs.set",
+          "lineNumber": 50
+        },
+        {
+          "caller": "seedSeries",
+          "callee": "entityAnswer",
+          "lineNumber": 50
+        },
+        {
+          "caller": "seedSeries",
+          "callee": "series",
+          "lineNumber": 50
+        },
+        {
+          "caller": "seedSeries",
+          "callee": "ctx.worker.run",
+          "lineNumber": 51
+        },
+        {
+          "caller": "stored",
+          "callee": "Recurrence.create",
+          "lineNumber": 75
+        },
+        {
+          "caller": "stored",
+          "callee": "buildRule",
+          "lineNumber": 76
+        },
+        {
+          "caller": "edit",
+          "callee": "planSeriesEdit",
+          "lineNumber": 99
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-recurrence.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 174,
+      "nonEmptyLines": 157,
+      "functions": [
+        {
+          "name": "present",
+          "startLine": 40,
+          "endLine": 40,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "buildRule",
+          "startLine": 42,
+          "endLine": 68,
+          "params": [
+            "cadence",
+            "today",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "cadenceOf",
+          "startLine": 76,
+          "endLine": 88,
+          "params": [
+            "series"
+          ]
+        },
+        {
+          "name": "seriesInput",
+          "startLine": 94,
+          "endLine": 106,
+          "params": [
+            "series",
+            "today",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "baseOf",
+          "startLine": 108,
+          "endLine": 115,
+          "params": [
+            "rule"
+          ]
+        },
+        {
+          "name": "changesNothing",
+          "startLine": 119,
+          "endLine": 122,
+          "params": [
+            "edit"
+          ]
+        },
+        {
+          "name": "planSeriesEdit",
+          "startLine": 128,
+          "endLine": 174,
+          "params": [
+            "current",
+            "edit",
+            "timeZone"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RuleError",
+          "startLine": 21,
+          "endLine": 26,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "DEFAULT_TIME_OF_DAY",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "RuleError",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "buildRule",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "seriesInput",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "changesNothing",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "planSeriesEdit",
+          "line": 128,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 23
+        },
+        {
+          "caller": "buildRule",
+          "callee": "startsOn.split(\"-\").map",
+          "lineNumber": 44
+        },
+        {
+          "caller": "buildRule",
+          "callee": "startsOn.split",
+          "lineNumber": 44
+        },
+        {
+          "caller": "buildRule",
+          "callee": "cadence.weekdays.map",
+          "lineNumber": 59
+        },
+        {
+          "caller": "buildRule",
+          "callee": "WEEKDAYS.indexOf",
+          "lineNumber": 59
+        },
+        {
+          "caller": "buildRule",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 60
+        },
+        {
+          "caller": "buildRule",
+          "callee": "indexes.reduce",
+          "lineNumber": 61
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 79
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 80
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 81
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 82
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 84
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 85
+        },
+        {
+          "caller": "cadenceOf",
+          "callee": "present",
+          "lineNumber": 86
+        },
+        {
+          "caller": "seriesInput",
+          "callee": "series.location?.trim",
+          "lineNumber": 102
+        },
+        {
+          "caller": "seriesInput",
+          "callee": "series.location.trim",
+          "lineNumber": 102
+        },
+        {
+          "caller": "seriesInput",
+          "callee": "buildRule",
+          "lineNumber": 105
+        },
+        {
+          "caller": "seriesInput",
+          "callee": "cadenceOf",
+          "lineNumber": 105
+        },
+        {
+          "caller": "baseOf",
+          "callee": "WEEKDAYS.filter",
+          "lineNumber": 111
+        },
+        {
+          "caller": "changesNothing",
+          "callee": "Object.values(fields).every",
+          "lineNumber": 121
+        },
+        {
+          "caller": "changesNothing",
+          "callee": "Object.values",
+          "lineNumber": 121
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "baseOf",
+          "lineNumber": 129
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 134
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 135
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 136
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 137
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 139
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 140
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "present",
+          "lineNumber": 141
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "buildRule",
+          "lineNumber": 146
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "storedTemplateOf",
+          "lineNumber": 156
+        },
+        {
+          "caller": "planSeriesEdit",
+          "callee": "(location ?? stored.location)?.trim",
+          "lineNumber": 157
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 6,
+        "functionCount": 7,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/create-task.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 690,
+      "nonEmptyLines": 554,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 30,
+          "endLine": 32,
+          "params": [
+            "options"
+          ]
+        },
+        {
+          "name": "humanTask",
+          "startLine": 34,
+          "endLine": 36,
+          "params": [
+            "id",
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 31
+        },
+        {
+          "caller": "humanTask",
+          "callee": "Task.create",
+          "lineNumber": 35
+        },
+        {
+          "caller": "kindOf",
+          "callee": "kit.createTask.prepare",
+          "lineNumber": 182
+        },
+        {
+          "caller": "create",
+          "callee": "kit.createTask.execute",
+          "lineNumber": 571
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 223,
+      "nonEmptyLines": 201,
+      "functions": [
+        {
+          "name": "parseInstant",
+          "startLine": 39,
+          "endLine": 44,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isHumanTaskKind",
+          "startLine": 51,
+          "endLine": 53,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isHumanTaskStatus",
+          "startLine": 55,
+          "endLine": 57,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "toEntityBatch",
+          "startLine": 66,
+          "endLine": 74,
+          "params": [
+            "prepared"
+          ]
+        },
+        {
+          "name": "deriveName",
+          "startLine": 203,
+          "endLine": 214,
+          "params": [
+            "kind",
+            "at",
+            "artifacts"
+          ]
+        },
+        {
+          "name": "inferKind",
+          "startLine": 217,
+          "endLine": 223,
+          "params": [
+            "artifacts"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "CreateTaskUseCase",
+          "startLine": 76,
+          "endLine": 201,
+          "methods": [
+            "constructor",
+            "execute",
+            "save",
+            "buildArtifact",
+            "prepare",
+            "ownedOrGlobal"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TASK_TIME_ZONE",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "parseInstant",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "isHumanTaskKind",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "isHumanTaskStatus",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "toEntityBatch",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "CreateTaskUseCase",
+          "line": 76,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseInstant",
+          "callee": "Number.isNaN",
+          "lineNumber": 42
+        },
+        {
+          "caller": "parseInstant",
+          "callee": "instant.getTime",
+          "lineNumber": 42
+        },
+        {
+          "caller": "isHumanTaskKind",
+          "callee": "HUMAN_KINDS.includes",
+          "lineNumber": 52
+        },
+        {
+          "caller": "isHumanTaskStatus",
+          "callee": "HUMAN_STATUSES.includes",
+          "lineNumber": 56
+        },
+        {
+          "caller": "toEntityBatch",
+          "callee": "prepared.artifacts.map",
+          "lineNumber": 69
+        },
+        {
+          "caller": "execute",
+          "callee": "this.prepare",
+          "lineNumber": 90
+        },
+        {
+          "caller": "execute",
+          "callee": "this.save",
+          "lineNumber": 91
+        },
+        {
+          "caller": "save",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 97
+        },
+        {
+          "caller": "save",
+          "callee": "toEntityBatch",
+          "lineNumber": 97
+        },
+        {
+          "caller": "buildArtifact",
+          "callee": "this.artifactBuilder.fromCreateInput",
+          "lineNumber": 102
+        },
+        {
+          "caller": "prepare",
+          "callee": "isHumanTaskKind",
+          "lineNumber": 115
+        },
+        {
+          "caller": "prepare",
+          "callee": "String",
+          "lineNumber": 116
+        },
+        {
+          "caller": "prepare",
+          "callee": "isHumanTaskStatus",
+          "lineNumber": 118
+        },
+        {
+          "caller": "prepare",
+          "callee": "String",
+          "lineNumber": 119
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.clock",
+          "lineNumber": 121
+        },
+        {
+          "caller": "prepare",
+          "callee": "parseInstant",
+          "lineNumber": 124
+        },
+        {
+          "caller": "prepare",
+          "callee": "parseInstant",
+          "lineNumber": 125
+        },
+        {
+          "caller": "fallbackFoodText",
+          "callee": "input.description?.trim",
+          "lineNumber": 127
+        },
+        {
+          "caller": "fallbackFoodText",
+          "callee": "input.name?.trim",
+          "lineNumber": 127
+        },
+        {
+          "caller": "fallbackFoodText",
+          "callee": "getMealTaskName",
+          "lineNumber": 127
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.ownedOrGlobal",
+          "lineNumber": 135
+        },
+        {
+          "caller": "prepare",
+          "callee": "original.copyForTask",
+          "lineNumber": 136
+        },
+        {
+          "caller": "prepare",
+          "callee": "created.push",
+          "lineNumber": 137
+        },
+        {
+          "caller": "prepare",
+          "callee": "derivations.push",
+          "lineNumber": 138
+        },
+        {
+          "caller": "prepare",
+          "callee": "links.push",
+          "lineNumber": 139
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.artifactBuilder.fromCreateInput",
+          "lineNumber": 142
+        },
+        {
+          "caller": "prepare",
+          "callee": "entry.data?.inputText?.trim",
+          "lineNumber": 143
+        },
+        {
+          "caller": "prepare",
+          "callee": "fallbackFoodText",
+          "lineNumber": 143
+        },
+        {
+          "caller": "prepare",
+          "callee": "created.push",
+          "lineNumber": 147
+        },
+        {
+          "caller": "prepare",
+          "callee": "links.push",
+          "lineNumber": 148
+        },
+        {
+          "caller": "prepare",
+          "callee": "existing.push",
+          "lineNumber": 153
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.ownedOrGlobal",
+          "lineNumber": 153
+        },
+        {
+          "caller": "prepare",
+          "callee": "links.push",
+          "lineNumber": 154
+        },
+        {
+          "caller": "prepare",
+          "callee": "inferKind",
+          "lineNumber": 157
+        },
+        {
+          "caller": "prepare",
+          "callee": "[...created, ...existing].some",
+          "lineNumber": 158
+        },
+        {
+          "caller": "prepare",
+          "callee": "this.artifactBuilder.fromCreateInput",
+          "lineNumber": 159
+        },
+        {
+          "caller": "prepare",
+          "callee": "fallbackFoodText",
+          "lineNumber": 159
+        },
+        {
+          "caller": "prepare",
+          "callee": "created.push",
+          "lineNumber": 160
+        },
+        {
+          "caller": "prepare",
+          "callee": "links.push",
+          "lineNumber": 161
+        },
+        {
+          "caller": "prepare",
+          "callee": "Task.create",
+          "lineNumber": 164
+        },
+        {
+          "caller": "prepare",
+          "callee": "deriveName",
+          "lineNumber": 169
+        },
+        {
+          "caller": "prepare",
+          "callee": "parseInstant",
+          "lineNumber": 175
+        },
+        {
+          "caller": "prepare",
+          "callee": "planSubtasks",
+          "lineNumber": 184
+        },
+        {
+          "caller": "ownedOrGlobal",
+          "callee": "this.artifactRepository.findByIds",
+          "lineNumber": 196
+        },
+        {
+          "caller": "deriveName",
+          "callee": "artifacts.find",
+          "lineNumber": 210
+        },
+        {
+          "caller": "deriveName",
+          "callee": "getMealTaskName",
+          "lineNumber": 210
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 61,
+      "functions": [
+        {
+          "name": "isDailyReadingName",
+          "startLine": 20,
+          "endLine": 22,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "fold",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "readingSourceUrl",
+          "startLine": 33,
+          "endLine": 43,
+          "params": [
+            "url"
+          ]
+        },
+        {
+          "name": "linkLabel",
+          "startLine": 46,
+          "endLine": 48,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "composeReadingArticle",
+          "startLine": 55,
+          "endLine": 64,
+          "params": [
+            "input"
+          ]
+        },
+        {
+          "name": "readingSourceOf",
+          "startLine": 69,
+          "endLine": 71,
+          "params": [
+            "body"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DAILY_READING_TASK_NAME",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "isDailyReadingName",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "readingSourceUrl",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "composeReadingArticle",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "readingSourceOf",
+          "line": 69,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isDailyReadingName",
+          "callee": "fold",
+          "lineNumber": 21
+        },
+        {
+          "caller": "isDailyReadingName",
+          "callee": "fold",
+          "lineNumber": 21
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase().replace(/\\s+/g, \" \").trim",
+          "lineNumber": 25
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase().replace",
+          "lineNumber": 25
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{Diacritic}/gu, \"\").toLowerCase",
+          "lineNumber": 25
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize(\"NFD\").replace",
+          "lineNumber": 25
+        },
+        {
+          "caller": "fold",
+          "callee": "text.normalize",
+          "lineNumber": 25
+        },
+        {
+          "caller": "readingSourceUrl",
+          "callee": "url.trim",
+          "lineNumber": 36
+        },
+        {
+          "caller": "readingSourceUrl",
+          "callee": "parsed.href.replace(/\\(/g, \"%28\").replace",
+          "lineNumber": 42
+        },
+        {
+          "caller": "readingSourceUrl",
+          "callee": "parsed.href.replace",
+          "lineNumber": 42
+        },
+        {
+          "caller": "linkLabel",
+          "callee": "text.replace(/\\s+/g, \" \").trim().replace",
+          "lineNumber": 47
+        },
+        {
+          "caller": "linkLabel",
+          "callee": "text.replace(/\\s+/g, \" \").trim",
+          "lineNumber": 47
+        },
+        {
+          "caller": "linkLabel",
+          "callee": "text.replace",
+          "lineNumber": 47
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "readingSourceUrl",
+          "lineNumber": 56
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "new URL(sourceUrl).hostname.replace",
+          "lineNumber": 58
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "linkLabel",
+          "lineNumber": 59
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "input.byline?.replace(/\\s+/g, \" \").trim",
+          "lineNumber": 60
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "input.byline?.replace",
+          "lineNumber": 60
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "input.title.replace(/\\s+/g, \" \").trim().slice",
+          "lineNumber": 62
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "input.title.replace(/\\s+/g, \" \").trim",
+          "lineNumber": 62
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "input.title.replace",
+          "lineNumber": 62
+        },
+        {
+          "caller": "composeReadingArticle",
+          "callee": "input.markdown.trim",
+          "lineNumber": 63
+        },
+        {
+          "caller": "readingSourceOf",
+          "callee": "SOURCE_LINE.exec",
+          "lineNumber": 70
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/daily-reading.gate.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 101,
+      "nonEmptyLines": 84,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 14,
+          "endLine": 26,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 224,
+      "nonEmptyLines": 202,
+      "functions": [
+        {
+          "name": "backToTodo",
+          "startLine": 222,
+          "endLine": 224,
+          "params": [
+            "task",
+            "changes",
+            "now"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "PlacedArticle",
+          "startLine": 17,
+          "endLine": 41,
+          "methods": [
+            "constructor",
+            "artifactRelation",
+            "readingRelation"
+          ],
+          "properties": [
+            "readingTaskId",
+            "readingCreated",
+            "artifactId",
+            "artifactCreated"
+          ]
+        },
+        {
+          "name": "DailyReadingGate",
+          "startLine": 81,
+          "endLine": 219,
+          "methods": [
+            "constructor",
+            "now",
+            "today",
+            "place",
+            "exclusive",
+            "placeNow",
+            "commit",
+            "readingOf",
+            "articleOf"
+          ],
+          "properties": [
+            "queues"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "PlacedArticle",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "DailyReadingGate",
+          "line": 81,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "now",
+          "callee": "this.clock",
+          "lineNumber": 97
+        },
+        {
+          "caller": "today",
+          "callee": "dayKeyOf",
+          "lineNumber": 102
+        },
+        {
+          "caller": "today",
+          "callee": "this.clock",
+          "lineNumber": 102
+        },
+        {
+          "caller": "place",
+          "callee": "this.exclusive",
+          "lineNumber": 106
+        },
+        {
+          "caller": "place",
+          "callee": "placeNow",
+          "lineNumber": 106
+        },
+        {
+          "caller": "exclusive",
+          "callee": "this.queues.get",
+          "lineNumber": 114
+        },
+        {
+          "caller": "exclusive",
+          "callee": "Promise.resolve",
+          "lineNumber": 114
+        },
+        {
+          "caller": "exclusive",
+          "callee": "previous.catch(() => undefined).then",
+          "lineNumber": 115
+        },
+        {
+          "caller": "exclusive",
+          "callee": "previous.catch",
+          "lineNumber": 115
+        },
+        {
+          "caller": "exclusive",
+          "callee": "run",
+          "lineNumber": 115
+        },
+        {
+          "caller": "exclusive",
+          "callee": "this.placeNow",
+          "lineNumber": 115
+        },
+        {
+          "caller": "exclusive",
+          "callee": "this.queues.set",
+          "lineNumber": 116
+        },
+        {
+          "caller": "release",
+          "callee": "this.queues.get",
+          "lineNumber": 118
+        },
+        {
+          "caller": "release",
+          "callee": "this.queues.delete",
+          "lineNumber": 118
+        },
+        {
+          "caller": "exclusive",
+          "callee": "result.then",
+          "lineNumber": 120
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.clock",
+          "lineNumber": 125
+        },
+        {
+          "caller": "placeNow",
+          "callee": "dayKeyOf",
+          "lineNumber": 126
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.readingOf",
+          "lineNumber": 129
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.createTask.prepare",
+          "lineNumber": 132
+        },
+        {
+          "caller": "placeNow",
+          "callee": "zonedTimeAt(readingDay, DAILY_READING_TIME, TASK_TIME_ZONE).toISOString",
+          "lineNumber": 136
+        },
+        {
+          "caller": "placeNow",
+          "callee": "zonedTimeAt",
+          "lineNumber": 136
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.commit",
+          "lineNumber": 144
+        },
+        {
+          "caller": "placeNow",
+          "callee": "toEntityBatch",
+          "lineNumber": 144
+        },
+        {
+          "caller": "placeNow",
+          "callee": "companion",
+          "lineNumber": 144
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.articleOf",
+          "lineNumber": 148
+        },
+        {
+          "caller": "placeNow",
+          "callee": "saved.revise",
+          "lineNumber": 150
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.commit",
+          "lineNumber": 152
+        },
+        {
+          "caller": "placeNow",
+          "callee": "backToTodo",
+          "lineNumber": 155
+        },
+        {
+          "caller": "placeNow",
+          "callee": "companion",
+          "lineNumber": 158
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.artifactBuilder.fromCreateInput",
+          "lineNumber": 163
+        },
+        {
+          "caller": "placeNow",
+          "callee": "this.commit",
+          "lineNumber": 166
+        },
+        {
+          "caller": "placeNow",
+          "callee": "backToTodo",
+          "lineNumber": 169
+        },
+        {
+          "caller": "placeNow",
+          "callee": "companion",
+          "lineNumber": 172
+        },
+        {
+          "caller": "commit",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 181
+        },
+        {
+          "caller": "readingOf",
+          "callee": "zonedDayStart",
+          "lineNumber": 190
+        },
+        {
+          "caller": "readingOf",
+          "callee": "zonedDayEnd",
+          "lineNumber": 191
+        },
+        {
+          "caller": "readingOf",
+          "callee": "this.recurrences.materialize",
+          "lineNumber": 193
+        },
+        {
+          "caller": "readingOf",
+          "callee": "this.taskCardQuery.agenda",
+          "lineNumber": 198
+        },
+        {
+          "caller": "readingOf",
+          "callee": "dayKeyOf",
+          "lineNumber": 201
+        },
+        {
+          "caller": "readingOf",
+          "callee": "isDailyReadingName",
+          "lineNumber": 201
+        },
+        {
+          "caller": "readingOf",
+          "callee": "found.push",
+          "lineNumber": 201
+        },
+        {
+          "caller": "readingOf",
+          "callee": "found.sort",
+          "lineNumber": 206
+        },
+        {
+          "caller": "readingOf",
+          "callee": "(left.startedAt as Date).getTime",
+          "lineNumber": 206
+        },
+        {
+          "caller": "readingOf",
+          "callee": "(right.startedAt as Date).getTime",
+          "lineNumber": 206
+        },
+        {
+          "caller": "articleOf",
+          "callee": "reading.artifactLinks.map",
+          "lineNumber": 211
+        },
+        {
+          "caller": "articleOf",
+          "callee": "(await this.artifactRepository.findByIds(ids)).filter",
+          "lineNumber": 213
+        },
+        {
+          "caller": "articleOf",
+          "callee": "this.artifactRepository.findByIds",
+          "lineNumber": 213
+        },
+        {
+          "caller": "articleOf",
+          "callee": "texts.find",
+          "lineNumber": 215
+        },
+        {
+          "caller": "articleOf",
+          "callee": "texts.find",
+          "lineNumber": 216
+        },
+        {
+          "caller": "articleOf",
+          "callee": "readingSourceOf",
+          "lineNumber": 216
+        },
+        {
+          "caller": "backToTodo",
+          "callee": "task.revise",
+          "lineNumber": 223
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/meal-task-name.service.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "functions": [
+        {
+          "name": "getMealTaskName",
+          "startLine": 1,
+          "endLine": 17,
+          "params": [
+            "now",
+            "timeZone"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "getMealTaskName",
+          "line": 1,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "getMealTaskName",
+          "callee": "new Intl.DateTimeFormat(\"en-US\", {\n    timeZone,\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n    hourCycle: \"h23\",\n  }).formatToParts",
+          "lineNumber": 2
+        },
+        {
+          "caller": "value",
+          "callee": "Number",
+          "lineNumber": 9
+        },
+        {
+          "caller": "value",
+          "callee": "parts.find",
+          "lineNumber": 9
+        },
+        {
+          "caller": "getMealTaskName",
+          "callee": "value",
+          "lineNumber": 10
+        },
+        {
+          "caller": "getMealTaskName",
+          "callee": "value",
+          "lineNumber": 10
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-hierarchy.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 137,
+      "nonEmptyLines": 104,
+      "functions": [
+        {
+          "name": "taskOf",
+          "startLine": 10,
+          "endLine": 12,
+          "params": [
+            "id",
+            "overrides"
+          ]
+        },
+        {
+          "name": "repositoryOf",
+          "startLine": 14,
+          "endLine": 16,
+          "params": [
+            "...tasks"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "taskOf",
+          "callee": "Task.create",
+          "lineNumber": 11
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-hierarchy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "planSubtasks",
+          "startLine": 25,
+          "endLine": 61,
+          "params": [
+            "taskId",
+            "current",
+            "desired",
+            "tasks",
+            "actorUserId"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "planSubtasks",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.push",
+          "lineNumber": 36
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.push",
+          "lineNumber": 37
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "current.subtaskIds.includes",
+          "lineNumber": 42
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.push",
+          "lineNumber": 42
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "wanted.has",
+          "lineNumber": 43
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.push",
+          "lineNumber": 43
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.some",
+          "lineNumber": 46
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "[...new Set(changes.filter((change) => change.op === \"add\").flatMap((change) => [change.parentId, change.subtaskId]))]\n    .filter",
+          "lineNumber": 50
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.filter((change) => change.op === \"add\").flatMap",
+          "lineNumber": 50
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "changes.filter",
+          "lineNumber": 50
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "(await tasks.findByIds(added)).map",
+          "lineNumber": 53
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "tasks.findByIds",
+          "lineNumber": 53
+        },
+        {
+          "caller": "planSubtasks",
+          "callee": "found.get",
+          "lineNumber": 55
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-update-merger.service.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 626,
+      "nonEmptyLines": 505,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 28,
+          "endLine": 42,
+          "params": [
+            "fixtures",
+            "extra"
+          ]
+        },
+        {
+          "name": "meeting",
+          "startLine": 44,
+          "endLine": 46,
+          "params": [
+            "artifacts"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setup",
+          "callee": "fixtures.map",
+          "lineNumber": 30
+        },
+        {
+          "caller": "setup",
+          "callee": "fixtures.flatMap",
+          "lineNumber": 31
+        },
+        {
+          "caller": "merge",
+          "callee": "kit.taskRepository.findById",
+          "lineNumber": 34
+        },
+        {
+          "caller": "merge",
+          "callee": "mergeTaskUpdate",
+          "lineNumber": 35
+        },
+        {
+          "caller": "meeting",
+          "callee": "taskWith",
+          "lineNumber": 45
+        },
+        {
+          "caller": "inProject",
+          "callee": "taskWith",
+          "lineNumber": 145
+        },
+        {
+          "caller": "twoNotes",
+          "callee": "meeting",
+          "lineNumber": 174
+        },
+        {
+          "caller": "tree",
+          "callee": "taskWith",
+          "lineNumber": 493
+        },
+        {
+          "caller": "other",
+          "callee": "Task.create",
+          "lineNumber": 494
+        },
+        {
+          "caller": "tree",
+          "callee": "setup",
+          "lineNumber": 495
+        },
+        {
+          "caller": "tree",
+          "callee": "[\"p1\", \"p2\", \"s1\", \"s2\", \"s3\"].map",
+          "lineNumber": 495
+        },
+        {
+          "caller": "tree",
+          "callee": "kit.database.edges.push",
+          "lineNumber": 496
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-update-merger.service.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 197,
+      "nonEmptyLines": 180,
+      "functions": [
+        {
+          "name": "instantChange",
+          "startLine": 30,
+          "endLine": 35,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "toUpdateBatch",
+          "startLine": 37,
+          "endLine": 50,
+          "params": [
+            "merged",
+            "expectedRevision"
+          ]
+        },
+        {
+          "name": "mergeTaskUpdate",
+          "startLine": 52,
+          "endLine": 118,
+          "params": [
+            "existingTask",
+            "input",
+            "deps"
+          ]
+        },
+        {
+          "name": "mergeArtifacts",
+          "startLine": 127,
+          "endLine": 179,
+          "params": [
+            "existingTask",
+            "entries",
+            "deps"
+          ]
+        },
+        {
+          "name": "reviseArtifact",
+          "startLine": 182,
+          "endLine": 197,
+          "params": [
+            "artifact",
+            "entry",
+            "artifactBuilder"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "toUpdateBatch",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "mergeTaskUpdate",
+          "line": 52,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "instantChange",
+          "callee": "Number.isNaN",
+          "lineNumber": 33
+        },
+        {
+          "caller": "instantChange",
+          "callee": "instant.getTime",
+          "lineNumber": 33
+        },
+        {
+          "caller": "toUpdateBatch",
+          "callee": "merged.artifacts.created.map",
+          "lineNumber": 41
+        },
+        {
+          "caller": "toUpdateBatch",
+          "callee": "merged.artifacts.updated.map",
+          "lineNumber": 42
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "isHumanTaskKind",
+          "lineNumber": 57
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "String",
+          "lineNumber": 58
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "isHumanTaskStatus",
+          "lineNumber": 60
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "String",
+          "lineNumber": 61
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "instantChange",
+          "lineNumber": 63
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "mergeArtifacts",
+          "lineNumber": 66
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "merged.writes.updated.map",
+          "lineNumber": 72
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "staged.map",
+          "lineNumber": 73
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "links.map(({ artifactId }) => artifactId).filter",
+          "lineNumber": 74
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "links.map",
+          "lineNumber": 74
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "byId.has",
+          "lineNumber": 74
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "deps.artifactRepository.findByIds",
+          "lineNumber": 75
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "byId.set",
+          "lineNumber": 76
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "links.some",
+          "lineNumber": 77
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "byId.get",
+          "lineNumber": 77
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "deps.artifactBuilder.fromCreateInput",
+          "lineNumber": 79
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "(input.description ?? existingTask.description).trim",
+          "lineNumber": 82
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "existingTask.revise",
+          "lineNumber": 92
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "instantChange",
+          "lineNumber": 100
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "instantChange",
+          "lineNumber": 101
+        },
+        {
+          "caller": "mergeTaskUpdate",
+          "callee": "planSubtasks",
+          "lineNumber": 110
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "entries.flatMap",
+          "lineNumber": 132
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "deps.artifactRepository.findByIds",
+          "lineNumber": 133
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "found.map",
+          "lineNumber": 134
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "existingTask.artifactLinks.map",
+          "lineNumber": 135
+        },
+        {
+          "caller": "reachable",
+          "callee": "byId.get",
+          "lineNumber": 137
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "reachable",
+          "lineNumber": 150
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "original.copyForTask",
+          "lineNumber": 151
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "created.push",
+          "lineNumber": 152
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "derivations.push",
+          "lineNumber": 153
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "links.push",
+          "lineNumber": 154
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "deps.artifactBuilder.fromUpdateInput",
+          "lineNumber": 160
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "created.push",
+          "lineNumber": 161
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "links.push",
+          "lineNumber": 162
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "reachable",
+          "lineNumber": 166
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "reviseArtifact",
+          "lineNumber": 167
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "updated.push",
+          "lineNumber": 168
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "currentLinks.get",
+          "lineNumber": 169
+        },
+        {
+          "caller": "mergeArtifacts",
+          "callee": "links.push",
+          "lineNumber": 170
+        },
+        {
+          "caller": "reviseArtifact",
+          "callee": "artifactBuilder.resolveUpdateData",
+          "lineNumber": 189
+        },
+        {
+          "caller": "reviseArtifact",
+          "callee": "artifact.revise",
+          "lineNumber": 190
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 2,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/task-relations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 15,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 87,
+      "classes": [
+        {
+          "name": "InMemoryEntityBatchWriter",
+          "startLine": 25,
+          "endLine": 96,
+          "methods": [
+            "constructor",
+            "commit",
+            "recurrences",
+            "check",
+            "apply"
+          ],
+          "properties": [
+            "commits"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryEntityBatchWriter",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "commit",
+          "callee": "this.check",
+          "lineNumber": 41
+        },
+        {
+          "caller": "commit",
+          "callee": "this.check",
+          "lineNumber": 42
+        },
+        {
+          "caller": "commit",
+          "callee": "this.apply",
+          "lineNumber": 45
+        },
+        {
+          "caller": "commit",
+          "callee": "this.derivations.push",
+          "lineNumber": 46
+        },
+        {
+          "caller": "commit",
+          "callee": "this.recurrences().save",
+          "lineNumber": 48
+        },
+        {
+          "caller": "commit",
+          "callee": "this.recurrences",
+          "lineNumber": 48
+        },
+        {
+          "caller": "commit",
+          "callee": "this.recurrences().update",
+          "lineNumber": 52
+        },
+        {
+          "caller": "commit",
+          "callee": "this.recurrences",
+          "lineNumber": 52
+        },
+        {
+          "caller": "commit",
+          "callee": "this.recurrences().delete",
+          "lineNumber": 54
+        },
+        {
+          "caller": "commit",
+          "callee": "this.recurrences",
+          "lineNumber": 54
+        },
+        {
+          "caller": "commit",
+          "callee": "this.apply",
+          "lineNumber": 57
+        },
+        {
+          "caller": "commit",
+          "callee": "this.repositories.subtasks?.apply",
+          "lineNumber": 58
+        },
+        {
+          "caller": "commit",
+          "callee": "batch.afterWrite",
+          "lineNumber": 59
+        },
+        {
+          "caller": "commit",
+          "callee": "this.commits.push",
+          "lineNumber": 60
+        },
+        {
+          "caller": "check",
+          "callee": "store.findById",
+          "lineNumber": 78
+        },
+        {
+          "caller": "apply",
+          "callee": "store.save",
+          "lineNumber": 91
+        },
+        {
+          "caller": "apply",
+          "callee": "store.update",
+          "lineNumber": 92
+        },
+        {
+          "caller": "apply",
+          "callee": "store.delete",
+          "lineNumber": 93
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-tag.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 18,
+      "nonEmptyLines": 16,
+      "classes": [
+        {
+          "name": "InMemoryTagRepository",
+          "startLine": 4,
+          "endLine": 18,
+          "methods": [
+            "constructor",
+            "suggest"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTagRepository",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "suggest",
+          "callee": "params.query.trim().toLowerCase",
+          "lineNumber": 8
+        },
+        {
+          "caller": "suggest",
+          "callee": "params.query.trim",
+          "lineNumber": 8
+        },
+        {
+          "caller": "suggest",
+          "callee": "tag.startsWith",
+          "lineNumber": 13
+        },
+        {
+          "caller": "suggest",
+          "callee": "names.add",
+          "lineNumber": 13
+        },
+        {
+          "caller": "suggest",
+          "callee": "[...names].sort().slice(0, params.limit).map",
+          "lineNumber": 16
+        },
+        {
+          "caller": "suggest",
+          "callee": "[...names].sort().slice",
+          "lineNumber": 16
+        },
+        {
+          "caller": "suggest",
+          "callee": "[...names].sort",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 138,
+      "nonEmptyLines": 126,
+      "functions": [
+        {
+          "name": "compareIds",
+          "startLine": 18,
+          "endLine": 20,
+          "params": [
+            "left",
+            "right"
+          ]
+        },
+        {
+          "name": "isOffAgenda",
+          "startLine": 22,
+          "endLine": 22,
+          "params": [
+            "kind"
+          ]
+        },
+        {
+          "name": "trackedInstantOf",
+          "startLine": 25,
+          "endLine": 27,
+          "params": [
+            "task"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "InMemoryTaskCardQuery",
+          "startLine": 34,
+          "endLine": 138,
+          "methods": [
+            "constructor",
+            "agenda",
+            "tracked",
+            "cardsOf",
+            "nextOpenOccurrenceId",
+            "recurrenceOf"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTaskCardQuery",
+          "line": 34,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isOffAgenda",
+          "callee": "(OFF_AGENDA_KINDS as readonly string[]).includes",
+          "lineNumber": 22
+        },
+        {
+          "caller": "agenda",
+          "callee": "decodeAgendaCursor",
+          "lineNumber": 41
+        },
+        {
+          "caller": "agenda",
+          "callee": "this.database.tasks\n      .filter((task) => {\n        const startedAt = task.startedAt;\n        if (task.userId !== params.userId || !startedAt || task.longRunning || isOffAgenda(task.kind)) return false;\n        if (params.to && startedAt > params.to) return false;\n        if (params.from) {\n          // Um bloco dura no maximo 31 dias: quem ainda toca a janela comecou no maximo isso antes dela.\n          if (startedAt.getTime() < params.from.getTime() - MAX_TASK_BLOCK_MS) return false;\n          if ((task.estimatedFinishAt ?? task.finishedAt ?? startedAt) < params.from) return false;\n        }\n        if (params.actor && task.actor !== params.actor) return false;\n        if (params.kind && task.kind !== params.kind) return false;\n        if (params.tag && !task.tags.includes(params.tag)) return false;\n        if (cursor) {\n          const difference = startedAt.getTime() - cursor.startedAt.getTime();\n          if (difference > 0 || (difference === 0 && task.id >= cursor.id)) return false;\n        }\n        return true;\n      })\n      .sort",
+          "lineNumber": 42
+        },
+        {
+          "caller": "agenda",
+          "callee": "this.database.tasks\n      .filter",
+          "lineNumber": 42
+        },
+        {
+          "caller": "agenda",
+          "callee": "isOffAgenda",
+          "lineNumber": 45
+        },
+        {
+          "caller": "agenda",
+          "callee": "startedAt.getTime",
+          "lineNumber": 49
+        },
+        {
+          "caller": "agenda",
+          "callee": "params.from.getTime",
+          "lineNumber": 49
+        },
+        {
+          "caller": "agenda",
+          "callee": "task.tags.includes",
+          "lineNumber": 54
+        },
+        {
+          "caller": "agenda",
+          "callee": "startedAt.getTime",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agenda",
+          "callee": "cursor.startedAt.getTime",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agenda",
+          "callee": "(right.startedAt as Date).getTime",
+          "lineNumber": 63
+        },
+        {
+          "caller": "agenda",
+          "callee": "(left.startedAt as Date).getTime",
+          "lineNumber": 63
+        },
+        {
+          "caller": "agenda",
+          "callee": "compareIds",
+          "lineNumber": 63
+        },
+        {
+          "caller": "agenda",
+          "callee": "matching.slice",
+          "lineNumber": 66
+        },
+        {
+          "caller": "agenda",
+          "callee": "rows.at",
+          "lineNumber": 67
+        },
+        {
+          "caller": "agenda",
+          "callee": "this.cardsOf",
+          "lineNumber": 69
+        },
+        {
+          "caller": "agenda",
+          "callee": "rows.map",
+          "lineNumber": 69
+        },
+        {
+          "caller": "agenda",
+          "callee": "encodeAgendaCursor",
+          "lineNumber": 72
+        },
+        {
+          "caller": "tracked",
+          "callee": "this.database.tasks\n      .filter((task) => {\n        if (task.userId !== params.userId || task.status === undefined || task.kind === \"step\") return false;\n        // Uma serie aparece uma vez so: pela proxima ocorrencia em aberto. A que alguem editou aparece por si.\n        if (task.occurrence && !task.occurrence.detached && this.nextOpenOccurrenceId(task.occurrence.recurrenceId) !== task.id) {\n          return false;\n        }\n        if (params.actor && task.actor !== params.actor) return false;\n        if (params.status?.length && !params.status.includes(task.status)) return false;\n        if (params.priority?.length && !params.priority.includes(task.priority)) return false;\n        if (params.tag && !task.tags.includes(params.tag)) return false;\n        if (params.q && !task.name.toLowerCase().includes(params.q)) return false;\n        const instant = trackedInstantOf(task);\n        if (params.from && !(instant && instant >= params.from)) return false;\n        if (params.to && !(instant && instant <= params.to)) return false;\n        if (params.longRunning !== undefined && task.longRunning !== params.longRunning) return false;\n        return true;\n      })\n      .sort",
+          "lineNumber": 78
+        },
+        {
+          "caller": "tracked",
+          "callee": "this.database.tasks\n      .filter",
+          "lineNumber": 78
+        },
+        {
+          "caller": "tracked",
+          "callee": "this.nextOpenOccurrenceId",
+          "lineNumber": 82
+        },
+        {
+          "caller": "tracked",
+          "callee": "params.status.includes",
+          "lineNumber": 86
+        },
+        {
+          "caller": "tracked",
+          "callee": "params.priority.includes",
+          "lineNumber": 87
+        },
+        {
+          "caller": "tracked",
+          "callee": "task.tags.includes",
+          "lineNumber": 88
+        },
+        {
+          "caller": "tracked",
+          "callee": "task.name.toLowerCase().includes",
+          "lineNumber": 89
+        },
+        {
+          "caller": "tracked",
+          "callee": "task.name.toLowerCase",
+          "lineNumber": 89
+        },
+        {
+          "caller": "tracked",
+          "callee": "trackedInstantOf",
+          "lineNumber": 90
+        },
+        {
+          "caller": "tracked",
+          "callee": "trackedInstantOf(left)?.getTime",
+          "lineNumber": 97
+        },
+        {
+          "caller": "tracked",
+          "callee": "trackedInstantOf",
+          "lineNumber": 97
+        },
+        {
+          "caller": "tracked",
+          "callee": "trackedInstantOf(right)?.getTime",
+          "lineNumber": 98
+        },
+        {
+          "caller": "tracked",
+          "callee": "trackedInstantOf",
+          "lineNumber": 98
+        },
+        {
+          "caller": "tracked",
+          "callee": "compareIds",
+          "lineNumber": 99
+        },
+        {
+          "caller": "tracked",
+          "callee": "matching.slice",
+          "lineNumber": 102
+        },
+        {
+          "caller": "tracked",
+          "callee": "this.cardsOf",
+          "lineNumber": 103
+        },
+        {
+          "caller": "tracked",
+          "callee": "rows.map",
+          "lineNumber": 103
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 109
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.database.hydrate",
+          "lineNumber": 111
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.recurrenceOf",
+          "lineNumber": 112
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "cards.push",
+          "lineNumber": 113
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "personalProjectOf",
+          "lineNumber": 115
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.database.artifactsOf(task).map",
+          "lineNumber": 116
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.database.artifactsOf",
+          "lineNumber": 116
+        },
+        {
+          "caller": "nextOpenOccurrenceId",
+          "callee": "this.database.tasks\n      .filter(\n        (task) =>\n          task.occurrence?.recurrenceId === recurrenceId &&\n          !task.occurrence.detached &&\n          task.status !== undefined &&\n          OPEN_STATUSES.includes(task.status),\n      )\n      .sort",
+          "lineNumber": 124
+        },
+        {
+          "caller": "nextOpenOccurrenceId",
+          "callee": "this.database.tasks\n      .filter",
+          "lineNumber": 124
+        },
+        {
+          "caller": "nextOpenOccurrenceId",
+          "callee": "OPEN_STATUSES.includes",
+          "lineNumber": 130
+        },
+        {
+          "caller": "nextOpenOccurrenceId",
+          "callee": "(left.occurrence?.occurrenceOn ?? \"\").localeCompare",
+          "lineNumber": 132
+        },
+        {
+          "caller": "recurrenceOf",
+          "callee": "this.recurrences?.findById",
+          "lineNumber": 136
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 115,
+      "nonEmptyLines": 108,
+      "classes": [
+        {
+          "name": "InMemoryTaskDatabase",
+          "startLine": 9,
+          "endLine": 115,
+          "methods": [
+            "constructor",
+            "apply",
+            "reaches",
+            "hydrate",
+            "artifactsOf",
+            "writeArtifacts"
+          ],
+          "properties": [
+            "tasks",
+            "artifacts",
+            "derivations",
+            "edges"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTaskDatabase",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "apply",
+          "callee": "this.edges.filter",
+          "lineNumber": 30
+        },
+        {
+          "caller": "apply",
+          "callee": "this.tasks.find",
+          "lineNumber": 34
+        },
+        {
+          "caller": "apply",
+          "callee": "this.edges.filter",
+          "lineNumber": 37
+        },
+        {
+          "caller": "apply",
+          "callee": "this.edges.push",
+          "lineNumber": 38
+        },
+        {
+          "caller": "apply",
+          "callee": "this.reaches",
+          "lineNumber": 39
+        },
+        {
+          "caller": "reaches",
+          "callee": "queue.pop",
+          "lineNumber": 50
+        },
+        {
+          "caller": "reaches",
+          "callee": "seen.has",
+          "lineNumber": 52
+        },
+        {
+          "caller": "reaches",
+          "callee": "seen.add",
+          "lineNumber": 53
+        },
+        {
+          "caller": "reaches",
+          "callee": "queue.push",
+          "lineNumber": 54
+        },
+        {
+          "caller": "live",
+          "callee": "this.tasks.some",
+          "lineNumber": 61
+        },
+        {
+          "caller": "hydrate",
+          "callee": "Task.rehydrate",
+          "lineNumber": 62
+        },
+        {
+          "caller": "hydrate",
+          "callee": "task.artifactLinks.filter",
+          "lineNumber": 80
+        },
+        {
+          "caller": "hydrate",
+          "callee": "this.artifacts.some",
+          "lineNumber": 80
+        },
+        {
+          "caller": "hydrate",
+          "callee": "this.edges.find",
+          "lineNumber": 81
+        },
+        {
+          "caller": "hydrate",
+          "callee": "live",
+          "lineNumber": 81
+        },
+        {
+          "caller": "hydrate",
+          "callee": "this.edges.filter((edge) => edge.parentId === task.id && live(edge.subtaskId)).map",
+          "lineNumber": 82
+        },
+        {
+          "caller": "hydrate",
+          "callee": "this.edges.filter",
+          "lineNumber": 82
+        },
+        {
+          "caller": "hydrate",
+          "callee": "live",
+          "lineNumber": 82
+        },
+        {
+          "caller": "artifactsOf",
+          "callee": "task.artifactLinks.flatMap",
+          "lineNumber": 93
+        },
+        {
+          "caller": "artifactsOf",
+          "callee": "this.artifacts.find",
+          "lineNumber": 94
+        },
+        {
+          "caller": "writeArtifacts",
+          "callee": "this.artifacts.push",
+          "lineNumber": 108
+        },
+        {
+          "caller": "writeArtifacts",
+          "callee": "this.artifacts.findIndex",
+          "lineNumber": 110
+        },
+        {
+          "caller": "writeArtifacts",
+          "callee": "this.derivations.push",
+          "lineNumber": 113
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 8,
+      "classes": [
+        {
+          "name": "InMemoryTaskRelations",
+          "startLine": 4,
+          "endLine": 10,
+          "methods": [
+            "record"
+          ],
+          "properties": [
+            "recorded"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTaskRelations",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "record",
+          "callee": "this.recorded.push",
+          "lineNumber": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 15,
+      "nonEmptyLines": 12,
+      "classes": [
+        {
+          "name": "InMemoryTaskRequestLinkQuery",
+          "startLine": 4,
+          "endLine": 15,
+          "methods": [
+            "link",
+            "linksOf"
+          ],
+          "properties": [
+            "byTask"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTaskRequestLinkQuery",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "link",
+          "callee": "this.byTask.set",
+          "lineNumber": 8
+        },
+        {
+          "caller": "link",
+          "callee": "this.byTask.get",
+          "lineNumber": 8
+        },
+        {
+          "caller": "linksOf",
+          "callee": "[...(this.byTask.get(taskId) ?? [])].sort",
+          "lineNumber": 13
+        },
+        {
+          "caller": "linksOf",
+          "callee": "this.byTask.get",
+          "lineNumber": 13
+        },
+        {
+          "caller": "linksOf",
+          "callee": "left.at.getTime",
+          "lineNumber": 13
+        },
+        {
+          "caller": "linksOf",
+          "callee": "right.at.getTime",
+          "lineNumber": 13
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 51,
+      "classes": [
+        {
+          "name": "InMemoryTaskRepository",
+          "startLine": 13,
+          "endLine": 60,
+          "methods": [
+            "constructor",
+            "save",
+            "update",
+            "delete",
+            "setSituation",
+            "findById",
+            "findByIds"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTaskRepository",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "save",
+          "callee": "this.database.writeArtifacts",
+          "lineNumber": 17
+        },
+        {
+          "caller": "save",
+          "callee": "this.database.tasks.push",
+          "lineNumber": 18
+        },
+        {
+          "caller": "update",
+          "callee": "this.database.tasks.findIndex",
+          "lineNumber": 22
+        },
+        {
+          "caller": "update",
+          "callee": "this.database.writeArtifacts",
+          "lineNumber": 33
+        },
+        {
+          "caller": "delete",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 38
+        },
+        {
+          "caller": "delete",
+          "callee": "this.database.tasks.filter",
+          "lineNumber": 41
+        },
+        {
+          "caller": "setSituation",
+          "callee": "this.database.tasks.findIndex",
+          "lineNumber": 45
+        },
+        {
+          "caller": "setSituation",
+          "callee": "acceptsSituation",
+          "lineNumber": 47
+        },
+        {
+          "caller": "setSituation",
+          "callee": "stored.withSituation",
+          "lineNumber": 48
+        },
+        {
+          "caller": "findById",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 53
+        },
+        {
+          "caller": "findById",
+          "callee": "this.database.hydrate",
+          "lineNumber": 54
+        },
+        {
+          "caller": "findByIds",
+          "callee": "this.database.tasks.filter((task) => taskIds.includes(task.id)).map",
+          "lineNumber": 58
+        },
+        {
+          "caller": "findByIds",
+          "callee": "this.database.tasks.filter",
+          "lineNumber": 58
+        },
+        {
+          "caller": "findByIds",
+          "callee": "taskIds.includes",
+          "lineNumber": 58
+        },
+        {
+          "caller": "findByIds",
+          "callee": "this.database.hydrate",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 33,
+      "functions": [
+        {
+          "name": "createTasksKit",
+          "startLine": 24,
+          "endLine": 35,
+          "params": [
+            "options"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createTasksKit",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 17,
+      "classes": [
+        {
+          "name": "InMemoryWorkoutCatalog",
+          "startLine": 12,
+          "endLine": 20,
+          "methods": [
+            "constructor",
+            "findActiveByCodes"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryWorkoutCatalog",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "findActiveByCodes",
+          "callee": "codes\n      .map((code) => this.definitions.find((definition) => definition.code === code && definition.active))\n      .filter",
+          "lineNumber": 16
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "codes\n      .map",
+          "lineNumber": 16
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "this.definitions.find",
+          "lineNumber": 17
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "Boolean",
+          "lineNumber": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/testing/task-fixtures.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "taskWith",
+          "startLine": 22,
+          "endLine": 36,
+          "params": [
+            "props",
+            "artifacts"
+          ]
+        },
+        {
+          "name": "databaseOf",
+          "startLine": 38,
+          "endLine": 43,
+          "params": [
+            "fixtures"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "taskWith",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "databaseOf",
+          "line": 38,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "taskWith",
+          "callee": "artifacts.map",
+          "lineNumber": 26
+        },
+        {
+          "caller": "taskWith",
+          "callee": "Artifact.create",
+          "lineNumber": 27
+        },
+        {
+          "caller": "taskWith",
+          "callee": "created.map((artifact) => KIND_BY_ARTIFACT_TYPE[artifact.type]).find",
+          "lineNumber": 29
+        },
+        {
+          "caller": "taskWith",
+          "callee": "created.map",
+          "lineNumber": 29
+        },
+        {
+          "caller": "taskWith",
+          "callee": "Task.create",
+          "lineNumber": 30
+        },
+        {
+          "caller": "taskWith",
+          "callee": "created.map",
+          "lineNumber": 33
+        },
+        {
+          "caller": "databaseOf",
+          "callee": "fixtures.map",
+          "lineNumber": 40
+        },
+        {
+          "caller": "databaseOf",
+          "callee": "fixtures.flatMap",
+          "lineNumber": 41
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 240,
+      "nonEmptyLines": 219,
+      "classes": [
+        {
+          "name": "InMemoryTranscriptionRequests",
+          "startLine": 34,
+          "endLine": 240,
+          "methods": [
+            "constructor",
+            "findOpen",
+            "enqueue",
+            "reserve",
+            "abandoned",
+            "renew",
+            "holding",
+            "accept",
+            "reject",
+            "open",
+            "cancel",
+            "awaitingFormat",
+            "finish",
+            "progressOf",
+            "entriesOf",
+            "openJobs",
+            "holder",
+            "close",
+            "setStatus"
+          ],
+          "properties": [
+            "jobs",
+            "formatJobs",
+            "queue",
+            "entries",
+            "tokens"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "InMemoryTranscriptionRequests",
+          "line": 34,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "findOpen",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 54
+        },
+        {
+          "caller": "enqueue",
+          "callee": "this.jobs.push",
+          "lineNumber": 65
+        },
+        {
+          "caller": "enqueue",
+          "callee": "this.queue.push",
+          "lineNumber": 66
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.clock",
+          "lineNumber": 70
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.queue.find",
+          "lineNumber": 76
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 77
+        },
+        {
+          "caller": "reserve",
+          "callee": "now.getTime",
+          "lineNumber": 84
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 85
+        },
+        {
+          "caller": "abandoned",
+          "callee": "this.clock",
+          "lineNumber": 95
+        },
+        {
+          "caller": "abandoned",
+          "callee": "this.queue.flatMap",
+          "lineNumber": 96
+        },
+        {
+          "caller": "abandoned",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 97
+        },
+        {
+          "caller": "renew",
+          "callee": "this.clock",
+          "lineNumber": 110
+        },
+        {
+          "caller": "renew",
+          "callee": "this.queue.find",
+          "lineNumber": 111
+        },
+        {
+          "caller": "renew",
+          "callee": "now.getTime",
+          "lineNumber": 120
+        },
+        {
+          "caller": "holding",
+          "callee": "this.holder",
+          "lineNumber": 126
+        },
+        {
+          "caller": "holding",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 127
+        },
+        {
+          "caller": "accept",
+          "callee": "this.close",
+          "lineNumber": 136
+        },
+        {
+          "caller": "accept",
+          "callee": "this.entries.push",
+          "lineNumber": 137
+        },
+        {
+          "caller": "accept",
+          "callee": "this.setStatus",
+          "lineNumber": 138
+        },
+        {
+          "caller": "accept",
+          "callee": "this.formatJobs.push",
+          "lineNumber": 139
+        },
+        {
+          "caller": "reject",
+          "callee": "this.close",
+          "lineNumber": 146
+        },
+        {
+          "caller": "reject",
+          "callee": "this.setStatus",
+          "lineNumber": 147
+        },
+        {
+          "caller": "reject",
+          "callee": "placeData",
+          "lineNumber": 147
+        },
+        {
+          "caller": "open",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 151
+        },
+        {
+          "caller": "open",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 153
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 158
+        },
+        {
+          "caller": "cancel",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 159
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.setStatus",
+          "lineNumber": 162
+        },
+        {
+          "caller": "cancel",
+          "callee": "stoppedStatusOf",
+          "lineNumber": 162
+        },
+        {
+          "caller": "cancel",
+          "callee": "placeData",
+          "lineNumber": 162
+        },
+        {
+          "caller": "awaitingFormat",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 169
+        },
+        {
+          "caller": "awaitingFormat",
+          "callee": "this.entries.filter((stored) => stored.taskId === requestId && stored.data.type === \"transcription\").at",
+          "lineNumber": 171
+        },
+        {
+          "caller": "awaitingFormat",
+          "callee": "this.entries.filter",
+          "lineNumber": 171
+        },
+        {
+          "caller": "finish",
+          "callee": "this.database.tasks.find",
+          "lineNumber": 189
+        },
+        {
+          "caller": "finish",
+          "callee": "this.setStatus",
+          "lineNumber": 191
+        },
+        {
+          "caller": "finish",
+          "callee": "placeData",
+          "lineNumber": 191
+        },
+        {
+          "caller": "finish",
+          "callee": "this.entries.push",
+          "lineNumber": 193
+        },
+        {
+          "caller": "progressOf",
+          "callee": "this.queue.find",
+          "lineNumber": 199
+        },
+        {
+          "caller": "entriesOf",
+          "callee": "this.entries.filter((entry) => entry.taskId === requestId).map",
+          "lineNumber": 204
+        },
+        {
+          "caller": "entriesOf",
+          "callee": "this.entries.filter",
+          "lineNumber": 204
+        },
+        {
+          "caller": "openJobs",
+          "callee": "this.queue.filter",
+          "lineNumber": 209
+        },
+        {
+          "caller": "holder",
+          "callee": "this.queue.find",
+          "lineNumber": 213
+        },
+        {
+          "caller": "close",
+          "callee": "this.holder",
+          "lineNumber": 219
+        },
+        {
+          "caller": "setStatus",
+          "callee": "this.database.tasks.map",
+          "lineNumber": 225
+        },
+        {
+          "caller": "setStatus",
+          "callee": "Task.rehydrate",
+          "lineNumber": 228
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/transcription-requests.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 183,
+      "nonEmptyLines": 165,
+      "functions": [
+        {
+          "name": "placeData",
+          "startLine": 55,
+          "endLine": 58,
+          "params": [
+            "where"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "TranscriptionNotRunningError",
+          "startLine": 170,
+          "endLine": 175,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "TranscriptionLeaseLostError",
+          "startLine": 178,
+          "endLine": 183,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TRANSCRIPTION_JOB",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "TRANSCRIPTION_FORMAT_JOB",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "TRANSCRIPTION_LEASE_MS",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "TRANSCRIPTION_MAX_ATTEMPTS",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "TRANSCRIPTION_DELIVERY_MAX_BYTES",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "placeData",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "TranscriptionNotRunningError",
+          "line": 170,
+          "isDefault": false
+        },
+        {
+          "name": "TranscriptionLeaseLostError",
+          "line": 178,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 172
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 180
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 8,
+        "functionCount": 1,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/transcription-worker.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 386,
+      "nonEmptyLines": 326,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 41,
+          "endLine": 64,
+          "params": []
+        },
+        {
+          "name": "bodyOf",
+          "startLine": 66,
+          "endLine": 67,
+          "params": [
+            "kit",
+            "artifactId"
+          ]
+        },
+        {
+          "name": "queued",
+          "startLine": 70,
+          "endLine": 72,
+          "params": [
+            "kit",
+            "url",
+            "user"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "createTasksKit",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setup",
+          "callee": "current.getTime",
+          "lineNumber": 61
+        },
+        {
+          "caller": "bodyOf",
+          "callee": "kit.artifactRepository.findById",
+          "lineNumber": 67
+        },
+        {
+          "caller": "queued",
+          "callee": "kit.request.execute",
+          "lineNumber": 71
+        },
+        {
+          "caller": "abandon",
+          "callee": "kit.worker.reserve",
+          "lineNumber": 143
+        },
+        {
+          "caller": "abandon",
+          "callee": "kit.advance",
+          "lineNumber": 145
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 128,
+      "nonEmptyLines": 119,
+      "classes": [
+        {
+          "name": "TranscriptionWorkerUseCase",
+          "startLine": 41,
+          "endLine": 128,
+          "methods": [
+            "constructor",
+            "reserve",
+            "renew",
+            "deliver",
+            "fail"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TranscriptionWorkerUseCase",
+          "line": 41,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "reserve",
+          "callee": "this.requests.abandoned",
+          "lineNumber": 52
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.fail",
+          "lineNumber": 53
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.requests.reserve",
+          "lineNumber": 55
+        },
+        {
+          "caller": "reserve",
+          "callee": "reserved.leaseExpiresAt.toISOString",
+          "lineNumber": 61
+        },
+        {
+          "caller": "renew",
+          "callee": "this.requests.renew",
+          "lineNumber": 66
+        },
+        {
+          "caller": "renew",
+          "callee": "renewed.leaseExpiresAt.toISOString",
+          "lineNumber": 72
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.requests.holding",
+          "lineNumber": 76
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.fail",
+          "lineNumber": 79
+        },
+        {
+          "caller": "deliver",
+          "callee": "Buffer.byteLength",
+          "lineNumber": 80
+        },
+        {
+          "caller": "deliver",
+          "callee": "JSON.stringify",
+          "lineNumber": 80
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.fail",
+          "lineNumber": 81
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.batchWriter.commit",
+          "lineNumber": 85
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.requests.accept",
+          "lineNumber": 90
+        },
+        {
+          "caller": "fail",
+          "callee": "composeRequestArticle",
+          "lineNumber": 107
+        },
+        {
+          "caller": "fail",
+          "callee": "this.gate.place",
+          "lineNumber": 109
+        },
+        {
+          "caller": "fail",
+          "callee": "this.requests.reject",
+          "lineNumber": 116
+        },
+        {
+          "caller": "fail",
+          "callee": "this.clock",
+          "lineNumber": 121
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/video-article.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 23,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

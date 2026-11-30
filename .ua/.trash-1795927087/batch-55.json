@@ -1,0 +1,236 @@
+{
+  "nodes": [
+    {
+      "id": "file:packages/theme/src/motion.ts",
+      "type": "file",
+      "name": "motion.ts",
+      "summary": "Fonte da verdade dos tempos de animação compartilhados entre web e Android. Define `MOTION_SCALE`, o mapa `motionDesign` com todos os tokens de desenho em milissegundos e o objeto `motion` já na escala.",
+      "tags": ["design-tokens", "animation", "theme", "fonte-da-verdade", "shared-package"],
+      "complexity": "moderate",
+      "filePath": "packages/theme/src/motion.ts"
+    },
+    {
+      "id": "function:packages/theme/src/motion.ts:motionMs",
+      "type": "function",
+      "name": "motionMs",
+      "summary": "Converte um tempo de desenho para o tempo final aplicado, multiplicando pela escala (padrão `MOTION_SCALE`) e arredondando ao milissegundo. É usado tanto para montar o objeto `motion` quanto pelas telas que precisam de um tempo avulso.",
+      "tags": ["animation", "conversao-de-tempo", "utility", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 96, "end": 98 }
+    },
+    {
+      "id": "file:scripts/theme/generate-motion.ts",
+      "type": "file",
+      "name": "generate-motion.ts",
+      "summary": "Script de geração que lê os tokens de `packages/theme/src/motion.ts` e escreve `apps/web/src/styles/motion.css` e o `Motion.kt` do app Android, garantindo que as três cópias fiquem idênticas. Também expõe o modo `--check`, usado nos testes para detectar arquivos gerados desatualizados.",
+      "tags": ["codegen", "script", "animation", "design-tokens", "build-tooling"],
+      "complexity": "moderate",
+      "filePath": "scripts/theme/generate-motion.ts"
+    },
+    {
+      "id": "function:scripts/theme/generate-motion.ts:cssPropertyOf",
+      "type": "function",
+      "name": "cssPropertyOf",
+      "summary": "Traduz o nome de um token de movimento para o nome da custom property CSS correspondente, aplicando kebab-case e prefixando com `--motion-`.",
+      "tags": ["codegen", "css", "naming", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 26, "end": 28 }
+    },
+    {
+      "id": "function:scripts/theme/generate-motion.ts:kotlinConstantOf",
+      "type": "function",
+      "name": "kotlinConstantOf",
+      "summary": "Traduz o nome de um token de movimento para a constante Kotlin equivalente em SCREAMING_SNAKE_CASE, usada no `Motion.kt` gerado.",
+      "tags": ["codegen", "kotlin", "naming", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 31, "end": 33 }
+    },
+    {
+      "id": "function:scripts/theme/generate-motion.ts:renderMotionCss",
+      "type": "function",
+      "name": "renderMotionCss",
+      "summary": "Monta o conteúdo do `motion.css` com as custom properties de cada tempo compartilhado, mais o valor de `--motion-scale`.",
+      "tags": ["codegen", "css", "animation", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 37, "end": 47 }
+    },
+    {
+      "id": "function:scripts/theme/generate-motion.ts:renderMotionKotlin",
+      "type": "function",
+      "name": "renderMotionKotlin",
+      "summary": "Monta o arquivo `Motion.kt` do app Android: constantes em milissegundos com comentário do tempo de desenho, além da escala e dos helpers de mola e de conversão de tempo.",
+      "tags": ["codegen", "kotlin", "animation", "exported"],
+      "complexity": "moderate",
+      "lineRange": { "start": 49, "end": 84 }
+    },
+    {
+      "id": "function:scripts/theme/generate-motion.ts:generateMotion",
+      "type": "function",
+      "name": "generateMotion",
+      "summary": "Escreve em disco os dois artefatos gerados (CSS e Kotlin), criando os diretórios necessários. É o caminho executado por `pnpm generate:motion`.",
+      "tags": ["codegen", "filesystem", "build-tooling", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 91, "end": 96 }
+    },
+    {
+      "id": "function:scripts/theme/generate-motion.ts:checkMotion",
+      "type": "function",
+      "name": "checkMotion",
+      "summary": "Compara o conteúdo dos arquivos gerados em disco com o que o gerador produziria agora e falha quando há divergência. Alimenta o modo `--check` e o teste de sincronia do pacote de tema.",
+      "tags": ["codegen", "verificacao", "ci-cd", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 98, "end": 106 }
+    },
+    {
+      "id": "file:packages/theme/src/motion.test.ts",
+      "type": "file",
+      "name": "motion.test.ts",
+      "summary": "Testes do sistema de movimento: conferem que cada token é o tempo de desenho na escala, que os arquivos gerados estão em dia e que nenhum CSS do web ou Kotlin do app usa tempo de transição fora da escala.",
+      "tags": ["test", "animation", "design-tokens", "guardrail", "vitest"],
+      "complexity": "moderate",
+      "filePath": "packages/theme/src/motion.test.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:packages/theme/src/motion.ts",
+      "target": "function:packages/theme/src/motion.ts:motionMs",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/motion.ts",
+      "target": "function:packages/theme/src/motion.ts:motionMs",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:cssPropertyOf",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:cssPropertyOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:kotlinConstantOf",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:kotlinConstantOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:renderMotionCss",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:renderMotionCss",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:renderMotionKotlin",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:renderMotionKotlin",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:generateMotion",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:generateMotion",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:checkMotion",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "function:scripts/theme/generate-motion.ts:checkMotion",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/motion.test.ts",
+      "target": "file:packages/theme/src/motion.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "file:packages/theme/src/motion.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/motion.ts",
+      "target": "file:packages/theme/src/motion.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "file:packages/theme/src/motion.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:packages/theme/src/motion.test.ts",
+      "target": "file:scripts/theme/generate-motion.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/theme/generate-motion.ts",
+      "target": "file:packages/theme/src/motion.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

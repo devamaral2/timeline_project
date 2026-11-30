@@ -1,0 +1,993 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "type": "file",
+      "name": "ChatInfoSection.tsx",
+      "summary": "Seção de metadados de uma tarefa de chat: provedor, projeto, momento, tags e estado da requisição.",
+      "tags": [
+        "component",
+        "task-detail",
+        "chat",
+        "metadata"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/ChatInfoSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/ChatInfoSection.tsx:ChatInfoSection",
+      "type": "function",
+      "name": "ChatInfoSection",
+      "summary": "Exibe provedor, projeto, tags e estado da requisição de chat.",
+      "tags": [
+        "component",
+        "chat",
+        "metadata"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        27,
+        54
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "type": "file",
+      "name": "ChatTaskDetailView.tsx",
+      "summary": "Tela de detalhe de uma tarefa de chat, combinando cabeçalho de agente, informações e conversa, com pull-to-refresh.",
+      "tags": [
+        "component",
+        "task-detail",
+        "chat",
+        "composition"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/ChatTaskDetailView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/ChatTaskDetailView.tsx:ChatTaskDetailView",
+      "type": "function",
+      "name": "ChatTaskDetailView",
+      "summary": "Compõe o detalhe de uma tarefa de chat com cabeçalho, informações e conversa.",
+      "tags": [
+        "component",
+        "chat",
+        "composition"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        29,
+        62
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/EditField.tsx",
+      "type": "file",
+      "name": "EditField.tsx",
+      "summary": "Campo de formulário com rótulo e mensagem de erro, reutilizado nas telas de edição de tarefa.",
+      "tags": [
+        "component",
+        "form",
+        "field",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/EditField.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/EditField.tsx:EditField",
+      "type": "function",
+      "name": "EditField",
+      "summary": "Envolve um controle de formulário com rótulo e mensagem de erro.",
+      "tags": [
+        "component",
+        "form",
+        "field"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        18
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "type": "file",
+      "name": "TaskAddVideo.tsx",
+      "summary": "Formulário inline para adicionar um vídeo do YouTube a uma tarefa e solicitar a transcrição correspondente.",
+      "tags": [
+        "component",
+        "form",
+        "youtube",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskAddVideo.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskAddVideo.tsx:TaskAddVideo",
+      "type": "function",
+      "name": "TaskAddVideo",
+      "summary": "Formulário de link do YouTube que valida a URL e solicita a transcrição.",
+      "tags": [
+        "component",
+        "form",
+        "youtube"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        24,
+        108
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx",
+      "type": "file",
+      "name": "TaskArtifactsSection.test.tsx",
+      "summary": "Testes da seção de artefatos de uma tarefa, cobrindo a listagem e a abertura dos artefatos.",
+      "tags": [
+        "test",
+        "task-detail",
+        "artifacts"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "type": "file",
+      "name": "TaskArtifactsSection.tsx",
+      "summary": "Seção de artefatos da tarefa: lista artefatos em ordem com conteúdo inline, permite adicionar artefatos e pedir transcrição de vídeo, além de resumir leitura diária e calorias.",
+      "tags": [
+        "component",
+        "task-detail",
+        "artifacts",
+        "inline-content"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskArtifactsSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:TaskArtifactsSection",
+      "type": "function",
+      "name": "TaskArtifactsSection",
+      "summary": "Lista os artefatos da tarefa e resume leitura diária e calorias de refeições.",
+      "tags": [
+        "component",
+        "artifacts",
+        "section"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        73,
+        96
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:AddArtifact",
+      "type": "function",
+      "name": "AddArtifact",
+      "summary": "Seletor de origem para adicionar um novo artefato à tarefa.",
+      "tags": [
+        "component",
+        "artifacts",
+        "picker"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        99,
+        118
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:ArtifactRow",
+      "type": "function",
+      "name": "ArtifactRow",
+      "summary": "Linha de artefato com conteúdo inline expansível conforme o tipo.",
+      "tags": [
+        "component",
+        "artifacts",
+        "list-row"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        126,
+        167
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "type": "file",
+      "name": "TaskChoice.tsx",
+      "summary": "Seletor acessível em formato de combobox com lista de opções, usado nos cabeçalhos de detalhe para trocar status, prioridade e situação.",
+      "tags": [
+        "component",
+        "form",
+        "select",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskChoice.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskChoice.tsx:TaskChoice",
+      "type": "function",
+      "name": "TaskChoice",
+      "summary": "Combobox controlado com gatilho, lista de opções e fechamento por dismiss externo.",
+      "tags": [
+        "component",
+        "select",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        32,
+        64
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskChoice.tsx:TaskChoiceList",
+      "type": "function",
+      "name": "TaskChoiceList",
+      "summary": "Lista de opções reutilizável do TaskChoice, com classe e rótulo configuráveis.",
+      "tags": [
+        "component",
+        "select",
+        "list"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        82,
+        94
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "type": "file",
+      "name": "TaskCreateRoute.tsx",
+      "summary": "Rota de criação de tarefa que lê o tipo da query string, renderiza a tela de edição e decide voltar ou substituir a navegação ao sair.",
+      "tags": [
+        "route",
+        "task-detail",
+        "navigation",
+        "create"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/TaskCreateRoute.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskCreateRoute.tsx:TaskCreateRoute",
+      "type": "function",
+      "name": "TaskCreateRoute",
+      "summary": "Rota de criação que delega à tela de edição e trata a saída da navegação.",
+      "tags": [
+        "route",
+        "navigation",
+        "create"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        12,
+        20
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "type": "file",
+      "name": "TaskDetailHeader.tsx",
+      "summary": "Cabeçalho do detalhe de tarefa humana com marca de tipo, status editável e escolha de prioridade.",
+      "tags": [
+        "component",
+        "task-detail",
+        "header",
+        "status",
+        "priority"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskDetailHeader.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:TaskDetailHeader",
+      "type": "function",
+      "name": "TaskDetailHeader",
+      "summary": "Cabeçalho com marca de tipo, status e prioridade da tarefa.",
+      "tags": [
+        "component",
+        "header",
+        "status"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        30,
+        54
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:HumanStatus",
+      "type": "function",
+      "name": "HumanStatus",
+      "summary": "Seletor de status humano da tarefa com opções derivadas do estado atual.",
+      "tags": [
+        "component",
+        "status",
+        "select"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        56,
+        79
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:PriorityChoice",
+      "type": "function",
+      "name": "PriorityChoice",
+      "summary": "Seletor de prioridade com ordem fixa e opções desabilitadas durante o salvamento.",
+      "tags": [
+        "component",
+        "priority",
+        "select"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        81,
+        99
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "type": "file",
+      "name": "TaskDetailView.tsx",
+      "summary": "Tela de detalhe de tarefa humana: carrega cabeçalho, artefatos, hierarquia, requisições e informações, salva alterações e trata a exclusão.",
+      "tags": [
+        "screen",
+        "task-detail",
+        "crud",
+        "composition"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskDetailView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskDetailView.tsx:TaskDetailView",
+      "type": "function",
+      "name": "TaskDetailView",
+      "summary": "Coordena carregamento, edição, artefatos, requisições e exclusão da tarefa.",
+      "tags": [
+        "component",
+        "screen",
+        "crud"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        41,
+        143
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/ChatInfoSection.tsx:ChatInfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/ChatInfoSection.tsx:ChatInfoSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "function:apps/web/src/components/task-detail/ChatTaskDetailView.tsx:ChatTaskDetailView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "function:apps/web/src/components/task-detail/ChatTaskDetailView.tsx:ChatTaskDetailView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/EditField.tsx",
+      "target": "function:apps/web/src/components/task-detail/EditField.tsx:EditField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/EditField.tsx",
+      "target": "function:apps/web/src/components/task-detail/EditField.tsx:EditField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskAddVideo.tsx:TaskAddVideo",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskAddVideo.tsx:TaskAddVideo",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:TaskArtifactsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:TaskArtifactsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:AddArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskArtifactsSection.tsx:ArtifactRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskChoice.tsx:TaskChoice",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskChoice.tsx:TaskChoice",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskChoice.tsx:TaskChoiceList",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskChoice.tsx:TaskChoiceList",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskCreateRoute.tsx:TaskCreateRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskCreateRoute.tsx:TaskCreateRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:TaskDetailHeader",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:TaskDetailHeader",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:HumanStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskDetailHeader.tsx:PriorityChoice",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskDetailView.tsx:TaskDetailView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskDetailView.tsx:TaskDetailView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/components/hub/hermes-chat-marks.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/components/hub/provider-marks.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/AgentTaskHeader.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/ChatConversationSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/ChatInfoSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/use-agent-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/ChatTaskDetailView.tsx",
+      "target": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/EditField.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/EditField.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-edit-recurrence.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-add-video.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-relations.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/components/ui/controls.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/lib/api/transcription.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "target": "file:apps/web/src/lib/transcription/texts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx",
+      "target": "file:apps/web/src/lib/notes/summary-cards.samples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/notes/ArtifactContent.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskMealContent.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-artifacts.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-relations.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/ui/type-icons.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskCreateRoute.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskChoice.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/task-priority-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskDetailHeader.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskHierarchySection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskInfoSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/components/tasks/DeleteTaskDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskArtifactsSection.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

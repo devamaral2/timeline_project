@@ -1,0 +1,249 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/server/api-documentation.test.ts",
+      "type": "file",
+      "name": "api-documentation.test.ts",
+      "filePath": "apps/api/src/server/api-documentation.test.ts",
+      "summary": "Testa a geração da documentação OpenAPI e da página HTML a partir das operações declaradas, comparando com as rotas realmente registradas no Fastify.",
+      "complexity": "moderate",
+      "tags": [
+        "test",
+        "openapi",
+        "documentation",
+        "server"
+      ]
+    },
+    {
+      "id": "file:apps/api/src/server/api-documentation.ts",
+      "type": "file",
+      "name": "api-documentation.ts",
+      "filePath": "apps/api/src/server/api-documentation.ts",
+      "summary": "Constrói o documento OpenAPI 3 a partir das operações declaradas, incluindo schemas Zod, parâmetros e respostas, e renderiza a página HTML de referência com cache.",
+      "complexity": "moderate",
+      "tags": [
+        "openapi",
+        "documentation",
+        "schema",
+        "server"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/api-documentation.ts:describeOperation",
+      "type": "function",
+      "name": "describeOperation",
+      "filePath": "apps/api/src/server/api-documentation.ts",
+      "lineRange": [
+        81,
+        92
+      ],
+      "summary": "Descreve uma operação declarada como operação OpenAPI, com parâmetros de query e caminho, corpo e respostas.",
+      "complexity": "moderate",
+      "tags": [
+        "openapi",
+        "mapper",
+        "documentation"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/api-documentation.ts:apiOpenApiDocument",
+      "type": "function",
+      "name": "apiOpenApiDocument",
+      "filePath": "apps/api/src/server/api-documentation.ts",
+      "lineRange": [
+        95,
+        136
+      ],
+      "summary": "Monta o documento OpenAPI 3 completo a partir das operações declaradas e converte os schemas Zod para JSON Schema.",
+      "complexity": "moderate",
+      "tags": [
+        "openapi",
+        "generator",
+        "documentation"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/api-documentation.ts:apiDocumentationHtml",
+      "type": "function",
+      "name": "apiDocumentationHtml",
+      "filePath": "apps/api/src/server/api-documentation.ts",
+      "lineRange": [
+        143,
+        150
+      ],
+      "summary": "Renderiza a referência HTML da API a partir do documento OpenAPI gerado.",
+      "complexity": "moderate",
+      "tags": [
+        "documentation",
+        "html",
+        "renderer"
+      ]
+    },
+    {
+      "id": "function:apps/api/src/server/api-documentation.ts:documentationFor",
+      "type": "function",
+      "name": "documentationFor",
+      "filePath": "apps/api/src/server/api-documentation.ts",
+      "lineRange": [
+        158,
+        167
+      ],
+      "summary": "Gera ou reaproveita em cache o documento OpenAPI e o HTML para um conjunto de operações.",
+      "complexity": "moderate",
+      "tags": [
+        "documentation",
+        "cache",
+        "openapi"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/server/api-documentation.test.ts",
+      "target": "file:apps/api/src/common/openapi-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.test.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.test.ts",
+      "target": "file:apps/api/src/server/api-documentation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.test.ts",
+      "target": "file:apps/api/src/server/declared-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "file:apps/api/src/common/openapi-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "file:apps/api/src/server/declared-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:describeOperation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:describeOperation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:apiOpenApiDocument",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:apiOpenApiDocument",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:apiDocumentationHtml",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:apiDocumentationHtml",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:documentationFor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "function:apps/api/src/server/api-documentation.ts:documentationFor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/server/api-documentation.ts",
+      "target": "file:apps/api/src/server/api-documentation.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/api-documentation.ts:documentationFor",
+      "target": "function:apps/api/src/server/api-documentation.ts:apiOpenApiDocument",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/api-documentation.ts:documentationFor",
+      "target": "function:apps/api/src/server/api-documentation.ts:apiDocumentationHtml",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/server/api-documentation.ts:apiOpenApiDocument",
+      "target": "function:apps/api/src/server/api-documentation.ts:describeOperation",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

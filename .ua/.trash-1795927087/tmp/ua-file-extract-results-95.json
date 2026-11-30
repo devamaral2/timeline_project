@@ -1,0 +1,759 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-agents.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 25,
+      "nonEmptyLines": 25,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-no-parent.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 317,
+      "nonEmptyLines": 317,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 339,
+      "nonEmptyLines": 339,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-trabalho.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 77,
+      "nonEmptyLines": 77,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-situation-bookmarked.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 23,
+      "nonEmptyLines": 23,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 17
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-situation-names.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 14,
+      "nonEmptyLines": 14,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-situation-reviewed.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 23,
+      "nonEmptyLines": 23,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 17
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-agents-finished.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-grouping.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 555,
+      "nonEmptyLines": 555,
+      "sections": [
+        {
+          "heading": "cards",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "agendaCardIds",
+          "level": 1,
+          "line": 504
+        },
+        {
+          "heading": "idsByDay",
+          "level": 1,
+          "line": 522
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-1.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 145,
+      "nonEmptyLines": 145,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "nextCursor",
+          "level": 1,
+          "line": 144
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-2.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 252,
+      "nonEmptyLines": 252,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-doing.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-window.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 63,
+      "nonEmptyLines": 63,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "todayKey",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "weekDays",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "from",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "to",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "idsByDay",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "pageOneIds",
+          "level": 1,
+          "line": 42
+        },
+        {
+          "heading": "pageTwoIds",
+          "level": 1,
+          "line": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-agent-model.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 157,
+      "nonEmptyLines": 157,
+      "sections": [
+        {
+          "heading": "items",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-card-text.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 669,
+      "nonEmptyLines": 669,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cards",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "expected",
+          "level": 1,
+          "line": 505
+        },
+        {
+          "heading": "elapsed",
+          "level": 1,
+          "line": 639
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/tasks-status-change.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 645,
+      "nonEmptyLines": 645,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "patches",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "options",
+          "level": 1,
+          "line": 523
+        },
+        {
+          "heading": "openAgent",
+          "level": 1,
+          "line": 548
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/theme-tokens.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 76,
+      "nonEmptyLines": 76,
+      "sections": [
+        {
+          "heading": "dark",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "light",
+          "level": 1,
+          "line": 39
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/timeline-cases.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 4135,
+      "nonEmptyLines": 4135,
+      "sections": [
+        {
+          "heading": "timeZone",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "dayKeyOf",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "zonedDayStart",
+          "level": 1,
+          "line": 107
+        },
+        {
+          "heading": "zonedDayEnd",
+          "level": 1,
+          "line": 193
+        },
+        {
+          "heading": "zonedTimeAt",
+          "level": 1,
+          "line": 279
+        },
+        {
+          "heading": "shiftDayKey",
+          "level": 1,
+          "line": 771
+        },
+        {
+          "heading": "formatTime",
+          "level": 1,
+          "line": 1655
+        },
+        {
+          "heading": "briefDate",
+          "level": 1,
+          "line": 1759
+        },
+        {
+          "heading": "shortDate",
+          "level": 1,
+          "line": 1845
+        },
+        {
+          "heading": "longDate",
+          "level": 1,
+          "line": 1931
+        },
+        {
+          "heading": "weekday",
+          "level": 1,
+          "line": 2017
+        },
+        {
+          "heading": "dayNumber",
+          "level": 1,
+          "line": 2103
+        },
+        {
+          "heading": "mediumDate",
+          "level": 1,
+          "line": 2189
+        },
+        {
+          "heading": "relativeDayLabel",
+          "level": 1,
+          "line": 2275
+        },
+        {
+          "heading": "weekOf",
+          "level": 1,
+          "line": 2319
+        },
+        {
+          "heading": "weekdayIndexOf",
+          "level": 1,
+          "line": 2517
+        },
+        {
+          "heading": "dayKeyRange",
+          "level": 1,
+          "line": 2603
+        },
+        {
+          "heading": "monthGridOf",
+          "level": 1,
+          "line": 2643
+        },
+        {
+          "heading": "shiftMonthKey",
+          "level": 1,
+          "line": 3331
+        },
+        {
+          "heading": "monthLabel",
+          "level": 1,
+          "line": 3823
+        },
+        {
+          "heading": "isSameMonth",
+          "level": 1,
+          "line": 3909
+        },
+        {
+          "heading": "taskDayKeysOf",
+          "level": 1,
+          "line": 3932
+        },
+        {
+          "heading": "toIsoMillis",
+          "level": 1,
+          "line": 4031
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 23
+      }
+    }
+  ]
+}

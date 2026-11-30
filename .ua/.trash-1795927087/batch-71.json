@@ -1,0 +1,91 @@
+{
+  "nodes": [
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "type": "document",
+      "name": "README.md (tickets do Android reconstruído)",
+      "summary": "Índice dos 23 tickets que dividem a spec do app Android reconstruído a partir do web. Fixa as regras comuns a todo ticket (fonte da verdade, skill obrigatória, escopo proibido, estratégia de testes, concorrência, polling, paridade) e a tabela de ordem e bloqueios.",
+      "complexity": "moderate",
+      "tags": ["documentation", "planning", "mobile-android", "tickets", "parity"],
+      "filePath": ".scratch/android-reconstruido-do-web/issues/README.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/21-configuracoes-e-sair.md",
+      "type": "document",
+      "name": "21: Configurações e sair",
+      "summary": "Ticket concluído que descreve a tela de configurações do chat no app Android: alternância de tema (sistema/claro/escuro) persistida em DataStore e o logout via POST /auth/logout com limpeza de sessão e cancelamento de lembretes.",
+      "complexity": "simple",
+      "tags": ["documentation", "mobile-android", "settings", "authentication", "theme"],
+      "filePath": ".scratch/android-reconstruido-do-web/issues/21-configuracoes-e-sair.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md",
+      "type": "document",
+      "name": "22: Lembretes como notificações do Android",
+      "summary": "Ticket concluído sobre entregar os lembretes das tarefas como notificações do Android: cálculo de offsets portado do TypeScript, agendamento com AlarmManager exato, janela de atraso de 1 hora, reagendamento em boot/sincronização e abertura do detalhe ao tocar.",
+      "complexity": "simple",
+      "tags": ["documentation", "mobile-android", "notifications", "alarm-manager", "scheduling"],
+      "filePath": ".scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md"
+    },
+    {
+      "id": "document:.scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md",
+      "type": "document",
+      "name": "23: Feed de notificações no chat",
+      "summary": "Ticket concluído do feed /notificacoes do chat, que lista lembretes vencidos nas últimas 24 horas e os próximos usando o mesmo cálculo do ticket 22, com toque abrindo o detalhe da tarefa e estado vazio equivalente ao web.",
+      "complexity": "simple",
+      "tags": ["documentation", "mobile-android", "notifications", "feed", "chat"],
+      "filePath": ".scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/21-configuracoes-e-sair.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/21-configuracoes-e-sair.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md",
+      "target": "document:.scratch/android-reconstruido-do-web/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

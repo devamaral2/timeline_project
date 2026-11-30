@@ -1,0 +1,554 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/api/tasks.test.ts",
+      "type": "file",
+      "name": "tasks.test.ts",
+      "summary": "Testes do cliente HTTP de tarefas: cobre agenda, tarefas rastreadas, criação com chave de idempotência e erros, usando um fake de API instalado no fetch autenticado.",
+      "tags": [
+        "testes",
+        "cliente-http",
+        "tarefas",
+        "fake-api",
+        "vitest"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/lib/api/tasks.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "file",
+      "name": "tasks.ts",
+      "summary": "Cliente HTTP das rotas de tarefas da web: monta URLs a partir de `tasksRoutes` e expõe listagem da agenda, tarefas rastreadas, CRUD, mudança de situação, sugestão de tags e geração de chave de idempotência.",
+      "tags": [
+        "cliente-http",
+        "api",
+        "tarefas",
+        "idempotencia",
+        "agenda"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/api/tasks.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/api/tasks.ts:listAgenda",
+      "type": "function",
+      "name": "listAgenda",
+      "summary": "Busca os itens da agenda para uma janela de datas, acumulando as páginas retornadas pela API.",
+      "tags": [
+        "agenda",
+        "paginacao",
+        "requisicao"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 49,
+        "end": 60
+      },
+      "filePath": "apps/web/src/lib/api/tasks.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/api/tasks.ts:listTrackedTasks",
+      "type": "function",
+      "name": "listTrackedTasks",
+      "summary": "Lista tarefas rastreadas aplicando os filtros recebidos na query string.",
+      "tags": [
+        "tarefas",
+        "filtros",
+        "requisicao"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 62,
+        "end": 76
+      },
+      "filePath": "apps/web/src/lib/api/tasks.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/api/tasks.ts:createTask",
+      "type": "function",
+      "name": "createTask",
+      "summary": "Cria uma tarefa enviando o input e a chave de idempotência opcional no cabeçalho.",
+      "tags": [
+        "criacao",
+        "idempotencia",
+        "mutacao"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 79,
+        "end": 88
+      },
+      "filePath": "apps/web/src/lib/api/tasks.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/transcription.ts",
+      "type": "file",
+      "name": "transcription.ts",
+      "summary": "Pequeno cliente que solicita a transcrição de uma URL de vídeo, delegando a chamada autenticada ao `apiRequest`.",
+      "tags": [
+        "cliente-http",
+        "transcricao",
+        "api",
+        "requisicao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/api/transcription.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/artifacts/artifact-actor.test.ts",
+      "type": "file",
+      "name": "artifact-actor.test.ts",
+      "summary": "Teste que verifica a classificação do ator de cada artefato (agente de IA ou humano) a partir do tipo do artefato.",
+      "tags": [
+        "testes",
+        "artefatos",
+        "ator",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/artifacts/artifact-actor.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/artifacts/artifact-drawers.test.ts",
+      "type": "file",
+      "name": "artifact-drawers.test.ts",
+      "summary": "Testes da montagem das gavetas de artefatos e dos fatos exibidos em cada linha, incluindo refeições e arquivos ausentes do agente.",
+      "tags": [
+        "testes",
+        "artefatos",
+        "gavetas",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/artifacts/artifact-drawers.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "type": "file",
+      "name": "artifact-drawers.ts",
+      "summary": "Agrupa artefatos por tipo em gavetas colapsáveis, decide quais começam abertas e deriva os fatos (horário, duração, valores) mostrados em cada linha da gaveta.",
+      "tags": [
+        "artefatos",
+        "gavetas",
+        "apresentacao",
+        "agrupamento"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/artifacts/artifact-drawers.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactDrawersOf",
+      "type": "function",
+      "name": "artifactDrawersOf",
+      "summary": "Distribui os artefatos nas gavetas conhecidas, na ordem canônica de tipos, descartando gavetas vazias.",
+      "tags": [
+        "artefatos",
+        "agrupamento",
+        "gavetas"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 41,
+        "end": 46
+      },
+      "filePath": "apps/web/src/lib/artifacts/artifact-drawers.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactRowFacts",
+      "type": "function",
+      "name": "artifactRowFacts",
+      "summary": "Monta os fatos textuais de cada tipo de artefato (calorias, macros, treinos, duração, descrição) para a linha da gaveta.",
+      "tags": [
+        "artefatos",
+        "fatos",
+        "formatacao",
+        "apresentacao"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 80,
+        "end": 116
+      },
+      "filePath": "apps/web/src/lib/artifacts/artifact-drawers.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "file",
+      "name": "artifact-model.ts",
+      "summary": "Modelo de apresentação dos artefatos: ordem canônica dos tipos, rótulos em pt-BR, tipo visual, ator do artefato, agenda de sono e rótulo de contagem.",
+      "tags": [
+        "artefatos",
+        "modelo",
+        "rotulos",
+        "apresentacao"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/artifacts/artifact-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/artifacts/artifact-model.ts:sleepAgendaOfArtifact",
+      "type": "function",
+      "name": "sleepAgendaOfArtifact",
+      "summary": "Localiza a tarefa de sono correspondente ao artefato e deriva a linha de data e a duração em minutos.",
+      "tags": [
+        "artefatos",
+        "sono",
+        "duracao"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 63,
+        "end": 70
+      },
+      "filePath": "apps/web/src/lib/artifacts/artifact-model.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/dates/day-labels.ts",
+      "type": "file",
+      "name": "day-labels.ts",
+      "summary": "Helpers de rótulo de data em pt-BR que normalizam a chave do dia para o meio-dia UTC antes de formatar com `Intl.DateTimeFormat`.",
+      "tags": [
+        "datas",
+        "formatacao",
+        "pt-br",
+        "utilitario"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/dates/day-labels.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/dates/day-labels.ts:weekdayDate",
+      "type": "function",
+      "name": "weekdayDate",
+      "summary": "Formata a chave do dia como dia da semana por extenso com dia e mês em pt-BR.",
+      "tags": [
+        "datas",
+        "formatacao",
+        "pt-br"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 7,
+        "end": 9
+      },
+      "filePath": "apps/web/src/lib/dates/day-labels.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/dates/day-labels.ts:briefDate",
+      "type": "function",
+      "name": "briefDate",
+      "summary": "Gera a data compacta do brief (dia da semana abreviado, dia e mês) sem o ponto final.",
+      "tags": [
+        "datas",
+        "formatacao",
+        "brief"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 12,
+        "end": 14
+      },
+      "filePath": "apps/web/src/lib/dates/day-labels.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/entity-edit/entity-edit-target.test.ts",
+      "type": "file",
+      "name": "entity-edit-target.test.ts",
+      "summary": "Testes que definem quais formatos de artefato abrem a edição de entidade e como o artefato é mapeado para o tipo editável.",
+      "tags": [
+        "testes",
+        "edicao",
+        "artefatos",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/entity-edit/entity-edit-target.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "type": "file",
+      "name": "entity-edit-target.ts",
+      "summary": "Decide o alvo de edição de um artefato (tipo de entidade e rótulo) e reconhece o comando de texto `/model`.",
+      "tags": [
+        "edicao",
+        "artefatos",
+        "regras",
+        "comando"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/entity-edit/entity-edit-target.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/entity-edit/entity-edit-target.ts:editEntityTypeOfArtifact",
+      "type": "function",
+      "name": "editEntityTypeOfArtifact",
+      "summary": "Mapeia o tipo do artefato para o tipo de entidade editável, ignorando artefatos de texto livre.",
+      "tags": [
+        "edicao",
+        "artefatos",
+        "mapeamento"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 30,
+        "end": 44
+      },
+      "filePath": "apps/web/src/lib/entity-edit/entity-edit-target.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/lib/api/tasks.test.ts",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.test.ts",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.test.ts",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.test.ts",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "function:apps/web/src/lib/api/tasks.ts:listAgenda",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "function:apps/web/src/lib/api/tasks.ts:listAgenda",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "function:apps/web/src/lib/api/tasks.ts:listTrackedTasks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "function:apps/web/src/lib/api/tasks.ts:listTrackedTasks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "function:apps/web/src/lib/api/tasks.ts:createTask",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "function:apps/web/src/lib/api/tasks.ts:createTask",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/transcription.ts",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-actor.test.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.test.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactDrawersOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactDrawersOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactRowFacts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactRowFacts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "file:apps/web/src/lib/tasks/task-detail-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "target": "function:apps/web/src/lib/artifacts/artifact-model.ts:sleepAgendaOfArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "target": "function:apps/web/src/lib/artifacts/artifact-model.ts:sleepAgendaOfArtifact",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "target": "file:apps/web/src/lib/tasks/task-detail-format.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/dates/day-labels.ts",
+      "target": "function:apps/web/src/lib/dates/day-labels.ts:weekdayDate",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/dates/day-labels.ts",
+      "target": "function:apps/web/src/lib/dates/day-labels.ts:weekdayDate",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/dates/day-labels.ts",
+      "target": "function:apps/web/src/lib/dates/day-labels.ts:briefDate",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/dates/day-labels.ts",
+      "target": "function:apps/web/src/lib/dates/day-labels.ts:briefDate",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/entity-edit/entity-edit-target.test.ts",
+      "target": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "target": "function:apps/web/src/lib/entity-edit/entity-edit-target.ts:editEntityTypeOfArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "target": "function:apps/web/src/lib/entity-edit/entity-edit-target.ts:editEntityTypeOfArtifact",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/api/tasks.ts",
+      "target": "file:apps/web/src/lib/api/tasks.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-actor.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-drawers.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "target": "file:apps/web/src/lib/entity-edit/entity-edit-target.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/lib/artifacts/artifact-drawers.ts:artifactRowFacts",
+      "target": "function:apps/web/src/lib/notes/notes-model.ts:whenLabel",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

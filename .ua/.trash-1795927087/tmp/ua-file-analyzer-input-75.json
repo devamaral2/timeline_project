@@ -1,0 +1,91 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".scratch/web-no-banco-novo/issues/41-chat-com-o-hermes.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/42-chat-recupera-pedidos-em-aberto.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/43-barra-de-edicao-com-ia.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/44-voz-vira-pedido.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/45-detalhe-do-agente-base.md",
+      "language": "markdown",
+      "sizeLines": 20,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/46-detalhe-do-agente-entradas.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/47-detalhe-do-agente-acoes.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/48-modo-de-visualizacao.md",
+      "language": "markdown",
+      "sizeLines": 19,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/49-menu-de-modos.md",
+      "language": "markdown",
+      "sizeLines": 18,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/50-teste-de-cobertura-de-rotas.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/51-remocao-do-contrato-antigo.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/web-no-banco-novo/issues/README.md",
+      "language": "markdown",
+      "sizeLines": 88,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    ".scratch/web-no-banco-novo/issues/41-chat-com-o-hermes.md": [],
+    ".scratch/web-no-banco-novo/issues/42-chat-recupera-pedidos-em-aberto.md": [],
+    ".scratch/web-no-banco-novo/issues/43-barra-de-edicao-com-ia.md": [],
+    ".scratch/web-no-banco-novo/issues/44-voz-vira-pedido.md": [],
+    ".scratch/web-no-banco-novo/issues/45-detalhe-do-agente-base.md": [],
+    ".scratch/web-no-banco-novo/issues/46-detalhe-do-agente-entradas.md": [],
+    ".scratch/web-no-banco-novo/issues/47-detalhe-do-agente-acoes.md": [],
+    ".scratch/web-no-banco-novo/issues/48-modo-de-visualizacao.md": [],
+    ".scratch/web-no-banco-novo/issues/49-menu-de-modos.md": [],
+    ".scratch/web-no-banco-novo/issues/50-teste-de-cobertura-de-rotas.md": [],
+    ".scratch/web-no-banco-novo/issues/51-remocao-do-contrato-antigo.md": [],
+    ".scratch/web-no-banco-novo/issues/README.md": []
+  }
+}

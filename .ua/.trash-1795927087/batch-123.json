@@ -1,0 +1,1460 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/main/AndroidManifest.xml",
+      "type": "config",
+      "name": "AndroidManifest.xml",
+      "summary": "Manifesto do app Android que declara permissões (alarme exato, tela cheia, wake lock, notificações), o app assistente digital (serviços de voz e reconhecimento) e as activities/receivers de lembrete.",
+      "tags": [
+        "android-manifest",
+        "permissions",
+        "services",
+        "reminders",
+        "configuration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/AndroidManifest.xml"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt",
+      "type": "file",
+      "name": "BraidVoiceInteractionService.kt",
+      "summary": "Serviço de interação de voz do Android que registra o Braid como app assistente digital do sistema.",
+      "tags": [
+        "android-service",
+        "voice-assistant",
+        "entry-point",
+        "kotlin"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt",
+      "type": "file",
+      "name": "BraidVoiceInteractionSessionService.kt",
+      "summary": "Serviço que abre a sessão de voz do assistente do Braid, criando a `BraidVoiceInteractionSession` a cada chamada do sistema.",
+      "tags": [
+        "android-service",
+        "voice-assistant",
+        "entry-point",
+        "kotlin"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "type": "file",
+      "name": "Color.kt",
+      "summary": "Define os tokens de cor completos do design system nos modos escuro (`DarkTokens`) e claro (`LightTokens`), incluindo cores de marca, estados e trilhas de sono/treino/refeição/rotina.",
+      "tags": [
+        "design-tokens",
+        "colors",
+        "theme",
+        "dark-mode",
+        "oklch"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "type": "file",
+      "name": "DocumentTokens.kt",
+      "summary": "Expõe tokens de cor para documentos e relatórios, derivando as cores de trilha a partir dos tokens do tema atual.",
+      "tags": [
+        "design-tokens",
+        "colors",
+        "compose",
+        "theme"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt",
+      "type": "file",
+      "name": "MotionSpecs.kt",
+      "summary": "Fornece a mola de animação escalada por `MOTION_SCALE`, mantendo as transições do Android alinhadas às do web.",
+      "tags": [
+        "motion",
+        "animation",
+        "design-tokens",
+        "compose"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt",
+      "type": "file",
+      "name": "Pill.kt",
+      "summary": "Componente Compose `BraidPill`: etiqueta clicável com borda, ponto de marca opcional e tipografia compacta.",
+      "tags": [
+        "component",
+        "compose",
+        "design-system",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt",
+      "type": "file",
+      "name": "PullToRefresh.kt",
+      "summary": "Envelope Compose de pull-to-refresh que aplica o indicador na cor de marca do Braid.",
+      "tags": [
+        "component",
+        "compose",
+        "gesture",
+        "design-system"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Shape.kt",
+      "type": "file",
+      "name": "Shape.kt",
+      "summary": "Conjunto de formas (cantos arredondados e pílulas) compartilhado pelos componentes do design system.",
+      "tags": [
+        "design-tokens",
+        "shape",
+        "design-system",
+        "compose"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Shape.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "type": "file",
+      "name": "TagColors.kt",
+      "summary": "Gera cores determinísticas para etiquetas convertendo um nome em matiz e aplicando oklch → RGB, com fundo suave derivado.",
+      "tags": [
+        "colors",
+        "oklch",
+        "tags",
+        "utility",
+        "design-system"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "type": "file",
+      "name": "Theme.kt",
+      "summary": "Tema raiz Compose (`BraidTheme`) que distribui `MaterialTheme` e o `BraidTokens` via CompositionLocal, alternando claro/escuro pelo sistema.",
+      "tags": [
+        "theme",
+        "compose",
+        "design-system",
+        "provider"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt",
+      "type": "file",
+      "name": "Type.kt",
+      "summary": "Tipografia do app: carrega a fonte variável e expõe estilos `display` e `sans` com pesos e alturas de linha do design system.",
+      "tags": [
+        "typography",
+        "fonts",
+        "compose",
+        "design-system"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt",
+      "type": "file",
+      "name": "BearerInterceptor.kt",
+      "summary": "Interceptor OkHttp que injeta o `Authorization: Bearer` a partir do token de acesso atual, ignorando requisições sem token.",
+      "tags": [
+        "network",
+        "okhttp",
+        "interceptor",
+        "auth"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt",
+      "type": "file",
+      "name": "NetworkModule.kt",
+      "summary": "Módulo de injeção que provê a `ApiClientFactory` do app a partir dos tokens de sessão.",
+      "tags": [
+        "network",
+        "dependency-injection",
+        "module",
+        "network"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt",
+      "type": "file",
+      "name": "ThirdPartyImages.kt",
+      "summary": "Configura cliente HTTP e `ImageLoader` para imagens de terceiros, removendo cabeçalhos de identidade do Braid antes de buscar.",
+      "tags": [
+        "network",
+        "images",
+        "coil",
+        "privacy"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt",
+      "type": "file",
+      "name": "TokenAuthenticator.kt",
+      "summary": "Autenticador OkHttp que renova o token em respostas 401, reenviando a requisição com o novo access token e limitando tentativas.",
+      "tags": [
+        "network",
+        "auth",
+        "okhttp",
+        "token-refresh"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFileDtos.kt",
+      "type": "file",
+      "name": "AgentFileDtos.kt",
+      "summary": "DTOs de serialização para a API de arquivos do agente (leitura, backups, listagem e pedidos de edição) com conversores para o domínio.",
+      "tags": [
+        "dto",
+        "serialization",
+        "agent-files",
+        "data-layer"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFileDtos.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt",
+      "type": "file",
+      "name": "BraidRecognitionService.kt",
+      "summary": "Serviço de reconhecimento de voz do Android que conecta o assistente do Braid ao reconhecedor do sistema.",
+      "tags": [
+        "android-service",
+        "speech",
+        "assistant",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt",
+      "type": "file",
+      "name": "ChatFailures.kt",
+      "summary": "Traduz falhas HTTP e exceções do chat em tipos de erro do domínio, padronizando o tratamento de início de conversa.",
+      "tags": [
+        "error-handling",
+        "http",
+        "chat",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/http/HttpStatus.kt",
+      "type": "file",
+      "name": "HttpStatus.kt",
+      "summary": "Constantes e auxiliares de status HTTP usados pela camada de dados para classificar respostas recusadas.",
+      "tags": [
+        "http",
+        "constants",
+        "utility",
+        "data-layer"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/http/HttpStatus.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "type": "file",
+      "name": "PreferencesStore.kt",
+      "summary": "Fornece o `DataStore<Preferences>` do app com fluxo tolerante a falhas de leitura (`safeData`).",
+      "tags": [
+        "datastore",
+        "preferences",
+        "dependency-injection",
+        "storage"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt",
+      "type": "file",
+      "name": "AnchoredKeys.kt",
+      "summary": "Persiste e lê no DataStore as chaves dos lembretes já agendados, no formato `chave:epochMilli`, para reconciliar alarmes.",
+      "tags": [
+        "reminders",
+        "datastore",
+        "persistence",
+        "serialization"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "type": "file",
+      "name": "AndroidReminderAlarms.kt",
+      "summary": "Agenda, cancela e lista alarmes exatos de lembrete via `AlarmManager`, com intent de tela cheia e controle das chaves agendadas.",
+      "tags": [
+        "reminders",
+        "alarm-manager",
+        "android",
+        "scheduling"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt",
+      "type": "file",
+      "name": "WorkManagerBackgroundRefresh.kt",
+      "summary": "Registra e remove o trabalho periódico do WorkManager que atualiza dados em segundo plano quando há rede.",
+      "tags": [
+        "reminders",
+        "workmanager",
+        "background",
+        "scheduling"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt",
+      "type": "file",
+      "name": "AuthApi.kt",
+      "summary": "Interface Retrofit do gateway de autenticação com login, refresh, logout e consulta do usuário atual.",
+      "tags": [
+        "api-client",
+        "auth",
+        "retrofit",
+        "session"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt:BraidVoiceInteractionService",
+      "type": "class",
+      "name": "BraidVoiceInteractionService",
+      "summary": "Serviço abstrato que habilita o Braid como assistente de voz do Android, apontando para o metadado `voice_interaction_service`.",
+      "tags": [
+        "android-service",
+        "voice-assistant",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        10
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt:BraidVoiceInteractionSessionService",
+      "type": "class",
+      "name": "BraidVoiceInteractionSessionService",
+      "summary": "Serviço que cria uma nova `BraidVoiceInteractionSession` quando o sistema inicia a interação de voz.",
+      "tags": [
+        "android-service",
+        "voice-assistant",
+        "session"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        8,
+        10
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt:DarkTokens",
+      "type": "class",
+      "name": "DarkTokens",
+      "summary": "Paleta completa de tokens de cor para o modo escuro, com cores de marca, estados e trilhas, além de parâmetros de matiz/croma para etiquetas.",
+      "tags": [
+        "design-tokens",
+        "colors",
+        "dark-mode",
+        "theme"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        10,
+        80
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt:LightTokens",
+      "type": "class",
+      "name": "LightTokens",
+      "summary": "Paleta equivalente de tokens de cor para o modo claro, mantendo a mesma nomenclatura do modo escuro para troca direta.",
+      "tags": [
+        "design-tokens",
+        "colors",
+        "light-mode",
+        "theme"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        82,
+        152
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:DocumentTokens",
+      "type": "class",
+      "name": "DocumentTokens",
+      "summary": "Agrupa as cores usadas em documentos: trilhas de sono, treino e refeição, macros (proteína, carboidrato, gordura) e traço esmaecido.",
+      "tags": [
+        "design-tokens",
+        "colors",
+        "documents",
+        "theme"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        9,
+        19
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:documentTokensFor",
+      "type": "function",
+      "name": "documentTokensFor",
+      "summary": "Monta o `DocumentTokens` para o modo claro ou escuro, convertendo matiz/croma de etiqueta em cor RGB via `oklchRgb`.",
+      "tags": [
+        "design-tokens",
+        "colors",
+        "oklch",
+        "factory"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        37
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt:scaledSpring",
+      "type": "function",
+      "name": "scaledSpring",
+      "summary": "Cria uma animação de mola com rigidez multiplicada por `MOTION_SCALE`, preservando a paridade de tempo de transição com o web.",
+      "tags": [
+        "motion",
+        "animation",
+        "utility",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        16,
+        19
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt:BraidPill",
+      "type": "function",
+      "name": "BraidPill",
+      "summary": "Composable de etiqueta clicável com borda, espaçamento horizontal e ponto de marca opcional antes do texto.",
+      "tags": [
+        "component",
+        "compose",
+        "ui",
+        "pill"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        26,
+        52
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt:BraidPullToRefresh",
+      "type": "function",
+      "name": "BraidPullToRefresh",
+      "summary": "Composable que envolve conteúdo com pull-to-refresh e indicador na cor de marca, respeitando o estado `refreshing`.",
+      "tags": [
+        "component",
+        "compose",
+        "gesture",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        19,
+        40
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:tagRgb",
+      "type": "function",
+      "name": "tagRgb",
+      "summary": "Converte o nome da etiqueta em um par de cores RGB usando matiz derivado do nome e parâmetros de luminosidade/croma do tema.",
+      "tags": [
+        "colors",
+        "tags",
+        "oklch",
+        "utility"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        39
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:oklchRgb",
+      "type": "function",
+      "name": "oklchRgb",
+      "summary": "Converte oklch (matiz, luminosidade, croma) para RGB empacotado, aplicando a codificação gama das três componentes.",
+      "tags": [
+        "colors",
+        "oklch",
+        "color-conversion",
+        "utility"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        42,
+        60
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:TagColors",
+      "type": "class",
+      "name": "TagColors",
+      "summary": "Par de cores (texto e fundo) calculado para uma etiqueta, consumido por pills e chips da interface.",
+      "tags": [
+        "colors",
+        "tags",
+        "data-class",
+        "design-system"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        63,
+        66
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:tagColors",
+      "type": "function",
+      "name": "tagColors",
+      "summary": "Produz o `TagColors` de uma etiqueta: cor de fundo em tom suave e cor de texto mais escura derivada da mesma matiz.",
+      "tags": [
+        "colors",
+        "tags",
+        "factory",
+        "design-system"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        70,
+        81
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt:BraidTheme",
+      "type": "function",
+      "name": "BraidTheme",
+      "summary": "Composable raiz do tema: escolhe claro/escuro, monta os `BraidTokens` e provê material + tokens ao restante da árvore.",
+      "tags": [
+        "theme",
+        "compose",
+        "provider",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        28
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt:BraidTokens",
+      "type": "class",
+      "name": "BraidTokens",
+      "summary": "Conjunto de tokens de marca expostos à UI (cores de marca, rotina, aviso, sucesso, modo e texto sobre marca).",
+      "tags": [
+        "design-tokens",
+        "theme",
+        "compose",
+        "brand"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        49
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt:display",
+      "type": "function",
+      "name": "display",
+      "summary": "Monta um `TextStyle` de display variável com tamanho, altura de linha e peso informados, usando a fonte display do app.",
+      "tags": [
+        "typography",
+        "compose",
+        "text-style",
+        "design-system"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        58,
+        68
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt:sans",
+      "type": "function",
+      "name": "sans",
+      "summary": "Monta um `TextStyle` de texto corrido (`sans`) com tamanho, altura de linha e peso, base da tipografia padrão.",
+      "tags": [
+        "typography",
+        "compose",
+        "text-style",
+        "design-system"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        70,
+        74
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt:BearerInterceptor",
+      "type": "class",
+      "name": "BearerInterceptor",
+      "summary": "Interceptor OkHttp que lê o access token do `TokenStore` e adiciona o cabeçalho `Authorization: Bearer` à requisição.",
+      "tags": [
+        "network",
+        "okhttp",
+        "interceptor",
+        "auth"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        8,
+        22
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt:NetworkModule",
+      "type": "class",
+      "name": "NetworkModule",
+      "summary": "Módulo de injeção que expõe a fábrica de clientes HTTP do app (`ApiClientFactory`).",
+      "tags": [
+        "network",
+        "dependency-injection",
+        "module",
+        "network"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        16
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt:StripIdentity",
+      "type": "class",
+      "name": "StripIdentity",
+      "summary": "Interceptor de rede que remove cabeçalhos de identidade (como cookies e autorização) antes de buscar imagens em domínios de terceiros.",
+      "tags": [
+        "network",
+        "interceptor",
+        "privacy",
+        "images"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        17,
+        25
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt:thirdPartyImageLoader",
+      "type": "function",
+      "name": "thirdPartyImageLoader",
+      "summary": "Cria e memoriza o `ImageLoader` do Coil com cliente OkHttp dedicado a imagens externas sem identidade do Braid.",
+      "tags": [
+        "network",
+        "images",
+        "coil",
+        "factory"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        31,
+        38
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt:TokenAuthenticator",
+      "type": "class",
+      "name": "TokenAuthenticator",
+      "summary": "Autenticador OkHttp que renova o token em 401, reenviando a requisição com o novo token e desistindo após três tentativas.",
+      "tags": [
+        "network",
+        "auth",
+        "okhttp",
+        "token-refresh"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        27
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt:BraidRecognitionService",
+      "type": "class",
+      "name": "BraidRecognitionService",
+      "summary": "Implementação de `RecognitionService` que entrega o áudio ao reconhecedor do sistema; falha explicitamente quando não há suporte.",
+      "tags": [
+        "android-service",
+        "speech",
+        "assistant",
+        "audio"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        12,
+        23
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt:chatFailureOf",
+      "type": "function",
+      "name": "chatFailureOf",
+      "summary": "Mapeia um código de status HTTP para o tipo `ChatFailure` correspondente (autenticação, limite, indisponível, inválido).",
+      "tags": [
+        "error-handling",
+        "http",
+        "chat",
+        "mapping"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        9,
+        17
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt:translatingStartFailures",
+      "type": "function",
+      "name": "translatingStartFailures",
+      "summary": "Executa o bloco de início de chat convertendo exceções HTTP em `ChatRequestException` com `ChatFailure` traduzido.",
+      "tags": [
+        "error-handling",
+        "chat",
+        "wrapper",
+        "http"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        34
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt:PreferencesModule",
+      "type": "class",
+      "name": "PreferencesModule",
+      "summary": "Módulo de injeção que provê o `DataStore` de preferências usado por lembretes e configurações locais.",
+      "tags": [
+        "datastore",
+        "dependency-injection",
+        "module",
+        "storage"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        25,
+        33
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt:providePreferencesDataStore",
+      "type": "function",
+      "name": "providePreferencesDataStore",
+      "summary": "Cria o `PreferencesDataStore` nomeado do app a partir do contexto Android.",
+      "tags": [
+        "datastore",
+        "preferences",
+        "factory",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        28,
+        32
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt:AnchoredKeys",
+      "type": "class",
+      "name": "AnchoredKeys",
+      "summary": "Gerencia o conjunto de lembretes agendados no DataStore, codificando chave e instante para reconciliar alarmes após reboot.",
+      "tags": [
+        "reminders",
+        "datastore",
+        "persistence",
+        "serialization"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        40
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:AndroidReminderAlarms",
+      "type": "class",
+      "name": "AndroidReminderAlarms",
+      "summary": "Implementação de agendamento de lembretes com `AlarmManager` (alarme exato ou tolerante), persistindo as chaves agendadas.",
+      "tags": [
+        "reminders",
+        "alarm-manager",
+        "android",
+        "scheduling"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        31,
+        95
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:schedule",
+      "type": "function",
+      "name": "schedule",
+      "summary": "Agenda o alarme de um lembrete, com tela cheia quando possível, e registra a chave na lista persistida.",
+      "tags": [
+        "reminders",
+        "alarm-manager",
+        "scheduling",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        42,
+        65
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:cancel",
+      "type": "function",
+      "name": "cancel",
+      "summary": "Cancela o alarme e o intent de exibição de uma chave de lembrete e a remove da lista persistida.",
+      "tags": [
+        "reminders",
+        "alarm-manager",
+        "cancel",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        71,
+        84
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt:WorkManagerBackgroundRefresh",
+      "type": "class",
+      "name": "WorkManagerBackgroundRefresh",
+      "summary": "Controla o trabalho periódico único do WorkManager que mantém os lembretes atualizados com rede disponível.",
+      "tags": [
+        "workmanager",
+        "background",
+        "scheduling",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        21,
+        40
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt:start",
+      "type": "function",
+      "name": "start",
+      "summary": "Enfileira o trabalho periódico de atualização de lembretes com restrição de rede, substituindo o existente.",
+      "tags": [
+        "workmanager",
+        "background",
+        "scheduling",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        29,
+        35
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt:AuthApi",
+      "type": "class",
+      "name": "AuthApi",
+      "summary": "Contrato Retrofit do gateway de autenticação: `login`, `refresh`, `logout` e `me`, usado pela camada de sessão do app.",
+      "tags": [
+        "api-client",
+        "auth",
+        "retrofit",
+        "session"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        30
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt:BraidVoiceInteractionService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt:BraidVoiceInteractionSessionService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt:DarkTokens",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt:LightTokens",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:DocumentTokens",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:documentTokensFor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt:scaledSpring",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt:BraidPill",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt:BraidPullToRefresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:tagRgb",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:oklchRgb",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:TagColors",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:tagColors",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt:BraidTheme",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt:BraidTokens",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt:display",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Type.kt:sans",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt:BearerInterceptor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt:NetworkModule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt:StripIdentity",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt:thirdPartyImageLoader",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt:TokenAuthenticator",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt:BraidRecognitionService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt:chatFailureOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt:translatingStartFailures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt:PreferencesModule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt:providePreferencesDataStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt:AnchoredKeys",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:AndroidReminderAlarms",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:schedule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:cancel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt:WorkManagerBackgroundRefresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt:start",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt:AuthApi",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt:BraidVoiceInteractionService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt:BraidVoiceInteractionSessionService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt:DarkTokens",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt:LightTokens",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:DocumentTokens",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:documentTokensFor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/MotionSpecs.kt:scaledSpring",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt:BraidPill",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt:BraidPullToRefresh",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:tagRgb",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:oklchRgb",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:TagColors",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:tagColors",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt:BraidTheme",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt:BraidTokens",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BearerInterceptor.kt:BearerInterceptor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/NetworkModule.kt:NetworkModule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ThirdPartyImages.kt:thirdPartyImageLoader",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenAuthenticator.kt:TokenAuthenticator",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt:BraidRecognitionService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt:chatFailureOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/http/ChatFailures.kt:translatingStartFailures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt:PreferencesModule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt:providePreferencesDataStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt:AnchoredKeys",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:AndroidReminderAlarms",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:schedule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt:cancel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt:WorkManagerBackgroundRefresh",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/WorkManagerBackgroundRefresh.kt:start",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/AuthApi.kt:AuthApi",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Pill.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/PullToRefresh.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Theme.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Color.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/preferences/PreferencesStore.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderAlarms.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AnchoredKeys.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/DocumentTokens.kt:documentTokensFor",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/TagColors.kt:oklchRgb",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/main/AndroidManifest.xml",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionService.kt",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/main/AndroidManifest.xml",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSessionService.kt",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/main/AndroidManifest.xml",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/BraidRecognitionService.kt",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/styles/theme-tokens.test.ts",
+      "type": "file",
+      "name": "theme-tokens.test.ts",
+      "summary": "Teste de contrato que le o globals.css e compara cada custom property da paleta com os tokens exportados por @repo/theme, garantindo que web (oklch/var) e mobile (React Native) nao divirjam. Tambem trava o raio das bordas e a renomeacao de --food para --meal.",
+      "tags": ["test", "design-tokens", "theme", "contrato-web-mobile", "vitest"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/styles/theme-tokens.test.ts"
+    },
+    {
+      "id": "function:apps/web/src/styles/theme-tokens.test.ts:customPropertiesOf",
+      "type": "function",
+      "name": "customPropertiesOf",
+      "summary": "Le o globals.css e devolve um Map com as declaracoes `--nome: valor` do primeiro bloco do seletor informado, lancando erro quando o seletor nao existe.",
+      "tags": ["helper", "parser-css", "test-fixture"],
+      "complexity": "simple",
+      "lineRange": { "start": 20, "end": 30 }
+    },
+    {
+      "id": "file:apps/web/src/test/setup.ts",
+      "type": "file",
+      "name": "setup.ts",
+      "summary": "Setup compartilhado dos testes do web: substitui o IntersectionObserver nativo por uma implementacao controlavel que registra as instancias no jsdom, permitindo disparar interseccoes manualmente nos testes de componentes.",
+      "tags": ["test", "setup", "mock", "browser-api"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/test/setup.ts"
+    },
+    {
+      "id": "class:apps/web/src/test/setup.ts:TestIntersectionObserver",
+      "type": "class",
+      "name": "TestIntersectionObserver",
+      "summary": "Stub de IntersectionObserver para jsdom: guarda root, rootMargin, thresholds e targets, acumula as instancias criadas e expoe triggerIntersection para simular entradas no viewport sob demanda.",
+      "tags": ["test", "mock", "browser-api", "intersection-observer"],
+      "complexity": "moderate",
+      "lineRange": { "start": 29, "end": 64 }
+    },
+    {
+      "id": "file:apps/web/src/types/speech-recognition.d.ts",
+      "type": "file",
+      "name": "speech-recognition.d.ts",
+      "summary": "Declaracoes ambientais para a Web Speech API que faltam na lib.dom do TypeScript (SpeechRecognitionEvent, SpeechRecognitionErrorEvent, SpeechRecognition) e augmentacao de Window com os construtores padrao e webkit. Sem import/export de proposito, para os tipos permanecerem globais.",
+      "tags": ["types", "declarations", "web-api", "voz"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/types/speech-recognition.d.ts"
+    },
+    {
+      "id": "file:design system/Agenda · celular · Noite-html/Agenda-Mobile-Noite.dc.html",
+      "type": "file",
+      "name": "Agenda-Mobile-Noite.dc.html",
+      "summary": "Artboard de referencia do mockup de design: Agenda no celular (390x844) no tema Noite, com header \"braid\", seletor de semana, lista de eventos do dia com estados (concluido, nao realizado, em andamento) e navegacao inferior. Marca e estilos inline carregam os valores exatos a replicar.",
+      "tags": ["design-reference", "mockup", "markup", "agenda", "mobile"],
+      "complexity": "moderate",
+      "filePath": "design system/Agenda · celular · Noite-html/Agenda-Mobile-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Agenda · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md (Agenda · celular · Noite)",
+      "summary": "Explica que o export e uma referencia visual, nao codigo de producao, descreve o conteudo da pasta (artboard, assets, runtime) e ensina a servir a pasta localmente para abrir o HTML.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Agenda · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Agenda · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (Agenda · celular · Noite)",
+      "summary": "Runtime minificado do exportador de design (motor x-dc sobre React) que interpreta o template, resolve estilos e monta o componente no navegador. Existe apenas para visualizar o mockup, nao faz parte do design.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Agenda · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Agenda · celular · Névoa-html/Agenda-Mobile-Nevoa.dc.html",
+      "type": "file",
+      "name": "Agenda-Mobile-Nevoa.dc.html",
+      "summary": "Artboard de referencia da Agenda no celular no tema Nevoa (claro/enevoado), mesma estrutura de header, seletor de datas, cartoes de evento e barra inferior do tema Noite, com os valores claros a replicar.",
+      "tags": ["design-reference", "mockup", "markup", "agenda", "tema-claro"],
+      "complexity": "moderate",
+      "filePath": "design system/Agenda · celular · Névoa-html/Agenda-Mobile-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Agenda · celular · Névoa-html/README.md",
+      "type": "document",
+      "name": "README.md (Agenda · celular · Névoa)",
+      "summary": "Documenta o export do mockup da Agenda mobile no tema Nevoa: aviso de referencia visual, inventario de arquivos da pasta e instrucoes para servir e abrir o artboard.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Agenda · celular · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Agenda · celular · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (Agenda · celular · Névoa)",
+      "summary": "Copia do runtime minificado do exportador de design usado para renderizar o artboard Nevoa no navegador; nao contem logica do produto.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Agenda · celular · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Agenda · desktop · Névoa-html/Agenda-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Agenda-Desktop-Nevoa.dc.html",
+      "summary": "Artboard de referencia da Agenda em desktop no tema Nevoa (120 linhas): layout largo com colunas de navegacao e lista de eventos, fornecendo medidas, tipografia e cores para a implementacao responsiva.",
+      "tags": ["design-reference", "mockup", "markup", "agenda", "desktop"],
+      "complexity": "moderate",
+      "filePath": "design system/Agenda · desktop · Névoa-html/Agenda-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Agenda · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README.md (Agenda · desktop · Névoa)",
+      "summary": "README do export desktop Nevoa: reforca que e referencia visual, lista artboard/assets/runtime e inclui a secao \"Uploaded files\" sobre os assets da pasta.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Agenda · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Agenda · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (Agenda · desktop · Névoa)",
+      "summary": "Runtime minificado do design tool que monta o artboard desktop Nevoa; compartilhado entre exports, serve so para visualizacao.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Agenda · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · Chat com IA · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Chat-Celular-Noite.dc.html",
+      "summary": "Artboard de referencia (29 linhas) da tela mobile de busca com chat de IA no tema Noite, definindo a composicao da conversa e dos campos de entrada para a implementacao.",
+      "tags": ["design-reference", "mockup", "markup", "busca", "chat-ia"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · Chat com IA · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · Chat com IA · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md (Buscar e criar · Chat com IA)",
+      "summary": "README do export do chat de IA: aviso de mockup de referencia, conteudo da pasta e como abrir o artboard servindo o diretorio.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · Chat com IA · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · Chat com IA · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (Buscar e criar · Chat com IA)",
+      "summary": "Runtime minificado do design tool que renderiza o artboard do chat de IA no navegador; artefato de visualizacao, fora do codigo do app.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · Chat com IA · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · anatomia-html/Buscar-Anatomia.dc.html",
+      "type": "file",
+      "name": "Buscar-Anatomia.dc.html",
+      "summary": "Artboard de referencia que disseca a anatomia da tela de busca (areas, hierarquia e medidas), servindo de guia estrutural em vez de tela final.",
+      "tags": ["design-reference", "mockup", "markup", "busca", "anatomia"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · anatomia-html/Buscar-Anatomia.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · anatomia-html/README.md",
+      "type": "document",
+      "name": "README.md (Buscar e criar · anatomia)",
+      "summary": "README do export de anatomia da busca: reforca o uso como referencia visual, descreve artboard/assets/runtime e como visualizar.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · anatomia-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · anatomia-html/support.js",
+      "type": "file",
+      "name": "support.js (Buscar e criar · anatomia)",
+      "summary": "Runtime minificado do exportador usado para desenhar o artboard de anatomia da busca no navegador.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · anatomia-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · componentes-html/Buscar-Componentes.dc.html",
+      "type": "file",
+      "name": "Buscar-Componentes.dc.html",
+      "summary": "Artboard de referencia (36 linhas) que reune os componentes da area Buscar e criar, documentando variantes visuais e estados a serem replicados nos componentes do web e do mobile.",
+      "tags": ["design-reference", "mockup", "markup", "componentes", "busca"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · componentes-html/Buscar-Componentes.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · componentes-html/README.md",
+      "type": "document",
+      "name": "README.md (Buscar e criar · componentes)",
+      "summary": "README do export de componentes da busca, com o aviso de referencia visual, a lista de arquivos, a secao de assets enviados e as instrucoes de visualizacao.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · componentes-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · componentes-html/support.js",
+      "type": "file",
+      "name": "support.js (Buscar e criar · componentes)",
+      "summary": "Runtime minificado do exportador que monta o artboard de componentes da busca; apenas suporte de visualizacao.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · componentes-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Conversa-Celular-Noite.dc.html",
+      "summary": "Artboard de referencia (29 linhas) da conversa mobile do fluxo Buscar e criar no tema Noite, mostrando o encadeamento de mensagens e a entrada de texto.",
+      "tags": ["design-reference", "mockup", "markup", "conversa", "mobile"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README.md (Buscar e criar · conversa)",
+      "summary": "README do export da conversa mobile, com o aviso de mockup, o inventario de arquivos e as instrucoes de visualizacao.",
+      "tags": ["documentation", "design-reference", "mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · conversa · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (Buscar e criar · conversa)",
+      "summary": "Runtime minificado do exportador de design que renderiza o artboard de conversa no navegador.",
+      "tags": ["vendor-runtime", "minified", "design-tool", "browser"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · conversa · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "summary": "Artboard de referencia (29 linhas) da tela mobile de criacao de evento no tema Noite, definindo campos, rotulos e a acao primaria do fluxo de criar.",
+      "tags": ["design-reference", "mockup", "markup", "criar-evento", "mobile"],
+      "complexity": "simple",
+      "filePath": "design system/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html"
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/web/src/styles/theme-tokens.test.ts", "target": "function:apps/web/src/styles/theme-tokens.test.ts:customPropertiesOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/test/setup.ts", "target": "class:apps/web/src/test/setup.ts:TestIntersectionObserver", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/test/setup.ts", "target": "class:apps/web/src/test/setup.ts:TestIntersectionObserver", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/styles/globals.css", "target": "file:apps/web/src/styles/theme-tokens.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "document:design system/Agenda · celular · Noite-html/README.md", "target": "file:design system/Agenda · celular · Noite-html/Agenda-Mobile-Noite.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Agenda · celular · Noite-html/Agenda-Mobile-Noite.dc.html", "target": "file:design system/Agenda · celular · Noite-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "document:design system/Agenda · celular · Névoa-html/README.md", "target": "file:design system/Agenda · celular · Névoa-html/Agenda-Mobile-Nevoa.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Agenda · celular · Névoa-html/Agenda-Mobile-Nevoa.dc.html", "target": "file:design system/Agenda · celular · Névoa-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "document:design system/Agenda · desktop · Névoa-html/README.md", "target": "file:design system/Agenda · desktop · Névoa-html/Agenda-Desktop-Nevoa.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Agenda · desktop · Névoa-html/Agenda-Desktop-Nevoa.dc.html", "target": "file:design system/Agenda · desktop · Névoa-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "document:design system/Buscar e criar · Chat com IA · celular · Noite-html/README.md", "target": "file:design system/Buscar e criar · Chat com IA · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Buscar e criar · Chat com IA · celular · Noite-html/Buscar-Chat-Celular-Noite.dc.html", "target": "file:design system/Buscar e criar · Chat com IA · celular · Noite-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "document:design system/Buscar e criar · anatomia-html/README.md", "target": "file:design system/Buscar e criar · anatomia-html/Buscar-Anatomia.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Buscar e criar · anatomia-html/Buscar-Anatomia.dc.html", "target": "file:design system/Buscar e criar · anatomia-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "document:design system/Buscar e criar · componentes-html/README.md", "target": "file:design system/Buscar e criar · componentes-html/Buscar-Componentes.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Buscar e criar · componentes-html/Buscar-Componentes.dc.html", "target": "file:design system/Buscar e criar · componentes-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "document:design system/Buscar e criar · conversa · celular · Noite-html/README.md", "target": "file:design system/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html", "type": "documents", "weight": 0.5, "direction": "forward" },
+    { "source": "file:design system/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html", "target": "file:design system/Buscar e criar · conversa · celular · Noite-html/support.js", "type": "depends_on", "weight": 0.6, "direction": "forward" }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/Buscar-Conversas-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html",
+      "language": "html",
+      "sizeLines": 29,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/README.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/support.js",
+      "language": "javascript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "docs/research/sqlite-aprendizados.md",
+      "language": "markdown",
+      "sizeLines": 499,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/tdd/configuracao-agente.md",
+      "language": "markdown",
+      "sizeLines": 57,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/tdd/novo-banco-de-dados.md",
+      "language": "markdown",
+      "sizeLines": 472,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "env.tmpl",
+      "language": "tmpl",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "infra/caddy/timeline-caddy.service",
+      "language": "service",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "infra/docker-compose.hermes.yml",
+      "language": "yaml",
+      "sizeLines": 52,
+      "fileCategory": "infra"
+    }
+  ],
+  "batchImportData": {
+    "design system/menu de conversa com ia/Buscar e criar · Chat com IA · tela inteira · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/Buscar-Conversa-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · conversa · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/Buscar-Conversas-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · conversas · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/Buscar-Criar-Evento-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar evento · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/Buscar-Criar-Nota-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar nota · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/Buscar-Criar-Tarefa-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · criar tarefa · celular · Noite-html/support.js": [],
+    "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/Buscar-Pesquisar-Celular-Noite.dc.html": [],
+    "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/README.md": [],
+    "design system/menu de conversa com ia/Buscar e criar · pesquisar · celular · Noite-html/support.js": [],
+    "docs/research/sqlite-aprendizados.md": [],
+    "docs/tdd/configuracao-agente.md": [],
+    "docs/tdd/novo-banco-de-dados.md": [],
+    "env.tmpl": [],
+    "infra/caddy/timeline-caddy.service": [],
+    "infra/docker-compose.hermes.yml": []
+  }
+}

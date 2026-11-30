@@ -1,0 +1,183 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 2,
+  "filesSkipped": [
+    "Mockups-Hermes_-evento,-notas,-tarefas/index.html"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 2,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 2
+    }
+  },
+  "results": [
+    {
+      "path": "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 88,
+      "nonEmptyLines": 74,
+      "sections": [
+        {
+          "heading": "20ca34b7-aa8d-4aa0-9105-8b1c5d41b737 implementation handoff",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Implementation target",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Source map",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Responsive contract",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Design fidelity contract",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "CJX-ready UX contract",
+          "level": 2,
+          "line": 42
+        },
+        {
+          "heading": "Color and brand contract",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "Implementation sequence for AI coding tools",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "Entry points",
+          "level": 2,
+          "line": 65
+        },
+        {
+          "heading": "Styles",
+          "level": 2,
+          "line": 68
+        },
+        {
+          "heading": "Scripts/components",
+          "level": 2,
+          "line": 71
+        },
+        {
+          "heading": "Assets and supporting files",
+          "level": 2,
+          "line": 74
+        },
+        {
+          "heading": "Coding checklist for AI tools",
+          "level": 2,
+          "line": 78
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 13
+      }
+    },
+    {
+      "path": "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 173,
+      "nonEmptyLines": 173,
+      "sections": [
+        {
+          "heading": "schema",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "entryFile",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "sourceFiles",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "screens",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "screenFilePolicy",
+          "level": 1,
+          "line": 28
+        },
+        {
+          "heading": "appModules",
+          "level": 1,
+          "line": 38
+        },
+        {
+          "heading": "osWidgets",
+          "level": 1,
+          "line": 43
+        },
+        {
+          "heading": "landingPage",
+          "level": 1,
+          "line": 47
+        },
+        {
+          "heading": "tokens",
+          "level": 1,
+          "line": 57
+        },
+        {
+          "heading": "interactions",
+          "level": 1,
+          "line": 76
+        },
+        {
+          "heading": "responsiveViewports",
+          "level": 1,
+          "line": 100
+        },
+        {
+          "heading": "implementationChecklist",
+          "level": 1,
+          "line": 165
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 13
+      }
+    }
+  ]
+}

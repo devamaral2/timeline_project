@@ -1,0 +1,731 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/tasks/request-clock.ts",
+      "type": "file",
+      "name": "request-clock.ts",
+      "filePath": "apps/api/src/api-core/tasks/request-clock.ts",
+      "summary": "Expõe `requestClock`, o relógio de requisição que devolve o instante do job em execução (via `jobContext`) para que casos de uso de tarefas carimbem a hora do job, não a do worker.",
+      "tags": [
+        "api-core",
+        "job-context",
+        "clock",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/request-clock.ts:requestClock",
+      "type": "function",
+      "name": "requestClock",
+      "filePath": "apps/api/src/api-core/tasks/request-clock.ts",
+      "lineRange": [
+        4,
+        7
+      ],
+      "summary": "Devolve o instante do job em execução para que operações de escrita de tarefas usem a hora do job em vez da hora do processo.",
+      "tags": [
+        "clock",
+        "job-context",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/domain/agent-status.test.ts",
+      "type": "file",
+      "name": "agent-status.test.ts",
+      "filePath": "apps/api/src/domain/agent-status.test.ts",
+      "summary": "Testes unitários da máquina de estados de `agent-status`: grupos de status, transições permitidas, status de início/parada e a situação de revisão calculada ao fechar uma conversa.",
+      "tags": [
+        "test",
+        "unit-test",
+        "agent-status",
+        "state-machine"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/domain/agent-status.ts",
+      "type": "file",
+      "name": "agent-status.ts",
+      "filePath": "apps/api/src/domain/agent-status.ts",
+      "summary": "Define os grupos de status de tarefas de agente (`OPEN`, `IN_PROGRESS`, `FINAL`, `SUCCESS`, `INTERRUPTED`, `CANCELLED`), a tabela de transições válidas e as regras de situação de revisão ao encerrar uma conversa.",
+      "tags": [
+        "domain-model",
+        "state-machine",
+        "agent-status",
+        "transitions"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/domain/agent-status.ts:canTransitionAgentStatus",
+      "type": "function",
+      "name": "canTransitionAgentStatus",
+      "filePath": "apps/api/src/domain/agent-status.ts",
+      "lineRange": [
+        76,
+        78
+      ],
+      "summary": "Diz se uma tarefa de agente pode passar do status `from` para `to`, consultando a tabela de transições válidas.",
+      "tags": [
+        "state-machine",
+        "agent-status",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/domain/agent-status.ts:agentStatusesBefore",
+      "type": "function",
+      "name": "agentStatusesBefore",
+      "filePath": "apps/api/src/domain/agent-status.ts",
+      "lineRange": [
+        81,
+        83
+      ],
+      "summary": "Lista todos os status que podem transicionar para o status alvo, útil para montar filtros e telas de acompanhamento.",
+      "tags": [
+        "state-machine",
+        "agent-status",
+        "query-helper"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/domain/agent-status.ts:startStatusOf",
+      "type": "function",
+      "name": "startStatusOf",
+      "filePath": "apps/api/src/domain/agent-status.ts",
+      "lineRange": [
+        92,
+        94
+      ],
+      "summary": "Resolve o status inicial de uma execução de agente a partir da rota escolhida (chat versus modo modelo).",
+      "tags": [
+        "state-machine",
+        "agent-status",
+        "routing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/domain/agent-status.ts:situationOnClose",
+      "type": "function",
+      "name": "situationOnClose",
+      "filePath": "apps/api/src/domain/agent-status.ts",
+      "lineRange": [
+        164,
+        169
+      ],
+      "summary": "Calcula a situação registrada ao fechar uma conversa, considerando kind, status final, revisão pulada e bookmark.",
+      "tags": [
+        "state-machine",
+        "agent-status",
+        "review",
+        "conversation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/ports/artifact-task-link-query.ts",
+      "type": "file",
+      "name": "artifact-task-link-query.ts",
+      "filePath": "apps/api/src/domain/artifacts/ports/artifact-task-link-query.ts",
+      "summary": "Porta de domínio `ArtifactTaskLinkQuery` que descreve como consultar, em lote, os vínculos entre artefatos e tarefas sem acoplar o domínio ao SQLite.",
+      "tags": [
+        "port",
+        "interface",
+        "domain",
+        "artifacts"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/domain/sets.ts",
+      "type": "file",
+      "name": "sets.ts",
+      "filePath": "apps/api/src/domain/sets.ts",
+      "summary": "Fonte única das enumerações do domínio (atores, kinds de tarefa, status, situações, prioridades, tipos de artefato, relações e status de job), usadas por contratos, validação e persistência.",
+      "tags": [
+        "domain-model",
+        "constants",
+        "enumerations",
+        "task-kinds"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "type": "file",
+      "name": "set-conversation-project.integration.test.ts",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "summary": "Teste de integração do caso de uso que associa uma conversa a um projeto, verificando persistência do vínculo e do nome do projeto via store de requests.",
+      "tags": [
+        "test",
+        "integration-test",
+        "conversation",
+        "project"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "type": "file",
+      "name": "set-conversation-skip-review.integration.test.ts",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "summary": "Teste de integração do fluxo que liga/desliga a revisão obrigatória de uma conversa, cobrindo turnos consecutivos e o estado da tarefa de agente.",
+      "tags": [
+        "test",
+        "integration-test",
+        "conversation",
+        "review"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "type": "file",
+      "name": "api-http-baseline.integration.test.ts",
+      "filePath": "apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "summary": "Teste de contrato que percorre todas as operações HTTP listadas em `API_HTTP_OPERATIONS` e valida códigos de resposta, autenticação e forma do payload contra a app Fastify real.",
+      "tags": [
+        "test",
+        "integration-test",
+        "http",
+        "contract",
+        "baseline"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/http/baseline/api-http-operations.test.ts",
+      "type": "file",
+      "name": "api-http-operations.test.ts",
+      "filePath": "apps/api/src/http/baseline/api-http-operations.test.ts",
+      "summary": "Teste unitário que garante que o catálogo de operações HTTP está alinhado ao OpenAPI e que chaves/rotas concretas são geradas corretamente.",
+      "tags": [
+        "test",
+        "unit-test",
+        "http",
+        "openapi",
+        "baseline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "type": "file",
+      "name": "api-http-operations.ts",
+      "filePath": "apps/api/src/http/baseline/api-http-operations.ts",
+      "summary": "Catálogo declarativo das operações HTTP da API (método, rota, autenticação e tipo de corpo), base para os testes de baseline e para a lista de rotas públicas.",
+      "tags": [
+        "http",
+        "route-catalog",
+        "baseline",
+        "configuration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/http/baseline/api-http-operations.ts:operationKey",
+      "type": "function",
+      "name": "operationKey",
+      "filePath": "apps/api/src/http/baseline/api-http-operations.ts",
+      "lineRange": [
+        84,
+        86
+      ],
+      "summary": "Gera a chave estável (`MÉTODO rota`) usada para identificar uma operação HTTP no catálogo de baseline.",
+      "tags": [
+        "http",
+        "baseline",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/http/baseline/api-http-operations.ts:concretePath",
+      "type": "function",
+      "name": "concretePath",
+      "filePath": "apps/api/src/http/baseline/api-http-operations.ts",
+      "lineRange": [
+        89,
+        91
+      ],
+      "summary": "Substitui os parâmetros de uma rota por valores concretos, permitindo que os testes de baseline chamem a URL real.",
+      "tags": [
+        "http",
+        "baseline",
+        "testing-helper"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/http/fastify-http-compatibility.integration.test.ts",
+      "type": "file",
+      "name": "fastify-http-compatibility.integration.test.ts",
+      "filePath": "apps/api/src/http/fastify-http-compatibility.integration.test.ts",
+      "summary": "Teste de integração que cobre a compatibilidade HTTP do servidor Fastify: headers, chaves de idempotência, erros de validação e formato de resposta das rotas principais.",
+      "tags": [
+        "test",
+        "integration-test",
+        "fastify",
+        "http",
+        "compatibility"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/http/fastify-reading-transcription.integration.test.ts",
+      "type": "file",
+      "name": "fastify-reading-transcription.integration.test.ts",
+      "filePath": "apps/api/src/http/fastify-reading-transcription.integration.test.ts",
+      "summary": "Teste de integração do fluxo HTTP de leitura diária e transcrição: cria o pedido, agenda o job de transcrição e confere o estado do job resultante.",
+      "tags": [
+        "test",
+        "integration-test",
+        "transcription",
+        "reading",
+        "jobs"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/http/fastify-requests.integration.test.ts",
+      "type": "file",
+      "name": "fastify-requests.integration.test.ts",
+      "filePath": "apps/api/src/http/fastify-requests.integration.test.ts",
+      "summary": "Teste de integração das rotas de pedidos (`requests`), validando criação, listagem e encerramento de turnos de conversa pelo HTTP.",
+      "tags": [
+        "test",
+        "integration-test",
+        "requests",
+        "http"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "file",
+      "name": "job-context.ts",
+      "filePath": "apps/api/src/infrastructure/jobs/job-context.ts",
+      "summary": "Mantém o job corrente em `AsyncLocalStorage` e oferece helpers para ler o job atual, marcá-lo como concluído e enfileirar novos jobs dentro da mesma transação.",
+      "tags": [
+        "jobs",
+        "async-local-storage",
+        "infrastructure",
+        "transaction"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/jobs/job-context.ts:completeCurrentJob",
+      "type": "function",
+      "name": "completeCurrentJob",
+      "filePath": "apps/api/src/infrastructure/jobs/job-context.ts",
+      "lineRange": [
+        46,
+        56
+      ],
+      "summary": "Marca o job corrente como concluído dentro da transação informada, gravando status final e resultado.",
+      "tags": [
+        "jobs",
+        "transaction",
+        "completion"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/jobs/job-context.ts:enqueueJobInTransaction",
+      "type": "function",
+      "name": "enqueueJobInTransaction",
+      "filePath": "apps/api/src/infrastructure/jobs/job-context.ts",
+      "lineRange": [
+        59,
+        68
+      ],
+      "summary": "Insere um novo job na fila usando a mesma transação do caso de uso, garantindo enfileiramento atômico com a escrita de domínio.",
+      "tags": [
+        "jobs",
+        "transaction",
+        "enqueue"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/tasks/request-clock.ts",
+      "target": "function:apps/api/src/api-core/tasks/request-clock.ts:requestClock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/request-clock.ts",
+      "target": "function:apps/api/src/api-core/tasks/request-clock.ts:requestClock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:canTransitionAgentStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:canTransitionAgentStatus",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:agentStatusesBefore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:agentStatusesBefore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:startStatusOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:startStatusOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:situationOnClose",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "function:apps/api/src/domain/agent-status.ts:situationOnClose",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "target": "function:apps/api/src/http/baseline/api-http-operations.ts:operationKey",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "target": "function:apps/api/src/http/baseline/api-http-operations.ts:operationKey",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "target": "function:apps/api/src/http/baseline/api-http-operations.ts:concretePath",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "target": "function:apps/api/src/http/baseline/api-http-operations.ts:concretePath",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "target": "function:apps/api/src/infrastructure/jobs/job-context.ts:completeCurrentJob",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "target": "function:apps/api/src/infrastructure/jobs/job-context.ts:completeCurrentJob",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "target": "function:apps/api/src/infrastructure/jobs/job-context.ts:enqueueJobInTransaction",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "target": "function:apps/api/src/infrastructure/jobs/job-context.ts:enqueueJobInTransaction",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/request-clock.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.test.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.test.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/artifacts/ports/artifact-task-link-query.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "target": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "target": "file:apps/api/src/testing/create-api-test-app.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.test.ts",
+      "target": "file:apps/api/src/common/openapi-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.test.ts",
+      "target": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-http-compatibility.integration.test.ts",
+      "target": "file:apps/api/src/http/idempotency/idempotency-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-http-compatibility.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-http-compatibility.integration.test.ts",
+      "target": "file:apps/api/src/testing/create-api-test-app.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-reading-transcription.integration.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-reading-transcription.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-reading-transcription.integration.test.ts",
+      "target": "file:apps/api/src/testing/create-api-test-app.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-requests.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/fastify-requests.integration.test.ts",
+      "target": "file:apps/api/src/testing/create-api-test-app.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/agent-status.ts",
+      "target": "file:apps/api/src/domain/agent-status.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "target": "file:apps/api/src/http/baseline/api-http-operations.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/http/baseline/api-http-operations.ts",
+      "target": "file:apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

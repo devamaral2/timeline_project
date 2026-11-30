@@ -1,0 +1,1308 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 19,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 19,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 19,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/domain/agent/ports/entity-batch-writer.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 73,
+      "nonEmptyLines": 67,
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/entities/artifact.entity.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 452,
+      "nonEmptyLines": 372,
+      "functions": [
+        {
+          "name": "text",
+          "startLine": 33,
+          "endLine": 35,
+          "params": [
+            "body"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "text",
+          "callee": "Artifact.create",
+          "lineNumber": 34
+        },
+        {
+          "caller": "of",
+          "callee": "Artifact.create",
+          "lineNumber": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/entities/artifact.entity.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 276,
+      "nonEmptyLines": 256,
+      "functions": [
+        {
+          "name": "deepFreeze",
+          "startLine": 59,
+          "endLine": 65,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "deriveArtifactName",
+          "startLine": 252,
+          "endLine": 272,
+          "params": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "name": "firstLine",
+          "startLine": 274,
+          "endLine": 276,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Artifact",
+          "startLine": 73,
+          "endLine": 249,
+          "methods": [
+            "constructor",
+            "isGlobal",
+            "build",
+            "create",
+            "rehydrate",
+            "copyForTask",
+            "revise",
+            "withGeneratedData",
+            "rebuild"
+          ],
+          "properties": [
+            "id",
+            "userId",
+            "name",
+            "type",
+            "schemaVersion",
+            "data",
+            "tags",
+            "derived",
+            "revision",
+            "createdAt",
+            "updatedAt",
+            "registry"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Artifact",
+          "line": 73,
+          "isDefault": false
+        },
+        {
+          "name": "deriveArtifactName",
+          "line": 252,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "deepFreeze",
+          "callee": "Object.getOwnPropertyNames",
+          "lineNumber": 61
+        },
+        {
+          "caller": "deepFreeze",
+          "callee": "deepFreeze",
+          "lineNumber": 62
+        },
+        {
+          "caller": "deepFreeze",
+          "callee": "Object.freeze",
+          "lineNumber": 64
+        },
+        {
+          "caller": "build",
+          "callee": "Number.isInteger",
+          "lineNumber": 112
+        },
+        {
+          "caller": "build",
+          "callee": "isGlobalArtifactType",
+          "lineNumber": 115
+        },
+        {
+          "caller": "build",
+          "callee": "registry.parse",
+          "lineNumber": 118
+        },
+        {
+          "caller": "build",
+          "callee": "deriveArtifactName",
+          "lineNumber": 119
+        },
+        {
+          "caller": "build",
+          "callee": "name.trim",
+          "lineNumber": 120
+        },
+        {
+          "caller": "build",
+          "callee": "deepFreeze",
+          "lineNumber": 127
+        },
+        {
+          "caller": "build",
+          "callee": "structuredClone",
+          "lineNumber": 127
+        },
+        {
+          "caller": "build",
+          "callee": "TagList.create",
+          "lineNumber": 128
+        },
+        {
+          "caller": "create",
+          "callee": "Artifact.build",
+          "lineNumber": 136
+        },
+        {
+          "caller": "create",
+          "callee": "ArtifactId.create",
+          "lineNumber": 138
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "Artifact.build",
+          "lineNumber": 158
+        },
+        {
+          "caller": "rehydrate",
+          "callee": "ArtifactId.create",
+          "lineNumber": 160
+        },
+        {
+          "caller": "copyForTask",
+          "callee": "Artifact.create",
+          "lineNumber": 183
+        },
+        {
+          "caller": "copyForTask",
+          "callee": "quantity?.trim",
+          "lineNumber": 189
+        },
+        {
+          "caller": "copyForTask",
+          "callee": "quantity.trim",
+          "lineNumber": 189
+        },
+        {
+          "caller": "revise",
+          "callee": "JSON.stringify",
+          "lineNumber": 217
+        },
+        {
+          "caller": "revise",
+          "callee": "JSON.stringify",
+          "lineNumber": 217
+        },
+        {
+          "caller": "revise",
+          "callee": "this.rebuild",
+          "lineNumber": 223
+        },
+        {
+          "caller": "withGeneratedData",
+          "callee": "this.rebuild",
+          "lineNumber": 228
+        },
+        {
+          "caller": "rebuild",
+          "callee": "Artifact.build",
+          "lineNumber": 232
+        },
+        {
+          "caller": "deriveArtifactName",
+          "callee": "firstLine",
+          "lineNumber": 256
+        },
+        {
+          "caller": "deriveArtifactName",
+          "callee": "firstLine",
+          "lineNumber": 258
+        },
+        {
+          "caller": "deriveArtifactName",
+          "callee": "firstLine",
+          "lineNumber": 260
+        },
+        {
+          "caller": "deriveArtifactName",
+          "callee": "firstLine",
+          "lineNumber": 262
+        },
+        {
+          "caller": "deriveArtifactName",
+          "callee": "firstLine",
+          "lineNumber": 264
+        },
+        {
+          "caller": "firstLine",
+          "callee": "text.split(/\\r?\\n/).map((line) => line.trim()).find(Boolean)?.slice",
+          "lineNumber": 275
+        },
+        {
+          "caller": "firstLine",
+          "callee": "text.split(/\\r?\\n/).map((line) => line.trim()).find",
+          "lineNumber": 275
+        },
+        {
+          "caller": "firstLine",
+          "callee": "text.split(/\\r?\\n/).map",
+          "lineNumber": 275
+        },
+        {
+          "caller": "firstLine",
+          "callee": "text.split",
+          "lineNumber": 275
+        },
+        {
+          "caller": "firstLine",
+          "callee": "line.trim",
+          "lineNumber": 275
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 2,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 13,
+      "classes": [
+        {
+          "name": "ArtifactValidationError",
+          "startLine": 1,
+          "endLine": 6,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ArtifactNotFoundError",
+          "startLine": 8,
+          "endLine": 8,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "ArtifactOwnershipError",
+          "startLine": 10,
+          "endLine": 14,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ArtifactRevisionConflictError",
+          "startLine": 16,
+          "endLine": 16,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ArtifactValidationError",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactNotFoundError",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactOwnershipError",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactRevisionConflictError",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 3
+        },
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 4
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/artifact-repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/food-generation-repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 25,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/workout-catalog.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 12,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/agent-file-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "isRouterArtifactType",
+          "startLine": 8,
+          "endLine": 10,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "isAgentFileArtifactType",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "parseAgentFileData",
+          "startLine": 28,
+          "endLine": 43,
+          "params": [
+            "data",
+            "schemaVersion"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AGENT_FILE_ARTIFACT_TYPES",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "isRouterArtifactType",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "isAgentFileArtifactType",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "parseAgentFileData",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isAgentFileArtifactType",
+          "callee": "(AGENT_FILE_ARTIFACT_TYPES as readonly string[]).includes",
+          "lineNumber": 13
+        },
+        {
+          "caller": "parseAgentFileData",
+          "callee": "path.startsWith",
+          "lineNumber": 34
+        },
+        {
+          "caller": "parseAgentFileData",
+          "callee": "path.endsWith",
+          "lineNumber": 34
+        },
+        {
+          "caller": "parseAgentFileData",
+          "callee": "path.includes",
+          "lineNumber": 34
+        },
+        {
+          "caller": "parseAgentFileData",
+          "callee": "/^[0-9a-f]{64}$/.test",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 275,
+      "nonEmptyLines": 239,
+      "callGraph": [
+        {
+          "caller": "withWorkout",
+          "callee": "parseTrainingData",
+          "lineNumber": 200
+        },
+        {
+          "caller": "withPath",
+          "callee": "parseAgentFileData",
+          "lineNumber": 255
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/artifact-type-registry.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 72,
+      "nonEmptyLines": 62,
+      "functions": [
+        {
+          "name": "isArtifactType",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isGlobalArtifactType",
+          "startLine": 29,
+          "endLine": 31,
+          "params": [
+            "type"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ArtifactTypeRegistry",
+          "startLine": 38,
+          "endLine": 57,
+          "methods": [
+            "constructor",
+            "getDefinition",
+            "parse"
+          ],
+          "properties": [
+            "definitions"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DEFAULT_ARTIFACT_TYPE",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "isArtifactType",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "isGlobalArtifactType",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactTypeRegistry",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "defaultArtifactTypeRegistry",
+          "line": 59,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isArtifactType",
+          "callee": "ARTIFACT_TYPES.includes",
+          "lineNumber": 25
+        },
+        {
+          "caller": "isGlobalArtifactType",
+          "callee": "(GLOBAL_ARTIFACT_TYPES as readonly string[]).includes",
+          "lineNumber": 30
+        },
+        {
+          "caller": "constructor",
+          "callee": "definitions.map",
+          "lineNumber": 42
+        },
+        {
+          "caller": "getDefinition",
+          "callee": "this.definitions.get",
+          "lineNumber": 46
+        },
+        {
+          "caller": "parse",
+          "callee": "this.definitions.get",
+          "lineNumber": 50
+        },
+        {
+          "caller": "parse",
+          "callee": "definition.parse",
+          "lineNumber": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 5,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 12,
+      "nonEmptyLines": 11,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/food-data.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 309,
+      "nonEmptyLines": 257,
+      "functions": [
+        {
+          "name": "food",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "withIngredients",
+          "callee": "parseFoodRecipe",
+          "lineNumber": 259
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/food-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 248,
+      "nonEmptyLines": 222,
+      "functions": [
+        {
+          "name": "round2",
+          "startLine": 74,
+          "endLine": 76,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isFiniteNonNegative",
+          "startLine": 78,
+          "endLine": 80,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isNonEmptyString",
+          "startLine": 82,
+          "endLine": 84,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "calculateFoodTotals",
+          "startLine": 94,
+          "endLine": 105,
+          "params": [
+            "items"
+          ]
+        },
+        {
+          "name": "parseFoodItem",
+          "startLine": 107,
+          "endLine": 144,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "parseFoodRecipe",
+          "startLine": 146,
+          "endLine": 186,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "parseFoodData",
+          "startLine": 188,
+          "endLine": 248,
+          "params": [
+            "data",
+            "schemaVersion"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "FOOD_RECIPE_SOURCES",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "EMPTY_FOOD_TOTALS",
+          "line": 86,
+          "isDefault": false
+        },
+        {
+          "name": "calculateFoodTotals",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "parseFoodItem",
+          "line": 107,
+          "isDefault": false
+        },
+        {
+          "name": "parseFoodRecipe",
+          "line": 146,
+          "isDefault": false
+        },
+        {
+          "name": "parseFoodData",
+          "line": 188,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "round2",
+          "callee": "Math.round",
+          "lineNumber": 75
+        },
+        {
+          "caller": "isFiniteNonNegative",
+          "callee": "Number.isFinite",
+          "lineNumber": 79
+        },
+        {
+          "caller": "calculateFoodTotals",
+          "callee": "items.reduce",
+          "lineNumber": 95
+        },
+        {
+          "caller": "calculateFoodTotals",
+          "callee": "round2",
+          "lineNumber": 97
+        },
+        {
+          "caller": "calculateFoodTotals",
+          "callee": "round2",
+          "lineNumber": 98
+        },
+        {
+          "caller": "calculateFoodTotals",
+          "callee": "round2",
+          "lineNumber": 99
+        },
+        {
+          "caller": "calculateFoodTotals",
+          "callee": "round2",
+          "lineNumber": 100
+        },
+        {
+          "caller": "calculateFoodTotals",
+          "callee": "round2",
+          "lineNumber": 101
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "isNonEmptyString",
+          "lineNumber": 113
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "isNonEmptyString",
+          "lineNumber": 114
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 115
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 118
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 126
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "isNonEmptyString",
+          "lineNumber": 132
+        },
+        {
+          "caller": "parseFoodItem",
+          "callee": "ulid",
+          "lineNumber": 132
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "FOOD_RECIPE_SOURCES.includes",
+          "lineNumber": 152
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "Array.isArray",
+          "lineNumber": 155
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "source.ingredients.map",
+          "lineNumber": 158
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "isNonEmptyString",
+          "lineNumber": 160
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "Array.isArray",
+          "lineNumber": 168
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "source.steps.every",
+          "lineNumber": 168
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 174
+        },
+        {
+          "caller": "parseFoodRecipe",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 180
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "Array.isArray",
+          "lineNumber": 198
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "source.items.map",
+          "lineNumber": 201
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 208
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "Object.fromEntries",
+          "lineNumber": 212
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "TOTAL_KEYS.map",
+          "lineNumber": 212
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "round2",
+          "lineNumber": 212
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "calculateFoodTotals",
+          "lineNumber": 214
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "source.quantity.trim",
+          "lineNumber": 225
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "source.quantity.trim",
+          "lineNumber": 225
+        },
+        {
+          "caller": "parseFoodData",
+          "callee": "parseFoodRecipe",
+          "lineNumber": 244
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 6,
+        "functionCount": 7,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/sleep-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 24,
+      "functions": [
+        {
+          "name": "parseSleepData",
+          "startLine": 8,
+          "endLine": 29,
+          "params": [
+            "data",
+            "schemaVersion"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseSleepData",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseSleepData",
+          "callee": "Number.isFinite",
+          "lineNumber": 18
+        },
+        {
+          "caller": "parseSleepData",
+          "callee": "Number.isFinite",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/text-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 19,
+      "functions": [
+        {
+          "name": "parseTextData",
+          "startLine": 9,
+          "endLine": 21,
+          "params": [
+            "data",
+            "schemaVersion"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseTextData",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseTextData",
+          "callee": "body.trim",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/training-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 183,
+      "nonEmptyLines": 158,
+      "functions": [
+        {
+          "name": "isFiniteNonNegative",
+          "startLine": 77,
+          "endLine": 79,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "isNonEmptyString",
+          "startLine": 81,
+          "endLine": 83,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "parseWorkoutSnapshot",
+          "startLine": 85,
+          "endLine": 158,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "parseTrainingData",
+          "startLine": 160,
+          "endLine": 183,
+          "params": [
+            "data",
+            "schemaVersion"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseTrainingData",
+          "line": 160,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isFiniteNonNegative",
+          "callee": "Number.isFinite",
+          "lineNumber": 78
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "KNOWN_WORKOUT_CODES.includes",
+          "lineNumber": 91
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isNonEmptyString",
+          "lineNumber": 96
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 99
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 102
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isNonEmptyString",
+          "lineNumber": 107
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "ulid",
+          "lineNumber": 107
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "CARDIO_WORKOUT_CODES.includes",
+          "lineNumber": 114
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 115
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 118
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "Array.isArray",
+          "lineNumber": 130
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "source.sets.map",
+          "lineNumber": 133
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isNonEmptyString",
+          "lineNumber": 138
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 141
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 144
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "isNonEmptyString",
+          "lineNumber": 148
+        },
+        {
+          "caller": "parseWorkoutSnapshot",
+          "callee": "ulid",
+          "lineNumber": 148
+        },
+        {
+          "caller": "parseTrainingData",
+          "callee": "Array.isArray",
+          "lineNumber": 169
+        },
+        {
+          "caller": "parseTrainingData",
+          "callee": "source.workouts.map",
+          "lineNumber": 172
+        },
+        {
+          "caller": "parseTrainingData",
+          "callee": "isFiniteNonNegative",
+          "lineNumber": 174
+        },
+        {
+          "caller": "parseTrainingData",
+          "callee": "workouts.reduce",
+          "lineNumber": 177
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/types/workout-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 24,
+      "functions": [
+        {
+          "name": "parseWorkoutData",
+          "startLine": 14,
+          "endLine": 27,
+          "params": [
+            "data",
+            "schemaVersion"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "WORKOUT_CATEGORIES",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "parseWorkoutData",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseWorkoutData",
+          "callee": "WORKOUT_CATEGORIES.includes",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/value-objects/artifact-id.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "classes": [
+        {
+          "name": "ArtifactId",
+          "startLine": 3,
+          "endLine": 7,
+          "methods": [
+            "create"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ArtifactId",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "create",
+          "callee": "ulid",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/projects/ports/project-query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 12,
+      "nonEmptyLines": 11,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

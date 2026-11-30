@@ -1,0 +1,341 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/auth/src/config/load-env.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/config/security-policy.ts",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/client.ts",
+      "language": "typescript",
+      "sizeLines": 107,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/copy-from-postgres.cli.ts",
+      "language": "typescript",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/copy-from-postgres.test.ts",
+      "language": "typescript",
+      "sizeLines": 65,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/copy-from-postgres.ts",
+      "language": "typescript",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/migrate.cli.ts",
+      "language": "typescript",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/migrations.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/readiness.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/db/runtime-privileges.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/crypto/jwk.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/crypto/signing-key.ts",
+      "language": "typescript",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/device-keys/device-key.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/invites/invite.ts",
+      "language": "typescript",
+      "sizeLines": 6,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/rbac/effective-permissions.test.ts",
+      "language": "typescript",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/rbac/permissions.test.ts",
+      "language": "typescript",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/rbac/permissions.ts",
+      "language": "typescript",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "language": "typescript",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/rbac/system-roles.ts",
+      "language": "typescript",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/sessions/session.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/domain/users/user.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 50,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/auth/src/config/load-env.ts": [
+      "apps/auth/src/config/env.ts"
+    ],
+    "apps/auth/src/config/security-policy.ts": [],
+    "apps/auth/src/db/client.ts": [],
+    "apps/auth/src/db/copy-from-postgres.cli.ts": [
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/db/copy-from-postgres.ts"
+    ],
+    "apps/auth/src/db/copy-from-postgres.test.ts": [
+      "apps/auth/src/db/copy-from-postgres.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/db/copy-from-postgres.ts": [
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/db/migrate.cli.ts": [
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/db/migrations.integration.test.ts": [
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/db/readiness.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/db/readiness.ts": [
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/db/runtime-privileges.integration.test.ts": [
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/domain/crypto/jwk.ts": [],
+    "apps/auth/src/domain/crypto/signing-key.ts": [
+      "apps/auth/src/domain/crypto/jwk.ts"
+    ],
+    "apps/auth/src/domain/device-keys/device-key.ts": [],
+    "apps/auth/src/domain/invites/invite.ts": [
+      "apps/auth/src/audit/audit-event.ts"
+    ],
+    "apps/auth/src/domain/rbac/effective-permissions.test.ts": [
+      "apps/auth/src/domain/rbac/effective-permissions.ts"
+    ],
+    "apps/auth/src/domain/rbac/effective-permissions.ts": [
+      "apps/auth/src/domain/rbac/permissions.ts"
+    ],
+    "apps/auth/src/domain/rbac/permissions.test.ts": [
+      "apps/auth/src/domain/rbac/permissions.ts"
+    ],
+    "apps/auth/src/domain/rbac/permissions.ts": [],
+    "apps/auth/src/domain/rbac/resolve-user-permissions.ts": [
+      "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/domain/rbac/system-roles.ts": [
+      "apps/auth/src/domain/rbac/permissions.ts"
+    ],
+    "apps/auth/src/domain/sessions/session.ts": [
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/domain/users/user.ts": [
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/domain/rbac/permissions.ts"
+    ],
+    "apps/auth/src/features/accept-invite/http/accept-invite.routes.ts": [
+      "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "apps/auth/src/http/validation.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.test.ts": [
+      "apps/auth/src/auth-core/password/prepare-password.ts",
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts"
+    ],
+    "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/auth-core/password/prepare-password.ts",
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/domain/invites/invite.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/create-invite/http/create-invite.routes.ts": [
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/rbac/system-roles.ts",
+      "apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "apps/auth/src/http/validation.ts",
+      "apps/auth/src/server/guards.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/domain/invites/invite.ts",
+      "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/current-user/http/current-user.routes.ts": [
+      "apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "apps/auth/src/server/guards.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/features/current-user/usecases/current-user.usecase.ts": [
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts"
+    ],
+    "apps/auth/src/features/device-keys/usecases/device-keys.usecase.test.ts": [
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/domain/users/user.ts",
+      "apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "apps/auth/src/testing/in-memory-device-key.repository.ts"
+    ]
+  }
+}

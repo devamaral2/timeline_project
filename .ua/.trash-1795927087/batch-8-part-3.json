@@ -1,0 +1,891 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "type": "file",
+      "name": "AgendaSequenceViewModelTest.kt",
+      "summary": "Testa a agenda em modo sequência: leitura de janelas de sete dias para frente e para trás, limite de 364 dias, deduplicação por dia, troca de modo e tempo livre.",
+      "tags": [
+        "test",
+        "view-model",
+        "agenda",
+        "pagination",
+        "sequence"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt:AgendaSequenceViewModelTest",
+      "type": "class",
+      "name": "AgendaSequenceViewModelTest",
+      "summary": "Cobre o crescimento incremental da lista contínua, a mescla de janelas, o dia em foco e as linhas de tempo livre.",
+      "tags": [
+        "test",
+        "agenda",
+        "pagination"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        42,
+        400
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "type": "file",
+      "name": "AgendaStatusViewModelTest.kt",
+      "summary": "Testa a troca de status na agenda: abertura do picker, envio da revisão lida, finishedAt ao concluir, avisos de revisão velha e re-leitura silenciosa a cada 3s com tarefa de agente aberta.",
+      "tags": [
+        "test",
+        "view-model",
+        "agenda",
+        "status",
+        "polling"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt:AgendaStatusViewModelTest",
+      "type": "class",
+      "name": "AgendaStatusViewModelTest",
+      "summary": "Valida o ciclo completo de mudança de status e o polling condicionado a tarefa de agente ou tela visível.",
+      "tags": [
+        "test",
+        "agenda",
+        "status"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        48,
+        368
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "type": "file",
+      "name": "AgendaViewModelTest.kt",
+      "summary": "Testa a agenda semanal: leitura da semana e do cursor, agrupamento por dia, tarefa que cruza a meia-noite, filtro pessoa/agentes, busca, erro e pull-to-refresh.",
+      "tags": [
+        "test",
+        "view-model",
+        "agenda",
+        "week",
+        "filters"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt:AgendaViewModelTest",
+      "type": "class",
+      "name": "AgendaViewModelTest",
+      "summary": "Cobre carregamento por semana, cache entre semanas, retomada após meia-noite, filtros, busca sem acento e estados de pull.",
+      "tags": [
+        "test",
+        "agenda",
+        "filters"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        38,
+        511
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "type": "file",
+      "name": "AgentFileViewModelTest.kt",
+      "summary": "Testa a tela de arquivo do agente: leitura de texto e backups, restauração de backup, pedido de edição com follow do request, microfone e limites do draft.",
+      "tags": [
+        "test",
+        "view-model",
+        "agent-file",
+        "polling",
+        "speech"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt:AgentFileViewModelTest",
+      "type": "class",
+      "name": "AgentFileViewModelTest",
+      "summary": "Cobre permissão de dono, erros de leitura, alternância markdown/texto, restauração e o ciclo do pedido de edição até o fim.",
+      "tags": [
+        "test",
+        "agent-file",
+        "polling"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        47,
+        657
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "type": "file",
+      "name": "EntityEditViewModelTest.kt",
+      "summary": "Testa a edição por IA: envio por tipo/entidade, polling do request a cada 3s, progresso, falhas, timeout, escolha de modelo e ditado por voz.",
+      "tags": [
+        "test",
+        "view-model",
+        "ai-edit",
+        "polling",
+        "model-selection"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt:EntityEditViewModelTest",
+      "type": "class",
+      "name": "EntityEditViewModelTest",
+      "summary": "Valida alvos de artefato por tipo, limites do draft, desistência após cinco leituras ou 180s e o comportamento do microfone.",
+      "tags": [
+        "test",
+        "ai-edit",
+        "polling"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        66,
+        668
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "type": "file",
+      "name": "AssistantRecordsViewModelTest.kt",
+      "summary": "Testa a lista de registros criados por um pedido: lê a tarefa, monta o card com quando acontece e ignora tarefas ilegíveis, excluídas e documentos.",
+      "tags": [
+        "test",
+        "view-model",
+        "assistant",
+        "records"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt:AssistantRecordsViewModelTest",
+      "type": "class",
+      "name": "AssistantRecordsViewModelTest",
+      "summary": "Verifica a leitura resiliente dos registros e a omissão de itens que não devem virar card.",
+      "tags": [
+        "test",
+        "assistant",
+        "records"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        31,
+        110
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "type": "file",
+      "name": "LoginViewModelTest.kt",
+      "summary": "Testa o login mobile: chamada direta ao Auth, mensagens de credencial errada e limite de tentativas, Auth indisponível, sessão parcial e limites dos campos.",
+      "tags": [
+        "test",
+        "view-model",
+        "auth",
+        "login"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt:LoginViewModelTest",
+      "type": "class",
+      "name": "LoginViewModelTest",
+      "summary": "Reproduz as mensagens de erro do web e exige os dois campos preenchidos para habilitar o botão.",
+      "tags": [
+        "test",
+        "auth",
+        "login"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        29,
+        189
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt",
+      "type": "file",
+      "name": "ChatConversationTest.kt",
+      "summary": "Testa a projeção da conversa a partir dos pedidos: resposta final, falha/cancelamento, exclusão dos steps e a linha de status de cada etapa.",
+      "tags": [
+        "test",
+        "chat",
+        "conversation",
+        "projection"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt:ChatConversationTest",
+      "type": "class",
+      "name": "ChatConversationTest",
+      "summary": "Monta pedidos de teste e compara os turnos exibidos e os textos de status com o web.",
+      "tags": [
+        "test",
+        "chat",
+        "projection"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        36,
+        160
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "type": "file",
+      "name": "ChatOpenConversationTest.kt",
+      "summary": "Testa abrir uma conversa existente no chat: turnos em ordem com hora, envio no mesmo task, modo Hermes/modelo, follow de turno aberto e regras do strip.",
+      "tags": [
+        "test",
+        "view-model",
+        "chat",
+        "conversation",
+        "hermes"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt:ChatOpenConversationTest",
+      "type": "class",
+      "name": "ChatOpenConversationTest",
+      "summary": "Cobre abertura, deduplicação de recarga, botão de nova conversa e o fallback de rota quando o card não existe.",
+      "tags": [
+        "test",
+        "chat",
+        "hermes"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        51,
+        394
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt:AgendaSequenceViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt:AgendaSequenceViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt:AgendaStatusViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt:AgendaStatusViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt:AgendaViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt:AgendaViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt:AgentFileViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt:AgentFileViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt:EntityEditViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt:EntityEditViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt:AssistantRecordsViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt:AssistantRecordsViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt:LoginViewModelTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt:LoginViewModelTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt:ChatConversationTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt:ChatConversationTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt:ChatOpenConversationTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt:ChatOpenConversationTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskDetailRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TaskDetailApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/DefaultTranscriptionRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/transcription/TranscriptionApi.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaSequenceViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaStatusViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/auth/LoginViewModelTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/chat/ChatOpenConversationTest.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "relation": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

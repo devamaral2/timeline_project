@@ -1,0 +1,203 @@
+{
+  "nodes": [
+    {
+      "id": "config:ops/production/ai-memory.yaml",
+      "type": "config",
+      "name": "ai-memory.yaml",
+      "summary": "Manifesto Kubernetes do ai-memory em produção, com namespace isolado, PVC de 10Gi, Deployment com estratégia Recreate e Service ClusterIP exposto apenas pelo Traefik. Mantém a memória de longo prazo dos agentes de IA separada dos pods do Braid e é aplicado à mão, não pelo pipeline de deploy.",
+      "tags": ["kubernetes", "production", "infrastructure", "ai-memory", "manifest"],
+      "complexity": "moderate",
+      "filePath": "ops/production/ai-memory.yaml"
+    },
+    {
+      "id": "config:ops/production/apps.template.yaml",
+      "type": "config",
+      "name": "apps.template.yaml",
+      "summary": "Template dos manifestos Kubernetes das aplicações do Braid (api, web, auth, mcp e os demais serviços) com a imagem marcada por REPLACE_SHA. O deploy troca o placeholder pelo SHA do commit, gera apps.yaml e aplica no cluster k3s.",
+      "tags": ["kubernetes", "production", "deploy-template", "manifest", "infrastructure"],
+      "complexity": "complex",
+      "filePath": "ops/production/apps.template.yaml"
+    },
+    {
+      "id": "file:ops/production/backup.sh",
+      "type": "file",
+      "name": "backup.sh",
+      "summary": "Gera o backup pré-deploy da VPS: copia consistente dos bancos SQLite da API e do auth via VACUUM INTO, dumps do Postgres legado, secrets do cluster e bundle criptografado com openssl. É chamado pelo deploy-release.sh antes de qualquer troca de imagem.",
+      "tags": ["shell", "backup", "sqlite", "kubernetes", "operations"],
+      "complexity": "moderate",
+      "filePath": "ops/production/backup.sh"
+    },
+    {
+      "id": "function:ops/production/backup.sh:backup_sqlite",
+      "type": "function",
+      "name": "backup_sqlite",
+      "summary": "Executa dentro do pod um script Node que faz VACUUM INTO do SQLite para um arquivo temporário, valida com PRAGMA integrity_check e só então transmite o arquivo para o host. Devolve 3 quando o pod ainda não tem banco, permitindo pular o passo na primeira release com SQLite.",
+      "tags": ["shell-function", "backup", "sqlite", "kubernetes"],
+      "complexity": "moderate",
+      "filePath": "ops/production/backup.sh",
+      "lineRange": { "start": 15, "end": 33 }
+    },
+    {
+      "id": "file:ops/production/braid-deploy-wrapper.sh",
+      "type": "file",
+      "name": "braid-deploy-wrapper.sh",
+      "summary": "Wrapper enxuto que dispara o deploy de produção a partir do runner, encapsulando a chamada remota ao script de release na VPS. Serve de ponto de entrada estável para o workflow de CD.",
+      "tags": ["shell", "deploy", "entry-point", "ci-cd", "operations"],
+      "complexity": "simple",
+      "filePath": "ops/production/braid-deploy-wrapper.sh"
+    },
+    {
+      "id": "file:ops/production/check-auth-schema.sh",
+      "type": "file",
+      "name": "check-auth-schema.sh",
+      "summary": "Verificação curta executada antes do build para garantir que o schema/migrations do app de auth estão consistentes no checkout. Falha rápido para impedir uma release que subiria com o banco em estado inválido.",
+      "tags": ["shell", "validation", "auth", "deploy", "operations"],
+      "complexity": "simple",
+      "filePath": "ops/production/check-auth-schema.sh"
+    },
+    {
+      "id": "file:ops/production/deploy-release.sh",
+      "type": "file",
+      "name": "deploy-release.sh",
+      "summary": "Orquestra a release de produção na VPS: valida o SHA, faz backup, constrói e importa as imagens no k3s, aplica o template de manifestos, acompanha o rollout com diagnóstico, migra os dados do Postgres para o SQLite do auth e roda smoke tests pelo Traefik.",
+      "tags": ["shell", "deploy", "kubernetes", "release", "operations"],
+      "complexity": "moderate",
+      "filePath": "ops/production/deploy-release.sh"
+    },
+    {
+      "id": "function:ops/production/deploy-release.sh:rollout_diagnostics",
+      "type": "function",
+      "name": "rollout_diagnostics",
+      "summary": "Coleta, em um grupo do log do GitHub Actions, o estado dos pods de um app, reinícios, último encerramento e eventos do namespace quando o rollout não assenta. Evita `kubectl logs` porque o log do Actions é público e pode conter dados sensíveis.",
+      "tags": ["shell-function", "diagnostics", "kubernetes", "observability"],
+      "complexity": "moderate",
+      "filePath": "ops/production/deploy-release.sh",
+      "lineRange": { "start": 40, "end": 50 }
+    },
+    {
+      "id": "file:ops/production/hermes-update.sh",
+      "type": "file",
+      "name": "hermes-update.sh",
+      "summary": "Atualiza o agente Hermes em produção puxando a imagem pública mais recente e validando o resultado com um smoke test de saúde. Roda fora do deploy das imagens braid-*, já que o Hermes não depende do commit exato da release.",
+      "tags": ["shell", "deploy", "hermes", "kubernetes", "operations"],
+      "complexity": "moderate",
+      "filePath": "ops/production/hermes-update.sh"
+    },
+    {
+      "id": "function:ops/production/hermes-update.sh:smoke",
+      "type": "function",
+      "name": "smoke",
+      "summary": "Verifica, após a atualização da imagem, se o gateway do Hermes está respondendo e saudável dentro do pod antes de considerar a troca bem-sucedida.",
+      "tags": ["shell-function", "smoke-test", "hermes", "kubernetes"],
+      "complexity": "simple",
+      "filePath": "ops/production/hermes-update.sh",
+      "lineRange": { "start": 27, "end": 40 }
+    },
+    {
+      "id": "config:ops/production/hermes.yaml",
+      "type": "config",
+      "name": "hermes.yaml",
+      "summary": "Manifesto Kubernetes do agente Hermes em produção: PVC do volume /opt/data, Deployment Recreate com a imagem nousresearch/hermes-agent, Service ClusterIP na porta 8642 e NetworkPolicy que só aceita tráfego da API. Sem Ingress ou Traefik por design.",
+      "tags": ["kubernetes", "production", "hermes", "manifest", "network-policy"],
+      "complexity": "moderate",
+      "filePath": "ops/production/hermes.yaml"
+    },
+    {
+      "id": "file:ops/production/ssh-deploy-entry.sh",
+      "type": "file",
+      "name": "ssh-deploy-entry.sh",
+      "summary": "Entrada mínima do comando forçado no SSH da VPS, que recebe a chamada do runner e encaminha para o wrapper de deploy. Restringe o que um CI comprometido consegue executar na máquina.",
+      "tags": ["shell", "entry-point", "ssh", "deploy", "security"],
+      "complexity": "simple",
+      "filePath": "ops/production/ssh-deploy-entry.sh"
+    },
+    {
+      "id": "file:ops/production/sync-hermes-skills.sh",
+      "type": "file",
+      "name": "sync-hermes-skills.sh",
+      "summary": "Copia as skills e arquivos de instrução do repositório para o pod do Hermes, mantendo o agente alinhado à versão do código recém-implantada. Roda ao final do deploy-release.sh, sem bloquear a release se falhar.",
+      "tags": ["shell", "hermes", "skills", "kubernetes", "operations"],
+      "complexity": "simple",
+      "filePath": "ops/production/sync-hermes-skills.sh"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:ops/production/backup.sh",
+      "target": "function:ops/production/backup.sh:backup_sqlite",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/deploy-release.sh",
+      "target": "function:ops/production/deploy-release.sh:rollout_diagnostics",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/hermes-update.sh",
+      "target": "function:ops/production/hermes-update.sh:smoke",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/deploy-release.sh",
+      "target": "file:ops/production/backup.sh",
+      "type": "triggers",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/deploy-release.sh",
+      "target": "file:ops/production/check-auth-schema.sh",
+      "type": "triggers",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/deploy-release.sh",
+      "target": "file:ops/production/sync-hermes-skills.sh",
+      "type": "triggers",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/deploy-release.sh",
+      "target": "config:ops/production/apps.template.yaml",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/braid-deploy-wrapper.sh",
+      "target": "file:ops/production/deploy-release.sh",
+      "type": "triggers",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/ssh-deploy-entry.sh",
+      "target": "file:ops/production/braid-deploy-wrapper.sh",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/hermes-update.sh",
+      "target": "config:ops/production/hermes.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:ops/production/sync-hermes-skills.sh",
+      "target": "config:ops/production/hermes.yaml",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

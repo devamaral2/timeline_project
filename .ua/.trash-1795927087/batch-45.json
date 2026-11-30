@@ -1,0 +1,407 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/domain/agent/ports/entity-batch-writer.ts",
+      "type": "file",
+      "name": "entity-batch-writer",
+      "summary": "Define a porta `EntityBatchWriter` e os tipos de lote (`StagedChange`, `RecurrenceChange`, `EntityBatch`) que gravam tarefas, artefatos, hierarquia de subtarefas e recorrências numa única transação, com revisão esperada por alvo.",
+      "tags": ["port", "transaction", "domain", "batch-write", "artifact"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/domain/agent/ports/entity-batch-writer.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/entities/artifact.entity.test.ts",
+      "type": "file",
+      "name": "artifact.entity.test",
+      "summary": "Suíte de testes do agregado `Artifact`, cobrindo criação, revisão com concorrência otimista, cópia para tarefa e dados gerados, com helpers locais que montam artefatos de texto.",
+      "tags": ["test", "domain", "artifact", "aggregate", "validation"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/artifacts/entities/artifact.entity.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts",
+      "type": "file",
+      "name": "artifact.entity",
+      "summary": "Agregado `Artifact`: valida o payload pelo `ArtifactTypeRegistry`, congela o estado em memória e expõe `create`, `rehydrate`, `copyForTask`, `revise` e `withGeneratedData` com controle de revisão.",
+      "tags": ["domain", "aggregate-root", "artifact", "immutable", "validation"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/artifacts/entities/artifact.entity.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts",
+      "type": "file",
+      "name": "artifact.errors",
+      "summary": "Erros de domínio do módulo de artefatos: validação, não encontrado, posse do usuário e conflito de revisão, usados para traduzir falhas em respostas da API.",
+      "tags": ["errors", "domain", "artifact", "exceptions"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/errors/artifact.errors.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/ports/artifact-repository.ts",
+      "type": "file",
+      "name": "artifact-repository",
+      "summary": "Porta do repositório de artefatos, declarando as operações de persistência consumidas pelos casos de uso sem acoplar ao SQLite.",
+      "tags": ["port", "repository", "artifact", "domain"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/ports/artifact-repository.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/ports/food-generation-repository.ts",
+      "type": "file",
+      "name": "food-generation-repository",
+      "summary": "Porta que descreve como a geração de dados de comida persiste ou recupera artefatos, ligando o agregado de artefato aos tipos de dados de alimentação.",
+      "tags": ["port", "repository", "artifact", "food"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/ports/food-generation-repository.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/ports/workout-catalog.ts",
+      "type": "file",
+      "name": "workout-catalog",
+      "summary": "Porta do catálogo de treinos, que expõe os códigos e metadados de treino usados ao montar os snapshots de treinamento dos artefatos.",
+      "tags": ["port", "catalog", "artifact", "workout"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/ports/workout-catalog.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts",
+      "type": "file",
+      "name": "agent-file-data",
+      "summary": "Tipos e parser dos artefatos de arquivo gerados por agente, validando caminho, hash e versão de schema antes de aceitar o payload.",
+      "tags": ["domain", "artifact", "parser", "validation", "agent"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/types/agent-file-data.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts",
+      "type": "file",
+      "name": "artifact-type-registry.test",
+      "summary": "Testes do registro de tipos de artefato, verificando que cada tipo delega ao parser correto e rejeita payloads inválidos.",
+      "tags": ["test", "domain", "artifact", "registry"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts",
+      "type": "file",
+      "name": "artifact-type-registry",
+      "summary": "Registro que mapeia cada tipo de artefato ao seu parser e metadados, centralizando validação e a noção de tipos globais versus por tarefa.",
+      "tags": ["domain", "artifact", "registry", "validation", "parser"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/domain/artifacts/types/artifact-type-registry.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "type": "file",
+      "name": "artifact-writes",
+      "summary": "Contrato `ArtifactWrites` que agrupa artefatos criados e editados que viajam junto de uma tarefa na mesma transação, com revisão esperada e derivações.",
+      "tags": ["domain", "artifact", "contract", "transaction"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/types/artifact-writes.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/food-data.test.ts",
+      "type": "file",
+      "name": "food-data.test",
+      "summary": "Testes dos parsers e do cálculo de totais de dados de alimentação, cobrindo itens, receitas, quantidades e arredondamento de macros.",
+      "tags": ["test", "domain", "artifact", "food", "validation"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/artifacts/types/food-data.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/food-data.ts",
+      "type": "file",
+      "name": "food-data",
+      "summary": "Modelo e parsers dos dados de alimentação: valida itens e receitas, normaliza quantidades e recalcula os totais de macros do artefato.",
+      "tags": ["domain", "artifact", "food", "parser", "validation"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/artifacts/types/food-data.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/sleep-data.ts",
+      "type": "file",
+      "name": "sleep-data",
+      "summary": "Parser dos dados de sono do artefato, validando números finitos e a versão de schema antes de devolver o payload normalizado.",
+      "tags": ["domain", "artifact", "sleep", "parser", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/types/sleep-data.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/text-data.ts",
+      "type": "file",
+      "name": "text-data",
+      "summary": "Parser do artefato de texto livre, garantindo corpo não vazio e versão de schema compatível.",
+      "tags": ["domain", "artifact", "text", "parser"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/types/text-data.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/training-data.ts",
+      "type": "file",
+      "name": "training-data",
+      "summary": "Parser e agregação dos dados de treinamento, validando códigos de treino conhecidos, séries, cardio e somando volume e duração do conjunto de treinos.",
+      "tags": ["domain", "artifact", "training", "parser", "validation"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/domain/artifacts/types/training-data.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/types/workout-data.ts",
+      "type": "file",
+      "name": "workout-data",
+      "summary": "Parser do artefato de treino isolado, restringindo a categoria a `WORKOUT_CATEGORIES` e checando a versão de schema.",
+      "tags": ["domain", "artifact", "workout", "parser"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/types/workout-data.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/artifacts/value-objects/artifact-id.ts",
+      "type": "file",
+      "name": "artifact-id",
+      "summary": "Value object `ArtifactId` que encapsula a geração do identificador ULID dos artefatos.",
+      "tags": ["domain", "value-object", "artifact", "identifier"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/artifacts/value-objects/artifact-id.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/projects/ports/project-query.ts",
+      "type": "file",
+      "name": "project-query",
+      "summary": "Porta de consulta de projetos, usada pelos casos de uso para ler o projeto e suas relações sem depender do repositório completo.",
+      "tags": ["port", "query", "project", "domain"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/projects/ports/project-query.ts"
+    },
+
+    {
+      "id": "class:apps/api/src/domain/artifacts/entities/artifact.entity.ts:Artifact",
+      "type": "class",
+      "name": "Artifact",
+      "summary": "Raiz de agregado do artefato: constrói o estado válido, aplica revisão otimista, copia para tarefa e reconstrói a instância ao gerar novos dados.",
+      "tags": ["aggregate-root", "domain", "artifact", "immutable"],
+      "complexity": "complex",
+      "lineRange": { "start": 73, "end": 249 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/entities/artifact.entity.ts:deriveArtifactName",
+      "type": "function",
+      "name": "deriveArtifactName",
+      "summary": "Deriva o nome exibido do artefato a partir do tipo e do payload, usando a primeira linha significativa dos dados textuais quando não há título.",
+      "tags": ["domain", "artifact", "helper", "naming"],
+      "complexity": "moderate",
+      "lineRange": { "start": 252, "end": 272 }
+    },
+    {
+      "id": "class:apps/api/src/domain/artifacts/errors/artifact.errors.ts:ArtifactValidationError",
+      "type": "class",
+      "name": "ArtifactValidationError",
+      "summary": "Erro lançado quando o payload do artefato não passa na validação do parser do seu tipo.",
+      "tags": ["errors", "artifact", "validation"],
+      "complexity": "simple",
+      "lineRange": { "start": 1, "end": 6 }
+    },
+    {
+      "id": "class:apps/api/src/domain/artifacts/errors/artifact.errors.ts:ArtifactOwnershipError",
+      "type": "class",
+      "name": "ArtifactOwnershipError",
+      "summary": "Erro que sinaliza tentativa de acessar ou alterar artefato de outro usuário.",
+      "tags": ["errors", "artifact", "authorization"],
+      "complexity": "simple",
+      "lineRange": { "start": 10, "end": 14 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/agent-file-data.ts:parseAgentFileData",
+      "type": "function",
+      "name": "parseAgentFileData",
+      "summary": "Valida o payload de artefato de arquivo de agente, exigindo caminho relativo seguro, hash SHA-256 válido e versão de schema reconhecida.",
+      "tags": ["parser", "artifact", "validation", "agent"],
+      "complexity": "moderate",
+      "lineRange": { "start": 28, "end": 43 }
+    },
+    {
+      "id": "class:apps/api/src/domain/artifacts/types/artifact-type-registry.ts:ArtifactTypeRegistry",
+      "type": "class",
+      "name": "ArtifactTypeRegistry",
+      "summary": "Registro de definições por tipo de artefato, expondo `getDefinition` e `parse` para validar dados de forma polimórfica.",
+      "tags": ["registry", "artifact", "validation", "dispatch"],
+      "complexity": "moderate",
+      "lineRange": { "start": 38, "end": 57 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/food-data.ts:calculateFoodTotals",
+      "type": "function",
+      "name": "calculateFoodTotals",
+      "summary": "Soma calorias e macros dos itens de alimentação, arredondando os totais a duas casas decimais.",
+      "tags": ["food", "aggregation", "artifact", "calculation"],
+      "complexity": "simple",
+      "lineRange": { "start": 94, "end": 105 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodItem",
+      "type": "function",
+      "name": "parseFoodItem",
+      "summary": "Valida e normaliza um item de alimentação, garantindo nome, quantidades não negativas e identificador ULID.",
+      "tags": ["food", "parser", "validation", "artifact"],
+      "complexity": "moderate",
+      "lineRange": { "start": 107, "end": 144 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodRecipe",
+      "type": "function",
+      "name": "parseFoodRecipe",
+      "summary": "Valida uma receita de alimentação: fonte permitida, ingredientes, passos e valores nutricionais coerentes.",
+      "tags": ["food", "parser", "validation", "recipe"],
+      "complexity": "moderate",
+      "lineRange": { "start": 146, "end": 186 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodData",
+      "type": "function",
+      "name": "parseFoodData",
+      "summary": "Parser de entrada dos dados de alimentação: valida itens e receita, aplica versão de schema e recalcula os totais.",
+      "tags": ["food", "parser", "validation", "artifact"],
+      "complexity": "moderate",
+      "lineRange": { "start": 188, "end": 248 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/sleep-data.ts:parseSleepData",
+      "type": "function",
+      "name": "parseSleepData",
+      "summary": "Valida os campos numéricos do registro de sono e devolve o payload normalizado com a versão de schema.",
+      "tags": ["sleep", "parser", "validation", "artifact"],
+      "complexity": "simple",
+      "lineRange": { "start": 8, "end": 29 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/text-data.ts:parseTextData",
+      "type": "function",
+      "name": "parseTextData",
+      "summary": "Valida o corpo do artefato de texto, rejeitando conteúdo vazio antes de devolver os dados normalizados.",
+      "tags": ["text", "parser", "validation", "artifact"],
+      "complexity": "simple",
+      "lineRange": { "start": 9, "end": 21 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/training-data.ts:parseWorkoutSnapshot",
+      "type": "function",
+      "name": "parseWorkoutSnapshot",
+      "summary": "Valida um treino dentro do artefato de treinamento, checando código conhecido, séries, cardio e identificadores.",
+      "tags": ["training", "parser", "validation", "workout"],
+      "complexity": "moderate",
+      "lineRange": { "start": 85, "end": 158 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/training-data.ts:parseTrainingData",
+      "type": "function",
+      "name": "parseTrainingData",
+      "summary": "Parser do artefato de treinamento: valida a lista de treinos e agrega duração, volume e quantidade total.",
+      "tags": ["training", "parser", "aggregation", "artifact"],
+      "complexity": "moderate",
+      "lineRange": { "start": 160, "end": 183 }
+    },
+    {
+      "id": "function:apps/api/src/domain/artifacts/types/workout-data.ts:parseWorkoutData",
+      "type": "function",
+      "name": "parseWorkoutData",
+      "summary": "Valida categoria e campos do artefato de treino isolado, conferindo a versão de schema.",
+      "tags": ["workout", "parser", "validation", "artifact"],
+      "complexity": "simple",
+      "lineRange": { "start": 14, "end": 27 }
+    },
+    {
+      "id": "class:apps/api/src/domain/artifacts/value-objects/artifact-id.ts:ArtifactId",
+      "type": "class",
+      "name": "ArtifactId",
+      "summary": "Value object imutável que encapsula o identificador ULID do artefato.",
+      "tags": ["value-object", "artifact", "identifier"],
+      "complexity": "simple",
+      "lineRange": { "start": 3, "end": 7 }
+    }
+  ],
+  "edges": [
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "class:apps/api/src/domain/artifacts/entities/artifact.entity.ts:Artifact", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "function:apps/api/src/domain/artifacts/entities/artifact.entity.ts:deriveArtifactName", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "to": "class:apps/api/src/domain/artifacts/errors/artifact.errors.ts:ArtifactValidationError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "to": "class:apps/api/src/domain/artifacts/errors/artifact.errors.ts:ArtifactOwnershipError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts", "to": "function:apps/api/src/domain/artifacts/types/agent-file-data.ts:parseAgentFileData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "class:apps/api/src/domain/artifacts/types/artifact-type-registry.ts:ArtifactTypeRegistry", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:calculateFoodTotals", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodItem", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodRecipe", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/sleep-data.ts", "to": "function:apps/api/src/domain/artifacts/types/sleep-data.ts:parseSleepData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/text-data.ts", "to": "function:apps/api/src/domain/artifacts/types/text-data.ts:parseTextData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/training-data.ts", "to": "function:apps/api/src/domain/artifacts/types/training-data.ts:parseWorkoutSnapshot", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/training-data.ts", "to": "function:apps/api/src/domain/artifacts/types/training-data.ts:parseTrainingData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "to": "function:apps/api/src/domain/artifacts/types/workout-data.ts:parseWorkoutData", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/value-objects/artifact-id.ts", "to": "class:apps/api/src/domain/artifacts/value-objects/artifact-id.ts:ArtifactId", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "class:apps/api/src/domain/artifacts/entities/artifact.entity.ts:Artifact", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "function:apps/api/src/domain/artifacts/entities/artifact.entity.ts:deriveArtifactName", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "to": "class:apps/api/src/domain/artifacts/errors/artifact.errors.ts:ArtifactValidationError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "to": "class:apps/api/src/domain/artifacts/errors/artifact.errors.ts:ArtifactOwnershipError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts", "to": "function:apps/api/src/domain/artifacts/types/agent-file-data.ts:parseAgentFileData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "class:apps/api/src/domain/artifacts/types/artifact-type-registry.ts:ArtifactTypeRegistry", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:calculateFoodTotals", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodItem", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodRecipe", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "function:apps/api/src/domain/artifacts/types/food-data.ts:parseFoodData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/sleep-data.ts", "to": "function:apps/api/src/domain/artifacts/types/sleep-data.ts:parseSleepData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/text-data.ts", "to": "function:apps/api/src/domain/artifacts/types/text-data.ts:parseTextData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/training-data.ts", "to": "function:apps/api/src/domain/artifacts/types/training-data.ts:parseTrainingData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "to": "function:apps/api/src/domain/artifacts/types/workout-data.ts:parseWorkoutData", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/value-objects/artifact-id.ts", "to": "class:apps/api/src/domain/artifacts/value-objects/artifact-id.ts:ArtifactId", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "from": "file:apps/api/src/domain/agent/ports/entity-batch-writer.ts", "to": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/agent/ports/entity-batch-writer.ts", "to": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/agent/ports/entity-batch-writer.ts", "to": "file:apps/api/src/domain/tasks/entities/task.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.test.ts", "to": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.test.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "file:apps/api/src/domain/artifacts/value-objects/artifact-id.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "file:apps/api/src/domain/tasks/value-objects/tag-list.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/ports/artifact-repository.ts", "to": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/ports/food-generation-repository.ts", "to": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/ports/food-generation-repository.ts", "to": "file:apps/api/src/domain/artifacts/types/food-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/ports/workout-catalog.ts", "to": "file:apps/api/src/domain/artifacts/types/training-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/ports/workout-catalog.ts", "to": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/types/sleep-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/types/text-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/types/training-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "to": "file:apps/api/src/domain/sets.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/food-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/sleep-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/text-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/training-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/sets.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-writes.ts", "to": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.test.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.test.ts", "to": "file:apps/api/src/domain/artifacts/types/food-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/sleep-data.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/text-data.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/training-data.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "to": "file:apps/api/src/domain/artifacts/errors/artifact.errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "to": "file:apps/api/src/domain/artifacts/types/training-data.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/projects/ports/project-query.ts", "to": "file:apps/api/src/domain/projects/types/project.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "from": "class:apps/api/src/domain/artifacts/entities/artifact.entity.ts:Artifact", "to": "class:apps/api/src/domain/artifacts/types/artifact-type-registry.ts:ArtifactTypeRegistry", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "from": "file:apps/api/src/domain/artifacts/entities/artifact.entity.ts", "to": "file:apps/api/src/domain/artifacts/entities/artifact.entity.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/food-data.ts", "to": "file:apps/api/src/domain/artifacts/types/food-data.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/agent-file-data.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/training-data.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/sleep-data.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/text-data.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "from": "file:apps/api/src/domain/artifacts/types/workout-data.ts", "to": "file:apps/api/src/domain/artifacts/types/artifact-type-registry.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

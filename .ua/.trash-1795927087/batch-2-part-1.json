@@ -1,0 +1,361 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt",
+      "type": "file",
+      "name": "DataStoreReminderScheduleStore.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt",
+      "summary": "Persiste no DataStore a lista de lembretes agendados, gravando cada um como JSON para que o alarme sobreviva ao fim do processo e ao reinício do aparelho. Implementa a porta ReminderScheduleStore convertendo entre o Reminder do domínio e o registro StoredReminder de tipos primitivos.",
+      "tags": ["data-store", "persistence", "reminders", "serialization"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt:DataStoreReminderScheduleStore",
+      "type": "class",
+      "name": "DataStoreReminderScheduleStore",
+      "summary": "Lê a lista de lembretes salvos e a regrava inteira a cada alteração, tolerando JSON corrompido ao devolver lista vazia em vez de falhar.",
+      "tags": ["data-store", "persistence", "reminders", "adapter"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 37, "endLine": 54 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt",
+      "type": "file",
+      "name": "ReminderAlarmReceiver.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt",
+      "summary": "BroadcastReceiver do alarme exato de lembrete: reconstrói o Reminder embutido no Intent, dispara a notificação e pede à ReminderSync o recálculo dos próximos horários. Funciona com o app fechado e sem rede, usando goAsync para sobreviver ao fim do onReceive.",
+      "tags": ["android", "broadcast-receiver", "alarm", "notifications"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt:ReminderAlarmReceiver",
+      "type": "class",
+      "name": "ReminderAlarmReceiver",
+      "summary": "Recebe o disparo do AlarmManager, extrai o lembrete do Intent e delega à ReminderSync tanto a notificação quanto a releitura do agendamento.",
+      "tags": ["android", "broadcast-receiver", "alarm", "notifications"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 17, "endLine": 55 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt",
+      "type": "file",
+      "name": "ReminderBootReceiver.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt",
+      "summary": "Receiver de BOOT_COMPLETED que religa os alarmes de lembrete depois que o aparelho reinicia, pedindo à ReminderSync o reagendamento a partir do que ficou salvo. Só age quando existe sessão assinada.",
+      "tags": ["android", "broadcast-receiver", "boot", "reminders"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt:ReminderBootReceiver",
+      "type": "class",
+      "name": "ReminderBootReceiver",
+      "summary": "Escuta o fim do boot, injeta a ReminderSync e a sessão via Hilt e chama rescheduleFromSaved antes de refazer o agendamento.",
+      "tags": ["android", "broadcast-receiver", "boot", "reminders"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 22, "endLine": 54 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt",
+      "type": "file",
+      "name": "ReminderExtras.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt",
+      "summary": "Empacota o Reminder inteiro nos extras de um Intent, já que o alarme pode disparar com o app fechado e sem rede, e a notificação e a tela cheia leem esses mesmos extras. Também monta o Intent que abre o app no detalhe da tarefa do lembrete.",
+      "tags": ["android", "intent", "reminders", "serialization"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:putReminder",
+      "type": "function",
+      "name": "putReminder",
+      "summary": "Escreve todos os campos do lembrete como extras primitivos do Intent, convertendo instantes para epoch millis e o tipo de tarefa para código.",
+      "tags": ["android", "intent", "reminders", "serialization"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 26, "endLine": 35 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:reminderOrNull",
+      "type": "function",
+      "name": "reminderOrNull",
+      "summary": "Reconstrói o Reminder a partir dos extras, devolvendo null quando falta a chave ou o id da tarefa e caindo em valores padrão seguros para tipo e horários desconhecidos.",
+      "tags": ["android", "intent", "reminders", "parsing"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 38, "endLine": 51 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:taskDetailIntent",
+      "type": "function",
+      "name": "taskDetailIntent",
+      "summary": "Monta o Intent que abre a MainActivity no detalhe da tarefa do lembrete, com URI própria e flags de nova tarefa e single top para uso a partir da notificação.",
+      "tags": ["android", "intent", "navigation", "reminders"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 57, "endLine": 64 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt",
+      "type": "file",
+      "name": "ReminderModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt",
+      "summary": "Módulo Hilt do subsistema de lembretes: liga as implementações Android (alarmes, WorkManager, notificação e DataStores) às portas do domínio e fornece uma ReminderSync única para o app. O cadeado compartilhado evita corrida entre alarme, releitura e notificação.",
+      "tags": ["dependency-injection", "hilt", "reminders", "configuration"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt:ReminderBindings",
+      "type": "class",
+      "name": "ReminderBindings",
+      "summary": "Módulo abstrato que amarra cada interface de lembrete à sua implementação Android concreta no SingletonComponent.",
+      "tags": ["dependency-injection", "hilt", "reminders", "bindings"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 22, "endLine": 48 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt:provideReminderSync",
+      "type": "function",
+      "name": "provideReminderSync",
+      "summary": "Monta a ReminderSync como singleton ligando repositório de tarefas, alarmes, notificador, stores de chaves, agenda, sessão e relógio.",
+      "tags": ["dependency-injection", "hilt", "reminders", "singleton"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 54, "endLine": 65 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt",
+      "type": "file",
+      "name": "ReminderRefreshWorker.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt",
+      "summary": "Worker do WorkManager que renova o agendamento dos lembretes em segundo plano chamando ReminderSync.refreshWhenSignedIn pelo entry point do Hilt. Devolve sucesso mesmo sem sessão, para não repetir a tarefa em vão.",
+      "tags": ["android", "workmanager", "background-job", "reminders"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt:ReminderRefreshWorker",
+      "type": "class",
+      "name": "ReminderRefreshWorker",
+      "summary": "CoroutineWorker que busca a ReminderSync no entry point do Hilt e executa a releitura protegida por refreshWhenSignedIn.",
+      "tags": ["android", "workmanager", "background-job", "reminders"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 16, "endLine": 27 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "type": "file",
+      "name": "DefaultAgentRequestRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt",
+      "summary": "Implementação da porta AgentRequestRepository sobre a RequestsApi: busca o pedido por id, inicia pedidos de texto e de edição de entidade, e cancela. Traduz respostas HTTP em exceções de domínio e avisa RequestStarted quando um pedido nasce.",
+      "tags": ["repository", "agent-requests", "retrofit", "data-layer"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt:DefaultAgentRequestRepository",
+      "type": "class",
+      "name": "DefaultAgentRequestRepository",
+      "summary": "Converte os DTOs de pedido em AgentRequest, mapeia 404 e falhas de revisão em exceções específicas e publica o início do pedido no RequestStarted compartilhado.",
+      "tags": ["repository", "agent-requests", "retrofit", "error-mapping"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 17, "endLine": 57 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt",
+      "type": "file",
+      "name": "RequestDtos.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt",
+      "summary": "Contrato de serialização do subsistema de pedidos do agente: DTOs de pedido, turnos, passos, entidades, trace e modelos, mais as conversões toDomain/toDto entre o JSON da API e os tipos do domínio. É o ponto onde códigos desconhecidos e campos ausentes viram valores padrão seguros em vez de erro.",
+      "tags": ["dto", "serialization", "agent-requests", "data-model"],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt:RequestDto",
+      "type": "class",
+      "name": "RequestDto",
+      "summary": "Formato JSON completo de um pedido ao agente, com estado, passos, entidades, progresso, trace, modelo, turnos e marcação de revisão pulada.",
+      "tags": ["dto", "serialization", "agent-requests", "data-model"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 39, "endLine": 69 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt:toDomain",
+      "type": "function",
+      "name": "toDomain",
+      "summary": "Converte o RequestDto no AgentRequest do domínio, aninhando turnos, passos, entidades e trace com fallback tolerante para códigos e horários inválidos.",
+      "tags": ["dto", "mapping", "agent-requests", "parsing"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 261, "endLine": 286 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "file",
+      "name": "RequestsApi.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "summary": "Interface Retrofit dos endpoints /api/requests: consulta do pedido, início de pedido, edição de entidade, Hermes, escolha de modelo, opções de modelo, recentes, escolha de revisão e cancelamento. Documenta no próprio código os códigos esperados de cada rota.",
+      "tags": ["retrofit", "api-client", "agent-requests", "http"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt:RequestsApi",
+      "type": "class",
+      "name": "RequestsApi",
+      "summary": "Contrato HTTP do ciclo de vida de um pedido ao agente, incluindo as variantes Hermes e de seleção de modelo.",
+      "tags": ["retrofit", "api-client", "agent-requests", "interface"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 9, "endLine": 59 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsModule.kt",
+      "type": "file",
+      "name": "RequestsModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsModule.kt",
+      "summary": "Módulo Hilt que expõe a RequestsApi montada pelo ApiClientFactory para o repositório de pedidos.",
+      "tags": ["dependency-injection", "hilt", "retrofit", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt",
+      "type": "file",
+      "name": "DefaultSessionRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt",
+      "summary": "Dono do estado de sessão do app: entra pelo Auth, guarda o par de tokens criptografado e renova o access token quando a API o recusa, serializando as renovações num Mutex. Também cumpre o TokenProvider usado pelos interceptors de rede.",
+      "tags": ["session", "authentication", "token-refresh", "repository"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt:DefaultSessionRepository",
+      "type": "class",
+      "name": "DefaultSessionRepository",
+      "summary": "Mantém o StateFlow de SessionState, restaura a sessão gravada, faz login duplo (login e /me) e limpa tudo quando a renovação falha.",
+      "tags": ["session", "authentication", "token-refresh", "state-flow"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 46, "endLine": 117 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt:renew",
+      "type": "function",
+      "name": "renew",
+      "summary": "Renova o par de tokens sob Mutex depois que a API recusa o access token, ignorando renovação concorrente já concluída e encerrando a sessão se o refresh for recusado.",
+      "tags": ["session", "token-refresh", "concurrency", "authentication"],
+      "complexity": "moderate",
+      "lineRange": { "startLine": 92, "endLine": 111 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt",
+      "type": "file",
+      "name": "SessionCipher.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt",
+      "summary": "Criptografa e descriptografa o StoredSession com AES-GCM antes de gravar no DataStore, serializando o objeto em JSON na entrada e na saída. Protege os tokens em repouso.",
+      "tags": ["security", "cryptography", "session", "aes-gcm"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt:SessionCipher",
+      "type": "class",
+      "name": "SessionCipher",
+      "summary": "Encapsula o AEAD da plataforma e converte StoredSession para texto cifrado em base64 e de volta.",
+      "tags": ["security", "cryptography", "session", "aes-gcm"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 10, "endLine": 22 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionModule.kt",
+      "type": "file",
+      "name": "SessionModule.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionModule.kt",
+      "summary": "Módulo Hilt da sessão: amarra o DataStoreSessionStorage à porta SessionStorage e integra a implementação ao TokenProvider, além de montar a AuthApi com a URL do BuildConfig.",
+      "tags": ["dependency-injection", "hilt", "session", "configuration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt",
+      "type": "file",
+      "name": "SessionStorage.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt",
+      "summary": "Porta de persistência do par de tokens e do usuário da sessão, com o registro StoredSession e as operações read/write/clear que a implementação em DataStore cumpre.",
+      "tags": ["session", "persistence", "interface", "data-model"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt:SessionStorage",
+      "type": "class",
+      "name": "SessionStorage",
+      "summary": "Contrato de leitura, escrita e limpeza do StoredSession usado pelo DefaultSessionRepository.",
+      "tags": ["session", "persistence", "interface", "data-model"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 15, "endLine": 21 }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt",
+      "type": "file",
+      "name": "DataStoreThemeRepository.kt",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt",
+      "summary": "Guarda a escolha de tema no DataStore de configurações e a publica como Flow distinto, deixando valor ausente ou ilegível para o tema do sistema decidir, como no web. O ThemeModule a liga à porta ThemeRepository.",
+      "tags": ["settings", "data-store", "theme", "repository"],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt:DataStoreThemeRepository",
+      "type": "class",
+      "name": "DataStoreThemeRepository",
+      "summary": "Expõe a preferência de tema como Flow de ThemeChoice opcional e a regrava a cada select.",
+      "tags": ["settings", "data-store", "theme", "repository"],
+      "complexity": "simple",
+      "lineRange": { "startLine": 23, "endLine": 38 }
+    }
+  ],
+  "edges": [
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt:DataStoreReminderScheduleStore", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt:DataStoreReminderScheduleStore", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt:ReminderAlarmReceiver", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt:ReminderAlarmReceiver", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt:ReminderBootReceiver", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt:ReminderBootReceiver", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:putReminder", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:putReminder", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:reminderOrNull", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:reminderOrNull", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:taskDetailIntent", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt:taskDetailIntent", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt:ReminderBindings", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt:ReminderBindings", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt:provideReminderSync", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt:provideReminderSync", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt:ReminderRefreshWorker", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt:ReminderRefreshWorker", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt:DefaultAgentRequestRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt:DefaultAgentRequestRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt:RequestDto", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt:RequestDto", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt:toDomain", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt:toDomain", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt:RequestsApi", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt:RequestsApi", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt:DefaultSessionRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt:DefaultSessionRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt", "to": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt:renew", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt:SessionCipher", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt:SessionCipher", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt:SessionStorage", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt:SessionStorage", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt:DataStoreThemeRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/settings/DataStoreThemeRepository.kt:DataStoreThemeRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderAlarmReceiver.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderBootReceiver.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderExtras.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/ReminderRefreshWorker.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestDtos.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionCipher.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/DefaultAgentRequestRepository.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "from": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsModule.kt", "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt", "type": "configures", "weight": 0.6, "direction": "forward" },
+    { "from": "function:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt:renew", "to": "class:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt:SessionStorage", "type": "calls", "weight": 0.8, "direction": "forward" }
+  ]
+}

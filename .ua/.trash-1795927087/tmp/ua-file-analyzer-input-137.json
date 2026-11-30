@@ -1,0 +1,182 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "scripts/mobile/fixtures/project.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/projects.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/recurrence.ts",
+      "language": "typescript",
+      "sizeLines": 161,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/session.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/speech.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/summary-cards.ts",
+      "language": "typescript",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-artifacts.ts",
+      "language": "typescript",
+      "sizeLines": 253,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-detail.ts",
+      "language": "typescript",
+      "sizeLines": 234,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-drawers.ts",
+      "language": "typescript",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-edit.ts",
+      "language": "typescript",
+      "sizeLines": 308,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-hierarchy.ts",
+      "language": "typescript",
+      "sizeLines": 143,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/task-list.ts",
+      "language": "typescript",
+      "sizeLines": 251,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/tasks.ts",
+      "language": "typescript",
+      "sizeLines": 159,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/theme.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/timeline.ts",
+      "language": "typescript",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/transcription.ts",
+      "language": "typescript",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/youtube.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/generate-fixtures.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/generate-theme.ts",
+      "language": "typescript",
+      "sizeLines": 179,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/check-one.mjs",
+      "language": "javascript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/check.mjs",
+      "language": "javascript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/exec.mjs",
+      "language": "javascript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/loader.mjs",
+      "language": "javascript",
+      "sizeLines": 342,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/loader.test.mjs",
+      "language": "javascript",
+      "sizeLines": 258,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/theme/generate-motion.ts",
+      "language": "typescript",
+      "sizeLines": 116,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "scripts/mobile/fixtures/project.ts": [],
+    "scripts/mobile/fixtures/projects.ts": [],
+    "scripts/mobile/fixtures/recurrence.ts": [],
+    "scripts/mobile/fixtures/session.ts": [],
+    "scripts/mobile/fixtures/speech.ts": [],
+    "scripts/mobile/fixtures/summary-cards.ts": [],
+    "scripts/mobile/fixtures/task-artifacts.ts": [],
+    "scripts/mobile/fixtures/task-detail.ts": [],
+    "scripts/mobile/fixtures/task-drawers.ts": [],
+    "scripts/mobile/fixtures/task-edit.ts": [],
+    "scripts/mobile/fixtures/task-hierarchy.ts": [],
+    "scripts/mobile/fixtures/task-list.ts": [],
+    "scripts/mobile/fixtures/tasks.ts": [],
+    "scripts/mobile/fixtures/theme.ts": [],
+    "scripts/mobile/fixtures/timeline.ts": [],
+    "scripts/mobile/fixtures/transcription.ts": [],
+    "scripts/mobile/fixtures/youtube.ts": [],
+    "scripts/mobile/generate-fixtures.ts": [],
+    "scripts/mobile/generate-theme.ts": [],
+    "scripts/onepassword/check-one.mjs": [],
+    "scripts/onepassword/check.mjs": [],
+    "scripts/onepassword/exec.mjs": [],
+    "scripts/onepassword/loader.mjs": [],
+    "scripts/onepassword/loader.test.mjs": [],
+    "scripts/theme/generate-motion.ts": []
+  }
+}

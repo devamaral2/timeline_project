@@ -1,0 +1,214 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/transcriber/src/api/http-worker-api.test.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/api/http-worker-api.ts",
+      "language": "typescript",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/cache/audio-cache.test.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/cache/audio-cache.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/config.test.ts",
+      "language": "typescript",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/config.ts",
+      "language": "typescript",
+      "sizeLines": 98,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/error-message.test.ts",
+      "language": "typescript",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/error-message.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/command-runner.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/diarization-json.test.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/diarization-json.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/json-guards.ts",
+      "language": "typescript",
+      "sizeLines": 6,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/local-tools.test.ts",
+      "language": "typescript",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/local-tools.ts",
+      "language": "typescript",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/whisper-json.test.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/whisper-json.ts",
+      "language": "typescript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp-json.test.ts",
+      "language": "typescript",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp-json.ts",
+      "language": "typescript",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp.test.ts",
+      "language": "typescript",
+      "sizeLines": 113,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp.ts",
+      "language": "typescript",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/lease-keeper.ts",
+      "language": "typescript",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/transcriber/src/logger.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/transcriber/src/api/http-worker-api.test.ts": [
+      "apps/transcriber/src/api/http-worker-api.ts",
+      "apps/transcriber/src/ports.ts"
+    ],
+    "apps/transcriber/src/api/http-worker-api.ts": [
+      "apps/transcriber/src/ports.ts"
+    ],
+    "apps/transcriber/src/cache/audio-cache.test.ts": [
+      "apps/transcriber/src/cache/audio-cache.ts"
+    ],
+    "apps/transcriber/src/cache/audio-cache.ts": [
+      "apps/transcriber/src/ports.ts"
+    ],
+    "apps/transcriber/src/config.test.ts": [
+      "apps/transcriber/src/config.ts"
+    ],
+    "apps/transcriber/src/config.ts": [
+      "apps/transcriber/src/service.ts"
+    ],
+    "apps/transcriber/src/error-message.test.ts": [
+      "apps/transcriber/src/error-message.ts"
+    ],
+    "apps/transcriber/src/error-message.ts": [],
+    "apps/transcriber/src/executors/command-runner.ts": [
+      "apps/transcriber/src/ports.ts"
+    ],
+    "apps/transcriber/src/executors/diarization-json.test.ts": [
+      "apps/transcriber/src/executors/diarization-json.ts"
+    ],
+    "apps/transcriber/src/executors/diarization-json.ts": [
+      "apps/transcriber/src/executors/json-guards.ts",
+      "apps/transcriber/src/types.ts"
+    ],
+    "apps/transcriber/src/executors/json-guards.ts": [],
+    "apps/transcriber/src/executors/local-tools.test.ts": [
+      "apps/transcriber/src/executors/command-runner.ts",
+      "apps/transcriber/src/executors/local-tools.ts"
+    ],
+    "apps/transcriber/src/executors/local-tools.ts": [
+      "apps/transcriber/src/executors/command-runner.ts",
+      "apps/transcriber/src/executors/diarization-json.ts",
+      "apps/transcriber/src/executors/whisper-json.ts",
+      "apps/transcriber/src/ports.ts",
+      "apps/transcriber/src/types.ts"
+    ],
+    "apps/transcriber/src/executors/whisper-json.test.ts": [
+      "apps/transcriber/src/executors/whisper-json.ts"
+    ],
+    "apps/transcriber/src/executors/whisper-json.ts": [
+      "apps/transcriber/src/executors/json-guards.ts",
+      "apps/transcriber/src/types.ts"
+    ],
+    "apps/transcriber/src/executors/ytdlp-json.test.ts": [
+      "apps/transcriber/src/executors/ytdlp-json.ts"
+    ],
+    "apps/transcriber/src/executors/ytdlp-json.ts": [
+      "apps/transcriber/src/executors/json-guards.ts",
+      "apps/transcriber/src/types.ts"
+    ],
+    "apps/transcriber/src/executors/ytdlp.test.ts": [
+      "apps/transcriber/src/executors/command-runner.ts",
+      "apps/transcriber/src/executors/ytdlp.ts"
+    ],
+    "apps/transcriber/src/executors/ytdlp.ts": [
+      "apps/transcriber/src/executors/command-runner.ts",
+      "apps/transcriber/src/executors/ytdlp-json.ts",
+      "apps/transcriber/src/ports.ts",
+      "apps/transcriber/src/types.ts"
+    ],
+    "apps/transcriber/src/lease-keeper.ts": [
+      "apps/transcriber/src/error-message.ts",
+      "apps/transcriber/src/logger.ts",
+      "apps/transcriber/src/ports.ts"
+    ],
+    "apps/transcriber/src/logger.ts": []
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/lib/agent-chat/model-favorites.test.ts",
+      "language": "typescript",
+      "sizeLines": 97,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/model-favorites.ts",
+      "language": "typescript",
+      "sizeLines": 108,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "language": "typescript",
+      "sizeLines": 183,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/model-selection.ts",
+      "language": "typescript",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/pending-step.test.ts",
+      "language": "typescript",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/pending-step.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/review-choice.test.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/review-choice.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts",
+      "language": "typescript",
+      "sizeLines": 179,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts",
+      "language": "typescript",
+      "sizeLines": 290,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts",
+      "language": "typescript",
+      "sizeLines": 433,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts",
+      "language": "typescript",
+      "sizeLines": 243,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts",
+      "language": "typescript",
+      "sizeLines": 289,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts",
+      "language": "typescript",
+      "sizeLines": 143,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "language": "typescript",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-conversation.ts",
+      "language": "typescript",
+      "sizeLines": 233,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-following.ts",
+      "language": "typescript",
+      "sizeLines": 241,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-sending.ts",
+      "language": "typescript",
+      "sizeLines": 291,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/use-chat-session.ts",
+      "language": "typescript",
+      "sizeLines": 140,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/user-message-time.test.ts",
+      "language": "typescript",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/user-message-time.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/agent-files.test.ts",
+      "language": "typescript",
+      "sizeLines": 161,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/authed-fetch.test.ts",
+      "language": "typescript",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/authed-fetch.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/operation-id.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/recurrences.test.ts",
+      "language": "typescript",
+      "sizeLines": 181,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/requests.test.ts",
+      "language": "typescript",
+      "sizeLines": 227,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/api/requests.ts",
+      "language": "typescript",
+      "sizeLines": 153,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/entity-edit/use-entity-ai-edit.ts",
+      "language": "typescript",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/navigation/section-menu.ts",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/lib/agent-chat/model-favorites.test.ts": [
+      "apps/web/src/lib/agent-chat/model-favorites.ts"
+    ],
+    "apps/web/src/lib/agent-chat/model-favorites.ts": [
+      "apps/web/src/lib/agent-chat/model-selection.ts"
+    ],
+    "apps/web/src/lib/agent-chat/model-selection-store.ts": [
+      "apps/web/src/lib/agent-chat/model-favorites.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts",
+      "apps/web/src/lib/api/requests.ts"
+    ],
+    "apps/web/src/lib/agent-chat/model-selection.ts": [],
+    "apps/web/src/lib/agent-chat/pending-step.test.ts": [
+      "apps/web/src/lib/agent-chat/pending-step.ts",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts"
+    ],
+    "apps/web/src/lib/agent-chat/pending-step.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts"
+    ],
+    "apps/web/src/lib/agent-chat/review-choice.test.ts": [
+      "apps/web/src/lib/agent-chat/review-choice.ts"
+    ],
+    "apps/web/src/lib/agent-chat/review-choice.ts": [],
+    "apps/web/src/lib/agent-chat/use-agent-chat-background.test.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-agent-chat-hermes.test.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/api/authed-fetch.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-agent-chat-model.test.ts": [
+      "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-agent-chat-open.test.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-agent-chat-process.test.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/api/authed-fetch.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-agent-chat-transcription.test.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts",
+      "apps/web/src/test/fake-api/transcription.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-agent-chat.ts": [
+      "apps/web/src/lib/agent-chat/use-chat-conversation.ts",
+      "apps/web/src/lib/agent-chat/use-chat-following.ts",
+      "apps/web/src/lib/agent-chat/use-chat-sending.ts",
+      "apps/web/src/lib/agent-chat/use-chat-session.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-chat-conversation.ts": [
+      "apps/web/src/lib/agent-chat/chat-failures.ts",
+      "apps/web/src/lib/agent-chat/chat-texts.ts",
+      "apps/web/src/lib/agent-chat/chat-turns.ts",
+      "apps/web/src/lib/agent-chat/chat-types.ts",
+      "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts",
+      "apps/web/src/lib/agent-chat/review-choice.ts",
+      "apps/web/src/lib/agent-chat/use-chat-following.ts",
+      "apps/web/src/lib/agent-chat/use-chat-session.ts",
+      "apps/web/src/lib/api/authed-fetch.ts",
+      "apps/web/src/lib/api/operation-id.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-chat-following.ts": [
+      "apps/web/src/lib/agent-chat/chat-failures.ts",
+      "apps/web/src/lib/agent-chat/chat-texts.ts",
+      "apps/web/src/lib/agent-chat/chat-turns.ts",
+      "apps/web/src/lib/agent-chat/chat-types.ts",
+      "apps/web/src/lib/agent-chat/hermes-steps.ts",
+      "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "apps/web/src/lib/agent-chat/review-choice.ts",
+      "apps/web/src/lib/agent-chat/use-chat-session.ts",
+      "apps/web/src/lib/api/authed-fetch.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-chat-sending.ts": [
+      "apps/web/src/lib/agent-chat/chat-failures.ts",
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "apps/web/src/lib/agent-chat/chat-texts.ts",
+      "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts",
+      "apps/web/src/lib/agent-chat/use-chat-following.ts",
+      "apps/web/src/lib/agent-chat/use-chat-session.ts",
+      "apps/web/src/lib/api/operation-id.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/api/transcription.ts",
+      "apps/web/src/lib/notes/youtube.ts",
+      "apps/web/src/lib/transcription/texts.ts"
+    ],
+    "apps/web/src/lib/agent-chat/use-chat-session.ts": [
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "apps/web/src/lib/agent-chat/chat-types.ts",
+      "apps/web/src/lib/agent-chat/model-selection-store.ts"
+    ],
+    "apps/web/src/lib/agent-chat/user-message-time.test.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/agent-chat/user-message-time.ts"
+    ],
+    "apps/web/src/lib/agent-chat/user-message-time.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts"
+    ],
+    "apps/web/src/lib/api/agent-files.test.ts": [
+      "apps/web/src/lib/api/agent-files.ts",
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/test/fake-api/agent-files.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/api/authed-fetch.test.ts": [
+      "apps/web/src/lib/api/authed-fetch.ts"
+    ],
+    "apps/web/src/lib/api/authed-fetch.ts": [
+      "apps/web/src/lib/session/refresh-session.ts"
+    ],
+    "apps/web/src/lib/api/operation-id.ts": [],
+    "apps/web/src/lib/api/recurrences.test.ts": [
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/recurrences.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/recurrences.ts"
+    ],
+    "apps/web/src/lib/api/requests.test.ts": [
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/api/requests.ts": [
+      "apps/web/src/lib/api/client-request.ts"
+    ],
+    "apps/web/src/lib/entity-edit/use-entity-ai-edit.ts": [
+      "apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/lib/navigation/section-menu.ts": []
+  }
+}

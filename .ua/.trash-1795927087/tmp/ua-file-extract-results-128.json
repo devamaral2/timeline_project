@@ -1,0 +1,544 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 12,
+  "filesSkipped": [
+    "apps/transcriber/ops/braid-transcriber.service",
+    "apps/web/src/app/mockups/lista-tarefas/task-rail.module.css",
+    "apps/web/src/app/mockups/tarefas/notes.module.css",
+    "apps/web/src/components/agenda/agenda.module.css",
+    "apps/web/src/components/artifact-edit/artifact-edit.module.css",
+    "apps/web/src/components/auth/login.module.css",
+    "apps/web/src/components/detail/detail.module.css",
+    "apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+    "apps/web/src/components/projects/project-line.module.css",
+    "apps/web/src/components/task-list/subtasks.module.css",
+    "apps/web/src/components/task-list/tasks.module.css",
+    "apps/web/src/styles/globals.css",
+    "apps/web/src/styles/motion.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 12,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 12,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/settings.gradle.kts",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 19,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/python/diarize.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 48,
+      "functions": [
+        {
+          "name": "load_wav",
+          "startLine": 15,
+          "endLine": 32,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "main",
+          "startLine": 35,
+          "endLine": 56,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "load_wav",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "main",
+          "line": 35,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "load_wav",
+          "callee": "wave.open",
+          "lineNumber": 24
+        },
+        {
+          "caller": "load_wav",
+          "callee": "source.getsampwidth",
+          "lineNumber": 25
+        },
+        {
+          "caller": "load_wav",
+          "callee": "ValueError",
+          "lineNumber": 26
+        },
+        {
+          "caller": "load_wav",
+          "callee": "source.getnchannels",
+          "lineNumber": 27
+        },
+        {
+          "caller": "load_wav",
+          "callee": "source.getframerate",
+          "lineNumber": 28
+        },
+        {
+          "caller": "load_wav",
+          "callee": "source.readframes",
+          "lineNumber": 29
+        },
+        {
+          "caller": "load_wav",
+          "callee": "source.getnframes",
+          "lineNumber": 29
+        },
+        {
+          "caller": "load_wav",
+          "callee": "np.frombuffer(frames, dtype=\"<i2\").astype",
+          "lineNumber": 30
+        },
+        {
+          "caller": "load_wav",
+          "callee": "np.frombuffer",
+          "lineNumber": 30
+        },
+        {
+          "caller": "load_wav",
+          "callee": "torch.from_numpy",
+          "lineNumber": 31
+        },
+        {
+          "caller": "load_wav",
+          "callee": "samples.reshape(-1, channels).T.copy",
+          "lineNumber": 31
+        },
+        {
+          "caller": "load_wav",
+          "callee": "samples.reshape",
+          "lineNumber": 31
+        },
+        {
+          "caller": "main",
+          "callee": "len",
+          "lineNumber": 36
+        },
+        {
+          "caller": "main",
+          "callee": "print",
+          "lineNumber": 37
+        },
+        {
+          "caller": "main",
+          "callee": "len",
+          "lineNumber": 40
+        },
+        {
+          "caller": "main",
+          "callee": "Pipeline.from_pretrained",
+          "lineNumber": 44
+        },
+        {
+          "caller": "main",
+          "callee": "print",
+          "lineNumber": 46
+        },
+        {
+          "caller": "main",
+          "callee": "pipeline",
+          "lineNumber": 48
+        },
+        {
+          "caller": "main",
+          "callee": "load_wav",
+          "lineNumber": 48
+        },
+        {
+          "caller": "main",
+          "callee": "getattr",
+          "lineNumber": 50
+        },
+        {
+          "caller": "main",
+          "callee": "round",
+          "lineNumber": 52
+        },
+        {
+          "caller": "main",
+          "callee": "round",
+          "lineNumber": 52
+        },
+        {
+          "caller": "main",
+          "callee": "annotation.itertracks",
+          "lineNumber": 53
+        },
+        {
+          "caller": "main",
+          "callee": "json.dump",
+          "lineNumber": 55
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/next.config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 54,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/postcss.config.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/page.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 36,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/layout.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 76,
+      "nonEmptyLines": 69,
+      "functions": [
+        {
+          "name": "RootLayout",
+          "startLine": 60,
+          "endLine": 76,
+          "params": [
+            "{\n  children,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "viewport",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "RootLayout",
+          "line": 60,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/almoco/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 52,
+      "nonEmptyLines": 47,
+      "functions": [
+        {
+          "name": "LunchMockup",
+          "startLine": 5,
+          "endLine": 52,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "LunchMockup",
+          "line": 5,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "LunchMockup",
+          "callee": "[\n            { label: \"Calorias\", value: \"530\", unit: \"kcal\" },\n            { label: \"Proteína\", value: \"38\", unit: \"g\" },\n            { label: \"Carboidratos\", value: \"54\", unit: \"g\" },\n            { label: \"Gorduras\", value: \"18\", unit: \"g\" },\n          ].map",
+          "lineNumber": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-initial-day.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 28,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-screen.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 86,
+      "functions": [
+        {
+          "name": "renderWithMenu",
+          "startLine": 15,
+          "endLine": 22,
+          "params": []
+        },
+        {
+          "name": "menu",
+          "startLine": 23,
+          "endLine": 23,
+          "params": []
+        },
+        {
+          "name": "openSettings",
+          "startLine": 24,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "dayCount",
+          "startLine": 28,
+          "endLine": 28,
+          "params": []
+        },
+        {
+          "name": "chooseMode",
+          "startLine": 38,
+          "endLine": 40,
+          "params": [
+            "name"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "renderWithMenu",
+          "callee": "render",
+          "lineNumber": 16
+        },
+        {
+          "caller": "menu",
+          "callee": "within",
+          "lineNumber": 23
+        },
+        {
+          "caller": "menu",
+          "callee": "screen.getByRole",
+          "lineNumber": 23
+        },
+        {
+          "caller": "openSettings",
+          "callee": "fireEvent.click",
+          "lineNumber": 25
+        },
+        {
+          "caller": "openSettings",
+          "callee": "menu().getByRole",
+          "lineNumber": 25
+        },
+        {
+          "caller": "openSettings",
+          "callee": "menu",
+          "lineNumber": 25
+        },
+        {
+          "caller": "dayCount",
+          "callee": "document.querySelectorAll",
+          "lineNumber": 28
+        },
+        {
+          "caller": "chooseMode",
+          "callee": "fireEvent.click",
+          "lineNumber": 39
+        },
+        {
+          "caller": "chooseMode",
+          "callee": "menu().getByRole",
+          "lineNumber": 39
+        },
+        {
+          "caller": "chooseMode",
+          "callee": "menu",
+          "lineNumber": 39
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/options-glyph.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "OptionsGlyph",
+          "startLine": 5,
+          "endLine": 11,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "OptionsGlyph",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/contracts.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 56,
+      "nonEmptyLines": 48,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/styles/css-module-colors.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 31,
+      "functions": [
+        {
+          "name": "cssModules",
+          "startLine": 15,
+          "endLine": 21,
+          "params": [
+            "directory"
+          ]
+        },
+        {
+          "name": "withoutMasks",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "css"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "cssModules",
+          "callee": "readdirSync(directory, { withFileTypes: true }).flatMap",
+          "lineNumber": 16
+        },
+        {
+          "caller": "cssModules",
+          "callee": "readdirSync",
+          "lineNumber": 16
+        },
+        {
+          "caller": "cssModules",
+          "callee": "join",
+          "lineNumber": 17
+        },
+        {
+          "caller": "cssModules",
+          "callee": "entry.isDirectory",
+          "lineNumber": 18
+        },
+        {
+          "caller": "cssModules",
+          "callee": "cssModules",
+          "lineNumber": 18
+        },
+        {
+          "caller": "cssModules",
+          "callee": "entry.name.endsWith",
+          "lineNumber": 19
+        },
+        {
+          "caller": "withoutMasks",
+          "callee": "css.replace",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

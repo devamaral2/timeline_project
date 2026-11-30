@@ -1,0 +1,815 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/task-filters.ts",
+      "summary": "Utilidades dos filtros de tarefas: contagem de filtros ativos, prioridades marcadas e número de usos de cada tag.",
+      "tags": [
+        "filters",
+        "task",
+        "priorities",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/task-filters.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-filters.ts:taskFilterCount",
+      "type": "function",
+      "name": "taskFilterCount",
+      "summary": "Soma quantos filtros estão ativos para exibir no badge.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 22,
+        "end": 24
+      },
+      "filePath": "apps/web/src/lib/tasks/task-filters.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-filters.ts:trackedFilters",
+      "type": "function",
+      "name": "trackedFilters",
+      "summary": "Lista as prioridades marcadas na ordem canônica de prioridade.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 27,
+        "end": 34
+      },
+      "filePath": "apps/web/src/lib/tasks/task-filters.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-filters.ts:tagsByUse",
+      "type": "function",
+      "name": "tagsByUse",
+      "summary": "Conta quantos cards usam cada tag e devolve a lista ordenada por uso e nome.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 43
+      },
+      "filePath": "apps/web/src/lib/tasks/task-filters.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/task-groups.test.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/task-groups.test.ts",
+      "summary": "Testes do aninhamento de subtarefas em árvore e da escolha de uma única linha por série recorrente.",
+      "tags": [
+        "test",
+        "unit-test",
+        "subtasks",
+        "recurrence"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/task-groups.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/task-groups.ts",
+      "summary": "Aninha subtarefas em árvore a partir do parentId e reduz séries recorrentes a uma ocorrência representativa por linha.",
+      "tags": [
+        "grouping",
+        "subtasks",
+        "recurrence",
+        "tree"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/task-groups.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-groups.ts:nestSubtasks",
+      "type": "function",
+      "name": "nestSubtasks",
+      "summary": "Constrói a árvore de subtarefas a partir do parentId, promovendo órfãos e ciclos à raiz.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 22,
+        "end": 46
+      },
+      "filePath": "apps/web/src/lib/tasks/task-groups.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-groups.ts:showsSeriesRule",
+      "type": "function",
+      "name": "showsSeriesRule",
+      "summary": "Indica se o card deve exibir a regra da série recorrente.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 57,
+        "end": 59
+      },
+      "filePath": "apps/web/src/lib/tasks/task-groups.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-groups.ts:oneRowPerSeries",
+      "type": "function",
+      "name": "oneRowPerSeries",
+      "summary": "Escolhe uma ocorrência representativa por série recorrente, priorizando as abertas.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 67,
+        "end": 76
+      },
+      "filePath": "apps/web/src/lib/tasks/task-groups.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/task-read-model.test.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/task-read-model.test.ts",
+      "summary": "Testes do read model de tarefas: opções de status humano, patches otimistas, lembretes, recorrência e calorias de refeição.",
+      "tags": [
+        "test",
+        "unit-test",
+        "read-model"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/task-read-model.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/task-read-model.ts",
+      "summary": "Converte dados do card em opções de status, patches otimistas de status/prioridade e rótulos exibidos no detalhe da tarefa.",
+      "tags": [
+        "read-model",
+        "status",
+        "patch",
+        "labels"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:humanStatusOptions",
+      "type": "function",
+      "name": "humanStatusOptions",
+      "summary": "Lista as opções de status humano disponíveis na ordem canônica.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 16,
+        "end": 18
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:statusPatch",
+      "type": "function",
+      "name": "statusPatch",
+      "summary": "Monta o patch otimista de status, preenchendo datas de início/fim conforme o caso.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 25,
+        "end": 30
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:priorityPatch",
+      "type": "function",
+      "name": "priorityPatch",
+      "summary": "Monta o patch otimista de prioridade do card.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 32,
+        "end": 34
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:reminderLabel",
+      "type": "function",
+      "name": "reminderLabel",
+      "summary": "Traduz os minutos de antecedência do lembrete em texto legível.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 39,
+        "end": 45
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:momentLabel",
+      "type": "function",
+      "name": "momentLabel",
+      "summary": "Descreve o momento do card (dia da semana e data, com horário quando não é dia inteiro).",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 51,
+        "end": 55
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:recurrenceLines",
+      "type": "function",
+      "name": "recurrenceLines",
+      "summary": "Descreve a recorrência em linhas de início, fim e regra.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 58,
+        "end": 63
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-read-model.ts:mealCaloriesKcal",
+      "type": "function",
+      "name": "mealCaloriesKcal",
+      "summary": "Soma as calorias das entidades vinculadas a uma refeição.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 69,
+        "end": 71
+      },
+      "filePath": "apps/web/src/lib/tasks/task-read-model.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/task-window.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/task-window.ts",
+      "summary": "Calcula a posição de uma tarefa dentro da janela de tempo do dia e o rótulo do seu horário final.",
+      "tags": [
+        "timeline",
+        "position",
+        "time-window",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/task-window.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-window.ts:positionOf",
+      "type": "function",
+      "name": "positionOf",
+      "summary": "Delega o cálculo da posição da tarefa na janela do dia para taskPositionOf.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 13,
+        "end": 15
+      },
+      "filePath": "apps/web/src/lib/tasks/task-window.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/task-window.ts:endLabelOf",
+      "type": "function",
+      "name": "endLabelOf",
+      "summary": "Monta o rótulo do horário final da tarefa a partir da sua posição na janela.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 25,
+        "end": 29
+      },
+      "filePath": "apps/web/src/lib/tasks/task-window.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/use-now.ts",
+      "summary": "Hook que expõe o instante atual de forma reativa via useSyncExternalStore, alimentando relógios e rótulos relativos da UI.",
+      "tags": [
+        "hook",
+        "clock",
+        "reactive",
+        "time"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/use-now.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/use-now.ts:useNow",
+      "type": "function",
+      "name": "useNow",
+      "summary": "Assina o relógio compartilhado e devolve o instante atual reativo.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 19,
+        "end": 26
+      },
+      "filePath": "apps/web/src/lib/tasks/use-now.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "summary": "Testes do hook de polling que atualiza a lista enquanto existem solicitações de agente abertas.",
+      "tags": [
+        "test",
+        "unit-test",
+        "polling",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "summary": "Hook de polling que reexecuta um refresh em intervalo fixo enquanto houver solicitações de agente abertas.",
+      "tags": [
+        "hook",
+        "polling",
+        "agent",
+        "interval"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/use-open-agent-refresh.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/use-open-agent-refresh.ts:useOpenAgentRefresh",
+      "type": "function",
+      "name": "useOpenAgentRefresh",
+      "summary": "Instala um intervalo que chama o refresh enquanto estiver habilitado e limpa no desmonte.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 11,
+        "end": 29
+      },
+      "filePath": "apps/web/src/lib/tasks/use-open-agent-refresh.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/transcription/texts.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/transcription/texts.ts",
+      "summary": "Dicionário de textos da tela de transcrição, centralizando os rótulos exibidos ao usuário.",
+      "tags": [
+        "texts",
+        "i18n",
+        "transcription",
+        "constants"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/transcription/texts.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/utils.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/utils.ts",
+      "summary": "Helper `cn` que combina classes condicionais com clsx e resolve conflitos do Tailwind via twMerge.",
+      "tags": [
+        "utility",
+        "classnames",
+        "tailwind"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/utils.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/utils.ts:cn",
+      "type": "function",
+      "name": "cn",
+      "summary": "Combina classes condicionais e resolve conflitos do Tailwind.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 4,
+        "end": 6
+      },
+      "filePath": "apps/web/src/lib/utils.ts"
+    },
+    {
+      "id": "file:packages/contracts/src/schemas.test.ts",
+      "type": "file",
+      "name": "packages/contracts/src/schemas.test.ts",
+      "summary": "Testes de contrato dos schemas Zod compartilhados, incluindo a compatibilidade de campos com nomes antigos e cards salvos.",
+      "tags": [
+        "test",
+        "contract",
+        "validation",
+        "zod",
+        "schema"
+      ],
+      "complexity": "complex",
+      "filePath": "packages/contracts/src/schemas.test.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "function:apps/web/src/lib/tasks/task-filters.ts:taskFilterCount",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "function:apps/web/src/lib/tasks/task-filters.ts:taskFilterCount",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "function:apps/web/src/lib/tasks/task-filters.ts:trackedFilters",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "function:apps/web/src/lib/tasks/task-filters.ts:trackedFilters",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "function:apps/web/src/lib/tasks/task-filters.ts:tagsByUse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "function:apps/web/src/lib/tasks/task-filters.ts:tagsByUse",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.test.ts",
+      "target": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "function:apps/web/src/lib/tasks/task-groups.ts:nestSubtasks",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "function:apps/web/src/lib/tasks/task-groups.ts:nestSubtasks",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "function:apps/web/src/lib/tasks/task-groups.ts:showsSeriesRule",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "function:apps/web/src/lib/tasks/task-groups.ts:showsSeriesRule",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "function:apps/web/src/lib/tasks/task-groups.ts:oneRowPerSeries",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "function:apps/web/src/lib/tasks/task-groups.ts:oneRowPerSeries",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.test.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:humanStatusOptions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:humanStatusOptions",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:statusPatch",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:statusPatch",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:priorityPatch",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:priorityPatch",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:reminderLabel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:reminderLabel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:momentLabel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:momentLabel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:recurrenceLines",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:recurrenceLines",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:mealCaloriesKcal",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "function:apps/web/src/lib/tasks/task-read-model.ts:mealCaloriesKcal",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-window.ts",
+      "target": "function:apps/web/src/lib/tasks/task-window.ts:positionOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-window.ts",
+      "target": "function:apps/web/src/lib/tasks/task-window.ts:positionOf",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-window.ts",
+      "target": "function:apps/web/src/lib/tasks/task-window.ts:endLabelOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-window.ts",
+      "target": "function:apps/web/src/lib/tasks/task-window.ts:endLabelOf",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-now.ts",
+      "target": "function:apps/web/src/lib/tasks/use-now.ts:useNow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-now.ts",
+      "target": "function:apps/web/src/lib/tasks/use-now.ts:useNow",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "target": "function:apps/web/src/lib/tasks/use-open-agent-refresh.ts:useOpenAgentRefresh",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "target": "function:apps/web/src/lib/tasks/use-open-agent-refresh.ts:useOpenAgentRefresh",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/utils.ts",
+      "target": "function:apps/web/src/lib/utils.ts:cn",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/utils.ts",
+      "target": "function:apps/web/src/lib/utils.ts:cn",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:packages/contracts/src/schemas.test.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "target": "file:apps/web/src/lib/tasks/task-groups.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "target": "file:apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

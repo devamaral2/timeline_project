@@ -1,0 +1,1144 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt",
+      "type": "file",
+      "name": "TimelineFixturesTest.kt",
+      "summary": "Testa as funções de data da timeline no fuso de São Paulo: chaves de dia, início/fim do dia no DST de 2018, semana, grelha do mês e ocupação de dias.",
+      "tags": [
+        "test",
+        "unit-test",
+        "timeline",
+        "timezone",
+        "parity-web-mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt:TimelineFixturesTest",
+      "type": "class",
+      "name": "TimelineFixturesTest",
+      "summary": "Compara cada cálculo de data com as funções TypeScript equivalentes, usando a mesma tabela de casos.",
+      "tags": [
+        "test",
+        "timeline",
+        "timezone"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        13,
+        95
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt",
+      "type": "file",
+      "name": "TranscriptionFixturesTest.kt",
+      "summary": "Testa o reconhecimento de transcrição: mensagem que é só um link de vídeo, leitura diária e os textos exibidos.",
+      "tags": [
+        "test",
+        "unit-test",
+        "transcription",
+        "parsing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt:TranscriptionFixturesTest",
+      "type": "class",
+      "name": "TranscriptionFixturesTest",
+      "summary": "Valida a detecção de pedidos de transcrição e da leitura diária com as fixtures compartilhadas.",
+      "tags": [
+        "test",
+        "transcription",
+        "parsing"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        45
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "type": "file",
+      "name": "FixtureCase.kt",
+      "summary": "Modelo de um caso de fixture com entradas string/nullable/int e expectativas, mais o carregador fixtureCases que lê o JSON de casos.",
+      "tags": [
+        "test-support",
+        "fixtures",
+        "data-model",
+        "json"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt:FixtureCase",
+      "type": "class",
+      "name": "FixtureCase",
+      "summary": "Representa uma linha da tabela de casos (entrada, esperado, mensagem) usada nos testes de paridade.",
+      "tags": [
+        "fixtures",
+        "data-model",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        32
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt:fixtureCases",
+      "type": "function",
+      "name": "fixtureCases",
+      "summary": "Carrega o arquivo de casos de fixture do classpath e o converte na lista de FixtureCase.",
+      "tags": [
+        "fixtures",
+        "loader",
+        "json"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        35,
+        45
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "file",
+      "name": "Fixtures.kt",
+      "summary": "Ponto único de acesso aos arquivos de fixture de teste: texto bruto e JSON já parseado.",
+      "tags": [
+        "test-support",
+        "fixtures",
+        "json",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt:Fixtures",
+      "type": "class",
+      "name": "Fixtures",
+      "summary": "Lê fixtures do classpath devolvendo texto ou JsonElement para os testes de paridade.",
+      "tags": [
+        "fixtures",
+        "json",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        18
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "type": "file",
+      "name": "InMemoryModelSelectionStore.kt",
+      "summary": "Store em memória da seleção de modelo (atual e favoritos) para testar o seletor sem persistência real.",
+      "tags": [
+        "test-support",
+        "fake",
+        "in-memory",
+        "model-selection"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt:InMemoryModelSelectionStore",
+      "type": "class",
+      "name": "InMemoryModelSelectionStore",
+      "summary": "Implementação de teste do store de seleção de modelo, guardando escolha e favoritos em memória.",
+      "tags": [
+        "fake",
+        "in-memory",
+        "model-selection"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        8,
+        23
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "type": "file",
+      "name": "ProbeApi.kt",
+      "summary": "API falsa mínima com um endpoint probe e seu corpo de resposta, usada para exercitar clientes HTTP nos testes.",
+      "tags": [
+        "test-support",
+        "fake",
+        "api",
+        "stub"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt:ProbeApi",
+      "type": "class",
+      "name": "ProbeApi",
+      "summary": "Interface de uma API de sondagem que devolve ProbeBody.",
+      "tags": [
+        "fake",
+        "api",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        6,
+        9
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt:ProbeBody",
+      "type": "class",
+      "name": "ProbeBody",
+      "summary": "Corpo de resposta simples da API de sondagem.",
+      "tags": [
+        "fake",
+        "data-model",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        14
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "type": "file",
+      "name": "ReminderFakes.kt",
+      "summary": "Dublês de lembretes: relógio mutável, alarmes e notificador falsos e um refresh de fundo falso, para testar agendamento e disparo.",
+      "tags": [
+        "test-support",
+        "fake",
+        "reminders",
+        "clock"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:MutableClock",
+      "type": "class",
+      "name": "MutableClock",
+      "summary": "Relógio controlado pelo teste que avança o instante atual sob demanda.",
+      "tags": [
+        "fake",
+        "clock",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        21
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeReminderAlarms",
+      "type": "class",
+      "name": "FakeReminderAlarms",
+      "summary": "Alarmes falsos que registram agendamentos e cancelamentos por chave.",
+      "tags": [
+        "fake",
+        "reminders",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        50
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeReminderNotifier",
+      "type": "class",
+      "name": "FakeReminderNotifier",
+      "summary": "Notificador falso que guarda as notificações exibidas.",
+      "tags": [
+        "fake",
+        "reminders",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        52,
+        58
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeBackgroundRefresh",
+      "type": "class",
+      "name": "FakeBackgroundRefresh",
+      "summary": "Refresh de fundo falso que conta chamadas de start/stop.",
+      "tags": [
+        "fake",
+        "reminders",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        61,
+        71
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "type": "file",
+      "name": "RequestGate.kt",
+      "summary": "Portão de requisições: segura respostas até o teste liberar, permitindo controlar a ordem em que chamadas concorrentes terminam.",
+      "tags": [
+        "test-support",
+        "async",
+        "coordination",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt:RequestGate",
+      "type": "class",
+      "name": "RequestGate",
+      "summary": "Implementação de teste de um gate que suspende a chamada até open/close.",
+      "tags": [
+        "async",
+        "coordination",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        26
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "type": "file",
+      "name": "SpeechFakes.kt",
+      "summary": "Reconhecedor de fala e microfone falsos, com injeção de resultados, erros e permissão negada para os testes de ditado.",
+      "tags": [
+        "test-support",
+        "fake",
+        "speech",
+        "permission"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeSpeechRecognizer",
+      "type": "class",
+      "name": "FakeSpeechRecognizer",
+      "summary": "Reconhecedor falso que permite emitir fala reconhecida, falha e fim espontâneo.",
+      "tags": [
+        "fake",
+        "speech",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        57
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeMicrophone",
+      "type": "class",
+      "name": "FakeMicrophone",
+      "summary": "Microfone falso com controle de permissão concedida.",
+      "tags": [
+        "fake",
+        "speech",
+        "permission"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        59,
+        63
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "type": "file",
+      "name": "TaskEditFixtures.kt",
+      "summary": "Construtores de TaskDetail, TaskDraft, Project e drafts de artefato a partir das fixtures, usados nos testes de edição de tarefa.",
+      "tags": [
+        "test-support",
+        "fixtures",
+        "task-detail",
+        "draft"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:TaskEditFixtures",
+      "type": "class",
+      "name": "TaskEditFixtures",
+      "summary": "Fábrica de entidades de teste (detalhe, tarefa, draft, projeto, artefato) com valores padrão sobrescrevíveis.",
+      "tags": [
+        "fixtures",
+        "task-detail",
+        "test-support"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        25,
+        90
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:draft",
+      "type": "function",
+      "name": "draft",
+      "summary": "Monta um TaskDraft de teste a partir de um JsonElement de fixture, preenchendo os campos ausentes com padrões.",
+      "tags": [
+        "fixtures",
+        "draft",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        31,
+        59
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:draftArtifact",
+      "type": "function",
+      "name": "draftArtifact",
+      "summary": "Converte a lista de artefatos da fixture em drafts de artefato para os testes de edição.",
+      "tags": [
+        "fixtures",
+        "artifacts",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        72,
+        87
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "file",
+      "name": "TestBackend.kt",
+      "summary": "Servidor HTTP de teste que registra as requisições recebidas e responde por rota, servindo de backend falso para os ViewModels.",
+      "tags": [
+        "test-support",
+        "http",
+        "mock-server",
+        "routing"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt:TestBackend",
+      "type": "class",
+      "name": "TestBackend",
+      "summary": "Backend falso em porta efêmera, com rotas programáveis e histórico de requisições para asserções.",
+      "tags": [
+        "http",
+        "mock-server",
+        "test-support"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        18,
+        80
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "file",
+      "name": "TestGraph.kt",
+      "summary": "Grafo de dependências de teste: sessão em memória mais as APIs e repositórios reais ligados ao TestBackend.",
+      "tags": [
+        "test-support",
+        "dependency-injection",
+        "session"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:InMemorySessionStorage",
+      "type": "class",
+      "name": "InMemorySessionStorage",
+      "summary": "Armazenamento de sessão em memória para não tocar o DataStore nos testes.",
+      "tags": [
+        "fake",
+        "session",
+        "in-memory"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        22
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:TestGraph",
+      "type": "class",
+      "name": "TestGraph",
+      "summary": "Expõe sessionRepository e apis já ligados ao backend de teste.",
+      "tags": [
+        "dependency-injection",
+        "session",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        25,
+        31
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "type": "file",
+      "name": "TestReminderStores.kt",
+      "summary": "Stores de lembrete em memória (chaves disparadas e lidas, agenda, prompt de alarme exato e permissão de notificação) para os testes.",
+      "tags": [
+        "test-support",
+        "reminders",
+        "in-memory",
+        "stores"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt:TestReminderStores",
+      "type": "class",
+      "name": "TestReminderStores",
+      "summary": "Agrupa as implementações em memória usadas pelos testes de lembrete.",
+      "tags": [
+        "reminders",
+        "in-memory",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        18,
+        31
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "type": "file",
+      "name": "TestViewModes.kt",
+      "summary": "Repositórios em memória do modo de visualização, do drawer de execução e do tempo livre, com valores iniciais configuráveis.",
+      "tags": [
+        "test-support",
+        "view-mode",
+        "in-memory",
+        "stores"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt:TestViewModes",
+      "type": "class",
+      "name": "TestViewModes",
+      "summary": "Expõe repositórios em memória e um close() para limpar os escopos criados.",
+      "tags": [
+        "view-mode",
+        "in-memory",
+        "test-support"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        14,
+        29
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt:TimelineFixturesTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt:TimelineFixturesTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/timeline/TimelineFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt:TranscriptionFixturesTest",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt:TranscriptionFixturesTest",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/transcription/TranscriptionFixturesTest.kt",
+      "to": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt:FixtureCase",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt:FixtureCase",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "to": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt:fixtureCases",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt",
+      "to": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/FixtureCase.kt:fixtureCases",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt:Fixtures",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt:Fixtures",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt:InMemoryModelSelectionStore",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt:InMemoryModelSelectionStore",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt:ProbeApi",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt:ProbeApi",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt:ProbeBody",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ProbeApi.kt:ProbeBody",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:MutableClock",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:MutableClock",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeReminderAlarms",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeReminderAlarms",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeReminderNotifier",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeReminderNotifier",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeBackgroundRefresh",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:FakeBackgroundRefresh",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt:RequestGate",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt:RequestGate",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeSpeechRecognizer",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeSpeechRecognizer",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeMicrophone",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeMicrophone",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:TaskEditFixtures",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:TaskEditFixtures",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:draft",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:draft",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:draftArtifact",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "function:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt:draftArtifact",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt:TestBackend",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt:TestBackend",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:InMemorySessionStorage",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:InMemorySessionStorage",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:TestGraph",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:TestGraph",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt:TestReminderStores",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt:TestReminderStores",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt:TestViewModes",
+      "relation": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt:TestViewModes",
+      "relation": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "relation": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "from": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/ReminderFakes.kt:MutableClock",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "relation": "implements",
+      "weight": 0.9,
+      "direction": "forward"
+    },
+    {
+      "from": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/SpeechFakes.kt:FakeSpeechRecognizer",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "relation": "implements",
+      "weight": 0.9,
+      "direction": "forward"
+    },
+    {
+      "from": "class:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt:InMemorySessionStorage",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/SessionStorage.kt",
+      "relation": "implements",
+      "weight": 0.9,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReminderScheduleStore.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TaskEditFixtures.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "from": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "to": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/session/DefaultSessionRepository.kt",
+      "relation": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

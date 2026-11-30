@@ -1,0 +1,114 @@
+{
+  "nodes": [
+    {
+      "id": "service:apps/api/Dockerfile",
+      "type": "service",
+      "name": "apps/api/Dockerfile",
+      "summary": "Imagem Docker multi-stage da API Fastify. Usa turbo prune a partir da raiz do monorepo para montar apenas o subgrafo de @repo/api, instala dependências com pnpm e entrega um runtime de produção que expõe a porta 3001 com o SQLite em /data.",
+      "tags": ["containerization", "dockerfile", "deployment", "build-pipeline", "nodejs"],
+      "complexity": "moderate",
+      "filePath": "apps/api/Dockerfile"
+    },
+    {
+      "id": "service:apps/api/Dockerfile:base",
+      "type": "service",
+      "name": "estágio base",
+      "summary": "Estágio compartilhado que parte de node:24-bookworm-slim, habilita corepack/pnpm e fixa /app como diretório de trabalho dos demais estágios.",
+      "tags": ["containerization", "dockerfile", "base-image", "toolchain"],
+      "complexity": "simple",
+      "filePath": "apps/api/Dockerfile",
+      "lineRange": { "start": 15, "end": 25 }
+    },
+    {
+      "id": "service:apps/api/Dockerfile:pruner",
+      "type": "service",
+      "name": "estágio pruner",
+      "summary": "Roda `turbo prune @repo/api --docker` para gerar out/json (manifestos e lockfile podados) e out/full (código), separando instalação de dependências da compilação.",
+      "tags": ["containerization", "dockerfile", "turbo", "monorepo", "build-stage"],
+      "complexity": "simple",
+      "filePath": "apps/api/Dockerfile",
+      "lineRange": { "start": 26, "end": 31 }
+    },
+    {
+      "id": "service:apps/api/Dockerfile:deps",
+      "type": "service",
+      "name": "estágio deps",
+      "summary": "Instala as dependências do monorepo podado com `pnpm install --frozen-lockfile`, aproveitando cache de build no store do pnpm para acelerar rebuilds.",
+      "tags": ["containerization", "dockerfile", "pnpm", "dependencies", "build-cache"],
+      "complexity": "simple",
+      "filePath": "apps/api/Dockerfile",
+      "lineRange": { "start": 32, "end": 40 }
+    },
+    {
+      "id": "service:apps/api/Dockerfile:builder",
+      "type": "service",
+      "name": "estágio builder",
+      "summary": "Copia dependências e código podado, inclui tsconfig.base.json (que o turbo prune não carrega) e compila contracts, timeline, sqlite e a API via `turbo run build --filter=@repo/api`.",
+      "tags": ["containerization", "dockerfile", "typescript-build", "turbo", "build-stage"],
+      "complexity": "simple",
+      "filePath": "apps/api/Dockerfile",
+      "lineRange": { "start": 41, "end": 53 }
+    },
+    {
+      "id": "service:apps/api/Dockerfile:runner",
+      "type": "service",
+      "name": "estágio runner",
+      "summary": "Runtime de produção: instala apenas dependências produtivas, copia os dist dos workspaces, migrations e o helper do 1Password, e inicia a API com node como usuário não-root na porta 3001.",
+      "tags": ["containerization", "dockerfile", "runtime", "production", "secrets"],
+      "complexity": "moderate",
+      "filePath": "apps/api/Dockerfile",
+      "lineRange": { "start": 54, "end": 85 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "service:apps/api/Dockerfile:base",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "service:apps/api/Dockerfile:pruner",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "service:apps/api/Dockerfile:deps",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "service:apps/api/Dockerfile:builder",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "service:apps/api/Dockerfile:runner",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "file:apps/api/src/main.ts",
+      "type": "deploys",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/api/Dockerfile",
+      "target": "config:tsconfig.base.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

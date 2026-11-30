@@ -1,0 +1,1174 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "summary": "Testa o caso de uso SaveDailyReadingUseCase com o kit de tarefas em memória, cobrindo a criação e o reaproveitamento da tarefa \"Leitura diária\", o vínculo do artefato e o caminho de vídeo do YouTube.",
+      "tags": [
+        "test",
+        "usecase",
+        "daily-reading",
+        "in-memory",
+        "vitest"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "type": "file",
+      "name": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "summary": "Caso de uso que guarda uma página lida na tarefa \"Leitura diária\" do dia pela porta DailyReadingGate, registrando a tarefa de agente save_content e ligando o artefato à leitura.",
+      "tags": [
+        "usecase",
+        "daily-reading",
+        "artifact-linking",
+        "youtube",
+        "application-layer"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/search-places/search-places.route.test.ts",
+      "summary": "Testes da rota de busca de lugares com um gateway stub, verificando leitura da query string, limite e formato da resposta HTTP.",
+      "tags": [
+        "test",
+        "route",
+        "places",
+        "stub",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/search-places/search-places.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/search-places/search-places.route.ts",
+      "summary": "Rota HTTP de busca de lugares que normaliza os parâmetros de query (texto e limite) e delega ao SearchPlacesUseCase.",
+      "tags": [
+        "route",
+        "http-handler",
+        "query-params",
+        "places"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/search-places/search-places.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "type": "file",
+      "name": "apps/api/src/features/search-places/search-places.usecase.ts",
+      "summary": "Caso de uso que apara o texto buscado, limita a quantidade de resultados e consulta o gateway de lugares.",
+      "tags": [
+        "usecase",
+        "places",
+        "search",
+        "autocomplete"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/search-places/search-places.usecase.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "summary": "Testes da rota PUT que associa um projeto à conversa, usando store de requests em memória e injeção do Fastify.",
+      "tags": [
+        "test",
+        "route",
+        "conversation",
+        "http",
+        "fastify"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "summary": "Rota que valida o corpo com zod (nome do projeto) e chama SetConversationProjectUseCase para vincular a conversa a um projeto.",
+      "tags": [
+        "route",
+        "http-handler",
+        "validation",
+        "conversation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "summary": "Testes do caso de uso que vincula conversa a projeto, cobrindo correspondência exata, normalização de acentos e erro para projeto inexistente.",
+      "tags": [
+        "test",
+        "usecase",
+        "conversation",
+        "validation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "summary": "Caso de uso que resolve o projeto informado contra o catálogo, comparando nomes normalizados, e grava a escolha no request de chat do usuário.",
+      "tags": [
+        "usecase",
+        "conversation",
+        "project-catalog",
+        "normalization"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "summary": "Testes da rota PUT que marca a conversa para pular a revisão, com store de requests em memória.",
+      "tags": [
+        "test",
+        "route",
+        "conversation",
+        "review"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "summary": "Rota que valida o corpo e aciona o caso de uso que define se a conversa pula a etapa de revisão.",
+      "tags": [
+        "route",
+        "http-handler",
+        "validation",
+        "review"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "summary": "Testes do caso de uso de pular revisão, verificando a gravação da escolha de revisão na conversa.",
+      "tags": [
+        "test",
+        "usecase",
+        "review",
+        "conversation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "summary": "Caso de uso que grava a escolha de revisão (pular ou não) na conversa do usuário autenticado.",
+      "tags": [
+        "usecase",
+        "conversation",
+        "review",
+        "application-layer"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "summary": "Testes da rota PUT que altera a situação de uma tarefa, com repositório e banco de tarefas em memória.",
+      "tags": [
+        "test",
+        "route",
+        "tasks",
+        "http"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/set-task-situation/set-task-situation.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "summary": "Rota que valida o corpo de situação e delega ao SetTaskSituationUseCase, devolvendo o cartão atualizado.",
+      "tags": [
+        "route",
+        "http-handler",
+        "tasks",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-task-situation/set-task-situation.route.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "summary": "Testes do caso de uso que muda a situação de uma tarefa, cobrindo transições aceitas e recusadas.",
+      "tags": [
+        "test",
+        "usecase",
+        "tasks",
+        "state-machine"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "type": "file",
+      "name": "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "summary": "Caso de uso que valida a transição de situação da tarefa e devolve o cartão atualizado pelo leitor de cartões.",
+      "tags": [
+        "usecase",
+        "tasks",
+        "situation",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Monta o kit de tarefas em memória, registra o gate de leitura e expõe o caso de uso para os cenários de teste.",
+      "tags": [
+        "test-helper",
+        "in-memory",
+        "arrange"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "lineRange": {
+        "start": 24,
+        "end": 38
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts:SaveDailyReadingUseCase",
+      "type": "class",
+      "name": "SaveDailyReadingUseCase",
+      "summary": "Orquestra o salvamento da leitura diária: transcrição para vídeos do YouTube, composição do artigo, colocação na tarefa do dia e registro das relações.",
+      "tags": [
+        "usecase",
+        "orchestration",
+        "daily-reading"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "lineRange": {
+        "start": 20,
+        "end": 71
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/search-places/search-places.route.ts:searchPlacesRoute",
+      "type": "function",
+      "name": "searchPlacesRoute",
+      "summary": "Handler da rota de lugares: extrai texto e limite da query e devolve o resultado do caso de uso de busca.",
+      "tags": [
+        "http-handler",
+        "route",
+        "query-params"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/search-places/search-places.route.ts",
+      "lineRange": {
+        "start": 24,
+        "end": 30
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/search-places/search-places.usecase.ts:SearchPlacesUseCase",
+      "type": "class",
+      "name": "SearchPlacesUseCase",
+      "summary": "Encapsula a busca de lugares a partir do gateway injetado, apara o texto e limita a quantidade de sugestões.",
+      "tags": [
+        "usecase",
+        "places",
+        "gateway"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/search-places/search-places.usecase.ts",
+      "lineRange": {
+        "start": 9,
+        "end": 18
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts:setConversationProjectRoute",
+      "type": "function",
+      "name": "setConversationProjectRoute",
+      "summary": "Valida o corpo com zod e associa o projeto escolhido à conversa indicada na rota.",
+      "tags": [
+        "http-handler",
+        "route",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "lineRange": {
+        "start": 28,
+        "end": 37
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts:SetConversationProjectUseCase",
+      "type": "class",
+      "name": "SetConversationProjectUseCase",
+      "summary": "Resolve o projeto pedido contra o catálogo (comparação normalizada) e grava a escolha no request de chat.",
+      "tags": [
+        "usecase",
+        "conversation",
+        "project-catalog"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "lineRange": {
+        "start": 22,
+        "end": 49
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts:setConversationSkipReviewRoute",
+      "type": "function",
+      "name": "setConversationSkipReviewRoute",
+      "summary": "Valida o corpo e aciona o caso de uso que grava se a conversa deve pular a revisão.",
+      "tags": [
+        "http-handler",
+        "route",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "lineRange": {
+        "start": 35,
+        "end": 45
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts:SetConversationSkipReviewUseCase",
+      "type": "class",
+      "name": "SetConversationSkipReviewUseCase",
+      "summary": "Grava a escolha de revisão da conversa pela porta de request store.",
+      "tags": [
+        "usecase",
+        "conversation",
+        "review"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "lineRange": {
+        "start": 27,
+        "end": 35
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/set-task-situation/set-task-situation.route.ts:setTaskSituationRoute",
+      "type": "function",
+      "name": "setTaskSituationRoute",
+      "summary": "Handler que valida o corpo de situação e delega a mudança de situação da tarefa ao caso de uso.",
+      "tags": [
+        "http-handler",
+        "route",
+        "tasks"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "lineRange": {
+        "start": 14,
+        "end": 22
+      }
+    },
+    {
+      "id": "class:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts:SetTaskSituationUseCase",
+      "type": "class",
+      "name": "SetTaskSituationUseCase",
+      "summary": "Busca a tarefa, valida a transição de situação aceita e devolve o cartão atualizado.",
+      "tags": [
+        "usecase",
+        "tasks",
+        "state-machine"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "lineRange": {
+        "start": 7,
+        "end": 27
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "function:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "class:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts:SaveDailyReadingUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "class:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts:SaveDailyReadingUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading-article.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/save-daily-reading/save-daily-reading.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "target": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "target": "function:apps/api/src/features/search-places/search-places.route.ts:searchPlacesRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "target": "function:apps/api/src/features/search-places/search-places.route.ts:searchPlacesRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/search-places/search-places.route.ts:searchPlacesRoute",
+      "target": "class:apps/api/src/features/search-places/search-places.usecase.ts:SearchPlacesUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "target": "class:apps/api/src/features/search-places/search-places.usecase.ts:SearchPlacesUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "target": "class:apps/api/src/features/search-places/search-places.usecase.ts:SearchPlacesUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "target": "file:apps/api/src/features/search-places/search-places.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/search-places/search-places.usecase.ts",
+      "target": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "target": "function:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts:setConversationProjectRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "target": "function:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts:setConversationProjectRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts:setConversationProjectRoute",
+      "target": "class:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts:SetConversationProjectUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "class:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts:SetConversationProjectUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "class:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts:SetConversationProjectUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "function:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts:setConversationSkipReviewRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "function:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts:setConversationSkipReviewRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts:setConversationSkipReviewRoute",
+      "target": "class:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts:SetConversationSkipReviewUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "class:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts:SetConversationSkipReviewUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "class:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts:SetConversationSkipReviewUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "target": "function:apps/api/src/features/set-task-situation/set-task-situation.route.ts:setTaskSituationRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "target": "function:apps/api/src/features/set-task-situation/set-task-situation.route.ts:setTaskSituationRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/set-task-situation/set-task-situation.route.ts:setTaskSituationRoute",
+      "target": "class:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts:SetTaskSituationUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "target": "file:apps/api/src/api-core/http-input-validation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "class:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts:SetTaskSituationUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "class:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts:SetTaskSituationUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "file:apps/api/src/api-core/dto/task.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

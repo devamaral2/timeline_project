@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "config:packages/contracts/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do pacote @repo/contracts, que centraliza os contratos e schemas Zod compartilhados entre web, api, auth e mobile. Declara os subpaths exportados (raiz, schemas, device-key, youtube, artifact-types) com resolução especial para react-native apontando direto para os fontes TypeScript, e define os scripts de build, lint e typecheck.",
+      "tags": ["configuration", "package-manifest", "shared-contracts", "exports", "monorepo"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/package.json"
+    },
+    {
+      "id": "config:packages/contracts/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Variante de compilação do tsconfig que estende a configuração base do pacote e exclui a pasta dist e os arquivos de teste (*.test.ts, *.spec.ts) da emissão. É a configuração usada pelo script build para gerar o dist publicado.",
+      "tags": ["configuration", "typescript", "build", "compilation"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/tsconfig.build.json"
+    },
+    {
+      "id": "config:packages/contracts/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript do pacote de contratos, herdando tsconfig.base.json do monorepo com module e moduleResolution Node16, saída em dist, declarações e source maps habilitados. Define src como rootDir e inclui todos os arquivos .ts de src, excluindo dist.",
+      "tags": ["configuration", "typescript", "compiler-options", "monorepo"],
+      "complexity": "simple",
+      "filePath": "packages/contracts/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:packages/contracts/tsconfig.build.json",
+      "target": "config:packages/contracts/tsconfig.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:packages/contracts/tsconfig.json",
+      "target": "config:tsconfig.base.json",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:packages/contracts/package.json",
+      "target": "config:packages/contracts/tsconfig.build.json",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    }
+  ]
+}

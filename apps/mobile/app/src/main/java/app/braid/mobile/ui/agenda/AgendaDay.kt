@@ -85,8 +85,8 @@ fun AgendaRows(
         when (row) {
             is AgendaRow.Task -> {
                 val card = row.card
-                // O web só abre a escolha pelo ponto azul da tarefa de referência; as outras linhas não reagem ao glifo aqui.
-                val opensPicker = card.actor == TaskActor.Human && card.status == null
+                // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente não muda status.
+                val opensPicker = card.actor == TaskActor.Human
                 TaskRow(
                     card = card,
                     now = now,

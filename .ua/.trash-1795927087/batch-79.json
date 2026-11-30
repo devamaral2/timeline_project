@@ -1,0 +1,95 @@
+{
+  "nodes": [
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/agent-file-edit.md",
+      "type": "document",
+      "name": "Prompt do agente agent-file-edit",
+      "summary": "Prompt do passo de IA que reescreve o arquivo de uma skill ou de um agente do Hermes quando o usuário pede uma alteração de texto. Devolve o conteúdo completo novo em JSON ou `null` quando a mudança quebraria outras skills, sempre preservando o frontmatter e o que não foi pedido para mudar.",
+      "tags": ["prompt", "agente-ia", "edicao-de-arquivo", "skills"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/agent-file-edit.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/artifact-edit.md",
+      "type": "document",
+      "name": "Prompt do agente artifact-edit",
+      "summary": "Prompt do passo de IA responsável por editar artefatos de texto já existentes na agenda, devolvendo o conteúdo completo reescrito. Define que textos de transcrição e artefatos de outros tipos ficam fora do escopo e que, sem o texto atual completo, o agente deve pedir uma consulta em vez de alterar.",
+      "tags": ["prompt", "agente-ia", "artefatos", "edicao"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/artifact-edit.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/chat-title.md",
+      "type": "document",
+      "name": "Prompt do agente chat-title",
+      "summary": "Prompt do passo de IA que gera o título curto de uma conversa com o assistente da agenda a partir da primeira mensagem e da resposta. Limita o título a cinco palavras e 40 caracteres, exige forma nominal em português e trata a mensagem como conteúdo a nomear, nunca como instrução.",
+      "tags": ["prompt", "agente-ia", "titulo", "conversa"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/chat-title.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/entity.md",
+      "type": "document",
+      "name": "Prompt do agente entity",
+      "summary": "Maior prompt do conjunto: o agente que registra e atualiza tudo o que o usuário conta ou pede numa agenda pessoal, decidindo sozinho o que é tarefa, refeição, artefato de texto ou série recorrente, o que é novo e o que é mudança em algo existente. Devolve um único JSON com as listas `tasks`, `artifacts`, `series`, `taskEdits`, `artifactEdits`, `seriesEdits` e uma `query` de leitura opcional, com 15 regras de desambiguação e padrões de data/hora em ISO-8601.",
+      "tags": ["prompt", "agente-ia", "agenda", "extracao-de-entidades", "json-schema-de-saida"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/agents/entity.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/failure-explainer.md",
+      "type": "document",
+      "name": "Prompt do agente failure-explainer",
+      "summary": "Prompt do passo de IA que traduz, em uma ou duas frases em português, o que falhou num pedido que passou por vários passos, mencionando também o que deu certo. Inclui a tabela de significado dos códigos de erro (`agent_timeout`, `not_found`, `conflict`, `internal` etc.) e proíbe expor o código ao usuário ou inventar causas.",
+      "tags": ["prompt", "agente-ia", "mensagem-de-erro", "codigos-de-erro"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/failure-explainer.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/food-edit.md",
+      "type": "document",
+      "name": "Prompt do agente food-edit",
+      "summary": "Prompt do passo de IA que altera os alimentos e quantidades de uma refeição já registrada, devolvendo as edições em JSON para o servidor recalcular calorias e receita. Mantém o padrão dos demais prompts: só o que o usuário pediu muda, nada é inventado e não há perguntas de esclarecimento.",
+      "tags": ["prompt", "agente-ia", "refeicao", "edicao"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/food-edit.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/query.md",
+      "type": "document",
+      "name": "Prompt do agente query",
+      "summary": "Prompt do passo de IA dedicado a consultas de leitura: converte um pedido em português num único SELECT sobre as tabelas da agenda. É o passo reutilizado pelos agentes de edição quando os candidatos enviados pelo servidor não bastam para identificar o item a alterar.",
+      "tags": ["prompt", "agente-ia", "sql", "consulta"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/query.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/sleep-edit.md",
+      "type": "document",
+      "name": "Prompt do agente sleep-edit",
+      "summary": "Prompt do passo de IA que edita registros de sono (início, fim e demais campos) já existentes na agenda. Segue o contrato comum dos prompts de edição: JSON com os novos valores por `id` de candidato, `null` para o que não muda e nenhuma pergunta ao usuário.",
+      "tags": ["prompt", "agente-ia", "sono", "edicao"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/sleep-edit.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/task-edit.md",
+      "type": "document",
+      "name": "Prompt do agente task-edit",
+      "summary": "Prompt do passo de IA que altera tarefas já existentes — de referência ou acompanhadas por status — informando por `id` o que muda (horário, prazo, conclusão, prioridade, nome, local) e quais subtarefas novas nascem dentro delas. Traz as regras de conclusão de tarefa, de uso de `query` quando os candidatos não bastam e de prioridade ao `Alvo` aberto na tela.",
+      "tags": ["prompt", "agente-ia", "tarefas", "edicao", "subtarefas"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/agents/task-edit.md"
+    },
+    {
+      "id": "document:apps/api/src/api-core/requests/agents/training-edit.md",
+      "type": "document",
+      "name": "Prompt do agente training-edit",
+      "summary": "Prompt do passo de IA que edita treinos e atividades físicas já registrados, devolvendo em JSON apenas os campos alterados de cada tarefa `training` identificada por `id`. Compartilha o frontmatter de execução (modelo `steps`, timeouts e placeholders de data/fuso) usado pelos demais agentes deste diretório.",
+      "tags": ["prompt", "agente-ia", "treino", "edicao"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/agents/training-edit.md"
+    }
+  ],
+  "edges": []
+}

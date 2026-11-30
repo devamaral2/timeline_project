@@ -1,0 +1,594 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.test.ts",
+      "type": "file",
+      "name": "food-prompt-builder.service.test.ts",
+      "summary": "Teste pequeno do FoodPromptBuilderService que garante que o prompt exige um JSON com itens e receita.",
+      "tags": [
+        "test",
+        "prompt",
+        "food",
+        "contract"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/services/food-prompt-builder.service.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "type": "file",
+      "name": "food-prompt-builder.service.ts",
+      "summary": "Monta o prompt de sistema enviado ao modelo para estimar nutrientes e receita de uma refeição, com esquema JSON de exemplo e regras anti-alucinação. Alimenta o OpenRouterFoodParsingGateway.",
+      "tags": [
+        "prompt-builder",
+        "food",
+        "llm",
+        "json-schema"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "type": "file",
+      "name": "food-totals.service.ts",
+      "summary": "Converte itens parseados em entidades de comida com ids ulid e soma os totais nutricionais usando calculateFoodTotals do domínio. Faz a ponte entre o parsing do modelo e a persistência de alimentos.",
+      "tags": [
+        "service",
+        "nutrition",
+        "totals",
+        "aggregation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/services/food-totals.service.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/place-resolver.service.test.ts",
+      "type": "file",
+      "name": "place-resolver.service.test.ts",
+      "summary": "Testes do PlaceResolver e dos helpers de comparação de nome de lugar, com um gateway Photon simulado.",
+      "tags": [
+        "test",
+        "places",
+        "resolver",
+        "matching"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/services/place-resolver.service.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "file",
+      "name": "place-resolver.service.ts",
+      "summary": "Resolve o nome de lugar dito pelo usuário pela busca Photon e escolhe o resultado que contém todas as palavras relevantes, ignorando preposições. Cai para o texto original quando a busca falha ou não confirma o lugar.",
+      "tags": [
+        "service",
+        "places",
+        "geocoding",
+        "matching",
+        "fallback"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/services/place-resolver.service.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.test.ts",
+      "type": "file",
+      "name": "task-command-prompt-builder.service.test.ts",
+      "summary": "Testa o prompt de classificação de comandos, garantindo os exemplos e as regras dos tipos common, food, training e sleep.",
+      "tags": [
+        "test",
+        "prompt",
+        "task-parsing",
+        "classification"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "type": "file",
+      "name": "task-command-prompt-builder.service.ts",
+      "summary": "Constrói o prompt que instrui o modelo a classificar uma frase falada em tarefa common/food/training/sleep e a preencher apenas os campos do tipo escolhido, com exemplos few-shot. É a base do gateway de parsing via OpenRouter.",
+      "tags": [
+        "prompt-builder",
+        "task-parsing",
+        "few-shot",
+        "llm",
+        "classification"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-schedule.service.test.ts",
+      "type": "file",
+      "name": "task-schedule.service.test.ts",
+      "summary": "Testes de resolveTaskSchedule cobrindo offsets, horários do dia, duração, fuso horário e limites de agenda. Valida o cálculo de início e fim das tarefas.",
+      "tags": [
+        "test",
+        "schedule",
+        "timezone",
+        "time-math"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "type": "file",
+      "name": "task-schedule.service.ts",
+      "summary": "Resolve a janela de uma tarefa a partir de offset, horário do dia, duração ou hora de término, respeitando o fuso informado e o limite MAX_SCHEDULE_MINUTES. Implementa as conversões entre instante UTC e relógio de parede.",
+      "tags": [
+        "service",
+        "schedule",
+        "timezone",
+        "date-math",
+        "domain"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts:FoodPromptBuilderService",
+      "type": "class",
+      "name": "FoodPromptBuilderService",
+      "summary": "Monta o prompt de nutrição com esquema JSON de exemplo, regras de estimativa e proteção contra instruções vindas do texto do usuário.",
+      "tags": [
+        "prompt-builder",
+        "food",
+        "llm"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 1,
+        "end": 43
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/services/food-totals.service.ts:FoodTotalsService",
+      "type": "class",
+      "name": "FoodTotalsService",
+      "summary": "Transforma itens parseados em entidades de comida com ulid e agrega os nutrientes totais do prato.",
+      "tags": [
+        "service",
+        "nutrition",
+        "totals"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 5,
+        "end": 20
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/food-totals.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/place-resolver.service.ts:namesPlace",
+      "type": "function",
+      "name": "namesPlace",
+      "summary": "Compara o que o usuário disse com o rótulo do lugar, exigindo que todas as palavras relevantes apareçam.",
+      "tags": [
+        "matching",
+        "places",
+        "normalization"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 27
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/place-resolver.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/place-resolver.service.ts:pickPlace",
+      "type": "function",
+      "name": "pickPlace",
+      "summary": "Escolhe o primeiro resultado de busca cujo nome é confirmado pelo texto dito.",
+      "tags": [
+        "matching",
+        "places",
+        "selection"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 30,
+        "end": 32
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/place-resolver.service.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/services/place-resolver.service.ts:PlaceResolver",
+      "type": "class",
+      "name": "PlaceResolver",
+      "summary": "Consulta o gateway de lugares e resolve o nome dito para um rótulo canônico, com fallback para o texto original.",
+      "tags": [
+        "service",
+        "places",
+        "geocoding"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 39,
+        "end": 48
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/place-resolver.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts:example",
+      "type": "function",
+      "name": "example",
+      "summary": "Formata um exemplo few-shot do prompt juntando a frase falada e a resposta JSON esperada.",
+      "tags": [
+        "prompt-builder",
+        "few-shot",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 19,
+        "end": 40
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts:TaskCommandPromptBuilderService",
+      "type": "class",
+      "name": "TaskCommandPromptBuilderService",
+      "summary": "Constrói o prompt de classificação de comandos de tarefa com regras por tipo, campos e exemplos few-shot.",
+      "tags": [
+        "prompt-builder",
+        "task-parsing",
+        "classification"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 42,
+        "end": 125
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveTaskSchedule",
+      "type": "function",
+      "name": "resolveTaskSchedule",
+      "summary": "Resolve início e fim da tarefa a partir da agenda informada, do instante atual e do fuso horário.",
+      "tags": [
+        "schedule",
+        "timezone",
+        "entry-point"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 48
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveFinish",
+      "type": "function",
+      "name": "resolveFinish",
+      "summary": "Calcula o término a partir da duração ou da hora de término do dia, sempre depois do início.",
+      "tags": [
+        "schedule",
+        "duration",
+        "timezone"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 59,
+        "end": 73
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:nearestOccurrence",
+      "type": "function",
+      "name": "nearestOccurrence",
+      "summary": "Escolhe entre ontem, hoje e amanhã a ocorrência de um horário mais próxima da referência.",
+      "tags": [
+        "schedule",
+        "time-window",
+        "timezone"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 92,
+        "end": 106
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:withTimeOfDay",
+      "type": "function",
+      "name": "withTimeOfDay",
+      "summary": "Combina uma data de referência com um horário do dia e deslocamento em dias, convertendo entre fuso e UTC.",
+      "tags": [
+        "schedule",
+        "timezone",
+        "date-math"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 118,
+        "end": 139
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:toWallClock",
+      "type": "function",
+      "name": "toWallClock",
+      "summary": "Converte um instante para ano, mês, dia, hora e minuto no fuso informado via Intl.DateTimeFormat.",
+      "tags": [
+        "timezone",
+        "conversion",
+        "date-math"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 141,
+        "end": 161
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:toInstant",
+      "type": "function",
+      "name": "toInstant",
+      "summary": "Converte um relógio de parede do fuso informado de volta para o instante UTC correspondente.",
+      "tags": [
+        "timezone",
+        "conversion",
+        "date-math"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 163,
+        "end": 174
+      },
+      "filePath": "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts:FoodPromptBuilderService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts:FoodPromptBuilderService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/food-totals.service.ts:FoodTotalsService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/food-totals.service.ts:FoodTotalsService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/place-resolver.service.ts:namesPlace",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/place-resolver.service.ts:namesPlace",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/place-resolver.service.ts:pickPlace",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/place-resolver.service.ts:pickPlace",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/place-resolver.service.ts:PlaceResolver",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/place-resolver.service.ts:PlaceResolver",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts:example",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts:TaskCommandPromptBuilderService",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "target": "class:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts:TaskCommandPromptBuilderService",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveTaskSchedule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveTaskSchedule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveFinish",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:nearestOccurrence",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:withTimeOfDay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:toWallClock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:toInstant",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.test.ts",
+      "target": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "target": "file:apps/api/src/infrastructure/places/photon-place-search.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveTaskSchedule",
+      "target": "function:apps/api/src/api-core/tasks/services/task-schedule.service.ts:resolveFinish",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/place-resolver.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/services/task-schedule.service.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

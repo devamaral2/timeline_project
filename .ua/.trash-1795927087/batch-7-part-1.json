@@ -1,0 +1,605 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "type": "file",
+      "name": "TaskStatusSheet.kt",
+      "summary": "Sheets de escolha de status e de situação de uma tarefa, com uma estrutura comum de bottom sheet e linhas de opção com glifo.",
+      "tags": [
+        "compose",
+        "ui",
+        "bottom-sheet",
+        "task-status",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:TaskStatusSheet",
+      "type": "function",
+      "name": "TaskStatusSheet",
+      "summary": "Bottom sheet que lista os status possíveis de uma tarefa e devolve o escolhido.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        44,
+        59
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:TaskSituationSheet",
+      "type": "function",
+      "name": "TaskSituationSheet",
+      "summary": "Sheet equivalente para a situação da tarefa, mostrando as opções com glifo e seleção atual.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        66,
+        80
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:ChoiceSheet",
+      "type": "function",
+      "name": "ChoiceSheet",
+      "summary": "Estrutura compartilhada de ModalBottomSheet com coluna rolável usada pelos dois sheets.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        84,
+        105
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:ChoiceOption",
+      "type": "function",
+      "name": "ChoiceOption",
+      "summary": "Linha de opção com glifo, rótulo, marca de seleção e semântica acessível.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        107,
+        145
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "type": "file",
+      "name": "TasksScreen.kt",
+      "summary": "Tela Compose de tarefas: liga o ViewModel ao layout, monta cabeçalho, busca, filtros de seção e drawers de tarefas com seus estados de carregamento, erro e vazio.",
+      "tags": [
+        "compose",
+        "screen",
+        "tasks",
+        "ui",
+        "android"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:TasksScreen",
+      "type": "function",
+      "name": "TasksScreen",
+      "summary": "Composable raiz da tela: coleta o estado, acompanha o ciclo de vida, publica o menu de seção e empilha o sheet de status.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        80,
+        163
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:TasksContent",
+      "type": "function",
+      "name": "TasksContent",
+      "summary": "Corpo da tela com cabeçalho \"agora\", estados de carregamento/erro/vazio e a lista de drawers agrupados.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        165,
+        251
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:DrawerSection",
+      "type": "function",
+      "name": "DrawerSection",
+      "summary": "Desenha um drawer de tarefas com cabeçalho expansível, linhas de tarefa e subtasks.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        256,
+        314
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:GroupHead",
+      "type": "function",
+      "name": "GroupHead",
+      "summary": "Cabeçalho de grupo com título em caixa alta, contador e divisor horizontal.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        317,
+        347
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:DrawerHead",
+      "type": "function",
+      "name": "DrawerHead",
+      "summary": "Cabeçalho clicável do drawer, com estado de expansão, contador e chevron.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        350,
+        381
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:LoadFailed",
+      "type": "function",
+      "name": "LoadFailed",
+      "summary": "Estado de falha de carregamento com texto e botão de nova tentativa.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        411,
+        423
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:EmptyList",
+      "type": "function",
+      "name": "EmptyList",
+      "summary": "Estado vazio desenhado com borda tracejada, ícone, texto e ação opcional.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        426,
+        468
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "type": "file",
+      "name": "TasksViewModel.kt",
+      "summary": "ViewModel Hilt da tela de tarefas: carrega a lista, aplica busca e filtros, controla drawers e sheets, persiste status e situação e mantém o polling de tarefas de agente.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "task-status",
+        "polling",
+        "android"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:TasksUiState",
+      "type": "class",
+      "name": "TasksUiState",
+      "summary": "Estado imutável da tela, com cards, facetas, filtros, drawers e flags de carregamento; expõe helpers de expansão.",
+      "tags": [
+        "kotlin-class",
+        "state",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        53,
+        109
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:TasksViewModel",
+      "type": "class",
+      "name": "TasksViewModel",
+      "summary": "ViewModel que orquestra leitura, filtros, polling e gravação de status/situação das tarefas.",
+      "tags": [
+        "kotlin-class",
+        "state",
+        "android"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        111,
+        327
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:search",
+      "type": "function",
+      "name": "search",
+      "summary": "Aplica busca textual com debounce de 300 ms e recarrega a lista.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        143,
+        151
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:changeFilters",
+      "type": "function",
+      "name": "changeFilters",
+      "summary": "Atualiza os filtros de forma imutável e dispara um refresh.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        166,
+        170
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:chooseStatus",
+      "type": "function",
+      "name": "chooseStatus",
+      "summary": "Persiste o novo status da tarefa, trata revisão obsoleta (409) e recarrega a lista.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        210,
+        230
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:chooseSituation",
+      "type": "function",
+      "name": "chooseSituation",
+      "summary": "Persiste a situação escolhida e mantém o indicador otimista até a resposta do servidor.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        237,
+        258
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:refresh",
+      "type": "function",
+      "name": "refresh",
+      "summary": "Executa a leitura das tarefas, trata falhas e reajusta o polling conforme tarefas de agente abertas.",
+      "tags": [
+        "composable",
+        "ui",
+        "android"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        294,
+        326
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:TaskStatusSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:TaskStatusSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:TaskSituationSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:TaskSituationSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:ChoiceSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt:ChoiceOption",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:TasksScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:TasksScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:TasksContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:TasksContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:DrawerSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:GroupHead",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:DrawerHead",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:LoadFailed",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt:EmptyList",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:TasksUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:TasksUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:TasksViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:TasksViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:search",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:changeFilters",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:chooseStatus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:chooseSituation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt:refresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TasksViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

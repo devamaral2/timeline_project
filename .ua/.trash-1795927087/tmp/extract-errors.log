@@ -1,0 +1,36 @@
+[yaml-parser] YAML parse failed, falling back to regex extraction: Source contains multiple documents; please use YAML.parseAllDocuments() at line 17, column 1:
+
+  name: ai-memory
+---
+^
+
+[yaml-parser] YAML parse failed, falling back to regex extraction: Source contains multiple documents; please use YAML.parseAllDocuments() at line 50, column 1:
+
+            limits: {cpu: "1", memory: 768Mi}
+---
+^
+
+[yaml-parser] YAML parse failed, falling back to regex extraction: Source contains multiple documents; please use YAML.parseAllDocuments() at line 19, column 1:
+
+    requests: {storage: 5Gi}
+---
+^
+
+[yaml-parser] YAML parse failed, falling back to regex extraction: Source contains multiple documents; please use YAML.parseAllDocuments() at line 17, column 1:
+
+  name: ai-memory
+---
+^
+
+[yaml-parser] YAML parse failed, falling back to regex extraction: Source contains multiple documents; please use YAML.parseAllDocuments() at line 50, column 1:
+
+            limits: {cpu: "1", memory: 768Mi}
+---
+^
+
+[yaml-parser] YAML parse failed, falling back to regex extraction: Source contains multiple documents; please use YAML.parseAllDocuments() at line 19, column 1:
+
+    requests: {storage: 5Gi}
+---
+^
+

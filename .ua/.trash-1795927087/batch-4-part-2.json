@@ -1,0 +1,1315 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "type": "file",
+      "name": "AgendaDay.kt",
+      "summary": "Um dia da Agenda: esqueleto enquanto carrega, erro com 'Tentar de novo', dia livre ou as linhas do dia intercaladas com as janelas livres. As linhas-fantasma pulsam em onda de cima para baixo.",
+      "tags": [
+        "compose-ui",
+        "agenda",
+        "loading-state",
+        "empty-state"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaDay",
+      "type": "function",
+      "name": "AgendaDay",
+      "summary": "Desenha um dia escolhendo entre erro de leitura, dia livre, linhas do dia e esqueleto de carregamento.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        48,
+        70
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaRows",
+      "type": "function",
+      "name": "AgendaRows",
+      "summary": "Lista as tarefas do dia com separadores e insere as janelas livres entre elas, entregando cliques de status, de abertura e de planejar a janela.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        73,
+        100
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:LoadFailed",
+      "type": "function",
+      "name": "LoadFailed",
+      "summary": "Bloco de erro da leitura do dia, com mensagem e pílula de 'Tentar de novo'.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        146,
+        159
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:ListSkeleton",
+      "type": "function",
+      "name": "ListSkeleton",
+      "summary": "Linhas-fantasma de uma lista que ainda não chegou: ícone, duas barras de texto e a figura da direita, pulsando em onda.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        165,
+        172
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "type": "file",
+      "name": "AgendaScreen.kt",
+      "summary": "Tela da Agenda no celular: carrossel de um dia por página no modo 'Por dia', faixa do mês e o encaixe entre swipe e dia escolhido. Delega o dia a AgendaDay e a lista contínua a AgendaSequence.",
+      "tags": [
+        "compose-ui",
+        "agenda",
+        "navigation",
+        "pager"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaScreen",
+      "type": "function",
+      "name": "AgendaScreen",
+      "summary": "Monta a Agenda na tela: lê o AgendaViewModel e liga faixa do mês, seletor de status, retry e o plano de uma janela livre.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        63,
+        130
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaContent",
+      "type": "function",
+      "name": "AgendaContent",
+      "summary": "Conteúdo no modo escolhido: carrossel de um dia por página com a faixa da semana ou a lista contínua em sequência.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        132,
+        232
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "type": "file",
+      "name": "AgendaSequence.kt",
+      "summary": "Modo 'Em sequência': lista contínua de dias com cabeçalho e contagem, sem os dias vazios. Perto das bordas pede mais sete dias daquele lado, com espera entre leituras, e trata a tentativa de rolar além do fim de uma lista curta.",
+      "tags": [
+        "compose-ui",
+        "agenda",
+        "infinite-scroll",
+        "lazy-list"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:AgendaSequence",
+      "type": "function",
+      "name": "AgendaSequence",
+      "summary": "Lista contínua de dias com cabeçalho e contagem, pedindo mais dias quando a rolagem chega perto de uma borda e marcando o dia que está sendo lido.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        62,
+        112
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:EdgeAttemptConnection",
+      "type": "class",
+      "name": "EdgeAttemptConnection",
+      "summary": "NestedScrollConnection que trata a tentativa de rolar além do que a lista tem (toque no topo ou no fim) como pedido de mais dias.",
+      "tags": [
+        "data-model",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        225,
+        253
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "type": "file",
+      "name": "AgendaViewModel.kt",
+      "summary": "Estado da Agenda: guarda os cartões de cada dia das semanas lidas, o modo (dia ou sequência), as bordas que pedem mais dias, o seletor de status e a busca; recarrega ao voltar para a tela e sincroniza o polling das tarefas de agente abertas.",
+      "tags": [
+        "viewmodel",
+        "agenda",
+        "state-management",
+        "polling"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt:AgendaUiState",
+      "type": "class",
+      "name": "AgendaUiState",
+      "summary": "Estado da Agenda: tarefas por dia de cada semana lida, modo, dia escolhido, borda, busca, seletor de status e a leitura corrente.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        72,
+        115
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt:AgendaViewModel",
+      "type": "class",
+      "name": "AgendaViewModel",
+      "summary": "ViewModel da Agenda: carrega semanas, estende a lista em sequência, escolhe dia e status, busca, recarrega ao voltar e mantém o polling das tarefas de agente.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "agenda"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        120,
+        360
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt",
+      "type": "file",
+      "name": "FreeTimeRow.kt",
+      "summary": "Janela livre da Agenda com o desenho do web: quadrado tracejado com '+', 'Livre', faixa de horas e a duração em serifa na cor da janela, mais apagada quanto menor. Tocar entrega a janela à tela, que a leva ao chat.",
+      "tags": [
+        "compose-ui",
+        "agenda",
+        "free-time",
+        "interaction"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt:FreeTimeRow",
+      "type": "function",
+      "name": "FreeTimeRow",
+      "summary": "Linha da janela livre com o alvo tracejado, a faixa de horas e a duração destacada; o toque entrega o FreeWindow ao chamador.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        48,
+        92
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "type": "file",
+      "name": "MonthPicker.kt",
+      "summary": "Seletor de mês da Agenda: botão com o nome do mês que abre um cartão com setas, grade de seis semanas e atalho 'Hoje'. Navegar de mês não muda o dia escolhido; tocar num dia o escolhe.",
+      "tags": [
+        "compose-ui",
+        "calendar",
+        "date-picker",
+        "agenda"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt:MonthToggle",
+      "type": "function",
+      "name": "MonthToggle",
+      "summary": "Botão com o nome do mês que abre o seletor fechado e fecha o aberto.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "calendar"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        54,
+        78
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt:MonthPicker",
+      "type": "function",
+      "name": "MonthPicker",
+      "summary": "Mês aberto num cartão com setas, grade de seis semanas e o atalho 'Hoje'; navegar não muda o dia, tocar num dia o escolhe.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "calendar"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        84,
+        150
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "type": "file",
+      "name": "AgentFileSection.kt",
+      "summary": "Seção do arquivo de uma skill ou agente do Hermes dentro do artefato: caminho, versão, aviso de arquivo ausente e descrição para todos; para o dono, texto em markdown ou cru, backups com confirmação de restauração e o campo de pedir uma edição ao Hermes.",
+      "tags": [
+        "compose-ui",
+        "agent-file",
+        "markdown",
+        "permissions"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileSection",
+      "type": "function",
+      "name": "AgentFileSection",
+      "summary": "Seção completa do arquivo: cabeçalho sempre visível e, só para o dono, corpo, backups e campo de edição.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agent-file"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        72,
+        101
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileActions",
+      "type": "class",
+      "name": "AgentFileActions",
+      "summary": "Ações que a seção pede a quem a hospeda: alternar texto cru, pedir restauração e enviar o pedido de edição.",
+      "tags": [
+        "data-model",
+        "compose-ui",
+        "agent-file"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        103,
+        112
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileContent",
+      "type": "function",
+      "name": "AgentFileContent",
+      "summary": "Corpo do arquivo para o dono: abas de markdown e texto cru, backups e o campo de editar com o Hermes.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agent-file"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        114,
+        128
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:BackupsSection",
+      "type": "function",
+      "name": "BackupsSection",
+      "summary": "Lista dos backups do arquivo com data e ação de restaurar.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "agent-file"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        303,
+        326
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "type": "file",
+      "name": "AgentFileViewModel.kt",
+      "summary": "ViewModel do arquivo do Hermes (ADR 0005): lê o texto e os backups, confirma e restaura um backup e pede uma edição acompanhando o pedido pelo polling enquanto a tela está à vista, relendo o arquivo quando ele termina.",
+      "tags": [
+        "viewmodel",
+        "agent-file",
+        "polling",
+        "backup-restore"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:AgentFileUiState",
+      "type": "class",
+      "name": "AgentFileUiState",
+      "summary": "Estado do arquivo: leitura do texto, backups, diálogo de restauração, campo de edição e aviso de falha.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "agent-file"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        129,
+        144
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:AgentFileViewModel",
+      "type": "class",
+      "name": "AgentFileViewModel",
+      "summary": "ViewModel do arquivo: carrega texto e backups, restaura backup e acompanha o pedido de edição pelo polling, relendo o arquivo ao terminar.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "agent-file"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        150,
+        347
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:EditBar",
+      "type": "class",
+      "name": "EditBar",
+      "summary": "Estado do campo de pedir edição ao Hermes: texto, escuta, passos do pedido e o pedido acompanhado.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "agent-file"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        82,
+        127
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "type": "file",
+      "name": "AiEditBar.kt",
+      "summary": "Campo de conversa com a IA no pé dos detalhes, compartilhado pela edição de entidade (ADR 0006) e pelo arquivo do Hermes: resultado, status com robô, lista de passos, microfone e envio, na pílula do canvas de input.",
+      "tags": [
+        "compose-ui",
+        "ai-edit",
+        "shared-component",
+        "status"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBar",
+      "type": "function",
+      "name": "AiEditBar",
+      "summary": "Campo de conversa com a IA: resultado, status com robô, passos do pedido, microfone e envio, na pílula do detalhe.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "ai-edit"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        94,
+        154
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBarModel",
+      "type": "class",
+      "name": "AiEditBarModel",
+      "summary": "Modelo único da barra, alimentado tanto pela edição de entidade quanto pelo arquivo do Hermes.",
+      "tags": [
+        "data-model",
+        "compose-ui",
+        "ai-edit"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        53,
+        78
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBarActions",
+      "type": "class",
+      "name": "AiEditBarActions",
+      "summary": "Ações da barra: mudar o texto, enviar, ditar e dispensar o resultado.",
+      "tags": [
+        "data-model",
+        "compose-ui",
+        "ai-edit"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        80,
+        85
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "type": "file",
+      "name": "DraftDictation.kt",
+      "summary": "Microfone passivo de um campo de pedido: só dita e entrega o texto quando a pessoa para a escuta, sem enviar nada e sem encerrar no silêncio. Também guarda o pedido de permissão do sistema para a tela abrir.",
+      "tags": [
+        "speech",
+        "dictation",
+        "state-holder",
+        "permission"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt:DraftDictation",
+      "type": "class",
+      "name": "DraftDictation",
+      "summary": "Estado da escuta do campo: liga e desliga, entrega o que ouviu ao parar, cancela e sinaliza quando precisa da permissão do microfone.",
+      "tags": [
+        "data-model",
+        "speech",
+        "dictation"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        20,
+        77
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "type": "file",
+      "name": "EntityEditBar.kt",
+      "summary": "Barra de edição por IA no rodapé de um detalhe (ADR 0006): junta o EntityEditViewModel, a folha de escolha de modelo e o AiEditBar, e manda a tela reler a entidade quando o pedido mexe em algo. Enviar /model abre a folha em vez de virar pedido.",
+      "tags": [
+        "compose-ui",
+        "ai-edit",
+        "entity-detail",
+        "model-selection"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt:EntityEditBar",
+      "type": "function",
+      "name": "EntityEditBar",
+      "summary": "Barra de edição de uma entidade: liga o ViewModel ao AiEditBar, abre a escolha de modelo por cima da tela e avisa quando a entidade mudou.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "ai-edit"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        43,
+        137
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "type": "file",
+      "name": "EntityEditViewModel.kt",
+      "summary": "ViewModel da edição por IA de uma entidade: abre o pedido com tipo e id (POST /api/requests/edit), acompanha pelo polling até 180 s, uma edição por vez, e avisa a tela para reler o que mudou. Provedor, modelo e esforço vêm da mesma escolha do chat.",
+      "tags": [
+        "viewmodel",
+        "ai-edit",
+        "polling",
+        "model-selection"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt:EntityEditUiState",
+      "type": "class",
+      "name": "EntityEditUiState",
+      "summary": "Estado da edição: fase do pedido, texto digitado, modelo e esforço escolhidos, passos e falha.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "ai-edit"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        47,
+        74
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt:EntityEditViewModel",
+      "type": "class",
+      "name": "EntityEditViewModel",
+      "summary": "ViewModel da edição por IA: submete o pedido da entidade, acompanha por polling, escuta o microfone só para ditar e sinaliza quando a entidade foi editada.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "ai-edit"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        83,
+        234
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "type": "file",
+      "name": "MicrophonePermissionEffect.kt",
+      "summary": "Efeito de Compose que pede a permissão do microfone quando o campo liga a escuta e devolve a resposta ao chamador.",
+      "tags": [
+        "compose-ui",
+        "permission",
+        "microphone",
+        "effect"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt:MicrophonePermissionEffect",
+      "type": "function",
+      "name": "MicrophonePermissionEffect",
+      "summary": "Pede a permissão do microfone quando askPermission liga e entrega a resposta em onResult.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "permission"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        19
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaDay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaDay",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaRows",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaRows",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:LoadFailed",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:LoadFailed",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:ListSkeleton",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:ListSkeleton",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:AgendaSequence",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:AgendaSequence",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:EdgeAttemptConnection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:EdgeAttemptConnection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt:AgendaUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt:AgendaUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt:AgendaViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt:AgendaViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt:FreeTimeRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt:FreeTimeRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt:MonthToggle",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt:MonthToggle",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt:MonthPicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt:MonthPicker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:BackupsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:AgentFileUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:AgentFileUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:AgentFileViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:AgentFileViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:EditBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt:EditBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBarModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBarModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBarActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBarActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt:DraftDictation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt:DraftDictation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt:EntityEditBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt:EntityEditBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt:EntityEditUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt:EntityEditUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt:EntityEditViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt:EntityEditViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt:MicrophonePermissionEffect",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt:MicrophonePermissionEffect",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTimeRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechDictation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestFollow.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaRows",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt:FreeTimeRow",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaContent",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt:AgendaDay",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt:AgendaContent",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt:AgendaSequence",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileContent",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt:AiEditBar",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt:AgentFileSection",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt:MicrophonePermissionEffect",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agenda/AgendaViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/agentfile/AgentFileViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/aiedit/EntityEditViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/tasks/agent-status-icon.tsx",
+      "type": "file",
+      "name": "agent-status-icon.tsx",
+      "summary": "Desenha o glifo SVG que representa o status de um agente de IA (pendente, executando, falhou, concluído) na linha de tarefa. Compõe as variantes internas `Inside` e `Square` e aplica o nome acessível em português.",
+      "tags": ["componente", "icone", "status-agente", "svg", "acessibilidade"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/agent-status-icon.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/agent-status-names.ts",
+      "type": "file",
+      "name": "agent-status-names.ts",
+      "summary": "Centraliza os rótulos em português dos status de agente e expõe `agentStatusAccessibleName`, usado pelos glifos e seletores para compor texto de acessibilidade.",
+      "tags": ["constantes", "rotulos", "status-agente", "acessibilidade"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/agent-status-names.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/new-task-forms/TagInput.test.tsx",
+      "type": "file",
+      "name": "TagInput.test.tsx",
+      "summary": "Teste do campo de tags do formulário de nova tarefa: digita no input rotulado e verifica que a sugestão/commit da tag acontece como esperado.",
+      "tags": ["teste", "tag-input", "vitest", "formulario-tarefa"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/new-task-forms/TagInput.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx",
+      "type": "file",
+      "name": "TagInput.tsx",
+      "summary": "Campo de tags do formulário de criação de tarefa: mantém o rascunho, busca sugestões na API com debounce, permite navegar por teclado, adicionar por Enter/vírgula e remover chips coloridos.",
+      "tags": ["componente", "formulario-tarefa", "tags", "autocomplete", "hook"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/new-task-forms/TagInput.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/new-task-forms/field-styles.ts",
+      "type": "file",
+      "name": "field-styles.ts",
+      "summary": "Reúne as classes de estilo compartilhadas pelos campos dos formulários de nova tarefa (input, textarea, rótulo, botão de adicionar linha), evitando repetição de Tailwind entre os formulários.",
+      "tags": ["estilos", "tailwind", "formulario-tarefa", "compartilhado"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/new-task-forms/field-styles.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/note-fixtures.ts",
+      "type": "file",
+      "name": "note-fixtures.ts",
+      "summary": "Ajuda de teste que monta uma nota de tarefa completa a partir de um objeto parcial, tipado pelo contrato usado em `TaskDetailScreen`.",
+      "tags": ["fixture", "teste", "notas-tarefa", "helper"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/note-fixtures.ts"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/row-picker.tsx",
+      "type": "file",
+      "name": "row-picker.tsx",
+      "summary": "Popover genérico ancorado em um elemento da linha de tarefa: posiciona-se perto do anchor, reposiciona em scroll/resize e fecha ao clicar fora, servindo de base para os seletores de status e situação.",
+      "tags": ["componente", "popover", "posicionamento", "dismiss", "linha-tarefa"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/tasks/row-picker.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-glyphs.test.tsx",
+      "type": "file",
+      "name": "task-glyphs.test.tsx",
+      "summary": "Testes de renderização dos glifos da linha de tarefa (tipo, prioridade, situação e status), garantindo que cada variante desenhe o desenho e o rótulo acessível corretos.",
+      "tags": ["teste", "glifos", "vitest", "acessibilidade", "linha-tarefa"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-glyphs.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "file",
+      "name": "task-kind-mark.tsx",
+      "summary": "Marca visual do tipo de tarefa: escolhe os paths SVG por `kind` (padrão, refeição, treino, sono) e delega os tipos conhecidos aos ícones de `type-icons`, caindo em fallback para tipos desconhecidos.",
+      "tags": ["componente", "icone", "tipo-tarefa", "svg", "fallback"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/tasks/task-kind-mark.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/agent-status-icon.tsx:AgentStatusIcon",
+      "type": "function",
+      "name": "AgentStatusIcon",
+      "summary": "Componente público que recebe status, tamanho e classe, monta o SVG do status do agente e aplica o nome acessível obtido de `agentStatusAccessibleName`.",
+      "tags": ["componente", "icone", "status-agente", "exportado"],
+      "complexity": "simple",
+      "lineRange": [63, 79]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/new-task-forms/TagInput.tsx:TagInput",
+      "type": "function",
+      "name": "TagInput",
+      "summary": "Componente controlado de tags: controla rascunho, sugestões, item destacado e abertura da lista, com debounce na busca, atalhos de teclado (Enter, vírgula, Backspace, setas) e chips coloridos por tag.",
+      "tags": ["componente", "tags", "autocomplete", "teclado", "debounce"],
+      "complexity": "complex",
+      "lineRange": [21, 157]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/row-picker.tsx:RowPicker",
+      "type": "function",
+      "name": "RowPicker",
+      "summary": "Monta o popover ancorado com `useDismiss` e `useLayoutEffect`, calculando a posição dentro da viewport e recalculando em scroll e resize.",
+      "tags": ["componente", "popover", "posicionamento", "efeito"],
+      "complexity": "moderate",
+      "lineRange": [16, 52]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-kind-mark.tsx:KindPaths",
+      "type": "function",
+      "name": "KindPaths",
+      "summary": "Função interna que devolve o conjunto de paths SVG específico de cada tipo de tarefa conhecido.",
+      "tags": ["svgs", "tipo-tarefa", "interno"],
+      "complexity": "moderate",
+      "lineRange": [11, 92]
+    },
+    {
+      "id": "function:apps/web/src/components/tasks/task-kind-mark.tsx:TaskKindMark",
+      "type": "function",
+      "name": "TaskKindMark",
+      "summary": "Componente exportado da marca de tipo: valida o tipo contra os tipos humanos conhecidos, escolhe o ícone correspondente e aplica tamanho e classe.",
+      "tags": ["componente", "icone", "tipo-tarefa", "exportado"],
+      "complexity": "simple",
+      "lineRange": [98, 120]
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/web/src/components/tasks/agent-status-icon.tsx", "target": "function:apps/web/src/components/tasks/agent-status-icon.tsx:AgentStatusIcon", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/agent-status-icon.tsx", "target": "function:apps/web/src/components/tasks/agent-status-icon.tsx:AgentStatusIcon", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "target": "function:apps/web/src/components/tasks/new-task-forms/TagInput.tsx:TagInput", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "target": "function:apps/web/src/components/tasks/new-task-forms/TagInput.tsx:TagInput", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/row-picker.tsx", "target": "function:apps/web/src/components/tasks/row-picker.tsx:RowPicker", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/row-picker.tsx", "target": "function:apps/web/src/components/tasks/row-picker.tsx:RowPicker", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "target": "function:apps/web/src/components/tasks/task-kind-mark.tsx:KindPaths", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "target": "function:apps/web/src/components/tasks/task-kind-mark.tsx:TaskKindMark", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "target": "function:apps/web/src/components/tasks/task-kind-mark.tsx:TaskKindMark", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/components/tasks/agent-status-icon.tsx", "target": "file:apps/web/src/components/tasks/agent-status-icon.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/agent-status-icon.tsx", "target": "file:apps/web/src/components/tasks/agent-status-names.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.test.tsx", "target": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "target": "file:apps/web/src/components/tasks/new-task-forms/field-styles.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "target": "file:apps/web/src/lib/api/tasks.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "target": "file:apps/web/src/lib/tags/tag-color.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "target": "file:apps/web/src/lib/utils.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/note-fixtures.ts", "target": "file:apps/web/src/components/tasks/TaskDetailScreen.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/row-picker.tsx", "target": "file:apps/web/src/components/detail/detail-parts.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/row-picker.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "target": "file:apps/web/src/components/tasks/task-priority-mark.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "target": "file:apps/web/src/components/tasks/task-situation.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.module.css", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "target": "file:apps/web/src/components/ui/type-icons.tsx", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/web/src/components/tasks/new-task-forms/TagInput.test.tsx", "target": "file:apps/web/src/components/tasks/new-task-forms/TagInput.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-kind-mark.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-priority-mark.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-situation.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/components/tasks/task-status-glyph.tsx", "target": "file:apps/web/src/components/tasks/task-glyphs.test.tsx", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

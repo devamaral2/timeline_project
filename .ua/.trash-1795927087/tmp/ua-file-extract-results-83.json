@@ -1,0 +1,884 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agenda-free-time.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 810,
+      "nonEmptyLines": 810,
+      "sections": [
+        {
+          "heading": "minimumMinutes",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "slots",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "grades",
+          "level": 1,
+          "line": 335
+        },
+        {
+          "heading": "day",
+          "level": 1,
+          "line": 454
+        },
+        {
+          "heading": "page",
+          "level": 1,
+          "line": 455
+        },
+        {
+          "heading": "agendaCardIds",
+          "level": 1,
+          "line": 688
+        },
+        {
+          "heading": "rowsWithFreeTime",
+          "level": 1,
+          "line": 698
+        },
+        {
+          "heading": "rowsWithoutFreeTime",
+          "level": 1,
+          "line": 768
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agenda-sequence.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1325,
+      "nonEmptyLines": 1325,
+      "sections": [
+        {
+          "heading": "anchor",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "stepDays",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "maxDays",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "windows",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "cap",
+          "level": 1,
+          "line": 1321
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-after-restore.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 28,
+      "nonEmptyLines": 28,
+      "sections": [
+        {
+          "heading": "backups",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "backups",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-backups.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 22,
+      "nonEmptyLines": 22,
+      "sections": [
+        {
+          "heading": "backups",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-accepted.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-cancelled.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done-bare.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "message",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-failed.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "errorCode",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running-step.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 23,
+      "nonEmptyLines": 23,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-edit-running.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 17,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "progress",
+          "level": 1,
+          "line": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-list.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 22,
+      "nonEmptyLines": 22,
+      "sections": [
+        {
+          "heading": "files",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-model.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 199,
+      "nonEmptyLines": 199,
+      "sections": [
+        {
+          "heading": "frontmatter",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "sizes",
+          "level": 1,
+          "line": 93
+        },
+        {
+          "heading": "whens",
+          "level": 1,
+          "line": 151
+        },
+        {
+          "heading": "versions",
+          "level": 1,
+          "line": 185
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-restore-missing.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 22,
+      "nonEmptyLines": 22,
+      "sections": [
+        {
+          "heading": "files",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-restore.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 22,
+      "nonEmptyLines": 22,
+      "sections": [
+        {
+          "heading": "files",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-text-edited.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "path",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-text-restored.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "path",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-file-text.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "path",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/agent-request-text.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 391,
+      "nonEmptyLines": 391,
+      "sections": [
+        {
+          "heading": "open",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 48
+        },
+        {
+          "heading": "entries",
+          "level": 1,
+          "line": 148
+        },
+        {
+          "heading": "operations",
+          "level": 1,
+          "line": 183
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 197
+        },
+        {
+          "heading": "failures",
+          "level": 1,
+          "line": 340
+        },
+        {
+          "heading": "kinds",
+          "level": 1,
+          "line": 382
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    }
+  ]
+}

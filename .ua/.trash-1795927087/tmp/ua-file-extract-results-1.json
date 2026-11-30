@@ -1,0 +1,6369 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 35,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 35,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 35,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/BraidApp.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "onCreate",
+          "startLine": 22,
+          "endLine": 30,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "BraidApp",
+          "startLine": 14,
+          "endLine": 31,
+          "methods": [
+            "onCreate"
+          ],
+          "properties": [
+            "reminders",
+            "session",
+            "backgroundRefresh"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "reminders",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "session",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "backgroundRefresh",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "onCreate",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "BraidApp",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onCreate",
+          "callee": "onCreate",
+          "lineNumber": 23
+        },
+        {
+          "caller": "onCreate",
+          "callee": "CoroutineScope",
+          "lineNumber": 26
+        },
+        {
+          "caller": "onCreate",
+          "callee": "SupervisorJob",
+          "lineNumber": 26
+        },
+        {
+          "caller": "onCreate",
+          "callee": "launch",
+          "lineNumber": 27
+        },
+        {
+          "caller": "onCreate",
+          "callee": "clearWhenSignedOut",
+          "lineNumber": 27
+        },
+        {
+          "caller": "onCreate",
+          "callee": "launch",
+          "lineNumber": 29
+        },
+        {
+          "caller": "onCreate",
+          "callee": "keepBackgroundRefreshWithSession",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/BraidVoiceInteractionSession.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 154,
+      "functions": [
+        {
+          "name": "onCreate",
+          "startLine": 58,
+          "endLine": 62,
+          "params": []
+        },
+        {
+          "name": "onCreateContentView",
+          "startLine": 64,
+          "endLine": 129,
+          "params": []
+        },
+        {
+          "name": "onShow",
+          "startLine": 131,
+          "endLine": 144,
+          "params": [
+            "args",
+            "showFlags"
+          ]
+        },
+        {
+          "name": "onLockscreenShown",
+          "startLine": 150,
+          "endLine": 150,
+          "params": []
+        },
+        {
+          "name": "onHide",
+          "startLine": 152,
+          "endLine": 157,
+          "params": []
+        },
+        {
+          "name": "onDestroy",
+          "startLine": 159,
+          "endLine": 164,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "BraidVoiceInteractionSession",
+          "startLine": 44,
+          "endLine": 165,
+          "methods": [
+            "onCreate",
+            "onCreateContentView",
+            "onShow",
+            "onLockscreenShown",
+            "onHide",
+            "onDestroy"
+          ],
+          "properties": [
+            "registry",
+            "savedState",
+            "viewModelStore",
+            "lifecycle",
+            "savedStateRegistry",
+            "chat"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "viewModelStore",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "lifecycle",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "savedStateRegistry",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "onCreate",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "onCreateContentView",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "onShow",
+          "line": 131,
+          "isDefault": false
+        },
+        {
+          "name": "onLockscreenShown",
+          "line": 150,
+          "isDefault": false
+        },
+        {
+          "name": "onHide",
+          "line": 152,
+          "isDefault": false
+        },
+        {
+          "name": "onDestroy",
+          "line": 159,
+          "isDefault": false
+        },
+        {
+          "name": "BraidVoiceInteractionSession",
+          "line": 44,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onCreate",
+          "callee": "onCreate",
+          "lineNumber": 59
+        },
+        {
+          "caller": "onCreate",
+          "callee": "performRestore",
+          "lineNumber": 60
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "fromApplication",
+          "lineNumber": 65
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "ViewModelProvider",
+          "lineNumber": 67
+        },
+        {
+          "caller": "create",
+          "callee": "AssistantRecordsViewModel",
+          "lineNumber": 73
+        },
+        {
+          "caller": "create",
+          "callee": "taskDetails",
+          "lineNumber": 73
+        },
+        {
+          "caller": "create",
+          "callee": "ChatViewModel",
+          "lineNumber": 75
+        },
+        {
+          "caller": "create",
+          "callee": "chatRepository",
+          "lineNumber": 76
+        },
+        {
+          "caller": "create",
+          "callee": "session",
+          "lineNumber": 77
+        },
+        {
+          "caller": "create",
+          "callee": "clock",
+          "lineNumber": 78
+        },
+        {
+          "caller": "create",
+          "callee": "polling",
+          "lineNumber": 79
+        },
+        {
+          "caller": "create",
+          "callee": "models",
+          "lineNumber": 80
+        },
+        {
+          "caller": "create",
+          "callee": "transcription",
+          "lineNumber": 81
+        },
+        {
+          "caller": "create",
+          "callee": "taskDetails",
+          "lineNumber": 82
+        },
+        {
+          "caller": "create",
+          "callee": "speech",
+          "lineNumber": 83
+        },
+        {
+          "caller": "create",
+          "callee": "microphone",
+          "lineNumber": 84
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "apply",
+          "lineNumber": 93
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setBackgroundDrawable",
+          "lineNumber": 95
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "ColorDrawable",
+          "lineNumber": 95
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "addFlags",
+          "lineNumber": 97
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setSoftInputMode",
+          "lineNumber": 98
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setViewTreeLifecycleOwner",
+          "lineNumber": 100
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setViewTreeSavedStateRegistryOwner",
+          "lineNumber": 101
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setViewTreeViewModelStoreOwner",
+          "lineNumber": 102
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "apply",
+          "lineNumber": 105
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "ComposeView",
+          "lineNumber": 105
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setViewTreeLifecycleOwner",
+          "lineNumber": 106
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setViewTreeSavedStateRegistryOwner",
+          "lineNumber": 107
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setViewTreeViewModelStoreOwner",
+          "lineNumber": 108
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "setContent",
+          "lineNumber": 109
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "collectAsState",
+          "lineNumber": 110
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "themes",
+          "lineNumber": 110
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "BraidTheme",
+          "lineNumber": 111
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "isDark",
+          "lineNumber": 111
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "isSystemInDarkTheme",
+          "lineNumber": 111
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "AssistantPanel",
+          "lineNumber": 112
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "startAssistantActivity",
+          "lineNumber": 117
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "Intent",
+          "lineNumber": 117
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "finish",
+          "lineNumber": 118
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "startAssistantActivity",
+          "lineNumber": 122
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "putExtra",
+          "lineNumber": 122
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "Intent",
+          "lineNumber": 122
+        },
+        {
+          "caller": "onCreateContentView",
+          "callee": "finish",
+          "lineNumber": 123
+        },
+        {
+          "caller": "onShow",
+          "callee": "onShow",
+          "lineNumber": 135
+        },
+        {
+          "caller": "onShow",
+          "callee": "setKeepAwake",
+          "lineNumber": 138
+        },
+        {
+          "caller": "onShow",
+          "callee": "apply",
+          "lineNumber": 140
+        },
+        {
+          "caller": "onShow",
+          "callee": "startNewConversation",
+          "lineNumber": 141
+        },
+        {
+          "caller": "onHide",
+          "callee": "setKeepAwake",
+          "lineNumber": 153
+        },
+        {
+          "caller": "onHide",
+          "callee": "close",
+          "lineNumber": 154
+        },
+        {
+          "caller": "onHide",
+          "callee": "onHide",
+          "lineNumber": 156
+        },
+        {
+          "caller": "onDestroy",
+          "callee": "close",
+          "lineNumber": 160
+        },
+        {
+          "caller": "onDestroy",
+          "callee": "clear",
+          "lineNumber": 162
+        },
+        {
+          "caller": "onDestroy",
+          "callee": "onDestroy",
+          "lineNumber": 163
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 10,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 108,
+      "nonEmptyLines": 94,
+      "functions": [
+        {
+          "name": "onCreate",
+          "startLine": 49,
+          "endLine": 85,
+          "params": [
+            "savedInstanceState"
+          ]
+        },
+        {
+          "name": "onNewIntent",
+          "startLine": 87,
+          "endLine": 92,
+          "params": [
+            "intent"
+          ]
+        },
+        {
+          "name": "requestedTaskId",
+          "startLine": 94,
+          "endLine": 94,
+          "params": []
+        },
+        {
+          "name": "wantsChat",
+          "startLine": 97,
+          "endLine": 97,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "MainActivity",
+          "startLine": 33,
+          "endLine": 108,
+          "methods": [
+            "onCreate",
+            "onNewIntent",
+            "requestedTaskId",
+            "wantsChat"
+          ],
+          "properties": [
+            "reminders",
+            "session",
+            "taskChanges",
+            "themes",
+            "requestedTask",
+            "requestedChat"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "reminders",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "session",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "taskChanges",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "themes",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "onCreate",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "onNewIntent",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "MainActivity",
+          "line": 33,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onCreate",
+          "callee": "onCreate",
+          "lineNumber": 50
+        },
+        {
+          "caller": "onCreate",
+          "callee": "requestedTaskId",
+          "lineNumber": 51
+        },
+        {
+          "caller": "onCreate",
+          "callee": "wantsChat",
+          "lineNumber": 53
+        },
+        {
+          "caller": "onCreate",
+          "callee": "enableEdgeToEdge",
+          "lineNumber": 54
+        },
+        {
+          "caller": "onCreate",
+          "callee": "auto",
+          "lineNumber": 55
+        },
+        {
+          "caller": "onCreate",
+          "callee": "auto",
+          "lineNumber": 56
+        },
+        {
+          "caller": "onCreate",
+          "callee": "launch",
+          "lineNumber": 59
+        },
+        {
+          "caller": "onCreate",
+          "callee": "repeatOnLifecycle",
+          "lineNumber": 60
+        },
+        {
+          "caller": "onCreate",
+          "callee": "keepFreshWhileSignedIn",
+          "lineNumber": 60
+        },
+        {
+          "caller": "onCreate",
+          "callee": "runBlocking",
+          "lineNumber": 63
+        },
+        {
+          "caller": "onCreate",
+          "callee": "first",
+          "lineNumber": 63
+        },
+        {
+          "caller": "onCreate",
+          "callee": "setContent",
+          "lineNumber": 64
+        },
+        {
+          "caller": "onCreate",
+          "callee": "collectAsStateWithLifecycle",
+          "lineNumber": 65
+        },
+        {
+          "caller": "onCreate",
+          "callee": "isDark",
+          "lineNumber": 67
+        },
+        {
+          "caller": "onCreate",
+          "callee": "isSystemInDarkTheme",
+          "lineNumber": 67
+        },
+        {
+          "caller": "onCreate",
+          "callee": "DisposableEffect",
+          "lineNumber": 68
+        },
+        {
+          "caller": "onCreate",
+          "callee": "enableEdgeToEdge",
+          "lineNumber": 70
+        },
+        {
+          "caller": "onCreate",
+          "callee": "auto",
+          "lineNumber": 71
+        },
+        {
+          "caller": "onCreate",
+          "callee": "auto",
+          "lineNumber": 72
+        },
+        {
+          "caller": "onCreate",
+          "callee": "onDispose",
+          "lineNumber": 74
+        },
+        {
+          "caller": "onCreate",
+          "callee": "BraidTheme",
+          "lineNumber": 76
+        },
+        {
+          "caller": "onCreate",
+          "callee": "AppNavHost",
+          "lineNumber": 77
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "onNewIntent",
+          "lineNumber": 88
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "setIntent",
+          "lineNumber": 89
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "let",
+          "lineNumber": 90
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "requestedTaskId",
+          "lineNumber": 90
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "wantsChat",
+          "lineNumber": 91
+        },
+        {
+          "caller": "requestedTaskId",
+          "callee": "getStringExtra",
+          "lineNumber": 94
+        },
+        {
+          "caller": "wantsChat",
+          "callee": "getBooleanExtra",
+          "lineNumber": 97
+        },
+        {
+          "caller": "openChatIntent",
+          "callee": "putExtra",
+          "lineNumber": 106
+        },
+        {
+          "caller": "openChatIntent",
+          "callee": "Intent",
+          "lineNumber": 106
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 7,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ReminderAlertActivity.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 166,
+      "nonEmptyLines": 150,
+      "functions": [
+        {
+          "name": "onCreate",
+          "startLine": 65,
+          "endLine": 102,
+          "params": [
+            "savedInstanceState"
+          ]
+        },
+        {
+          "name": "onNewIntent",
+          "startLine": 105,
+          "endLine": 109,
+          "params": [
+            "intent"
+          ]
+        },
+        {
+          "name": "onDestroy",
+          "startLine": 111,
+          "endLine": 114,
+          "params": []
+        },
+        {
+          "name": "showOverLockScreen",
+          "startLine": 117,
+          "endLine": 124,
+          "params": []
+        },
+        {
+          "name": "dismiss",
+          "startLine": 126,
+          "endLine": 129,
+          "params": [
+            "shown"
+          ]
+        },
+        {
+          "name": "openTask",
+          "startLine": 132,
+          "endLine": 144,
+          "params": [
+            "shown"
+          ]
+        },
+        {
+          "name": "openTaskNow",
+          "startLine": 146,
+          "endLine": 150,
+          "params": [
+            "shown"
+          ]
+        },
+        {
+          "name": "clearNotification",
+          "startLine": 153,
+          "endLine": 153,
+          "params": [
+            "shown"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ReminderAlertActivity",
+          "startLine": 44,
+          "endLine": 166,
+          "methods": [
+            "onCreate",
+            "onNewIntent",
+            "onDestroy",
+            "showOverLockScreen",
+            "dismiss",
+            "openTask",
+            "openTaskNow",
+            "clearNotification"
+          ],
+          "properties": [
+            "clock",
+            "themes",
+            "reminder",
+            "screenOffRegistered",
+            "screenOff"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "clock",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "themes",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "onCreate",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "onNewIntent",
+          "line": 105,
+          "isDefault": false
+        },
+        {
+          "name": "onDestroy",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "ReminderAlertActivity",
+          "line": 44,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onReceive",
+          "callee": "finish",
+          "lineNumber": 61
+        },
+        {
+          "caller": "onCreate",
+          "callee": "onCreate",
+          "lineNumber": 66
+        },
+        {
+          "caller": "onCreate",
+          "callee": "reminderOrNull",
+          "lineNumber": 67
+        },
+        {
+          "caller": "onCreate",
+          "callee": "finish",
+          "lineNumber": 69
+        },
+        {
+          "caller": "onCreate",
+          "callee": "showOverLockScreen",
+          "lineNumber": 73
+        },
+        {
+          "caller": "onCreate",
+          "callee": "registerReceiver",
+          "lineNumber": 74
+        },
+        {
+          "caller": "onCreate",
+          "callee": "IntentFilter",
+          "lineNumber": 74
+        },
+        {
+          "caller": "onCreate",
+          "callee": "runBlocking",
+          "lineNumber": 78
+        },
+        {
+          "caller": "onCreate",
+          "callee": "first",
+          "lineNumber": 78
+        },
+        {
+          "caller": "onCreate",
+          "callee": "setContent",
+          "lineNumber": 79
+        },
+        {
+          "caller": "onCreate",
+          "callee": "collectAsStateWithLifecycle",
+          "lineNumber": 80
+        },
+        {
+          "caller": "onCreate",
+          "callee": "isDark",
+          "lineNumber": 81
+        },
+        {
+          "caller": "onCreate",
+          "callee": "isSystemInDarkTheme",
+          "lineNumber": 81
+        },
+        {
+          "caller": "onCreate",
+          "callee": "DisposableEffect",
+          "lineNumber": 82
+        },
+        {
+          "caller": "onCreate",
+          "callee": "enableEdgeToEdge",
+          "lineNumber": 84
+        },
+        {
+          "caller": "onCreate",
+          "callee": "light",
+          "lineNumber": 86
+        },
+        {
+          "caller": "onCreate",
+          "callee": "dark",
+          "lineNumber": 86
+        },
+        {
+          "caller": "onCreate",
+          "callee": "auto",
+          "lineNumber": 87
+        },
+        {
+          "caller": "onCreate",
+          "callee": "onDispose",
+          "lineNumber": 89
+        },
+        {
+          "caller": "onCreate",
+          "callee": "BraidTheme",
+          "lineNumber": 91
+        },
+        {
+          "caller": "onCreate",
+          "callee": "let",
+          "lineNumber": 92
+        },
+        {
+          "caller": "onCreate",
+          "callee": "ReminderAlertScreen",
+          "lineNumber": 93
+        },
+        {
+          "caller": "onCreate",
+          "callee": "dismiss",
+          "lineNumber": 96
+        },
+        {
+          "caller": "onCreate",
+          "callee": "openTask",
+          "lineNumber": 97
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "onNewIntent",
+          "lineNumber": 106
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "setIntent",
+          "lineNumber": 107
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "let",
+          "lineNumber": 108
+        },
+        {
+          "caller": "onNewIntent",
+          "callee": "reminderOrNull",
+          "lineNumber": 108
+        },
+        {
+          "caller": "onDestroy",
+          "callee": "unregisterReceiver",
+          "lineNumber": 112
+        },
+        {
+          "caller": "onDestroy",
+          "callee": "onDestroy",
+          "lineNumber": 113
+        },
+        {
+          "caller": "showOverLockScreen",
+          "callee": "setShowWhenLocked",
+          "lineNumber": 119
+        },
+        {
+          "caller": "showOverLockScreen",
+          "callee": "setTurnScreenOn",
+          "lineNumber": 120
+        },
+        {
+          "caller": "showOverLockScreen",
+          "callee": "addFlags",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dismiss",
+          "callee": "clearNotification",
+          "lineNumber": 127
+        },
+        {
+          "caller": "dismiss",
+          "callee": "finish",
+          "lineNumber": 128
+        },
+        {
+          "caller": "openTask",
+          "callee": "getSystemService",
+          "lineNumber": 133
+        },
+        {
+          "caller": "openTask",
+          "callee": "openTaskNow",
+          "lineNumber": 135
+        },
+        {
+          "caller": "openTask",
+          "callee": "requestDismissKeyguard",
+          "lineNumber": 138
+        },
+        {
+          "caller": "onDismissSucceeded",
+          "callee": "openTaskNow",
+          "lineNumber": 141
+        },
+        {
+          "caller": "openTaskNow",
+          "callee": "clearNotification",
+          "lineNumber": 147
+        },
+        {
+          "caller": "openTaskNow",
+          "callee": "startActivity",
+          "lineNumber": 148
+        },
+        {
+          "caller": "openTaskNow",
+          "callee": "taskDetailIntent",
+          "lineNumber": 148
+        },
+        {
+          "caller": "openTaskNow",
+          "callee": "finish",
+          "lineNumber": 149
+        },
+        {
+          "caller": "clearNotification",
+          "callee": "cancel",
+          "lineNumber": 153
+        },
+        {
+          "caller": "clearNotification",
+          "callee": "from",
+          "lineNumber": 153
+        },
+        {
+          "caller": "intentFor",
+          "callee": "addFlags",
+          "lineNumber": 161
+        },
+        {
+          "caller": "intentFor",
+          "callee": "putReminder",
+          "lineNumber": 161
+        },
+        {
+          "caller": "intentFor",
+          "callee": "setData",
+          "lineNumber": 161
+        },
+        {
+          "caller": "intentFor",
+          "callee": "Intent",
+          "lineNumber": 161
+        },
+        {
+          "caller": "intentFor",
+          "callee": "reminderUri",
+          "lineNumber": 162
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 6,
+        "functionCount": 8,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 212,
+      "nonEmptyLines": 191,
+      "functions": [
+        {
+          "name": "taskKind",
+          "startLine": 141,
+          "endLine": 211,
+          "params": [
+            "code"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "BraidIcons",
+          "startLine": 8,
+          "endLine": 212,
+          "methods": [
+            "taskKind"
+          ],
+          "properties": [
+            "tasksNav",
+            "agendaNav",
+            "documentsNav",
+            "chevronDown",
+            "chevronLeft",
+            "chevronRight",
+            "chevronUp",
+            "chevronsDown",
+            "arrowLeft",
+            "arrowRight",
+            "search",
+            "arrowUp",
+            "arrowUpRight",
+            "clock",
+            "close",
+            "plus",
+            "circle",
+            "image",
+            "play",
+            "spinner",
+            "messageSquare",
+            "wrench",
+            "fileText",
+            "calendarDays",
+            "check",
+            "hash",
+            "listChecks",
+            "bot"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "tasksNav",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "agendaNav",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "documentsNav",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "chevronDown",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "chevronLeft",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "chevronRight",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "chevronUp",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "chevronsDown",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "arrowLeft",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "arrowRight",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "search",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "arrowUp",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "arrowUpRight",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "clock",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "close",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "plus",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "circle",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "image",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "play",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "spinner",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "messageSquare",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "wrench",
+          "line": 74,
+          "isDefault": false
+        },
+        {
+          "name": "fileText",
+          "line": 83,
+          "isDefault": false
+        },
+        {
+          "name": "calendarDays",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "check",
+          "line": 108,
+          "isDefault": false
+        },
+        {
+          "name": "hash",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "listChecks",
+          "line": 120,
+          "isDefault": false
+        },
+        {
+          "name": "bot",
+          "line": 130,
+          "isDefault": false
+        },
+        {
+          "name": "taskKind",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "BraidIcons",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 144
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 145
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 146
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 147
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgRect",
+          "lineNumber": 147
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 148
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 149
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 153
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 154
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 155
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 156
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgCircle",
+          "lineNumber": 156
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 157
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 161
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 162
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 163
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 164
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 168
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 169
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 170
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 171
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 172
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 173
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 177
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 178
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 179
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 181
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 181
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 183
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 184
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgRect",
+          "lineNumber": 184
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 185
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 186
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 187
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 188
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 193
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 194
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgCircle",
+          "lineNumber": 194
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 195
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 196
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 199
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 200
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 201
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgCircle",
+          "lineNumber": 201
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 204
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 205
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgLine",
+          "lineNumber": 205
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 206
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgLine",
+          "lineNumber": 206
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 207
+        },
+        {
+          "caller": "taskKind",
+          "callee": "svgCircle",
+          "lineNumber": 207
+        },
+        {
+          "caller": "taskKind",
+          "callee": "listOf",
+          "lineNumber": 209
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 209
+        },
+        {
+          "caller": "taskKind",
+          "callee": "SvgPart",
+          "lineNumber": 209
+        },
+        {
+          "caller": "taskKind",
+          "callee": "error",
+          "lineNumber": 210
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 30,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 157,
+      "nonEmptyLines": 108,
+      "functions": [
+        {
+          "name": "ms",
+          "startLine": 147,
+          "endLine": 147,
+          "params": [
+            "designMs"
+          ]
+        },
+        {
+          "name": "delayMs",
+          "startLine": 150,
+          "endLine": 150,
+          "params": [
+            "designMs"
+          ]
+        },
+        {
+          "name": "stiffness",
+          "startLine": 156,
+          "endLine": 156,
+          "params": [
+            "designStiffness"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Motion",
+          "startLine": 13,
+          "endLine": 157,
+          "methods": [
+            "ms",
+            "delayMs",
+            "stiffness"
+          ],
+          "properties": [
+            "SCALE",
+            "DURATION_FAST_MS",
+            "DURATION_SLOW_MS",
+            "DURATION_SCREEN_MS",
+            "DURATION_SCREEN_BACK_MS",
+            "STAGGER_MS",
+            "FLIGHT_OUT_MS",
+            "FLIGHT_BACK_MS",
+            "FLIGHT_LAND_MS",
+            "FLIGHT_LAND_DELAY_MS",
+            "BAR_AWAY_MS",
+            "BAR_RETURN_MS",
+            "BAR_RETURN_DELAY_MS",
+            "PANEL_AWAY_MS",
+            "CORE_AWAY_MS",
+            "CLOSE_ENTER_MS",
+            "CLOSE_ENTER_DELAY_MS",
+            "SHEET_OPEN_MS",
+            "SHEET_CLOSE_MS",
+            "SCRIM_OPEN_MS",
+            "SCRIM_CLOSE_MS",
+            "SHEET_BLOCK_MS",
+            "SHEET_BLOCK_DELAY_MS",
+            "SHEET_BLOCK_STEP_MS",
+            "SHEET_TOGGLE_MS",
+            "DRAWER_GROW_MS",
+            "DRAWER_SHRINK_MS",
+            "DRAWER_ROW_IN_MS",
+            "DRAWER_ROW_OUT_MS",
+            "DRAWER_HEADER_DELAY_MS",
+            "MENU_PICK_CLOSE_MS",
+            "MENU_SETTLE_MS",
+            "BOT_FADE_MS",
+            "BOT_POP_MS",
+            "BOT_POP_DELAY_MS",
+            "BOT_SHAKE_MS",
+            "BOT_SHAKE_DELAY_MS",
+            "BOT_CHECK_DRAW_MS",
+            "BOT_CHECK_FADE_MS",
+            "BOT_CHECK_DELAY_MS",
+            "BOT_EX_DELAY_MS",
+            "BOT_POINT_MS",
+            "BOT_POINT_DELAY_MS",
+            "CHANGE_FLASH_MS"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SCALE",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "DURATION_FAST_MS",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "DURATION_SLOW_MS",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "DURATION_SCREEN_MS",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "DURATION_SCREEN_BACK_MS",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "STAGGER_MS",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "FLIGHT_OUT_MS",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "FLIGHT_BACK_MS",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "FLIGHT_LAND_MS",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "FLIGHT_LAND_DELAY_MS",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "BAR_AWAY_MS",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "BAR_RETURN_MS",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "BAR_RETURN_DELAY_MS",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "PANEL_AWAY_MS",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "CORE_AWAY_MS",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "CLOSE_ENTER_MS",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "CLOSE_ENTER_DELAY_MS",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "SHEET_OPEN_MS",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "SHEET_CLOSE_MS",
+          "line": 69,
+          "isDefault": false
+        },
+        {
+          "name": "SCRIM_OPEN_MS",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "SCRIM_CLOSE_MS",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "SHEET_BLOCK_MS",
+          "line": 78,
+          "isDefault": false
+        },
+        {
+          "name": "SHEET_BLOCK_DELAY_MS",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "SHEET_BLOCK_STEP_MS",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "SHEET_TOGGLE_MS",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "DRAWER_GROW_MS",
+          "line": 90,
+          "isDefault": false
+        },
+        {
+          "name": "DRAWER_SHRINK_MS",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "DRAWER_ROW_IN_MS",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "DRAWER_ROW_OUT_MS",
+          "line": 99,
+          "isDefault": false
+        },
+        {
+          "name": "DRAWER_HEADER_DELAY_MS",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "MENU_PICK_CLOSE_MS",
+          "line": 105,
+          "isDefault": false
+        },
+        {
+          "name": "MENU_SETTLE_MS",
+          "line": 108,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_FADE_MS",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_POP_MS",
+          "line": 114,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_POP_DELAY_MS",
+          "line": 117,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_SHAKE_MS",
+          "line": 120,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_SHAKE_DELAY_MS",
+          "line": 123,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_CHECK_DRAW_MS",
+          "line": 126,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_CHECK_FADE_MS",
+          "line": 129,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_CHECK_DELAY_MS",
+          "line": 132,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_EX_DELAY_MS",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_POINT_MS",
+          "line": 138,
+          "isDefault": false
+        },
+        {
+          "name": "BOT_POINT_DELAY_MS",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "CHANGE_FLASH_MS",
+          "line": 144,
+          "isDefault": false
+        },
+        {
+          "name": "ms",
+          "line": 147,
+          "isDefault": false
+        },
+        {
+          "name": "delayMs",
+          "line": 150,
+          "isDefault": false
+        },
+        {
+          "name": "stiffness",
+          "line": 156,
+          "isDefault": false
+        },
+        {
+          "name": "Motion",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ms",
+          "callee": "roundToInt",
+          "lineNumber": 147
+        },
+        {
+          "caller": "delayMs",
+          "callee": "toLong",
+          "lineNumber": 150
+        },
+        {
+          "caller": "delayMs",
+          "callee": "ms",
+          "lineNumber": 150
+        },
+        {
+          "caller": "stiffness",
+          "callee": "toFloat",
+          "lineNumber": 156
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 48,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 147,
+      "nonEmptyLines": 135,
+      "functions": [
+        {
+          "name": "wordsOf",
+          "startLine": 42,
+          "endLine": 42,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "firstCodePoint",
+          "startLine": 45,
+          "endLine": 45,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "projectInitials",
+          "startLine": 51,
+          "endLine": 51,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "projectMarkColors",
+          "startLine": 60,
+          "endLine": 75,
+          "params": [
+            "project",
+            "dark"
+          ]
+        },
+        {
+          "name": "ProjectMark",
+          "startLine": 83,
+          "endLine": 116,
+          "params": [
+            "project",
+            "modifier",
+            "labelled"
+          ]
+        },
+        {
+          "name": "ProjectLine",
+          "startLine": 122,
+          "endLine": 147,
+          "params": [
+            "project",
+            "modifier",
+            "markFirst"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ProjectMarkColors",
+          "startLine": 54,
+          "endLine": 57,
+          "methods": [],
+          "properties": [
+            "background",
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "projectInitials",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "ProjectMarkColors",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "projectMarkColors",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "ProjectMark",
+          "line": 83,
+          "isDefault": false
+        },
+        {
+          "name": "ProjectLine",
+          "line": 122,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "wordsOf",
+          "callee": "filter",
+          "lineNumber": 42
+        },
+        {
+          "caller": "wordsOf",
+          "callee": "split",
+          "lineNumber": 42
+        },
+        {
+          "caller": "wordsOf",
+          "callee": "replace",
+          "lineNumber": 42
+        },
+        {
+          "caller": "wordsOf",
+          "callee": "isNotEmpty",
+          "lineNumber": 42
+        },
+        {
+          "caller": "firstCodePoint",
+          "callee": "substring",
+          "lineNumber": 45
+        },
+        {
+          "caller": "firstCodePoint",
+          "callee": "charCount",
+          "lineNumber": 45
+        },
+        {
+          "caller": "firstCodePoint",
+          "callee": "codePointAt",
+          "lineNumber": 45
+        },
+        {
+          "caller": "projectInitials",
+          "callee": "uppercase",
+          "lineNumber": 51
+        },
+        {
+          "caller": "projectInitials",
+          "callee": "joinToString",
+          "lineNumber": 51
+        },
+        {
+          "caller": "projectInitials",
+          "callee": "take",
+          "lineNumber": 51
+        },
+        {
+          "caller": "projectInitials",
+          "callee": "wordsOf",
+          "lineNumber": 51
+        },
+        {
+          "caller": "projectInitials",
+          "callee": "firstCodePoint",
+          "lineNumber": 51
+        },
+        {
+          "caller": "projectMarkColors",
+          "callee": "ProjectMarkColors",
+          "lineNumber": 66
+        },
+        {
+          "caller": "projectMarkColors",
+          "callee": "tagRgb",
+          "lineNumber": 69
+        },
+        {
+          "caller": "projectMarkColors",
+          "callee": "ProjectMarkColors",
+          "lineNumber": 74
+        },
+        {
+          "caller": "projectMarkColors",
+          "callee": "Color",
+          "lineNumber": 74
+        },
+        {
+          "caller": "projectMarkColors",
+          "callee": "toInt",
+          "lineNumber": 74
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "projectMarkColors",
+          "lineNumber": 89
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "Box",
+          "lineNumber": 90
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "then",
+          "lineNumber": 91
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "padding",
+          "lineNumber": 91
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "background",
+          "lineNumber": 91
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "height",
+          "lineNumber": 91
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "defaultMinSize",
+          "lineNumber": 91
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "semantics",
+          "lineNumber": 96
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "clearAndSetSemantics",
+          "lineNumber": 96
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "Text",
+          "lineNumber": 99
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "projectInitials",
+          "lineNumber": 100
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "copy",
+          "lineNumber": 108
+        },
+        {
+          "caller": "ProjectMark",
+          "callee": "LineHeightStyle",
+          "lineNumber": 109
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "Row",
+          "lineNumber": 128
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "defaultMinSize",
+          "lineNumber": 129
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "spacedBy",
+          "lineNumber": 130
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "ProjectMark",
+          "lineNumber": 133
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "Text",
+          "lineNumber": 134
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "weight",
+          "lineNumber": 137
+        },
+        {
+          "caller": "ProjectLine",
+          "callee": "ProjectMark",
+          "lineNumber": 145
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 95,
+      "functions": [
+        {
+          "name": "svgCircle",
+          "startLine": 37,
+          "endLine": 41,
+          "params": [
+            "cx",
+            "cy",
+            "r"
+          ]
+        },
+        {
+          "name": "svgRect",
+          "startLine": 44,
+          "endLine": 54,
+          "params": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "radius"
+          ]
+        },
+        {
+          "name": "svgLine",
+          "startLine": 57,
+          "endLine": 62,
+          "params": [
+            "x1",
+            "y1",
+            "x2",
+            "y2"
+          ]
+        },
+        {
+          "name": "SvgIcon",
+          "startLine": 70,
+          "endLine": 102,
+          "params": [
+            "parts",
+            "modifier",
+            "size",
+            "color",
+            "strokeWidth",
+            "grid"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SvgPart",
+          "startLine": 27,
+          "endLine": 34,
+          "methods": [],
+          "properties": [
+            "pathData",
+            "fill",
+            "dash",
+            "color",
+            "outline",
+            "outlineWidth"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SvgPart",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "svgCircle",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "svgRect",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "svgLine",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "SvgIcon",
+          "line": 70,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SvgIcon",
+          "callee": "remember",
+          "lineNumber": 79
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "map",
+          "lineNumber": 79
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "toPath",
+          "lineNumber": 79
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "parsePathString",
+          "lineNumber": 79
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "PathParser",
+          "lineNumber": 79
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "Canvas",
+          "lineNumber": 80
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "size",
+          "lineNumber": 80
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "scale",
+          "lineNumber": 82
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "forEachIndexed",
+          "lineNumber": 83
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "drawPath",
+          "lineNumber": 87
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "let",
+          "lineNumber": 88
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "drawPath",
+          "lineNumber": 89
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "Stroke",
+          "lineNumber": 89
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "let",
+          "lineNumber": 92
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "dashPathEffect",
+          "lineNumber": 92
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "toFloatArray",
+          "lineNumber": 92
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "drawPath",
+          "lineNumber": 93
+        },
+        {
+          "caller": "SvgIcon",
+          "callee": "Stroke",
+          "lineNumber": 96
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/ApiClientFactory.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 47,
+      "nonEmptyLines": 39,
+      "functions": [
+        {
+          "name": "withTrailingSlash",
+          "startLine": 10,
+          "endLine": 10,
+          "params": []
+        },
+        {
+          "name": "retrofit",
+          "startLine": 12,
+          "endLine": 21,
+          "params": [
+            "baseUrl",
+            "client"
+          ]
+        },
+        {
+          "name": "createAuthApi",
+          "startLine": 24,
+          "endLine": 27,
+          "params": [
+            "authBaseUrl",
+            "service"
+          ]
+        },
+        {
+          "name": "createAuthApi",
+          "startLine": 29,
+          "endLine": 29,
+          "params": [
+            "authBaseUrl"
+          ]
+        },
+        {
+          "name": "create",
+          "startLine": 46,
+          "endLine": 46,
+          "params": [
+            "service"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ApiClientFactory",
+          "startLine": 32,
+          "endLine": 47,
+          "methods": [
+            "create"
+          ],
+          "properties": [
+            "retrofit"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createAuthApi",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "createAuthApi",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "create",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "ApiClientFactory",
+          "line": 32,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "withTrailingSlash",
+          "callee": "endsWith",
+          "lineNumber": 10
+        },
+        {
+          "caller": "retrofit",
+          "callee": "build",
+          "lineNumber": 16
+        },
+        {
+          "caller": "retrofit",
+          "callee": "addConverterFactory",
+          "lineNumber": 16
+        },
+        {
+          "caller": "retrofit",
+          "callee": "client",
+          "lineNumber": 16
+        },
+        {
+          "caller": "retrofit",
+          "callee": "baseUrl",
+          "lineNumber": 16
+        },
+        {
+          "caller": "retrofit",
+          "callee": "Builder",
+          "lineNumber": 16
+        },
+        {
+          "caller": "retrofit",
+          "callee": "withTrailingSlash",
+          "lineNumber": 18
+        },
+        {
+          "caller": "retrofit",
+          "callee": "asConverterFactory",
+          "lineNumber": 20
+        },
+        {
+          "caller": "createAuthApi",
+          "callee": "create",
+          "lineNumber": 27
+        },
+        {
+          "caller": "createAuthApi",
+          "callee": "retrofit",
+          "lineNumber": 27
+        },
+        {
+          "caller": "createAuthApi",
+          "callee": "OkHttpClient",
+          "lineNumber": 27
+        },
+        {
+          "caller": "createAuthApi",
+          "callee": "createAuthApi",
+          "lineNumber": 29
+        },
+        {
+          "caller": "create",
+          "callee": "create",
+          "lineNumber": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 5,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 8,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/network/TokenProvider.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "accessToken",
+          "startLine": 5,
+          "endLine": 5,
+          "params": []
+        },
+        {
+          "name": "renew",
+          "startLine": 12,
+          "endLine": 12,
+          "params": [
+            "rejectedAccessToken"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "TokenProvider",
+          "startLine": 4,
+          "endLine": 13,
+          "methods": [
+            "accessToken",
+            "renew"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "accessToken",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "renew",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "TokenProvider",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/core/time/ClockModule.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 19,
+      "functions": [
+        {
+          "name": "provideAppClock",
+          "startLine": 15,
+          "endLine": 17,
+          "params": []
+        },
+        {
+          "name": "provideZone",
+          "startLine": 20,
+          "endLine": 21,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ClockModule",
+          "startLine": 12,
+          "endLine": 22,
+          "methods": [
+            "provideAppClock",
+            "provideZone"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "provideAppClock",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "provideZone",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "ClockModule",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "provideAppClock",
+          "callee": "AppClock",
+          "lineNumber": 17
+        },
+        {
+          "caller": "provideAppClock",
+          "callee": "now",
+          "lineNumber": 17
+        },
+        {
+          "caller": "provideZone",
+          "callee": "systemDefault",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agenda/DataStoreFreeTimeRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 43,
+      "functions": [
+        {
+          "name": "select",
+          "startLine": 37,
+          "endLine": 39,
+          "params": [
+            "enabled"
+          ]
+        },
+        {
+          "name": "provideFreeTimeRepository",
+          "startLine": 45,
+          "endLine": 47,
+          "params": [
+            "repository"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreFreeTimeRepository",
+          "startLine": 25,
+          "endLine": 40,
+          "methods": [
+            "select"
+          ],
+          "properties": [
+            "store",
+            "enabled"
+          ]
+        },
+        {
+          "name": "FreeTimeModule",
+          "startLine": 44,
+          "endLine": 48,
+          "methods": [
+            "provideFreeTimeRepository"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "enabled",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "select",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreFreeTimeRepository",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "provideFreeTimeRepository",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "FreeTimeModule",
+          "line": 44,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "select",
+          "callee": "edit",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesApi.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 33,
+      "nonEmptyLines": 28,
+      "functions": [
+        {
+          "name": "text",
+          "startLine": 12,
+          "endLine": 15,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "backups",
+          "startLine": 17,
+          "endLine": 20,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "restore",
+          "startLine": 23,
+          "endLine": 26,
+          "params": [
+            "body"
+          ]
+        },
+        {
+          "name": "editRequest",
+          "startLine": 29,
+          "endLine": 32,
+          "params": [
+            "body"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "AgentFilesApi",
+          "startLine": 10,
+          "endLine": 33,
+          "methods": [
+            "text",
+            "backups",
+            "restore",
+            "editRequest"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "text",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "backups",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "restore",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "editRequest",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "AgentFilesApi",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/AgentFilesModule.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "provideAgentFilesApi",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "clients"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "AgentFilesProvider",
+          "startLine": 20,
+          "endLine": 26,
+          "methods": [
+            "provideAgentFilesApi"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "provideAgentFilesApi",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "AgentFilesProvider",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "provideAgentFilesApi",
+          "callee": "create",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/agentfiles/DefaultAgentFileRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 54,
+      "nonEmptyLines": 49,
+      "functions": [
+        {
+          "name": "text",
+          "startLine": 22,
+          "endLine": 28,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "backups",
+          "startLine": 30,
+          "endLine": 30,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "restore",
+          "startLine": 32,
+          "endLine": 40,
+          "params": [
+            "path",
+            "backupId"
+          ]
+        },
+        {
+          "name": "requestEdit",
+          "startLine": 42,
+          "endLine": 53,
+          "params": [
+            "path",
+            "request",
+            "clientMessageId"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DefaultAgentFileRepository",
+          "startLine": 17,
+          "endLine": 54,
+          "methods": [
+            "text",
+            "backups",
+            "restore",
+            "requestEdit"
+          ],
+          "properties": [
+            "api"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "text",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "backups",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "restore",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "requestEdit",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "DefaultAgentFileRepository",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "text",
+          "callee": "text",
+          "lineNumber": 24
+        },
+        {
+          "caller": "text",
+          "callee": "code",
+          "lineNumber": 26
+        },
+        {
+          "caller": "text",
+          "callee": "AgentFileForbiddenException",
+          "lineNumber": 26
+        },
+        {
+          "caller": "backups",
+          "callee": "map",
+          "lineNumber": 30
+        },
+        {
+          "caller": "backups",
+          "callee": "backups",
+          "lineNumber": 30
+        },
+        {
+          "caller": "backups",
+          "callee": "toDomain",
+          "lineNumber": 30
+        },
+        {
+          "caller": "restore",
+          "callee": "toDomain",
+          "lineNumber": 36
+        },
+        {
+          "caller": "restore",
+          "callee": "firstOrNull",
+          "lineNumber": 36
+        },
+        {
+          "caller": "restore",
+          "callee": "restore",
+          "lineNumber": 36
+        },
+        {
+          "caller": "restore",
+          "callee": "RestoreBackupBody",
+          "lineNumber": 37
+        },
+        {
+          "caller": "requestEdit",
+          "callee": "translatingStartFailures",
+          "lineNumber": 48
+        },
+        {
+          "caller": "requestEdit",
+          "callee": "toDomain",
+          "lineNumber": 48
+        },
+        {
+          "caller": "requestEdit",
+          "callee": "editRequest",
+          "lineNumber": 48
+        },
+        {
+          "caller": "requestEdit",
+          "callee": "EditRequestBody",
+          "lineNumber": 48
+        },
+        {
+          "caller": "requestEdit",
+          "callee": "code",
+          "lineNumber": 51
+        },
+        {
+          "caller": "requestEdit",
+          "callee": "HermesOffException",
+          "lineNumber": 51
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactDtos.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 272,
+      "nonEmptyLines": 247,
+      "functions": [
+        {
+          "name": "toDomain",
+          "startLine": 166,
+          "endLine": 181,
+          "params": []
+        },
+        {
+          "name": "toDomain",
+          "startLine": 183,
+          "endLine": 192,
+          "params": []
+        },
+        {
+          "name": "decodeData",
+          "startLine": 194,
+          "endLine": 220,
+          "params": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "name": "unknownData",
+          "startLine": 223,
+          "endLine": 226,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "toDomain",
+          "startLine": 228,
+          "endLine": 228,
+          "params": []
+        },
+        {
+          "name": "toDomain",
+          "startLine": 230,
+          "endLine": 244,
+          "params": []
+        },
+        {
+          "name": "toDomain",
+          "startLine": 246,
+          "endLine": 270,
+          "params": []
+        },
+        {
+          "name": "parseInstant",
+          "startLine": 272,
+          "endLine": 272,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ArtifactDto",
+          "startLine": 33,
+          "endLine": 46,
+          "methods": [],
+          "properties": [
+            "id",
+            "name",
+            "type",
+            "data",
+            "global",
+            "derived",
+            "tasks",
+            "tags",
+            "revision",
+            "createdAt",
+            "updatedAt"
+          ]
+        },
+        {
+          "name": "CreateArtifactResponseDto",
+          "startLine": 49,
+          "endLine": 52,
+          "methods": [],
+          "properties": [
+            "artifactId"
+          ]
+        },
+        {
+          "name": "ArtifactTaskLinkDto",
+          "startLine": 54,
+          "endLine": 63,
+          "methods": [],
+          "properties": [
+            "taskId",
+            "relation",
+            "name",
+            "actor",
+            "kind",
+            "startedAt",
+            "estimatedFinishAt"
+          ]
+        },
+        {
+          "name": "TextDataDto",
+          "startLine": 65,
+          "endLine": 68,
+          "methods": [],
+          "properties": [
+            "body"
+          ]
+        },
+        {
+          "name": "AgentFileDataDto",
+          "startLine": 70,
+          "endLine": 76,
+          "methods": [],
+          "properties": [
+            "path",
+            "hash",
+            "missing",
+            "description"
+          ]
+        },
+        {
+          "name": "SleepDataDto",
+          "startLine": 78,
+          "endLine": 82,
+          "methods": [],
+          "properties": [
+            "trackedSleepTime",
+            "score"
+          ]
+        },
+        {
+          "name": "WorkoutCatalogDataDto",
+          "startLine": 84,
+          "endLine": 89,
+          "methods": [],
+          "properties": [
+            "code",
+            "category",
+            "active"
+          ]
+        },
+        {
+          "name": "WorkoutSetDto",
+          "startLine": 91,
+          "endLine": 97,
+          "methods": [],
+          "properties": [
+            "id",
+            "exercise",
+            "repetitions",
+            "weight"
+          ]
+        },
+        {
+          "name": "WorkoutSnapshotDto",
+          "startLine": 100,
+          "endLine": 110,
+          "methods": [],
+          "properties": [
+            "id",
+            "workoutCode",
+            "workoutName",
+            "calories",
+            "duration",
+            "pace",
+            "distance",
+            "sets"
+          ]
+        },
+        {
+          "name": "TrainingDataDto",
+          "startLine": 112,
+          "endLine": 116,
+          "methods": [],
+          "properties": [
+            "workouts",
+            "caloriesBurned"
+          ]
+        },
+        {
+          "name": "FoodItemDto",
+          "startLine": 118,
+          "endLine": 125,
+          "methods": [],
+          "properties": [
+            "id",
+            "name",
+            "portion",
+            "approximateWeightGrams",
+            "caloriesKcal"
+          ]
+        },
+        {
+          "name": "FoodTotalsDto",
+          "startLine": 127,
+          "endLine": 133,
+          "methods": [],
+          "properties": [
+            "totalCaloriesKcal",
+            "totalProteinGrams",
+            "totalCarbohydrateGrams",
+            "totalFatGrams"
+          ]
+        },
+        {
+          "name": "RecipeIngredientDto",
+          "startLine": 135,
+          "endLine": 139,
+          "methods": [],
+          "properties": [
+            "name",
+            "quantity"
+          ]
+        },
+        {
+          "name": "FoodRecipeDto",
+          "startLine": 141,
+          "endLine": 148,
+          "methods": [],
+          "properties": [
+            "source",
+            "servings",
+            "prepTimeMinutes",
+            "ingredients",
+            "steps"
+          ]
+        },
+        {
+          "name": "FoodGenerationDto",
+          "startLine": 150,
+          "endLine": 153,
+          "methods": [],
+          "properties": [
+            "status"
+          ]
+        },
+        {
+          "name": "FoodDataDto",
+          "startLine": 155,
+          "endLine": 164,
+          "methods": [],
+          "properties": [
+            "description",
+            "items",
+            "totals",
+            "recipe",
+            "generation",
+            "nutritionSource",
+            "quantity"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ArtifactDto",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "CreateArtifactResponseDto",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactTaskLinkDto",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "TextDataDto",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "AgentFileDataDto",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "SleepDataDto",
+          "line": 78,
+          "isDefault": false
+        },
+        {
+          "name": "WorkoutCatalogDataDto",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "WorkoutSetDto",
+          "line": 91,
+          "isDefault": false
+        },
+        {
+          "name": "WorkoutSnapshotDto",
+          "line": 100,
+          "isDefault": false
+        },
+        {
+          "name": "TrainingDataDto",
+          "line": 112,
+          "isDefault": false
+        },
+        {
+          "name": "FoodItemDto",
+          "line": 118,
+          "isDefault": false
+        },
+        {
+          "name": "FoodTotalsDto",
+          "line": 127,
+          "isDefault": false
+        },
+        {
+          "name": "RecipeIngredientDto",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "FoodRecipeDto",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "FoodGenerationDto",
+          "line": 150,
+          "isDefault": false
+        },
+        {
+          "name": "FoodDataDto",
+          "line": 155,
+          "isDefault": false
+        },
+        {
+          "name": "toDomain",
+          "line": 166,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "toDomain",
+          "callee": "fromCode",
+          "lineNumber": 167
+        },
+        {
+          "caller": "toDomain",
+          "callee": "Artifact",
+          "lineNumber": 168
+        },
+        {
+          "caller": "toDomain",
+          "callee": "decodeData",
+          "lineNumber": 173
+        },
+        {
+          "caller": "toDomain",
+          "callee": "parseInstant",
+          "lineNumber": 177
+        },
+        {
+          "caller": "toDomain",
+          "callee": "parseInstant",
+          "lineNumber": 178
+        },
+        {
+          "caller": "toDomain",
+          "callee": "map",
+          "lineNumber": 179
+        },
+        {
+          "caller": "toDomain",
+          "callee": "toDomain",
+          "lineNumber": 179
+        },
+        {
+          "caller": "toDomain",
+          "callee": "ArtifactTaskLink",
+          "lineNumber": 184
+        },
+        {
+          "caller": "toDomain",
+          "callee": "fromCode",
+          "lineNumber": 189
+        },
+        {
+          "caller": "toDomain",
+          "callee": "let",
+          "lineNumber": 190
+        },
+        {
+          "caller": "toDomain",
+          "callee": "let",
+          "lineNumber": 191
+        },
+        {
+          "caller": "decodeData",
+          "callee": "TextData",
+          "lineNumber": 200
+        },
+        {
+          "caller": "decodeData",
+          "callee": "decodeFromJsonElement",
+          "lineNumber": 200
+        },
+        {
+          "caller": "decodeData",
+          "callee": "serializer",
+          "lineNumber": 200
+        },
+        {
+          "caller": "decodeData",
+          "callee": "let",
+          "lineNumber": 202
+        },
+        {
+          "caller": "decodeData",
+          "callee": "decodeFromJsonElement",
+          "lineNumber": 202
+        },
+        {
+          "caller": "decodeData",
+          "callee": "serializer",
+          "lineNumber": 204
+        },
+        {
+          "caller": "decodeData",
+          "callee": "AgentFileData",
+          "lineNumber": 206
+        },
+        {
+          "caller": "decodeData",
+          "callee": "let",
+          "lineNumber": 208
+        },
+        {
+          "caller": "decodeData",
+          "callee": "decodeFromJsonElement",
+          "lineNumber": 208
+        },
+        {
+          "caller": "decodeData",
+          "callee": "serializer",
+          "lineNumber": 210
+        },
+        {
+          "caller": "decodeData",
+          "callee": "SleepData",
+          "lineNumber": 212
+        },
+        {
+          "caller": "decodeData",
+          "callee": "let",
+          "lineNumber": 214
+        },
+        {
+          "caller": "decodeData",
+          "callee": "decodeFromJsonElement",
+          "lineNumber": 214
+        },
+        {
+          "caller": "decodeData",
+          "callee": "serializer",
+          "lineNumber": 214
+        },
+        {
+          "caller": "decodeData",
+          "callee": "WorkoutCatalogData",
+          "lineNumber": 215
+        },
+        {
+          "caller": "decodeData",
+          "callee": "fromCode",
+          "lineNumber": 215
+        },
+        {
+          "caller": "decodeData",
+          "callee": "toDomain",
+          "lineNumber": 217
+        },
+        {
+          "caller": "decodeData",
+          "callee": "decodeFromJsonElement",
+          "lineNumber": 217
+        },
+        {
+          "caller": "decodeData",
+          "callee": "serializer",
+          "lineNumber": 217
+        },
+        {
+          "caller": "decodeData",
+          "callee": "toDomain",
+          "lineNumber": 218
+        },
+        {
+          "caller": "decodeData",
+          "callee": "decodeFromJsonElement",
+          "lineNumber": 218
+        },
+        {
+          "caller": "decodeData",
+          "callee": "serializer",
+          "lineNumber": 218
+        },
+        {
+          "caller": "decodeData",
+          "callee": "unknownData",
+          "lineNumber": 219
+        },
+        {
+          "caller": "unknownData",
+          "callee": "get",
+          "lineNumber": 224
+        },
+        {
+          "caller": "unknownData",
+          "callee": "TextData",
+          "lineNumber": 225
+        },
+        {
+          "caller": "toDomain",
+          "callee": "TrainingData",
+          "lineNumber": 228
+        },
+        {
+          "caller": "toDomain",
+          "callee": "map",
+          "lineNumber": 228
+        },
+        {
+          "caller": "toDomain",
+          "callee": "toDomain",
+          "lineNumber": 228
+        },
+        {
+          "caller": "toDomain",
+          "callee": "Weightlifting",
+          "lineNumber": 233
+        },
+        {
+          "caller": "toDomain",
+          "callee": "map",
+          "lineNumber": 238
+        },
+        {
+          "caller": "toDomain",
+          "callee": "orEmpty",
+          "lineNumber": 238
+        },
+        {
+          "caller": "toDomain",
+          "callee": "WorkoutSet",
+          "lineNumber": 239
+        },
+        {
+          "caller": "toDomain",
+          "callee": "Cardio",
+          "lineNumber": 242
+        },
+        {
+          "caller": "toDomain",
+          "callee": "Free",
+          "lineNumber": 243
+        },
+        {
+          "caller": "toDomain",
+          "callee": "FoodData",
+          "lineNumber": 247
+        },
+        {
+          "caller": "toDomain",
+          "callee": "map",
+          "lineNumber": 249
+        },
+        {
+          "caller": "toDomain",
+          "callee": "FoodItem",
+          "lineNumber": 249
+        },
+        {
+          "caller": "toDomain",
+          "callee": "FoodTotals",
+          "lineNumber": 250
+        },
+        {
+          "caller": "toDomain",
+          "callee": "let",
+          "lineNumber": 252
+        },
+        {
+          "caller": "toDomain",
+          "callee": "FoodRecipe",
+          "lineNumber": 253
+        },
+        {
+          "caller": "toDomain",
+          "callee": "map",
+          "lineNumber": 257
+        },
+        {
+          "caller": "toDomain",
+          "callee": "RecipeIngredient",
+          "lineNumber": 257
+        },
+        {
+          "caller": "parseInstant",
+          "callee": "toInstant",
+          "lineNumber": 272
+        },
+        {
+          "caller": "parseInstant",
+          "callee": "parse",
+          "lineNumber": 272
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 17,
+        "functionCount": 8,
+        "classCount": 16
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsApi.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 42,
+      "functions": [
+        {
+          "name": "list",
+          "startLine": 15,
+          "endLine": 22,
+          "params": [
+            "type",
+            "scope",
+            "tag",
+            "query",
+            "limit"
+          ]
+        },
+        {
+          "name": "get",
+          "startLine": 24,
+          "endLine": 27,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "create",
+          "startLine": 30,
+          "endLine": 34,
+          "params": [
+            "idempotencyKey",
+            "body"
+          ]
+        },
+        {
+          "name": "update",
+          "startLine": 37,
+          "endLine": 41,
+          "params": [
+            "id",
+            "body"
+          ]
+        },
+        {
+          "name": "delete",
+          "startLine": 44,
+          "endLine": 47,
+          "params": [
+            "id"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ArtifactsApi",
+          "startLine": 13,
+          "endLine": 48,
+          "methods": [
+            "list",
+            "get",
+            "create",
+            "update",
+            "delete"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "list",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "get",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "create",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "update",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "delete",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactsApi",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 5,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/ArtifactsModule.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "provideArtifactsApi",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "clients"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ArtifactsProvider",
+          "startLine": 20,
+          "endLine": 26,
+          "methods": [
+            "provideArtifactsApi"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "provideArtifactsApi",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactsProvider",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "provideArtifactsApi",
+          "callee": "create",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/artifacts/DefaultArtifactRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "list",
+          "startLine": 26,
+          "endLine": 34,
+          "params": [
+            "filters"
+          ]
+        },
+        {
+          "name": "get",
+          "startLine": 36,
+          "endLine": 42,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "create",
+          "startLine": 44,
+          "endLine": 67,
+          "params": [
+            "draft",
+            "idempotencyKey",
+            "taskIds"
+          ]
+        },
+        {
+          "name": "updateText",
+          "startLine": 69,
+          "endLine": 91,
+          "params": [
+            "id",
+            "revision",
+            "text",
+            "type",
+            "taskIds"
+          ]
+        },
+        {
+          "name": "delete",
+          "startLine": 93,
+          "endLine": 93,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "toJsonArray",
+          "startLine": 95,
+          "endLine": 95,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "DefaultArtifactRepository",
+          "startLine": 21,
+          "endLine": 96,
+          "methods": [
+            "list",
+            "get",
+            "create",
+            "updateText",
+            "delete",
+            "toJsonArray"
+          ],
+          "properties": [
+            "api"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "list",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "get",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "create",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "updateText",
+          "line": 69,
+          "isDefault": false
+        },
+        {
+          "name": "delete",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "DefaultArtifactRepository",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "list",
+          "callee": "map",
+          "lineNumber": 27
+        },
+        {
+          "caller": "list",
+          "callee": "list",
+          "lineNumber": 27
+        },
+        {
+          "caller": "list",
+          "callee": "takeIf",
+          "lineNumber": 31
+        },
+        {
+          "caller": "list",
+          "callee": "isNotBlank",
+          "lineNumber": 31
+        },
+        {
+          "caller": "list",
+          "callee": "takeIf",
+          "lineNumber": 32
+        },
+        {
+          "caller": "list",
+          "callee": "trim",
+          "lineNumber": 32
+        },
+        {
+          "caller": "list",
+          "callee": "isNotEmpty",
+          "lineNumber": 32
+        },
+        {
+          "caller": "list",
+          "callee": "toDomain",
+          "lineNumber": 34
+        },
+        {
+          "caller": "get",
+          "callee": "toDomain",
+          "lineNumber": 38
+        },
+        {
+          "caller": "get",
+          "callee": "get",
+          "lineNumber": 38
+        },
+        {
+          "caller": "get",
+          "callee": "code",
+          "lineNumber": 40
+        },
+        {
+          "caller": "get",
+          "callee": "code",
+          "lineNumber": 40
+        },
+        {
+          "caller": "get",
+          "callee": "ArtifactNotFoundException",
+          "lineNumber": 40
+        },
+        {
+          "caller": "create",
+          "callee": "buildJsonObject",
+          "lineNumber": 52
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 53
+        },
+        {
+          "caller": "create",
+          "callee": "let",
+          "lineNumber": 54
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 54
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 55
+        },
+        {
+          "caller": "create",
+          "callee": "toJsonArray",
+          "lineNumber": 55
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 56
+        },
+        {
+          "caller": "create",
+          "callee": "buildJsonObject",
+          "lineNumber": 56
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 56
+        },
+        {
+          "caller": "create",
+          "callee": "let",
+          "lineNumber": 57
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 57
+        },
+        {
+          "caller": "create",
+          "callee": "toJsonArray",
+          "lineNumber": 57
+        },
+        {
+          "caller": "create",
+          "callee": "buildJsonObject",
+          "lineNumber": 60
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 61
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 62
+        },
+        {
+          "caller": "create",
+          "callee": "buildJsonObject",
+          "lineNumber": 62
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 62
+        },
+        {
+          "caller": "create",
+          "callee": "let",
+          "lineNumber": 63
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 63
+        },
+        {
+          "caller": "create",
+          "callee": "toJsonArray",
+          "lineNumber": 63
+        },
+        {
+          "caller": "create",
+          "callee": "create",
+          "lineNumber": 66
+        },
+        {
+          "caller": "updateText",
+          "callee": "buildJsonObject",
+          "lineNumber": 77
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 78
+        },
+        {
+          "caller": "updateText",
+          "callee": "let",
+          "lineNumber": 79
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 79
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 80
+        },
+        {
+          "caller": "updateText",
+          "callee": "toJsonArray",
+          "lineNumber": 80
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 81
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 82
+        },
+        {
+          "caller": "updateText",
+          "callee": "buildJsonObject",
+          "lineNumber": 82
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 82
+        },
+        {
+          "caller": "updateText",
+          "callee": "let",
+          "lineNumber": 83
+        },
+        {
+          "caller": "updateText",
+          "callee": "put",
+          "lineNumber": 83
+        },
+        {
+          "caller": "updateText",
+          "callee": "toJsonArray",
+          "lineNumber": 83
+        },
+        {
+          "caller": "updateText",
+          "callee": "update",
+          "lineNumber": 86
+        },
+        {
+          "caller": "updateText",
+          "callee": "code",
+          "lineNumber": 88
+        },
+        {
+          "caller": "updateText",
+          "callee": "StaleRevisionException",
+          "lineNumber": 88
+        },
+        {
+          "caller": "delete",
+          "callee": "delete",
+          "lineNumber": 93
+        },
+        {
+          "caller": "toJsonArray",
+          "callee": "JsonArray",
+          "lineNumber": 95
+        },
+        {
+          "caller": "toJsonArray",
+          "callee": "map",
+          "lineNumber": 95
+        },
+        {
+          "caller": "toJsonArray",
+          "callee": "JsonPrimitive",
+          "lineNumber": 95
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/assistant/AssistantEntryPoint.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "chatRepository",
+          "startLine": 24,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "session",
+          "startLine": 26,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "clock",
+          "startLine": 28,
+          "endLine": 28,
+          "params": []
+        },
+        {
+          "name": "polling",
+          "startLine": 30,
+          "endLine": 30,
+          "params": []
+        },
+        {
+          "name": "models",
+          "startLine": 32,
+          "endLine": 32,
+          "params": []
+        },
+        {
+          "name": "transcription",
+          "startLine": 35,
+          "endLine": 35,
+          "params": []
+        },
+        {
+          "name": "speech",
+          "startLine": 38,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "microphone",
+          "startLine": 40,
+          "endLine": 40,
+          "params": []
+        },
+        {
+          "name": "themes",
+          "startLine": 42,
+          "endLine": 42,
+          "params": []
+        },
+        {
+          "name": "taskDetails",
+          "startLine": 45,
+          "endLine": 45,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "AssistantEntryPoint",
+          "startLine": 21,
+          "endLine": 46,
+          "methods": [
+            "chatRepository",
+            "session",
+            "clock",
+            "polling",
+            "models",
+            "transcription",
+            "speech",
+            "microphone",
+            "themes",
+            "taskDetails"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "chatRepository",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "session",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "clock",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "polling",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "models",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "transcription",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "speech",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "microphone",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "themes",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "taskDetails",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "AssistantEntryPoint",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 11,
+        "functionCount": 10,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/ChatModule.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "provideChatPolling",
+          "startLine": 28,
+          "endLine": 29,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ChatProvider",
+          "startLine": 25,
+          "endLine": 30,
+          "methods": [
+            "provideChatPolling"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "provideChatPolling",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "ChatProvider",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "provideChatPolling",
+          "callee": "ChatPolling",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DataStoreModelSelectionStore.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 85,
+      "functions": [
+        {
+          "name": "decodeFavorites",
+          "startLine": 48,
+          "endLine": 59,
+          "params": [
+            "raw"
+          ]
+        },
+        {
+          "name": "text",
+          "startLine": 61,
+          "endLine": 61,
+          "params": [
+            "key"
+          ]
+        },
+        {
+          "name": "encodeFavorites",
+          "startLine": 63,
+          "endLine": 64,
+          "params": [
+            "favorites"
+          ]
+        },
+        {
+          "name": "read",
+          "startLine": 77,
+          "endLine": 84,
+          "params": []
+        },
+        {
+          "name": "write",
+          "startLine": 86,
+          "endLine": 89,
+          "params": [
+            "state"
+          ]
+        },
+        {
+          "name": "readFavorites",
+          "startLine": 91,
+          "endLine": 91,
+          "params": []
+        },
+        {
+          "name": "writeFavorites",
+          "startLine": 93,
+          "endLine": 95,
+          "params": [
+            "favorites"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "StoredModelSelectionDto",
+          "startLine": 31,
+          "endLine": 35,
+          "methods": [],
+          "properties": [
+            "current",
+            "models"
+          ]
+        },
+        {
+          "name": "ModelFavoriteDto",
+          "startLine": 38,
+          "endLine": 42,
+          "methods": [],
+          "properties": [
+            "provider",
+            "model"
+          ]
+        },
+        {
+          "name": "DataStoreModelSelectionStore",
+          "startLine": 71,
+          "endLine": 96,
+          "methods": [
+            "read",
+            "write",
+            "readFavorites",
+            "writeFavorites"
+          ],
+          "properties": [
+            "store"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "decodeFavorites",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "encodeFavorites",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "read",
+          "line": 77,
+          "isDefault": false
+        },
+        {
+          "name": "write",
+          "line": 86,
+          "isDefault": false
+        },
+        {
+          "name": "readFavorites",
+          "line": 91,
+          "isDefault": false
+        },
+        {
+          "name": "writeFavorites",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreModelSelectionStore",
+          "line": 71,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "decodeFavorites",
+          "callee": "isNullOrEmpty",
+          "lineNumber": 49
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "emptyList",
+          "lineNumber": 49
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "getOrNull",
+          "lineNumber": 50
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "runCatching",
+          "lineNumber": 50
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "parseToJsonElement",
+          "lineNumber": 50
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "emptyList",
+          "lineNumber": 50
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "mutableListOf",
+          "lineNumber": 51
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "fromCodeOrNull",
+          "lineNumber": 54
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "text",
+          "lineNumber": 54
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "takeIf",
+          "lineNumber": 55
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "text",
+          "lineNumber": 55
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "isNotEmpty",
+          "lineNumber": 55
+        },
+        {
+          "caller": "decodeFavorites",
+          "callee": "ModelFavorite",
+          "lineNumber": 56
+        },
+        {
+          "caller": "text",
+          "callee": "takeIf",
+          "lineNumber": 61
+        },
+        {
+          "caller": "encodeFavorites",
+          "callee": "encodeToString",
+          "lineNumber": 64
+        },
+        {
+          "caller": "encodeFavorites",
+          "callee": "ListSerializer",
+          "lineNumber": 64
+        },
+        {
+          "caller": "encodeFavorites",
+          "callee": "serializer",
+          "lineNumber": 64
+        },
+        {
+          "caller": "encodeFavorites",
+          "callee": "map",
+          "lineNumber": 64
+        },
+        {
+          "caller": "encodeFavorites",
+          "callee": "ModelFavoriteDto",
+          "lineNumber": 64
+        },
+        {
+          "caller": "read",
+          "callee": "first",
+          "lineNumber": 78
+        },
+        {
+          "caller": "read",
+          "callee": "safeData",
+          "lineNumber": 78
+        },
+        {
+          "caller": "read",
+          "callee": "getOrNull",
+          "lineNumber": 79
+        },
+        {
+          "caller": "read",
+          "callee": "runCatching",
+          "lineNumber": 79
+        },
+        {
+          "caller": "read",
+          "callee": "fromCodeOrNull",
+          "lineNumber": 80
+        },
+        {
+          "caller": "read",
+          "callee": "fromCodeOrNull",
+          "lineNumber": 81
+        },
+        {
+          "caller": "read",
+          "callee": "toMap",
+          "lineNumber": 82
+        },
+        {
+          "caller": "read",
+          "callee": "mapNotNull",
+          "lineNumber": 82
+        },
+        {
+          "caller": "read",
+          "callee": "let",
+          "lineNumber": 82
+        },
+        {
+          "caller": "read",
+          "callee": "fromCodeOrNull",
+          "lineNumber": 82
+        },
+        {
+          "caller": "read",
+          "callee": "StoredModelSelection",
+          "lineNumber": 83
+        },
+        {
+          "caller": "read",
+          "callee": "ModelSelection",
+          "lineNumber": 83
+        },
+        {
+          "caller": "write",
+          "callee": "StoredModelSelectionDto",
+          "lineNumber": 87
+        },
+        {
+          "caller": "write",
+          "callee": "toDto",
+          "lineNumber": 87
+        },
+        {
+          "caller": "write",
+          "callee": "mapKeys",
+          "lineNumber": 87
+        },
+        {
+          "caller": "write",
+          "callee": "edit",
+          "lineNumber": 88
+        },
+        {
+          "caller": "write",
+          "callee": "encodeToString",
+          "lineNumber": 88
+        },
+        {
+          "caller": "write",
+          "callee": "serializer",
+          "lineNumber": 88
+        },
+        {
+          "caller": "readFavorites",
+          "callee": "decodeFavorites",
+          "lineNumber": 91
+        },
+        {
+          "caller": "readFavorites",
+          "callee": "first",
+          "lineNumber": 91
+        },
+        {
+          "caller": "readFavorites",
+          "callee": "safeData",
+          "lineNumber": 91
+        },
+        {
+          "caller": "writeFavorites",
+          "callee": "edit",
+          "lineNumber": 94
+        },
+        {
+          "caller": "writeFavorites",
+          "callee": "encodeFavorites",
+          "lineNumber": 94
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 7,
+        "functionCount": 7,
+        "classCount": 3
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 104,
+      "nonEmptyLines": 92,
+      "functions": [
+        {
+          "name": "start",
+          "startLine": 35,
+          "endLine": 43,
+          "params": [
+            "userId",
+            "text",
+            "sessionId",
+            "clientMessageId",
+            "selection"
+          ]
+        },
+        {
+          "name": "sendHermes",
+          "startLine": 45,
+          "endLine": 62,
+          "params": [
+            "userId",
+            "text",
+            "sessionId",
+            "clientMessageId"
+          ]
+        },
+        {
+          "name": "sendModel",
+          "startLine": 64,
+          "endLine": 73,
+          "params": [
+            "userId",
+            "text",
+            "sessionId",
+            "clientMessageId",
+            "selection"
+          ]
+        },
+        {
+          "name": "modelOptions",
+          "startLine": 75,
+          "endLine": 79,
+          "params": []
+        },
+        {
+          "name": "offWhenMissing",
+          "startLine": 82,
+          "endLine": 88,
+          "params": [
+            "block"
+          ]
+        },
+        {
+          "name": "request",
+          "startLine": 90,
+          "endLine": 90,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "recent",
+          "startLine": 92,
+          "endLine": 92,
+          "params": []
+        },
+        {
+          "name": "cancel",
+          "startLine": 94,
+          "endLine": 94,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "setReviewChoice",
+          "startLine": 96,
+          "endLine": 101,
+          "params": [
+            "id",
+            "choice"
+          ]
+        },
+        {
+          "name": "call",
+          "startLine": 103,
+          "endLine": 103,
+          "params": [
+            "block"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DefaultChatRepository",
+          "startLine": 29,
+          "endLine": 104,
+          "methods": [
+            "start",
+            "sendHermes",
+            "sendModel",
+            "modelOptions",
+            "offWhenMissing",
+            "request",
+            "recent",
+            "cancel",
+            "setReviewChoice",
+            "call"
+          ],
+          "properties": [
+            "api",
+            "started"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "start",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "sendHermes",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "sendModel",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "modelOptions",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "request",
+          "line": 90,
+          "isDefault": false
+        },
+        {
+          "name": "recent",
+          "line": 92,
+          "isDefault": false
+        },
+        {
+          "name": "cancel",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "setReviewChoice",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "DefaultChatRepository",
+          "line": 29,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "start",
+          "callee": "also",
+          "lineNumber": 42
+        },
+        {
+          "caller": "start",
+          "callee": "call",
+          "lineNumber": 42
+        },
+        {
+          "caller": "start",
+          "callee": "start",
+          "lineNumber": 42
+        },
+        {
+          "caller": "start",
+          "callee": "StartRequestBody",
+          "lineNumber": 42
+        },
+        {
+          "caller": "start",
+          "callee": "toDto",
+          "lineNumber": 42
+        },
+        {
+          "caller": "start",
+          "callee": "notifyStarted",
+          "lineNumber": 43
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "also",
+          "lineNumber": 52
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "call",
+          "lineNumber": 52
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "toDomain",
+          "lineNumber": 53
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "startHermes",
+          "lineNumber": 53
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "StartHermesBody",
+          "lineNumber": 55
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "notifyStarted",
+          "lineNumber": 57
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "code",
+          "lineNumber": 60
+        },
+        {
+          "caller": "sendHermes",
+          "callee": "HermesOffException",
+          "lineNumber": 60
+        },
+        {
+          "caller": "sendModel",
+          "callee": "also",
+          "lineNumber": 71
+        },
+        {
+          "caller": "sendModel",
+          "callee": "offWhenMissing",
+          "lineNumber": 71
+        },
+        {
+          "caller": "sendModel",
+          "callee": "call",
+          "lineNumber": 72
+        },
+        {
+          "caller": "sendModel",
+          "callee": "toDomain",
+          "lineNumber": 72
+        },
+        {
+          "caller": "sendModel",
+          "callee": "startModel",
+          "lineNumber": 72
+        },
+        {
+          "caller": "sendModel",
+          "callee": "StartModelBody",
+          "lineNumber": 72
+        },
+        {
+          "caller": "sendModel",
+          "callee": "toDto",
+          "lineNumber": 72
+        },
+        {
+          "caller": "sendModel",
+          "callee": "notifyStarted",
+          "lineNumber": 73
+        },
+        {
+          "caller": "modelOptions",
+          "callee": "offWhenMissing",
+          "lineNumber": 76
+        },
+        {
+          "caller": "modelOptions",
+          "callee": "call",
+          "lineNumber": 78
+        },
+        {
+          "caller": "modelOptions",
+          "callee": "toDomain",
+          "lineNumber": 78
+        },
+        {
+          "caller": "modelOptions",
+          "callee": "modelOptions",
+          "lineNumber": 78
+        },
+        {
+          "caller": "modelOptions",
+          "callee": "ModelOffException",
+          "lineNumber": 78
+        },
+        {
+          "caller": "offWhenMissing",
+          "callee": "block",
+          "lineNumber": 84
+        },
+        {
+          "caller": "offWhenMissing",
+          "callee": "code",
+          "lineNumber": 86
+        },
+        {
+          "caller": "offWhenMissing",
+          "callee": "ModelOffException",
+          "lineNumber": 86
+        },
+        {
+          "caller": "request",
+          "callee": "call",
+          "lineNumber": 90
+        },
+        {
+          "caller": "request",
+          "callee": "toDomain",
+          "lineNumber": 90
+        },
+        {
+          "caller": "request",
+          "callee": "request",
+          "lineNumber": 90
+        },
+        {
+          "caller": "recent",
+          "callee": "call",
+          "lineNumber": 92
+        },
+        {
+          "caller": "recent",
+          "callee": "map",
+          "lineNumber": 92
+        },
+        {
+          "caller": "recent",
+          "callee": "recent",
+          "lineNumber": 92
+        },
+        {
+          "caller": "recent",
+          "callee": "toDomain",
+          "lineNumber": 92
+        },
+        {
+          "caller": "cancel",
+          "callee": "call",
+          "lineNumber": 94
+        },
+        {
+          "caller": "cancel",
+          "callee": "toDomain",
+          "lineNumber": 94
+        },
+        {
+          "caller": "cancel",
+          "callee": "cancel",
+          "lineNumber": 94
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "call",
+          "lineNumber": 100
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "setReviewChoice",
+          "lineNumber": 100
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "ReviewChoiceBody",
+          "lineNumber": 100
+        },
+        {
+          "caller": "call",
+          "callee": "translatingStartFailures",
+          "lineNumber": 103
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 9,
+        "functionCount": 10,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/execution/DataStoreExecutionDrawerModeRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "select",
+          "startLine": 35,
+          "endLine": 37,
+          "params": [
+            "mode"
+          ]
+        },
+        {
+          "name": "provideExecutionDrawerModeRepository",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "repository"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreExecutionDrawerModeRepository",
+          "startLine": 23,
+          "endLine": 38,
+          "methods": [
+            "select"
+          ],
+          "properties": [
+            "store",
+            "mode"
+          ]
+        },
+        {
+          "name": "ExecutionDrawerProvider",
+          "startLine": 42,
+          "endLine": 46,
+          "methods": [
+            "provideExecutionDrawerModeRepository"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "mode",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "select",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreExecutionDrawerModeRepository",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "provideExecutionDrawerModeRepository",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "ExecutionDrawerProvider",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "select",
+          "callee": "edit",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/executor/DataStoreViewModeRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "select",
+          "startLine": 35,
+          "endLine": 37,
+          "params": [
+            "mode"
+          ]
+        },
+        {
+          "name": "provideViewModeRepository",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "repository"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreViewModeRepository",
+          "startLine": 23,
+          "endLine": 38,
+          "methods": [
+            "select"
+          ],
+          "properties": [
+            "store",
+            "mode"
+          ]
+        },
+        {
+          "name": "SettingsProvider",
+          "startLine": 42,
+          "endLine": 46,
+          "methods": [
+            "provideViewModeRepository"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "mode",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "select",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreViewModeRepository",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "provideViewModeRepository",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "SettingsProvider",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "select",
+          "callee": "edit",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/DefaultProjectRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 28,
+      "functions": [
+        {
+          "name": "list",
+          "startLine": 19,
+          "endLine": 19,
+          "params": []
+        },
+        {
+          "name": "create",
+          "startLine": 21,
+          "endLine": 30,
+          "params": [
+            "name"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DefaultProjectRepository",
+          "startLine": 14,
+          "endLine": 31,
+          "methods": [
+            "list",
+            "create"
+          ],
+          "properties": [
+            "api"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "list",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "create",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "DefaultProjectRepository",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "list",
+          "callee": "map",
+          "lineNumber": 19
+        },
+        {
+          "caller": "list",
+          "callee": "list",
+          "lineNumber": 19
+        },
+        {
+          "caller": "create",
+          "callee": "toDomain",
+          "lineNumber": 23
+        },
+        {
+          "caller": "create",
+          "callee": "create",
+          "lineNumber": 23
+        },
+        {
+          "caller": "create",
+          "callee": "buildJsonObject",
+          "lineNumber": 23
+        },
+        {
+          "caller": "create",
+          "callee": "put",
+          "lineNumber": 23
+        },
+        {
+          "caller": "create",
+          "callee": "code",
+          "lineNumber": 25
+        },
+        {
+          "caller": "create",
+          "callee": "ProjectNameTakenException",
+          "lineNumber": 26
+        },
+        {
+          "caller": "create",
+          "callee": "InvalidProjectNameException",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectMapping.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 3,
+      "functions": [
+        {
+          "name": "toDomain",
+          "startLine": 5,
+          "endLine": 5,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "toDomain",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "toDomain",
+          "callee": "Project",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsApi.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "list",
+          "startLine": 11,
+          "endLine": 12,
+          "params": []
+        },
+        {
+          "name": "create",
+          "startLine": 15,
+          "endLine": 18,
+          "params": [
+            "body"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ProjectsApi",
+          "startLine": 10,
+          "endLine": 19,
+          "methods": [
+            "list",
+            "create"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ProjectDto",
+          "startLine": 22,
+          "endLine": 27,
+          "methods": [],
+          "properties": [
+            "id",
+            "name",
+            "personal"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "list",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "create",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "ProjectsApi",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "ProjectDto",
+          "line": 22,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/projects/ProjectsModule.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "provideProjectsApi",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "clients"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ProjectsProvider",
+          "startLine": 20,
+          "endLine": 26,
+          "methods": [
+            "provideProjectsApi"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "provideProjectsApi",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "ProjectsProvider",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "provideProjectsApi",
+          "callee": "create",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/AndroidReminderNotifier.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 150,
+      "nonEmptyLines": 141,
+      "functions": [
+        {
+          "name": "show",
+          "startLine": 44,
+          "endLine": 91,
+          "params": [
+            "reminder"
+          ]
+        },
+        {
+          "name": "isInteractive",
+          "startLine": 93,
+          "endLine": 93,
+          "params": []
+        },
+        {
+          "name": "wakeScreen",
+          "startLine": 99,
+          "endLine": 107,
+          "params": []
+        },
+        {
+          "name": "screenIsAway",
+          "startLine": 109,
+          "endLine": 112,
+          "params": []
+        },
+        {
+          "name": "canOpenOverOtherApps",
+          "startLine": 118,
+          "endLine": 123,
+          "params": []
+        },
+        {
+          "name": "canPost",
+          "startLine": 125,
+          "endLine": 127,
+          "params": []
+        },
+        {
+          "name": "createChannel",
+          "startLine": 133,
+          "endLine": 149,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "AndroidReminderNotifier",
+          "startLine": 38,
+          "endLine": 150,
+          "methods": [
+            "show",
+            "isInteractive",
+            "wakeScreen",
+            "screenIsAway",
+            "canOpenOverOtherApps",
+            "canPost",
+            "createChannel"
+          ],
+          "properties": [
+            "context"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "show",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "AndroidReminderNotifier",
+          "line": 38,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "show",
+          "callee": "from",
+          "lineNumber": 45
+        },
+        {
+          "caller": "show",
+          "callee": "createChannel",
+          "lineNumber": 46
+        },
+        {
+          "caller": "show",
+          "callee": "getActivity",
+          "lineNumber": 49
+        },
+        {
+          "caller": "show",
+          "callee": "hashCode",
+          "lineNumber": 51
+        },
+        {
+          "caller": "show",
+          "callee": "taskDetailIntent",
+          "lineNumber": 52
+        },
+        {
+          "caller": "show",
+          "callee": "setContentIntent",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "setAutoCancel",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "setWhen",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "setCategory",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "setContentText",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "setContentTitle",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "setSmallIcon",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "Builder",
+          "lineNumber": 56
+        },
+        {
+          "caller": "show",
+          "callee": "offsetLabel",
+          "lineNumber": 60
+        },
+        {
+          "caller": "show",
+          "callee": "toEpochMilli",
+          "lineNumber": 62
+        },
+        {
+          "caller": "show",
+          "callee": "intentFor",
+          "lineNumber": 65
+        },
+        {
+          "caller": "show",
+          "callee": "screenIsAway",
+          "lineNumber": 70
+        },
+        {
+          "caller": "show",
+          "callee": "canOpenOverOtherApps",
+          "lineNumber": 71
+        },
+        {
+          "caller": "show",
+          "callee": "getActivity",
+          "lineNumber": 74
+        },
+        {
+          "caller": "show",
+          "callee": "hashCode",
+          "lineNumber": 76
+        },
+        {
+          "caller": "show",
+          "callee": "setFullScreenIntent",
+          "lineNumber": 80
+        },
+        {
+          "caller": "show",
+          "callee": "build",
+          "lineNumber": 82
+        },
+        {
+          "caller": "show",
+          "callee": "wakeScreen",
+          "lineNumber": 83
+        },
+        {
+          "caller": "show",
+          "callee": "notify",
+          "lineNumber": 86
+        },
+        {
+          "caller": "show",
+          "callee": "runCatching",
+          "lineNumber": 90
+        },
+        {
+          "caller": "show",
+          "callee": "startActivity",
+          "lineNumber": 90
+        },
+        {
+          "caller": "isInteractive",
+          "callee": "getSystemService",
+          "lineNumber": 93
+        },
+        {
+          "caller": "wakeScreen",
+          "callee": "getSystemService",
+          "lineNumber": 100
+        },
+        {
+          "caller": "wakeScreen",
+          "callee": "runCatching",
+          "lineNumber": 101
+        },
+        {
+          "caller": "wakeScreen",
+          "callee": "acquire",
+          "lineNumber": 103
+        },
+        {
+          "caller": "wakeScreen",
+          "callee": "newWakeLock",
+          "lineNumber": 103
+        },
+        {
+          "caller": "screenIsAway",
+          "callee": "getSystemService",
+          "lineNumber": 110
+        },
+        {
+          "caller": "canOpenOverOtherApps",
+          "callee": "canDrawOverlays",
+          "lineNumber": 119
+        },
+        {
+          "caller": "canOpenOverOtherApps",
+          "callee": "RunningAppProcessInfo",
+          "lineNumber": 120
+        },
+        {
+          "caller": "canOpenOverOtherApps",
+          "callee": "getMyMemoryState",
+          "lineNumber": 121
+        },
+        {
+          "caller": "canPost",
+          "callee": "checkSelfPermission",
+          "lineNumber": 127
+        },
+        {
+          "caller": "createChannel",
+          "callee": "getSystemService",
+          "lineNumber": 134
+        },
+        {
+          "caller": "createChannel",
+          "callee": "deleteNotificationChannel",
+          "lineNumber": 135
+        },
+        {
+          "caller": "createChannel",
+          "callee": "NotificationChannel",
+          "lineNumber": 136
+        },
+        {
+          "caller": "createChannel",
+          "callee": "setSound",
+          "lineNumber": 138
+        },
+        {
+          "caller": "createChannel",
+          "callee": "toUri",
+          "lineNumber": 139
+        },
+        {
+          "caller": "createChannel",
+          "callee": "build",
+          "lineNumber": 140
+        },
+        {
+          "caller": "createChannel",
+          "callee": "setContentType",
+          "lineNumber": 140
+        },
+        {
+          "caller": "createChannel",
+          "callee": "setUsage",
+          "lineNumber": 140
+        },
+        {
+          "caller": "createChannel",
+          "callee": "Builder",
+          "lineNumber": 140
+        },
+        {
+          "caller": "createChannel",
+          "callee": "enableVibration",
+          "lineNumber": 146
+        },
+        {
+          "caller": "createChannel",
+          "callee": "createNotificationChannel",
+          "lineNumber": 148
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 7,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreExactAlarmPromptRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 25,
+      "functions": [
+        {
+          "name": "markDismissed",
+          "startLine": 26,
+          "endLine": 28,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreExactAlarmPromptRepository",
+          "startLine": 18,
+          "endLine": 29,
+          "methods": [
+            "markDismissed"
+          ],
+          "properties": [
+            "store",
+            "dismissed"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "dismissed",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "markDismissed",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreExactAlarmPromptRepository",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "markDismissed",
+          "callee": "edit",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreFiredKeysStore.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 18,
+      "functions": [
+        {
+          "name": "read",
+          "startLine": 19,
+          "endLine": 19,
+          "params": []
+        },
+        {
+          "name": "write",
+          "startLine": 21,
+          "endLine": 21,
+          "params": [
+            "fired"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreFiredKeysStore",
+          "startLine": 11,
+          "endLine": 22,
+          "methods": [
+            "read",
+            "write"
+          ],
+          "properties": [
+            "keys"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "read",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "write",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreFiredKeysStore",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "read",
+          "callee": "read",
+          "lineNumber": 19
+        },
+        {
+          "caller": "write",
+          "callee": "write",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreNotificationPermissionRepository.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 25,
+      "functions": [
+        {
+          "name": "markAsked",
+          "startLine": 26,
+          "endLine": 28,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreNotificationPermissionRepository",
+          "startLine": 18,
+          "endLine": 29,
+          "methods": [
+            "markAsked"
+          ],
+          "properties": [
+            "store",
+            "asked"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "asked",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "markAsked",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreNotificationPermissionRepository",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "markAsked",
+          "callee": "edit",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/data/reminder/DataStoreReadKeysStore.kt",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 18,
+      "functions": [
+        {
+          "name": "read",
+          "startLine": 19,
+          "endLine": 19,
+          "params": []
+        },
+        {
+          "name": "write",
+          "startLine": 21,
+          "endLine": 21,
+          "params": [
+            "read"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DataStoreReadKeysStore",
+          "startLine": 11,
+          "endLine": 22,
+          "methods": [
+            "read",
+            "write"
+          ],
+          "properties": [
+            "keys"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "read",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "write",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "DataStoreReadKeysStore",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "read",
+          "callee": "read",
+          "lineNumber": 19
+        },
+        {
+          "caller": "write",
+          "callee": "write",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    }
+  ]
+}

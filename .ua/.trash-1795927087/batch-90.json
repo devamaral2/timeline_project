@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-done-to-review.json",
+      "type": "config",
+      "name": "request-done-to-review.json",
+      "summary": "Fixture com um pedido de agente concluído que aguarda revisão do usuário, trazendo `steps`, `entities`, `situation` e `trace` completos. Serve de entrada para os testes de contrato do app Android sobre o estado final de uma request com pendência de aprovação.",
+      "tags": ["test-fixture", "request", "task-status", "contract-test", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-done-to-review.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-done.json",
+      "type": "config",
+      "name": "request-done.json",
+      "summary": "Fixture de um pedido de busca concluído com sucesso, contendo projeto, sessão, texto do pedido, lista de passos executados por agentes, entidades extraídas e trace. Alimenta os testes que verificam a renderização do detalhe de uma request finalizada.",
+      "tags": ["test-fixture", "request", "task-status", "contract-test", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-failed-bare.json",
+      "type": "config",
+      "name": "request-failed-bare.json",
+      "summary": "Fixture de um pedido que falhou sem `errorCode` preenchido, usada para cobrir o caso degradado em que o app precisa exibir a falha sem um código de erro explícito. Mantém passos, entidades e trace para exercitar o detalhe completo.",
+      "tags": ["test-fixture", "request", "error-handling", "edge-case", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-failed-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-failed.json",
+      "type": "config",
+      "name": "request-failed.json",
+      "summary": "Fixture de um pedido em estado de falha com `errorCode` presente, representando o caso padrão de erro do agente. Usada para validar a mensagem de erro e o trace exibidos no detalhe da request no app Android.",
+      "tags": ["test-fixture", "request", "error-handling", "contract-test", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-first.json",
+      "type": "config",
+      "name": "request-first.json",
+      "summary": "Fixture mínima de um pedido recém-criado, com apenas metadados, passos e entidades vazios ou iniciais. Serve de base para os testes que comparam a primeira resposta com os estados seguintes da mesma request.",
+      "tags": ["test-fixture", "request", "minimal", "contract-test", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-first.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-follow-done.json",
+      "type": "config",
+      "name": "request-follow-done.json",
+      "summary": "Fixture enxuta de um pedido de acompanhamento já concluído, com `sessionId` vinculando-o à request original. Usada para testar a navegação entre pedidos encadeados na tela de detalhe.",
+      "tags": ["test-fixture", "request", "follow-up", "compact", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-follow-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-follow-failed.json",
+      "type": "config",
+      "name": "request-follow-failed.json",
+      "summary": "Fixture de um pedido de acompanhamento que terminou em falha, incluindo `errorCode`. Cobre, nos testes de contrato do mobile, o caso de follow-up com erro exibido junto da request principal.",
+      "tags": ["test-fixture", "request", "follow-up", "error-handling", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-follow-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-follow-running.json",
+      "type": "config",
+      "name": "request-follow-running.json",
+      "summary": "Fixture de um pedido de acompanhamento em execução, com bloco `progress` indicando avanço parcial. Serve para validar o estado intermediário e a barra de progresso no app Android.",
+      "tags": ["test-fixture", "request", "follow-up", "progress", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-follow-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-no-progress.json",
+      "type": "config",
+      "name": "request-no-progress.json",
+      "summary": "Fixture de um pedido sem bloco `progress`, usada para garantir que o app trate a ausência de progresso sem quebrar a renderização do detalhe. Mantém texto, passos, entidades e trace.",
+      "tags": ["test-fixture", "request", "edge-case", "progress", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-no-progress.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-queued.json",
+      "type": "config",
+      "name": "request-queued.json",
+      "summary": "Fixture mínima de um pedido na fila, com status inicial e listas de passos e entidades ainda vazias. Representa o primeiro estágio do ciclo de vida de uma request nos testes mobile.",
+      "tags": ["test-fixture", "request", "queue", "minimal", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-queued.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-running.json",
+      "type": "config",
+      "name": "request-running.json",
+      "summary": "Fixture de um pedido em execução com `progress` e trace preenchidos, representando o estado ativo do agente. Usada nos testes de renderização do andamento e das etapas já concluídas.",
+      "tags": ["test-fixture", "request", "progress", "contract-test", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-waiting.json",
+      "type": "config",
+      "name": "request-waiting.json",
+      "summary": "Fixture de um pedido aguardando alguma condição externa, com passos, entidades e trace já populados. Cobre o estado de espera entre a execução e a conclusão nos testes de contrato do app.",
+      "tags": ["test-fixture", "request", "task-status", "contract-test", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-waiting.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/session-current-user.json",
+      "type": "config",
+      "name": "session-current-user.json",
+      "summary": "Fixture da resposta de usuário autenticado, com `userId`, e-mail, papéis, permissões e negações explícitas. Serve aos testes do gateway de identidade e do controle de acesso por permissão no mobile.",
+      "tags": ["test-fixture", "authentication", "authorization", "session", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/session-current-user.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/session-login-request.json",
+      "type": "config",
+      "name": "session-login-request.json",
+      "summary": "Fixture com pares válidos e inválidos de e-mail e senha para o login, incluindo limites de tamanho de campo. Alimenta os testes de validação do formulário de autenticação no app Android.",
+      "tags": ["test-fixture", "authentication", "validation", "edge-case", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/session-login-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/session-login-tokens.json",
+      "type": "config",
+      "name": "session-login-tokens.json",
+      "summary": "Fixture da resposta de login com access token, refresh token e respectivos prazos de expiração. Usada para validar o parsing e o armazenamento de tokens de sessão no mobile.",
+      "tags": ["test-fixture", "authentication", "tokens", "session", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/session-login-tokens.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/session-refresh-request.json",
+      "type": "config",
+      "name": "session-refresh-request.json",
+      "summary": "Fixture mínima do corpo de renovação de sessão, contendo apenas o `refreshToken`. Serve aos testes do fluxo de refresh automático de credenciais.",
+      "tags": ["test-fixture", "authentication", "tokens", "minimal", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/session-refresh-request.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/session-refreshed-tokens.json",
+      "type": "config",
+      "name": "session-refreshed-tokens.json",
+      "summary": "Fixture da resposta de renovação com o novo par de access e refresh tokens. Complementa a fixture de pedido de refresh nos testes de sessão do app Android.",
+      "tags": ["test-fixture", "authentication", "tokens", "session", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/session-refreshed-tokens.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/speech-functions.json",
+      "type": "config",
+      "name": "speech-functions.json",
+      "summary": "Tabela de casos para as funções de fala do app: detecção de comando de parada (`isStopSpeech`) e mensagens de erro de reconhecimento (`speechErrorMessage`), com variantes de pontuação e maiúsculas. Usada nos testes de contrato de ditado por voz no mobile.",
+      "tags": ["test-fixture", "speech", "validation", "golden-cases", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/speech-functions.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/summary-cards.json",
+      "type": "config",
+      "name": "summary-cards.json",
+      "summary": "Grande conjunto de casos golden para `summaryCardsOf` e `summaryCardsTypeOf`, mapeando textos de resumo em markdown para cards estruturados (lead, score, seções, remetentes, prazos e ações). É a fixture mais extensa do lote e garante paridade do parser de resumos entre web e Android.",
+      "tags": ["test-fixture", "summary-cards", "parsing", "golden-cases", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/summary-cards.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tag-colors.json",
+      "type": "config",
+      "name": "tag-colors.json",
+      "summary": "Casos esperados de `hueForTag` e dos mapas de cores de tags nos temas claro e escuro, garantindo que o mesmo nome de tag produza o mesmo matiz em web e Android. Serve aos testes de contrato de tema do app.",
+      "tags": ["test-fixture", "theme", "colors", "tags", "contract-test"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tag-colors.json"
+    }
+  ],
+  "edges": []
+}

@@ -1,0 +1,235 @@
+{
+  "nodes": [
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "type": "document",
+      "name": "README.md",
+      "summary": "Índice dos 12 tickets que dividem a spec \"tarefa no lugar de evento\". Define as regras comuns a todos (branch de integração, rename por símbolo, português no feminino, varredura de resíduos, comandos de validação), a ordem de execução e a tabela de bloqueios entre tickets.",
+      "tags": ["documentation", "ticket", "refactor", "workflow", "planning"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/README.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/01-liberar-nome-task-no-web.md",
+      "type": "document",
+      "name": "01: Liberar o nome Task no web",
+      "summary": "Ticket inicial que remove os tipos locais `Task*` do web, passando os tipos da tela Tarefas e da agenda a usar o pacote de contratos e renomeando o que é só de tela. Libera o nome `Task` para o contrato do ticket 06 sem mudar comportamento visível.",
+      "tags": ["documentation", "ticket", "refactor", "web", "types"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/01-liberar-nome-task-no-web.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/02-glossario-adr-e-instrucoes.md",
+      "type": "document",
+      "name": "02: Glossário, ADR 0015 e instruções",
+      "summary": "Ticket que consolida o vocabulário da renomeação num glossário, registra a decisão na ADR 0015 e atualiza as instruções de agentes para falarem de tarefa. Serve de fonte única de termos para todos os tickets seguintes.",
+      "tags": ["documentation", "ticket", "glossary", "adr", "vocabulary"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/02-glossario-adr-e-instrucoes.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/03-varredura-de-residuos.md",
+      "type": "document",
+      "name": "03: Varredura de resíduos com linha de base",
+      "summary": "Ticket que cria o teste de varredura de resíduos com uma linha de base de ocorrências de \"evento\" por área. Cada ticket posterior reduz a linha de base da área que limpou, impedindo que ela cresça.",
+      "tags": ["documentation", "ticket", "refactor", "testing", "baseline"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/03-varredura-de-residuos.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/04-banco-da-api-renomeado.md",
+      "type": "document",
+      "name": "04: Banco da API renomeado no lugar",
+      "summary": "Ticket de banco que renomeia as tabelas e colunas da API de evento para tarefa em uma migration nova, sem tocar em migrations já aplicadas. Bloqueia o código interno da API e a fala dos agentes sobre tarefa.",
+      "tags": ["documentation", "ticket", "database", "migration", "api"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/04-banco-da-api-renomeado.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/05-permissao-de-tarefa-no-auth.md",
+      "type": "document",
+      "name": "05: Permissão de tarefa no Auth",
+      "summary": "Ticket do serviço de Auth que troca a permissão de evento pela permissão de tarefa, sem manter alias nem permissão antiga. Libera as rotas `/api/tasks` no ticket 07.",
+      "tags": ["documentation", "ticket", "auth", "permissions", "refactor"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/05-permissao-de-tarefa-no-auth.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/06-contrato-de-tarefa.md",
+      "type": "document",
+      "name": "06: Contrato de tarefa",
+      "summary": "Ticket que renomeia os tipos do pacote de contratos de evento para tarefa e propaga a mudança a todos os consumidores de uma só vez. É o nó central da cadeia de renomeação, bloqueando rotas, API, agentes e web.",
+      "tags": ["documentation", "ticket", "contracts", "types", "refactor"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/06-contrato-de-tarefa.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/07-rotas-api-tasks.md",
+      "type": "document",
+      "name": "07: Rotas /api/tasks",
+      "summary": "Ticket que troca as rotas HTTP de eventos por `/api/tasks`, sem rota duplicada nem redirect. Depende da permissão de tarefa no Auth e do contrato, e alimenta o código interno da API e o web.",
+      "tags": ["documentation", "ticket", "api", "http-routes", "refactor"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/07-rotas-api-tasks.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/08-codigo-interno-da-api.md",
+      "type": "document",
+      "name": "08: Código interno da API com nome de tarefa",
+      "summary": "Ticket que renomeia símbolos internos da API (use cases, repositórios, modelos) de evento para tarefa, coerente com o banco e as rotas já renomeados. Fecha o caminho de banco e agentes.",
+      "tags": ["documentation", "ticket", "api", "refactor", "naming"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/08-codigo-interno-da-api.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/09-agentes-falam-de-tarefa.md",
+      "type": "document",
+      "name": "09: Agentes falam de tarefa",
+      "summary": "Ticket que ajusta prompts, ferramentas e textos do assistente para usar \"tarefa\" em vez de \"evento\". Depende do banco renomeado e do contrato, mantendo o vocabulário consistente entre agentes e API.",
+      "tags": ["documentation", "ticket", "ai", "agents", "prompts"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/09-agentes-falam-de-tarefa.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/10-codigo-interno-do-web.md",
+      "type": "document",
+      "name": "10: Código interno do web com nome de tarefa",
+      "summary": "Ticket que renomeia hooks, clientes de API e estado interno do web de evento para tarefa, já apoiado no contrato novo. Prepara as telas e endereços do ticket 11.",
+      "tags": ["documentation", "ticket", "web", "refactor", "naming"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/10-codigo-interno-do-web.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/11-telas-e-enderecos-de-tarefa.md",
+      "type": "document",
+      "name": "11: Telas e endereços de tarefa no web",
+      "summary": "Ticket que troca os endereços (rotas de UI) e os textos visíveis das telas de evento por tarefa, revisando o português no feminino à mão. Depende das rotas da API e do código interno do web.",
+      "tags": ["documentation", "ticket", "web", "ui", "routing"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/11-telas-e-enderecos-de-tarefa.md"
+    },
+    {
+      "id": "document:.scratch/tarefa-no-lugar-de-evento/issues/12-fechamento-e-validacao.md",
+      "type": "document",
+      "name": "12: Fechamento e validação na worktree",
+      "summary": "Ticket final que valida a renomeação completa na worktree, confere a linha de base da varredura e registra a nota de paridade em `docs/mobile-parity.md`. Encerra a spec depois de glossário, API, agentes e web.",
+      "tags": ["documentation", "ticket", "validation", "parity", "wrap-up"],
+      "complexity": "simple",
+      "filePath": ".scratch/tarefa-no-lugar-de-evento/issues/12-fechamento-e-validacao.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/01-liberar-nome-task-no-web.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/02-glossario-adr-e-instrucoes.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/03-varredura-de-residuos.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/04-banco-da-api-renomeado.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/05-permissao-de-tarefa-no-auth.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/06-contrato-de-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/07-rotas-api-tasks.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/08-codigo-interno-da-api.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/09-agentes-falam-de-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/10-codigo-interno-do-web.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/11-telas-e-enderecos-de-tarefa.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:.scratch/tarefa-no-lugar-de-evento/issues/12-fechamento-e-validacao.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/README.md",
+      "target": "document:docs/prd/tarefa-no-lugar-de-evento.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/01-liberar-nome-task-no-web.md",
+      "target": "document:docs/prd/tarefa-no-lugar-de-evento.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/06-contrato-de-tarefa.md",
+      "target": "document:docs/prd/tarefa-no-lugar-de-evento.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/tarefa-no-lugar-de-evento/issues/12-fechamento-e-validacao.md",
+      "target": "document:docs/mobile-parity.md",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

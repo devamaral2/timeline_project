@@ -1,0 +1,303 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "type": "file",
+      "name": "TasksSubtasksViewModelTest.kt",
+      "summary": "Testes da lista com subtarefas: subtarefas que entram na gaveta do pai, contagens sem subtarefas, abertura aninhada e troca de situação com revisão própria.",
+      "tags": [
+        "test",
+        "unit-test",
+        "tasks",
+        "subtasks",
+        "drawers"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt:TasksSubtasksViewModelTest",
+      "type": "class",
+      "name": "TasksSubtasksViewModelTest",
+      "summary": "Suíte que cobre o reagrupamento de subtarefas por pai, o caso de pai fora da lista e o conflito de revisão em subtarefa aninhada.",
+      "tags": [
+        "test",
+        "unit-test",
+        "tasks",
+        "subtasks"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "lineRange": [
+        41,
+        293
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "type": "file",
+      "name": "TasksViewModelTest.kt",
+      "summary": "Suíte principal da lista de tarefas: quatro gavetas, filtros de executor, tag, prioridade e busca com debounce, troca de status com revisão, polling de tarefa de agente aberta e pull-to-refresh.",
+      "tags": [
+        "test",
+        "unit-test",
+        "tasks",
+        "filters",
+        "polling"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt:TasksViewModelTest",
+      "type": "class",
+      "name": "TasksViewModelTest",
+      "summary": "Suíte do TasksViewModel que valida a ordem dos query parameters como no web, os estados vazios com e sem filtro e a re-leitura silenciosa a cada 3 s.",
+      "tags": [
+        "test",
+        "unit-test",
+        "tasks",
+        "list"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "lineRange": [
+        49,
+        707
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt:TasksSubtasksViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt:TasksSubtasksViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksSubtasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt:TasksViewModelTest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "class:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt:TasksViewModelTest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/RequestGate.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestViewModes.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/tasks/TasksViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,1763 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 14,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 14,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 14
+    }
+  },
+  "results": [
+    {
+      "path": "docs/runbook/ai-jobs.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 209,
+      "nonEmptyLines": 176,
+      "sections": [
+        {
+          "heading": "AI jobs: the single queue in the API database",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Settings",
+          "level": 2,
+          "line": 20
+        },
+        {
+          "heading": "How a job moves",
+          "level": 2,
+          "line": 31
+        },
+        {
+          "heading": "Cancelling",
+          "level": 2,
+          "line": 88
+        },
+        {
+          "heading": "Shutdown and outages",
+          "level": 2,
+          "line": 99
+        },
+        {
+          "heading": "Diagnose",
+          "level": 2,
+          "line": 109
+        },
+        {
+          "heading": "What to do",
+          "level": 2,
+          "line": 189
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/runbook/ai-memory-vps.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 614,
+      "nonEmptyLines": 458,
+      "sections": [
+        {
+          "heading": "ai-memory na VPS: roteiro de instalação",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Onde estamos",
+          "level": 2,
+          "line": 20
+        },
+        {
+          "heading": "Decisões antes de começar",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "Parte A: o ai-memory no ar na VPS, ainda vazio",
+          "level": 2,
+          "line": 58
+        },
+        {
+          "heading": "A1. Conferir a VPS",
+          "level": 3,
+          "line": 69
+        },
+        {
+          "heading": "A2. Gerar o token e guardar no 1Password",
+          "level": 3,
+          "line": 90
+        },
+        {
+          "heading": "A3. Levar o manifesto para a VPS",
+          "level": 3,
+          "line": 103
+        },
+        {
+          "heading": "A4. Criar o namespace e o Secret",
+          "level": 3,
+          "line": 126
+        },
+        {
+          "heading": "A5. Subir o servidor",
+          "level": 3,
+          "line": 151
+        },
+        {
+          "heading": "A6. Testar pelo Traefik, antes da Cloudflare",
+          "level": 3,
+          "line": 171
+        },
+        {
+          "heading": "A7. Publicar o endereço pelo Tunnel",
+          "level": 3,
+          "line": 212
+        },
+        {
+          "heading": "A8. (Opcional) Access só no `/web`",
+          "level": 3,
+          "line": 235
+        },
+        {
+          "heading": "Parte B: levar a memória local para a VPS",
+          "level": 2,
+          "line": 258
+        },
+        {
+          "heading": "B1. Atualizar o servidor local para 3.5.1",
+          "level": 3,
+          "line": 262
+        },
+        {
+          "heading": "B2. Fechar as sessões e gerar o backup final",
+          "level": 3,
+          "line": 298
+        },
+        {
+          "heading": "B3. Copiar o arquivo para a VPS",
+          "level": 3,
+          "line": 321
+        },
+        {
+          "heading": "B4. Restaurar no volume da VPS",
+          "level": 3,
+          "line": 335
+        },
+        {
+          "heading": "B5. Conferir as contagens",
+          "level": 3,
+          "line": 374
+        },
+        {
+          "heading": "Parte C: apontar a sua máquina para a VPS",
+          "level": 2,
+          "line": 388
+        },
+        {
+          "heading": "C1. Religar hooks e MCP com o endereço novo",
+          "level": 3,
+          "line": 390
+        },
+        {
+          "heading": "C2. Conferir",
+          "level": 3,
+          "line": 421
+        },
+        {
+          "heading": "C3. Outras ferramentas e máquinas",
+          "level": 3,
+          "line": 438
+        },
+        {
+          "heading": "Parte D: backup e atualização",
+          "level": 2,
+          "line": 451
+        },
+        {
+          "heading": "D1. Backup cifrado do volume",
+          "level": 3,
+          "line": 453
+        },
+        {
+          "heading": "D2. Atualizar a versão",
+          "level": 3,
+          "line": 475
+        },
+        {
+          "heading": "Parte E: ligar o LLM (Anthropic, Claude Haiku 5.5)",
+          "level": 2,
+          "line": 494
+        },
+        {
+          "heading": "E1. Criar a chave e guardar no 1Password",
+          "level": 3,
+          "line": 504
+        },
+        {
+          "heading": "E2. Acrescentar a chave ao Secret",
+          "level": 3,
+          "line": 513
+        },
+        {
+          "heading": "E3. Aplicar o manifesto novo",
+          "level": 3,
+          "line": 530
+        },
+        {
+          "heading": "E4. Conferir",
+          "level": 3,
+          "line": 553
+        },
+        {
+          "heading": "Depois",
+          "level": 2,
+          "line": 579
+        },
+        {
+          "heading": "O que ainda não está coberto",
+          "level": 2,
+          "line": 591
+        },
+        {
+          "heading": "Parar e desfazer",
+          "level": 2,
+          "line": 602
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 33
+      }
+    },
+    {
+      "path": "docs/runbook/auth-bootstrap.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 76,
+      "nonEmptyLines": 53,
+      "sections": [
+        {
+          "heading": "Bootstrap do primeiro administrador",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Antes",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Executar",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "Entregar o link",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Desfechos",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Depois",
+          "level": 2,
+          "line": 45
+        },
+        {
+          "heading": "Admin de desenvolvimento",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "Chave de dispositivo (serviço local de transcrição)",
+          "level": 2,
+          "line": 62
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": "docs/runbook/auth-database.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 75,
+      "nonEmptyLines": 56,
+      "sections": [
+        {
+          "heading": "Banco do Auth",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Migrations",
+          "level": 2,
+          "line": 16
+        },
+        {
+          "heading": "Virada do Postgres para o SQLite",
+          "level": 2,
+          "line": 30
+        },
+        {
+          "heading": "Sinais de que algo está errado",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "Backup e restauração",
+          "level": 2,
+          "line": 64
+        },
+        {
+          "heading": "O que não fazer",
+          "level": 2,
+          "line": 71
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "docs/runbook/configuracao-agente.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 54,
+      "nonEmptyLines": 42,
+      "sections": [
+        {
+          "heading": "Runbook: Configuração editável do agente",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "Quando usar",
+          "level": 2,
+          "line": 10
+        },
+        {
+          "heading": "Pré-requisitos",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Verificar a saúde",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Procedimento",
+          "level": 2,
+          "line": 24
+        },
+        {
+          "heading": "Reverter uma publicação ruim",
+          "level": 3,
+          "line": 26
+        },
+        {
+          "heading": "Resolver uma pendência de sincronização",
+          "level": 3,
+          "line": 32
+        },
+        {
+          "heading": "Conferir uma alteração feita pelo Hermes",
+          "level": 3,
+          "line": 37
+        },
+        {
+          "heading": "Reverter",
+          "level": 2,
+          "line": 41
+        },
+        {
+          "heading": "Escalar",
+          "level": 2,
+          "line": 46
+        },
+        {
+          "heading": "Pendências",
+          "level": 2,
+          "line": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "docs/runbook/confirmar-roteamento-cloudflare-auth-api.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 977,
+      "nonEmptyLines": 694,
+      "sections": [
+        {
+          "heading": "Confirmar o roteamento Cloudflare → Traefik → Auth → API",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "1. Resultado que deve ser comprovado",
+          "level": 2,
+          "line": 21
+        },
+        {
+          "heading": "2. Antes de começar",
+          "level": 2,
+          "line": 63
+        },
+        {
+          "heading": "2.1. Preparar o terminal da VPS",
+          "level": 3,
+          "line": 75
+        },
+        {
+          "heading": "2.2. Preparar o terminal do computador local",
+          "level": 3,
+          "line": 105
+        },
+        {
+          "heading": "3. Confirmar que a instalação usa Cloudflare Tunnel",
+          "level": 2,
+          "line": 120
+        },
+        {
+          "heading": "3.1. Verificar o conector no k3s",
+          "level": 3,
+          "line": 125
+        },
+        {
+          "heading": "3.2. Verificar o Tunnel no painel Cloudflare",
+          "level": 3,
+          "line": 166
+        },
+        {
+          "heading": "4. Conferir os Published Hostnames do Tunnel",
+          "level": 2,
+          "line": 189
+        },
+        {
+          "heading": "5. Conferir o DNS administrado pelo Tunnel",
+          "level": 2,
+          "line": 244
+        },
+        {
+          "heading": "6. Conferir SSL/TLS da zona Cloudflare",
+          "level": 2,
+          "line": 281
+        },
+        {
+          "heading": "7. Remover interferências de regras Cloudflare",
+          "level": 2,
+          "line": 321
+        },
+        {
+          "heading": "7.1. Redirect Rules",
+          "level": 3,
+          "line": 326
+        },
+        {
+          "heading": "7.2. Origin Rules e Transform Rules",
+          "level": 3,
+          "line": 339
+        },
+        {
+          "heading": "7.3. Workers Routes",
+          "level": 3,
+          "line": 355
+        },
+        {
+          "heading": "7.4. Cloudflare Access",
+          "level": 3,
+          "line": 364
+        },
+        {
+          "heading": "7.5. Cache Rules",
+          "level": 3,
+          "line": 392
+        },
+        {
+          "heading": "7.6. WebSockets",
+          "level": 3,
+          "line": 424
+        },
+        {
+          "heading": "8. Confirmar que os Services do Kubernetes são internos",
+          "level": 2,
+          "line": 436
+        },
+        {
+          "heading": "9. Confirmar que o Ingress da API aponta para o Auth",
+          "level": 2,
+          "line": 502
+        },
+        {
+          "heading": "9.1. Listar as rotas",
+          "level": 3,
+          "line": 506
+        },
+        {
+          "heading": "9.2. Corrigir o Ingress da API somente se estiver errado",
+          "level": 3,
+          "line": 563
+        },
+        {
+          "heading": "10. Testar Traefik e Auth por dentro da VPS",
+          "level": 2,
+          "line": 624
+        },
+        {
+          "heading": "10.1. Obter o IP interno do Traefik",
+          "level": 3,
+          "line": 628
+        },
+        {
+          "heading": "10.2. Provar que api.SEUDOMINIO chega ao Auth",
+          "level": 3,
+          "line": 640
+        },
+        {
+          "heading": "10.3. Testar auth.SEUDOMINIO",
+          "level": 3,
+          "line": 673
+        },
+        {
+          "heading": "10.4. Provar que a API recusa acesso interno sem o gateway",
+          "level": 3,
+          "line": 697
+        },
+        {
+          "heading": "11. Confirmar que a VPS não expõe portas web ou dos apps",
+          "level": 2,
+          "line": 715
+        },
+        {
+          "heading": "11.1. Verificar sockets na VPS",
+          "level": 3,
+          "line": 720
+        },
+        {
+          "heading": "11.2. Verificar firewall",
+          "level": 3,
+          "line": 738
+        },
+        {
+          "heading": "11.3. Testar do computador local",
+          "level": 3,
+          "line": 757
+        },
+        {
+          "heading": "12. Testar o caminho público completo",
+          "level": 2,
+          "line": 782
+        },
+        {
+          "heading": "12.1. Provar que a Cloudflare está atendendo",
+          "level": 3,
+          "line": 786
+        },
+        {
+          "heading": "12.2. Provar que a API exige autenticação",
+          "level": 3,
+          "line": 808
+        },
+        {
+          "heading": "12.3. Provar que o hostname do Auth funciona",
+          "level": 3,
+          "line": 821
+        },
+        {
+          "heading": "12.4. Testar uma sessão real",
+          "level": 3,
+          "line": 839
+        },
+        {
+          "heading": "13. Conferir logs durante um teste",
+          "level": 2,
+          "line": 856
+        },
+        {
+          "heading": "14. Interpretação dos resultados",
+          "level": 2,
+          "line": 885
+        },
+        {
+          "heading": "15. Evidências que devem ser guardadas",
+          "level": 2,
+          "line": 902
+        },
+        {
+          "heading": "16. Checklist final",
+          "level": 2,
+          "line": 927
+        },
+        {
+          "heading": "17. Observação separada sobre o próximo rollout do Auth",
+          "level": 2,
+          "line": 958
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 41
+      }
+    },
+    {
+      "path": "docs/runbook/deploy-inicial-cicd.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 389,
+      "nonEmptyLines": 322,
+      "sections": [
+        {
+          "heading": "Integrar a aplicação em produção ao 1Password e ao GitHub Actions",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "1. Inventariar a instalação atual",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "2. Preparar o Environment de produção no 1Password",
+          "level": 2,
+          "line": 52
+        },
+        {
+          "heading": "3. Preparar a identidade de deploy na VPS",
+          "level": 2,
+          "line": 128
+        },
+        {
+          "heading": "4. Configurar GitHub Actions e o acesso SSH",
+          "level": 2,
+          "line": 213
+        },
+        {
+          "heading": "5. Primeiro deploy com SDK e verificação",
+          "level": 2,
+          "line": 304
+        },
+        {
+          "heading": "6. Operar, rotacionar e diagnosticar",
+          "level": 2,
+          "line": 345
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/runbook/deploy-k3s.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 1440,
+      "nonEmptyLines": 1192,
+      "sections": [
+        {
+          "heading": "Deploy na VPS: k3s, Traefik e Cloudflare, desde a preparação inicial",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Como executar este documento",
+          "level": 2,
+          "line": 46
+        },
+        {
+          "heading": "1. Confirmar o ponto de partida",
+          "level": 2,
+          "line": 68
+        },
+        {
+          "heading": "2. Registrar o domínio e preparar a conta Cloudflare",
+          "level": 2,
+          "line": 118
+        },
+        {
+          "heading": "3. Instalar utilitários e salvar os dados desta instalação",
+          "level": 2,
+          "line": 157
+        },
+        {
+          "heading": "4. Preparar o UFW para um cluster sem entrada pública HTTP",
+          "level": 2,
+          "line": 206
+        },
+        {
+          "heading": "5. Instalar Docker para construir as imagens",
+          "level": 2,
+          "line": 254
+        },
+        {
+          "heading": "6. Instalar k3s e deixar o Traefik somente na rede interna",
+          "level": 2,
+          "line": 329
+        },
+        {
+          "heading": "7. Baixar o código privado da aplicação",
+          "level": 2,
+          "line": 410
+        },
+        {
+          "heading": "Verificação obrigatória do auth antes de continuar",
+          "level": 3,
+          "line": 474
+        },
+        {
+          "heading": "8. Configurar autenticação e credenciais externas",
+          "level": 2,
+          "line": 488
+        },
+        {
+          "heading": "9. Criar namespaces e Secrets",
+          "level": 2,
+          "line": 518
+        },
+        {
+          "heading": "10. Subir PostgreSQL com disco persistente",
+          "level": 2,
+          "line": 613
+        },
+        {
+          "heading": "11. Fila de jobs de IA: nada a subir",
+          "level": 2,
+          "line": 715
+        },
+        {
+          "heading": "12. Construir as imagens e aplicar migrations",
+          "level": 2,
+          "line": 733
+        },
+        {
+          "heading": "13. Subir web, API e auth",
+          "level": 2,
+          "line": 783
+        },
+        {
+          "heading": "14. Instalar Prometheus e Grafana",
+          "level": 2,
+          "line": 807
+        },
+        {
+          "heading": "15. Criar as rotas do Traefik",
+          "level": 2,
+          "line": 904
+        },
+        {
+          "heading": "16. Proteger os painéis no Cloudflare Access",
+          "level": 2,
+          "line": 960
+        },
+        {
+          "heading": "17. Criar o Tunnel e seu conector no k3s",
+          "level": 2,
+          "line": 992
+        },
+        {
+          "heading": "18. Publicar os quatro endereços pelo Tunnel",
+          "level": 2,
+          "line": 1070
+        },
+        {
+          "heading": "19. Validar o resultado completo",
+          "level": 2,
+          "line": 1106
+        },
+        {
+          "heading": "O que “tudo funcionando” significa aqui",
+          "level": 3,
+          "line": 1175
+        },
+        {
+          "heading": "Bootstrap e atualização única da senha do administrador do Auth",
+          "level": 3,
+          "line": 1188
+        },
+        {
+          "heading": "20. Fazer backup e guardar fora da VPS",
+          "level": 2,
+          "line": 1222
+        },
+        {
+          "heading": "Ensaio de restauração sem substituir os bancos em uso",
+          "level": 3,
+          "line": 1271
+        },
+        {
+          "heading": "21. Atualizar o código e voltar à imagem anterior",
+          "level": 2,
+          "line": 1315
+        },
+        {
+          "heading": "22. Diagnóstico: onde olhar quando um passo não passa",
+          "level": 2,
+          "line": 1398
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 28
+      }
+    },
+    {
+      "path": "docs/runbook/hermes-vps.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 533,
+      "nonEmptyLines": 405,
+      "sections": [
+        {
+          "heading": "Hermes na VPS: roteiro de instalação",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Onde estamos",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Decisões antes de começar",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "Parte A: o Hermes no ar, isolado",
+          "level": 2,
+          "line": 46
+        },
+        {
+          "heading": "A1. Conferir a VPS",
+          "level": 3,
+          "line": 56
+        },
+        {
+          "heading": "A2. Criar os campos no 1Password",
+          "level": 3,
+          "line": 75
+        },
+        {
+          "heading": "A3. Levar os quatro arquivos para a VPS",
+          "level": 3,
+          "line": 89
+        },
+        {
+          "heading": "A4. Criar o Secret `hermes-env`",
+          "level": 3,
+          "line": 120
+        },
+        {
+          "heading": "A5. Criar o volume e configurar o Hermes antes de subir o gateway",
+          "level": 3,
+          "line": 149
+        },
+        {
+          "heading": "A6. Subir o gateway",
+          "level": 3,
+          "line": 195
+        },
+        {
+          "heading": "A7. Validar o isolamento e a API",
+          "level": 3,
+          "line": 227
+        },
+        {
+          "heading": "A8. Ligar a atualização diária e provar o rollback",
+          "level": 3,
+          "line": 270
+        },
+        {
+          "heading": "A9. Guardar uma cópia do volume",
+          "level": 3,
+          "line": 299
+        },
+        {
+          "heading": "Parte B: ligar o Hermes à aplicação",
+          "level": 2,
+          "line": 322
+        },
+        {
+          "heading": "B1. Antes do merge: campos do MCP no 1Password",
+          "level": 3,
+          "line": 327
+        },
+        {
+          "heading": "B2. Depois do deploy: conferir o MCP",
+          "level": 3,
+          "line": 345
+        },
+        {
+          "heading": "B3. Registrar o MCP no Hermes",
+          "level": 3,
+          "line": 359
+        },
+        {
+          "heading": "B4. Provar a criação de uma entidade",
+          "level": 3,
+          "line": 419
+        },
+        {
+          "heading": "B5. Ligar a rota na API",
+          "level": 3,
+          "line": 440
+        },
+        {
+          "heading": "B6. Testar pelo app",
+          "level": 3,
+          "line": 461
+        },
+        {
+          "heading": "Skills atualizadas a cada deploy",
+          "level": 2,
+          "line": 480
+        },
+        {
+          "heading": "O que ainda não funciona em produção depois deste roteiro",
+          "level": 2,
+          "line": 508
+        },
+        {
+          "heading": "Parar e desfazer",
+          "level": 2,
+          "line": 522
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 23
+      }
+    },
+    {
+      "path": "docs/runbook/hermes.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 512,
+      "nonEmptyLines": 403,
+      "sections": [
+        {
+          "heading": "Hermes: setup local e na VPS",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "0. Segredos no 1Password (uma vez)",
+          "level": 2,
+          "line": 28
+        },
+        {
+          "heading": "1. Local",
+          "level": 2,
+          "line": 68
+        },
+        {
+          "heading": "1.1 Conectar o Hermes ao MCP (local)",
+          "level": 3,
+          "line": 129
+        },
+        {
+          "heading": "1.2 Falar com o Hermes pela aplicação (local)",
+          "level": 3,
+          "line": 204
+        },
+        {
+          "heading": "2. VPS (k3s)",
+          "level": 2,
+          "line": 247
+        },
+        {
+          "heading": "2.1 Instalar os arquivos versionados",
+          "level": 3,
+          "line": 257
+        },
+        {
+          "heading": "2.2 Criar o Secret `hermes-env`",
+          "level": 3,
+          "line": 269
+        },
+        {
+          "heading": "2.3 Subir",
+          "level": 3,
+          "line": 299
+        },
+        {
+          "heading": "2.4 Configurar o Hermes uma vez",
+          "level": 3,
+          "line": 312
+        },
+        {
+          "heading": "2.5 Validar isolamento e API",
+          "level": 3,
+          "line": 325
+        },
+        {
+          "heading": "2.6 Ligar a atualização diária",
+          "level": 3,
+          "line": 346
+        },
+        {
+          "heading": "2.7 Conectar o Hermes ao MCP",
+          "level": 3,
+          "line": 386
+        },
+        {
+          "heading": "2.8 Provar a criação de uma entidade",
+          "level": 3,
+          "line": 444
+        },
+        {
+          "heading": "3. Operação",
+          "level": 2,
+          "line": 470
+        },
+        {
+          "heading": "4. Problemas comuns",
+          "level": 2,
+          "line": 488
+        },
+        {
+          "heading": "5. Pendências conhecidas",
+          "level": 2,
+          "line": 503
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 17
+      }
+    },
+    {
+      "path": "docs/runbook/mobile-local-development.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 1075,
+      "nonEmptyLines": 752,
+      "sections": [
+        {
+          "heading": "Runbook — executar o app Android/Kotlin localmente",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Resultado esperado",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "1. Pré-requisitos da máquina",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "1.1 Sistema operacional",
+          "level": 3,
+          "line": 36
+        },
+        {
+          "heading": "1.2 Node.js",
+          "level": 3,
+          "line": 44
+        },
+        {
+          "heading": "1.3 pnpm",
+          "level": 3,
+          "line": 59
+        },
+        {
+          "heading": "1.4 Docker",
+          "level": 3,
+          "line": 75
+        },
+        {
+          "heading": "1.5 Acesso ao 1Password Environment",
+          "level": 3,
+          "line": 96
+        },
+        {
+          "heading": "2. Instalar e configurar o Java/JDK",
+          "level": 2,
+          "line": 112
+        },
+        {
+          "heading": "2.1 Linux — Ubuntu/Debian",
+          "level": 3,
+          "line": 128
+        },
+        {
+          "heading": "2.2 Linux — Fedora/RHEL",
+          "level": 3,
+          "line": 154
+        },
+        {
+          "heading": "2.3 macOS",
+          "level": 3,
+          "line": 175
+        },
+        {
+          "heading": "2.4 Windows PowerShell",
+          "level": 3,
+          "line": 194
+        },
+        {
+          "heading": "2.5 Configurar o Gradle JDK no Android Studio",
+          "level": 3,
+          "line": 219
+        },
+        {
+          "heading": "3. Instalar o Android Studio e o Android SDK",
+          "level": 2,
+          "line": 232
+        },
+        {
+          "heading": "3.1 Instalar o Android Studio",
+          "level": 3,
+          "line": 234
+        },
+        {
+          "heading": "3.2 Instalar os componentes do SDK",
+          "level": 3,
+          "line": 245
+        },
+        {
+          "heading": "3.3 Configurar `ANDROID_HOME` e o `PATH`",
+          "level": 3,
+          "line": 266
+        },
+        {
+          "heading": "Linux",
+          "level": 4,
+          "line": 274
+        },
+        {
+          "heading": "macOS",
+          "level": 4,
+          "line": 289
+        },
+        {
+          "heading": "Windows PowerShell",
+          "level": 4,
+          "line": 303
+        },
+        {
+          "heading": "3.4 Validar o SDK",
+          "level": 3,
+          "line": 316
+        },
+        {
+          "heading": "3.5 Criar um `local.properties` se o Gradle não encontrar o SDK",
+          "level": 3,
+          "line": 343
+        },
+        {
+          "heading": "4. Criar e iniciar um dispositivo Android",
+          "level": 2,
+          "line": 370
+        },
+        {
+          "heading": "4.1 Criar um emulador pelo Android Studio",
+          "level": 3,
+          "line": 375
+        },
+        {
+          "heading": "4.2 Iniciar um emulador pelo terminal",
+          "level": 3,
+          "line": 392
+        },
+        {
+          "heading": "4.3 Usar um aparelho físico",
+          "level": 3,
+          "line": 409
+        },
+        {
+          "heading": "4.4 Validar o dispositivo",
+          "level": 3,
+          "line": 423
+        },
+        {
+          "heading": "5. Preparar o checkout do monorepo",
+          "level": 2,
+          "line": 442
+        },
+        {
+          "heading": "5.1 Ir para a raiz correta",
+          "level": 3,
+          "line": 444
+        },
+        {
+          "heading": "5.2 Instalar as dependências JavaScript",
+          "level": 3,
+          "line": 464
+        },
+        {
+          "heading": "5.3 Abrir o módulo Android no Android Studio",
+          "level": 3,
+          "line": 480
+        },
+        {
+          "heading": "6. Configurar o ambiente local do backend",
+          "level": 2,
+          "line": 496
+        },
+        {
+          "heading": "6.1 Definir as credenciais do 1Password",
+          "level": 3,
+          "line": 509
+        },
+        {
+          "heading": "6.2 Escolher o tipo de checkout",
+          "level": 3,
+          "line": 542
+        },
+        {
+          "heading": "6.3 Configurar a worktree principal",
+          "level": 3,
+          "line": 553
+        },
+        {
+          "heading": "6.4 Configurar uma worktree secundária",
+          "level": 3,
+          "line": 589
+        },
+        {
+          "heading": "7. Aplicar migrations",
+          "level": 2,
+          "line": 613
+        },
+        {
+          "heading": "7.1 Worktree principal",
+          "level": 3,
+          "line": 615
+        },
+        {
+          "heading": "7.2 Worktree secundária",
+          "level": 3,
+          "line": 627
+        },
+        {
+          "heading": "8. Subir API e Auth",
+          "level": 2,
+          "line": 641
+        },
+        {
+          "heading": "Terminal A — API",
+          "level": 3,
+          "line": 646
+        },
+        {
+          "heading": "Terminal B — Auth",
+          "level": 3,
+          "line": 652
+        },
+        {
+          "heading": "8.1 Verificar API e Auth",
+          "level": 3,
+          "line": 669
+        },
+        {
+          "heading": "9. Configurar as URLs do app Kotlin",
+          "level": 2,
+          "line": 701
+        },
+        {
+          "heading": "9.1 Usando as portas padrão",
+          "level": 3,
+          "line": 703
+        },
+        {
+          "heading": "9.2 Usando portas diferentes",
+          "level": 3,
+          "line": 713
+        },
+        {
+          "heading": "10. Compilar e testar o app",
+          "level": 2,
+          "line": 736
+        },
+        {
+          "heading": "10.1 Rodar os testes unitários Kotlin",
+          "level": 3,
+          "line": 738
+        },
+        {
+          "heading": "10.2 Verificar lint",
+          "level": 3,
+          "line": 749
+        },
+        {
+          "heading": "10.3 Gerar o APK debug",
+          "level": 3,
+          "line": 757
+        },
+        {
+          "heading": "11. Instalar e abrir o app",
+          "level": 2,
+          "line": 771
+        },
+        {
+          "heading": "11.1 Caminho recomendado: `pnpm dev:mobile`",
+          "level": 3,
+          "line": 773
+        },
+        {
+          "heading": "11.2 Caminho manual",
+          "level": 3,
+          "line": 805
+        },
+        {
+          "heading": "11.3 Caminho pelo Android Studio",
+          "level": 3,
+          "line": 820
+        },
+        {
+          "heading": "12. Fazer login no primeiro uso",
+          "level": 2,
+          "line": 839
+        },
+        {
+          "heading": "13. Validação completa",
+          "level": 2,
+          "line": 865
+        },
+        {
+          "heading": "14. Encerrar a sessão de desenvolvimento",
+          "level": 2,
+          "line": 895
+        },
+        {
+          "heading": "15. Problemas comuns",
+          "level": 2,
+          "line": 915
+        },
+        {
+          "heading": "`adb: command not found`",
+          "level": 3,
+          "line": 917
+        },
+        {
+          "heading": "`no devices/emulators found`",
+          "level": 3,
+          "line": 927
+        },
+        {
+          "heading": "`SDK location not found`",
+          "level": 3,
+          "line": 937
+        },
+        {
+          "heading": "`Android Gradle plugin requires Java 17` ou erro relacionado ao JDK",
+          "level": 3,
+          "line": 946
+        },
+        {
+          "heading": "`Failed to find target with hash string android-37`",
+          "level": 3,
+          "line": 962
+        },
+        {
+          "heading": "`pnpm secrets:check` falha",
+          "level": 3,
+          "line": 971
+        },
+        {
+          "heading": "API ou Auth não iniciam",
+          "level": 3,
+          "line": 992
+        },
+        {
+          "heading": "O app abre, mas mostra erro de rede",
+          "level": 3,
+          "line": 1002
+        },
+        {
+          "heading": "O login retorna erro",
+          "level": 3,
+          "line": 1018
+        },
+        {
+          "heading": "O Gradle não consegue baixar dependências",
+          "level": 3,
+          "line": 1032
+        },
+        {
+          "heading": "16. Comandos de referência rápida",
+          "level": 2,
+          "line": 1042
+        },
+        {
+          "heading": "Referências do repositório",
+          "level": 2,
+          "line": 1064
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 71
+      }
+    },
+    {
+      "path": "docs/runbook/mobile-rewrite.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 548,
+      "nonEmptyLines": 414,
+      "sections": [
+        {
+          "heading": "Runbook — Reescrita do app mobile em Kotlin nativo",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "1. Decisões",
+          "level": 2,
+          "line": 15
+        },
+        {
+          "heading": "Por que Kotlin nativo, e o que perdemos",
+          "level": 3,
+          "line": 34
+        },
+        {
+          "heading": "2. Fatos do sistema atual (levantados em 2026-09-24)",
+          "level": 2,
+          "line": 51
+        },
+        {
+          "heading": "3. Convenções de execução",
+          "level": 2,
+          "line": 99
+        },
+        {
+          "heading": "Fase 0 — Remover o app Expo e instalar a regra de paridade",
+          "level": 2,
+          "line": 112
+        },
+        {
+          "heading": "0.1 Apagar `apps/mobile` e limpar as referências",
+          "level": 3,
+          "line": 117
+        },
+        {
+          "heading": "0.2 Regra de paridade no `AGENTS.md`",
+          "level": 3,
+          "line": 149
+        },
+        {
+          "heading": "0.3 Criar `docs/mobile-parity.md`",
+          "level": 3,
+          "line": 164
+        },
+        {
+          "heading": "Fase 1 — Fundação: scaffold, integração, tema, contratos e skill",
+          "level": 2,
+          "line": 206
+        },
+        {
+          "heading": "1.1 Scaffold do projeto Gradle",
+          "level": 3,
+          "line": 208
+        },
+        {
+          "heading": "1.2 Integração com pnpm e turbo",
+          "level": 3,
+          "line": 299
+        },
+        {
+          "heading": "1.3 Gerador de tema (`packages/theme` → Kotlin)",
+          "level": 3,
+          "line": 327
+        },
+        {
+          "heading": "1.4 Contratos: DTOs e testes de fixtures",
+          "level": 3,
+          "line": 345
+        },
+        {
+          "heading": "1.5 Skill `kotlin-android`",
+          "level": 3,
+          "line": 366
+        },
+        {
+          "heading": "Fase 2 — Login e sessão",
+          "level": 2,
+          "line": 404
+        },
+        {
+          "heading": "2.1 Armazenamento de tokens",
+          "level": 3,
+          "line": 408
+        },
+        {
+          "heading": "2.2 Cliente de auth e refresh automático",
+          "level": 3,
+          "line": 413
+        },
+        {
+          "heading": "2.3 Tela de login e gate de navegação",
+          "level": 3,
+          "line": 420
+        },
+        {
+          "heading": "Fase 3 — Agenda",
+          "level": 2,
+          "line": 432
+        },
+        {
+          "heading": "Fase 4 — Detalhe do evento",
+          "level": 2,
+          "line": 452
+        },
+        {
+          "heading": "Fase 5 — Criar, editar e excluir",
+          "level": 2,
+          "line": 462
+        },
+        {
+          "heading": "Fase 6 — Evento por voz",
+          "level": 2,
+          "line": 483
+        },
+        {
+          "heading": "Fase 7 — Lembretes",
+          "level": 2,
+          "line": 494
+        },
+        {
+          "heading": "Fase 8 — Chat com o agente",
+          "level": 2,
+          "line": 508
+        },
+        {
+          "heading": "Fase 9 — CI e APK de release",
+          "level": 2,
+          "line": 522
+        },
+        {
+          "heading": "4. Riscos e mitigação",
+          "level": 2,
+          "line": 533
+        },
+        {
+          "heading": "5. Rollback",
+          "level": 2,
+          "line": 544
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 28
+      }
+    },
+    {
+      "path": "docs/runbook/onepassword.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 80,
+      "nonEmptyLines": 63,
+      "sections": [
+        {
+          "heading": "1Password: ambiente local e produção",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Ambiente local",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Ambiente de produção",
+          "level": 2,
+          "line": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": "docs/runbook/transcricao-youtube-producao.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 672,
+      "nonEmptyLines": 495,
+      "sections": [
+        {
+          "heading": "Transcrição do YouTube: extensão em produção ou desenvolvimento, e o transcritor atendendo a produção",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "0. Onde paramos",
+          "level": 2,
+          "line": 23
+        },
+        {
+          "heading": "O que mudou desde a nota do ai-memory",
+          "level": 3,
+          "line": 25
+        },
+        {
+          "heading": "Estado conferido agora",
+          "level": 3,
+          "line": 32
+        },
+        {
+          "heading": "Por que a produção não transcreve hoje",
+          "level": 3,
+          "line": 56
+        },
+        {
+          "heading": "1. Extensão: produção por padrão, qualquer outro endereço nos testes",
+          "level": 2,
+          "line": 64
+        },
+        {
+          "heading": "1.1 Como a extensão escolhe o destino hoje",
+          "level": 3,
+          "line": 66
+        },
+        {
+          "heading": "1.2 Endereços de cada ambiente",
+          "level": 3,
+          "line": 83
+        },
+        {
+          "heading": "1.3 Caminho A: o que já funciona hoje, sem mudar código",
+          "level": 3,
+          "line": 97
+        },
+        {
+          "heading": "1.4 Caminho B: a mudança de código (a implementar)",
+          "level": 3,
+          "line": 168
+        },
+        {
+          "heading": "1.5 A extensão em desenvolvimento não basta para testar a transcrição",
+          "level": 3,
+          "line": 226
+        },
+        {
+          "heading": "2. Terminar a implementação: as variáveis e a ordem",
+          "level": 2,
+          "line": 234
+        },
+        {
+          "heading": "2.1 Mapa das variáveis",
+          "level": 3,
+          "line": 236
+        },
+        {
+          "heading": "2.2 Fase A: na VPS (você)",
+          "level": 3,
+          "line": 299
+        },
+        {
+          "heading": "2.3 Fase B: no 1Password (você)",
+          "level": 3,
+          "line": 377
+        },
+        {
+          "heading": "2.4 Fase C: no computador de casa",
+          "level": 3,
+          "line": 396
+        },
+        {
+          "heading": "2.5 Fase D: teste de ponta a ponta em produção",
+          "level": 3,
+          "line": 548
+        },
+        {
+          "heading": "2.6 Diagnóstico",
+          "level": 3,
+          "line": 571
+        },
+        {
+          "heading": "2.7 Reverter",
+          "level": 3,
+          "line": 592
+        },
+        {
+          "heading": "3. Testar a transcrição em desenvolvimento",
+          "level": 2,
+          "line": 610
+        },
+        {
+          "heading": "4. Ordem resumida",
+          "level": 2,
+          "line": 662
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 21
+      }
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/worktree/find-free-port.mjs",
+      "type": "file",
+      "name": "find-free-port.mjs",
+      "summary": "Script utilitário que testa se uma porta TCP está livre abrindo um servidor efêmero e procura a próxima porta disponível a partir de um valor inicial. Serve de apoio ao provisionamento de worktrees quando é preciso subir serviços sem conflito de portas.",
+      "tags": ["script", "utility", "worktree", "porta", "node"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/find-free-port.mjs"
+    },
+    {
+      "id": "function:scripts/worktree/find-free-port.mjs:isFree",
+      "type": "function",
+      "name": "isFree",
+      "summary": "Verifica de forma assíncrona se uma porta pode ser reservada, criando um servidor HTTP temporário, escutando e fechando em seguida; resolve `false` em caso de erro de bind.",
+      "tags": ["utility", "assincrono", "rede", "porta"],
+      "complexity": "simple",
+      "filePath": "scripts/worktree/find-free-port.mjs",
+      "lineRange": { "startLine": 12, "endLine": 21 }
+    },
+    {
+      "id": "file:scripts/worktree/login-link.mjs",
+      "type": "file",
+      "name": "login-link.mjs",
+      "summary": "Sobe um servidor local de uso único que grava um link com nonce e, na primeira visita, autentica `admin@admin.com` no web da worktree, repassa os cookies httpOnly da sessão e redireciona para a aplicação. Permite abrir a app já logada em um navegador que o script não controla, sem expor senha ou token ao agente.",
+      "tags": ["script", "worktree", "autenticacao", "cookie", "servidor-local"],
+      "complexity": "moderate",
+      "filePath": "scripts/worktree/login-link.mjs"
+    },
+    {
+      "id": "file:test/e2e/external-mocks.mjs",
+      "type": "file",
+      "name": "external-mocks.mjs",
+      "summary": "Módulo pré-carregado nos processos filhos de Auth e API nos testes E2E: instala um servidor MSW que responde o endpoint de senhas vazadas e bloqueia qualquer requisição externa não mockada. Garante que os cenários Playwright não dependam de serviços de terceiros.",
+      "tags": ["testes", "mock", "msw", "e2e", "rede"],
+      "complexity": "simple",
+      "filePath": "test/e2e/external-mocks.mjs"
+    },
+    {
+      "id": "file:test/e2e/global-setup.ts",
+      "type": "file",
+      "name": "global-setup.ts",
+      "summary": "Setup global do Playwright: escolhe portas livres, cria diretórios temporários e bancos SQLite isolados, aplica migrations e sobe os serviços de Auth, API e web antes dos testes. Também registra a limpeza de processos e arquivos temporários ao final da execução.",
+      "tags": ["testes", "e2e", "playwright", "setup", "orquestracao"],
+      "complexity": "moderate",
+      "filePath": "test/e2e/global-setup.ts"
+    },
+    {
+      "id": "function:test/e2e/global-setup.ts:globalSetup",
+      "type": "function",
+      "name": "globalSetup",
+      "summary": "Export default que orquestra todo o ambiente E2E: reserva portas, monta variáveis de ambiente com segredos aleatórios, prepara os bancos temporários, inicia os três serviços e aguarda cada um responder antes de liberar os testes.",
+      "tags": ["testes", "e2e", "orquestracao", "setup", "export-default"],
+      "complexity": "complex",
+      "filePath": "test/e2e/global-setup.ts",
+      "lineRange": { "startLine": 62, "endLine": 129 }
+    },
+    {
+      "id": "function:test/e2e/global-setup.ts:ready",
+      "type": "function",
+      "name": "ready",
+      "summary": "Aguarda em laço um serviço passar a responder por HTTP, com timeout por requisição e despejo dos logs do processo quando a espera falha.",
+      "tags": ["testes", "espera", "health-check", "utility"],
+      "complexity": "simple",
+      "filePath": "test/e2e/global-setup.ts",
+      "lineRange": { "startLine": 40, "endLine": 50 }
+    },
+    {
+      "id": "file:test/e2e/playwright.config.ts",
+      "type": "file",
+      "name": "playwright.config.ts",
+      "summary": "Configuração do Playwright para a suíte E2E: aponta o diretório de testes, o padrão `*.e2e.spec.ts`, número de workers conforme CI, timeouts e o global setup que sobe o ambiente.",
+      "tags": ["configuracao", "testes", "e2e", "playwright"],
+      "complexity": "simple",
+      "filePath": "test/e2e/playwright.config.ts"
+    },
+    {
+      "id": "file:test/e2e/quiet-reporter.ts",
+      "type": "file",
+      "name": "quiet-reporter.ts",
+      "summary": "Reporter customizado do Playwright que acumula apenas as falhas e erros e imprime um resumo curto ao final, mantendo a saída dos testes limpa e legível para agentes.",
+      "tags": ["testes", "reporter", "playwright", "saida"],
+      "complexity": "simple",
+      "filePath": "test/e2e/quiet-reporter.ts"
+    },
+    {
+      "id": "class:test/e2e/quiet-reporter.ts:QuietReporter",
+      "type": "class",
+      "name": "QuietReporter",
+      "summary": "Implementa os hooks `onTestEnd`, `onError` e `onEnd` para coletar falhas e escrever no stdout/stderr somente o necessário ao término da execução.",
+      "tags": ["testes", "reporter", "classe", "playwright"],
+      "complexity": "simple",
+      "filePath": "test/e2e/quiet-reporter.ts",
+      "lineRange": { "startLine": 3, "endLine": 26 }
+    },
+    {
+      "id": "file:test/integration/network-guard.ts",
+      "type": "file",
+      "name": "network-guard.ts",
+      "summary": "Guarda de rede carregada nos testes de integração para impedir chamadas HTTP para fora do ambiente local, garantindo que os cenários usem apenas dependências controladas.",
+      "tags": ["testes", "integracao", "rede", "guarda"],
+      "complexity": "simple",
+      "filePath": "test/integration/network-guard.ts"
+    },
+    {
+      "id": "file:test/residuos/varredura-de-residuos.test.ts",
+      "type": "file",
+      "name": "varredura-de-residuos.test.ts",
+      "summary": "Teste que executa a varredura de resíduos da renomeação de `evento` para `tarefa` sobre a árvore do repositório e falha se encontrar usos remanescentes da entidade antiga.",
+      "tags": ["testes", "varredura", "regressao", "nomenclatura"],
+      "complexity": "moderate",
+      "filePath": "test/residuos/varredura-de-residuos.test.ts"
+    },
+    {
+      "id": "file:test/residuos/varredura.ts",
+      "type": "file",
+      "name": "varredura.ts",
+      "summary": "Biblioteca da varredura de resíduos da troca de \"evento\" por \"tarefa\": lista as raízes varridas, arquivos e linhas de exceção com justificativa e localiza usos indevidos de `event`/`evento` em código, textos, esquema e rotas.",
+      "tags": ["varredura", "nomenclatura", "ferramenta-interna", "excecoes", "git"],
+      "complexity": "complex",
+      "filePath": "test/residuos/varredura.ts"
+    },
+    {
+      "id": "function:test/residuos/varredura.ts:palavrasComEvent",
+      "type": "function",
+      "name": "palavrasComEvent",
+      "summary": "Extrai de um texto as palavras que contêm o radical `event`, filtrando tokens por expressão regular e servindo de base para todas as checagens de resíduo.",
+      "tags": ["varredura", "regex", "utility", "exportada"],
+      "complexity": "simple",
+      "filePath": "test/residuos/varredura.ts",
+      "lineRange": { "startLine": 166, "endLine": 168 }
+    },
+    {
+      "id": "function:test/residuos/varredura.ts:linhaTemResiduo",
+      "type": "function",
+      "name": "linhaTemResiduo",
+      "summary": "Decide se uma linha de código contém resíduo da entidade antiga, aplicando as exceções de palavra e de linha e ignorando contextos legítimos como o objeto DOM `event`.",
+      "tags": ["varredura", "validacao", "excecoes", "linha"],
+      "complexity": "simple",
+      "filePath": "test/residuos/varredura.ts",
+      "lineRange": { "startLine": 187, "endLine": 196 }
+    },
+    {
+      "id": "function:test/residuos/varredura.ts:varrer",
+      "type": "function",
+      "name": "varrer",
+      "summary": "Percorre todos os arquivos rastreados pelo git nas raízes configuradas, verifica nomes de pastas e arquivos e lê o conteúdo de arquivos de texto para devolver a lista de resíduos encontrados com caminho e linha.",
+      "tags": ["varredura", "git", "sistema-de-arquivos", "exportada"],
+      "complexity": "complex",
+      "filePath": "test/residuos/varredura.ts",
+      "lineRange": { "startLine": 208, "endLine": 250 }
+    },
+    {
+      "id": "file:vitest.integration.workspace.ts",
+      "type": "file",
+      "name": "vitest.integration.workspace.ts",
+      "summary": "Workspace do Vitest dedicado aos testes de integração, definindo projetos, aliases de packages resolvidos do fonte e configuração de ambiente separada da suíte unitária.",
+      "tags": ["configuracao", "testes", "integracao", "vitest"],
+      "complexity": "simple",
+      "filePath": "vitest.integration.workspace.ts"
+    },
+    {
+      "id": "file:vitest.workspace.ts",
+      "type": "file",
+      "name": "vitest.workspace.ts",
+      "summary": "Workspace principal do Vitest do monorepo: define os projetos `residuos`, `corpos`, `web`, `api`, `auth` e demais, com aliases que resolvem os packages direto do código TypeScript para um único `vitest run` sem build.",
+      "tags": ["configuracao", "testes", "vitest", "monorepo", "aliases"],
+      "complexity": "moderate",
+      "filePath": "vitest.workspace.ts"
+    }
+  ],
+  "edges": [
+    { "source": "file:scripts/worktree/find-free-port.mjs", "target": "function:scripts/worktree/find-free-port.mjs:isFree", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:test/e2e/global-setup.ts", "target": "function:test/e2e/global-setup.ts:globalSetup", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/e2e/global-setup.ts", "target": "function:test/e2e/global-setup.ts:globalSetup", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:test/e2e/global-setup.ts", "target": "function:test/e2e/global-setup.ts:ready", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/e2e/global-setup.ts", "target": "file:test/e2e/external-mocks.mjs", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+
+    { "source": "file:test/e2e/playwright.config.ts", "target": "file:test/e2e/global-setup.ts", "type": "configures", "weight": 0.6, "direction": "forward" },
+
+    { "source": "file:test/e2e/quiet-reporter.ts", "target": "class:test/e2e/quiet-reporter.ts:QuietReporter", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/e2e/quiet-reporter.ts", "target": "class:test/e2e/quiet-reporter.ts:QuietReporter", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:test/residuos/varredura-de-residuos.test.ts", "target": "file:test/residuos/varredura.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:test/residuos/varredura.ts", "target": "file:test/residuos/varredura-de-residuos.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+
+    { "source": "file:test/residuos/varredura.ts", "target": "function:test/residuos/varredura.ts:palavrasComEvent", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/residuos/varredura.ts", "target": "function:test/residuos/varredura.ts:palavrasComEvent", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:test/residuos/varredura.ts", "target": "function:test/residuos/varredura.ts:linhaTemResiduo", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/residuos/varredura.ts", "target": "function:test/residuos/varredura.ts:linhaTemResiduo", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:test/residuos/varredura.ts", "target": "function:test/residuos/varredura.ts:varrer", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:test/residuos/varredura.ts", "target": "function:test/residuos/varredura.ts:varrer", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "function:test/residuos/varredura.ts:varrer", "target": "function:test/residuos/varredura.ts:linhaTemResiduo", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:test/residuos/varredura.ts:linhaTemResiduo", "target": "function:test/residuos/varredura.ts:palavrasComEvent", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:vitest.workspace.ts", "target": "file:test/residuos/varredura-de-residuos.test.ts", "type": "configures", "weight": 0.6, "direction": "forward" }
+  ]
+}

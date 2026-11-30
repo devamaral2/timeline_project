@@ -1,0 +1,230 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mcp/Dockerfile",
+      "language": "dockerfile",
+      "fileCategory": "infra",
+      "totalLines": 50,
+      "nonEmptyLines": 41,
+      "services": [
+        {
+          "name": "base",
+          "image": "node:24-bookworm-slim",
+          "ports": [],
+          "startLine": 9,
+          "endLine": 15
+        },
+        {
+          "name": "pruner",
+          "image": "base",
+          "ports": [],
+          "startLine": 16,
+          "endLine": 20
+        },
+        {
+          "name": "deps",
+          "image": "base",
+          "ports": [],
+          "startLine": 21,
+          "endLine": 25
+        },
+        {
+          "name": "builder",
+          "image": "base",
+          "ports": [],
+          "startLine": 26,
+          "endLine": 31
+        },
+        {
+          "name": "runner",
+          "image": "base",
+          "ports": [
+            3003
+          ],
+          "startLine": 32,
+          "endLine": 51
+        }
+      ],
+      "steps": [
+        {
+          "name": "FROM node:24-bookworm-slim AS base",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "name": "ENV PNPM_HOME=\"/pnpm\"",
+          "startLine": 10,
+          "endLine": 10
+        },
+        {
+          "name": "ENV PATH=\"/pnpm:$PATH\"",
+          "startLine": 11,
+          "endLine": 11
+        },
+        {
+          "name": "ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0",
+          "startLine": 12,
+          "endLine": 12
+        },
+        {
+          "name": "RUN corepack enable",
+          "startLine": 13,
+          "endLine": 13
+        },
+        {
+          "name": "WORKDIR /app",
+          "startLine": 14,
+          "endLine": 14
+        },
+        {
+          "name": "FROM base AS pruner",
+          "startLine": 16,
+          "endLine": 16
+        },
+        {
+          "name": "RUN npm install --global turbo@^2.5.0",
+          "startLine": 17,
+          "endLine": 17
+        },
+        {
+          "name": "COPY . .",
+          "startLine": 18,
+          "endLine": 18
+        },
+        {
+          "name": "RUN turbo prune @repo/mcp --docker",
+          "startLine": 19,
+          "endLine": 19
+        },
+        {
+          "name": "FROM base AS deps",
+          "startLine": 21,
+          "endLine": 21
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 22,
+          "endLine": 22
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 23,
+          "endLine": 23
+        },
+        {
+          "name": "FROM base AS builder",
+          "startLine": 26,
+          "endLine": 26
+        },
+        {
+          "name": "COPY --from=deps /app/ ./",
+          "startLine": 27,
+          "endLine": 27
+        },
+        {
+          "name": "COPY --from=pruner /app/out/full/ ./",
+          "startLine": 28,
+          "endLine": 28
+        },
+        {
+          "name": "COPY --from=pruner /app/tsconfig.base.json ./",
+          "startLine": 29,
+          "endLine": 29
+        },
+        {
+          "name": "RUN pnpm turbo run build --filter=@repo/mcp",
+          "startLine": 30,
+          "endLine": 30
+        },
+        {
+          "name": "FROM base AS runner",
+          "startLine": 32,
+          "endLine": 32
+        },
+        {
+          "name": "ENV NODE_ENV=production",
+          "startLine": 33,
+          "endLine": 33
+        },
+        {
+          "name": "ENV ONEPASSWORD_SCOPE=mcp-runtime",
+          "startLine": 34,
+          "endLine": 34
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 35,
+          "endLine": 35
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 37,
+          "endLine": 37
+        },
+        {
+          "name": "COPY --from=builder /app/apps/mcp/dist ./apps/mcp/dist",
+          "startLine": 40,
+          "endLine": 40
+        },
+        {
+          "name": "COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword",
+          "startLine": 41,
+          "endLine": 41
+        },
+        {
+          "name": "COPY --from=pruner /app/.env.example ./.env.example",
+          "startLine": 42,
+          "endLine": 42
+        },
+        {
+          "name": "ENV MCP_HOST=0.0.0.0",
+          "startLine": 46,
+          "endLine": 46
+        },
+        {
+          "name": "ENV MCP_PORT=3003",
+          "startLine": 47,
+          "endLine": 47
+        },
+        {
+          "name": "EXPOSE 3003",
+          "startLine": 48,
+          "endLine": 48
+        },
+        {
+          "name": "USER node",
+          "startLine": 49,
+          "endLine": 49
+        },
+        {
+          "name": "CMD [\"node\", \"scripts/onepassword/exec.mjs\", \"node\", \"apps/mcp/d",
+          "startLine": 50,
+          "endLine": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "serviceCount": 5,
+        "stepCount": 31
+      }
+    }
+  ]
+}

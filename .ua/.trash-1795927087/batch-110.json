@@ -1,0 +1,129 @@
+{
+  "nodes": [
+    {
+      "id": "document:docs/agent-instructions.md",
+      "type": "document",
+      "name": "agent-instructions.md",
+      "summary": "Inventário consolidado das instruções para agentes no repositório: reúne o guia raiz, o shim do Claude, o contrato de `.agents/`, o manifesto e o texto de cada skill versionada (db-migrations, e2e-tests, frontend-design, kotlin-android, running-tests, entre outras). Funciona como a visão única de onde cada regra de agente mora e de como as fontes se sobrepõem.",
+      "tags": ["documentation", "agent-guidance", "skills", "inventory", "conventions"],
+      "complexity": "complex",
+      "filePath": "docs/agent-instructions.md"
+    },
+    {
+      "id": "document:docs/architecture.md",
+      "type": "document",
+      "name": "architecture.md",
+      "summary": "Descreve a arquitetura da infraestrutura compartilhada de IA: `.agents/` como fonte canônica versionada, a tabela de propriedade entre contrato, runtime local e segredo, a estrutura de diretórios e a precedência de contratos. Fecha com os limites (o que nunca é unificado) e as regras de segurança e ciclo de vida validadas por `.agents/scripts/validate.sh`.",
+      "tags": ["documentation", "architecture", "agent-infrastructure", "security", "conventions"],
+      "complexity": "moderate",
+      "filePath": "docs/architecture.md"
+    },
+    {
+      "id": "document:docs/configuracao-agente-trabalho-realizado.md",
+      "type": "document",
+      "name": "configuracao-agente-trabalho-realizado.md",
+      "summary": "Registro de trabalho da configuração editável do agente (textos e limites do roteador JEV, dos agentes de entidade e do Hermes), com as decisões de entrevista, o schema `agent_config_versions`/`agent_config_active`, o serviço de publicação e reversão e os testes feitos. Está marcado como substituído pela ADR 0005, que tirou essa configuração do banco.",
+      "tags": ["documentation", "agent-config", "backend", "historical", "superseded"],
+      "complexity": "simple",
+      "filePath": "docs/configuracao-agente-trabalho-realizado.md"
+    },
+    {
+      "id": "document:docs/markdown-anchors.md",
+      "type": "document",
+      "name": "markdown-anchors.md",
+      "summary": "Especifica a convenção de âncoras internas em documentos markdown (`{#t-<segundos>}` no parágrafo e links `[tópico](#t-<segundos>)`), compartilhada pelos leitores de markdown do web e do Android. Indica onde a regra vive no código: `apps/web/src/lib/notes/anchors.ts` e, no mobile, `domain/markdown/Anchors.kt`.",
+      "tags": ["documentation", "markdown", "specification", "parity", "anchors"],
+      "complexity": "simple",
+      "filePath": "docs/markdown-anchors.md"
+    },
+    {
+      "id": "document:docs/mobile-parity.md",
+      "type": "document",
+      "name": "mobile-parity.md",
+      "summary": "Tabela viva da paridade web ↔ mobile: lista cada tela, fluxo ou comportamento do web e o equivalente em `apps/mobile`. É o registro exigido pelo `AGENTS.md` para toda mudança visível ao usuário no web.",
+      "tags": ["documentation", "mobile-parity", "tracking", "checklist", "android"],
+      "complexity": "moderate",
+      "filePath": "docs/mobile-parity.md"
+    },
+    {
+      "id": "document:docs/mobile-release.md",
+      "type": "document",
+      "name": "mobile-release.md",
+      "summary": "Runbook de assinatura e publicação do app Android: como gerar uma versão nova, distribuir pelo Google Drive, criar o keystore uma única vez, configurar os segredos no GitHub Actions e fazer o build local assinado. Termina com o roteiro de validação manual contra produção.",
+      "tags": ["documentation", "runbook", "mobile-release", "ci-cd", "signing"],
+      "complexity": "moderate",
+      "filePath": "docs/mobile-release.md"
+    },
+    {
+      "id": "document:docs/plugins-and-memory.md",
+      "type": "document",
+      "name": "plugins-and-memory.md",
+      "summary": "Explica os manifestos de MCP e plugins em `.agents/` como contratos sem autenticação (Linear, Gmail, GitHub, ai-memory recebem credenciais pelo ambiente) e o wrapper `ai-memory-hook.sh`, que resolve binário, data-dir e URL por variáveis e falha aberto. Reforça que configuração de agente é adaptador local e não entra no repositório.",
+      "tags": ["documentation", "mcp", "plugins", "ai-memory", "configuration"],
+      "complexity": "simple",
+      "filePath": "docs/plugins-and-memory.md"
+    },
+    {
+      "id": "document:docs/staging.md",
+      "type": "document",
+      "name": "staging.md",
+      "summary": "Passo a passo do ambiente local efêmero de IA no compose de `.agents/environments/local/`, separado do compose de `infra/`: copiar o `.env.example`, subir primeiro as dependências do perfil `ia-staging` e só depois a aplicação, manter portas em `127.0.0.1` e fazer `down` ao final. Lembra de validar isolamento, limites de CPU/memória, TTL e limpeza (RAF-117).",
+      "tags": ["documentation", "runbook", "staging", "docker-compose", "local-environment"],
+      "complexity": "simple",
+      "filePath": "docs/staging.md"
+    },
+    {
+      "id": "document:docs/summary-cards.md",
+      "type": "document",
+      "name": "summary-cards.md",
+      "summary": "Documenta as fichas de resumo (notícias, resumo de e-mail e transcrição): como cada resumo nasce em fichas, o formato esperado do markdown, os números exibidos no topo e onde a lógica vive no código. Serve de contrato entre o que o modelo produz e o que web e mobile renderizam.",
+      "tags": ["documentation", "summary-cards", "specification", "markdown", "ai-output"],
+      "complexity": "moderate",
+      "filePath": "docs/summary-cards.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:docs/agent-instructions.md",
+      "target": "document:docs/architecture.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/agent-instructions.md",
+      "target": "document:docs/plugins-and-memory.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/plugins-and-memory.md",
+      "target": "document:docs/architecture.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/staging.md",
+      "target": "document:docs/architecture.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/configuracao-agente-trabalho-realizado.md",
+      "target": "document:docs/mobile-parity.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/markdown-anchors.md",
+      "target": "document:docs/summary-cards.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

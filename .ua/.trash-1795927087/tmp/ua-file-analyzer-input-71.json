@@ -1,0 +1,35 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/21-configuracoes-e-sair.md",
+      "language": "markdown",
+      "sizeLines": 12,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md",
+      "language": "markdown",
+      "sizeLines": 17,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md",
+      "language": "markdown",
+      "sizeLines": 13,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".scratch/android-reconstruido-do-web/issues/README.md",
+      "language": "markdown",
+      "sizeLines": 91,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    ".scratch/android-reconstruido-do-web/issues/21-configuracoes-e-sair.md": [],
+    ".scratch/android-reconstruido-do-web/issues/22-lembretes-como-notificacoes.md": [],
+    ".scratch/android-reconstruido-do-web/issues/23-feed-de-notificacoes.md": [],
+    ".scratch/android-reconstruido-do-web/issues/README.md": []
+  }
+}

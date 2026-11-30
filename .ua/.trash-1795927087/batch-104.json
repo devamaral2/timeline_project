@@ -1,0 +1,113 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "type": "file",
+      "name": "agent-task-detail.module.css",
+      "summary": "CSS Module com as seções exclusivas do detalhe de tarefa de agente: a lista de Passos (glifo, rótulo, agente e status) e a lista de entradas registradas, além do botão de cancelar pedido e dos títulos de itens vinculados. O topo e as linhas de fato ficam em `task-detail.module.css`; as cores vêm apenas de tokens do tema.",
+      "tags": ["css-module", "styling", "task-detail", "agent-task", "design-tokens"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/agent-task-detail.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "type": "file",
+      "name": "chat-task-detail.module.css",
+      "summary": "CSS Module do detalhe da tarefa do tipo `chat`: a faixa de prévia da conversa em largura total, o indicador de progresso, a linha de retomada com horário e o bloco de provider (incluindo o ícone do Hermes). Reaproveita o topo e as linhas de fato de `task-detail.module.css` e `detail.module.css`.",
+      "tags": ["css-module", "styling", "task-detail", "chat-task", "design-tokens"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/chat-task-detail.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-add-video.module.css",
+      "type": "file",
+      "name": "task-add-video.module.css",
+      "summary": "CSS Module pequeno que estiliza o fluxo de adicionar vídeo ao detalhe de tarefa, cobrindo a área de entrada/envio do vídeo dentro da tela de detalhe. Mantém a estética por tokens do restante do app.",
+      "tags": ["css-module", "styling", "task-detail", "video", "form"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/task-add-video.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-artifacts.module.css",
+      "type": "file",
+      "name": "task-artifacts.module.css",
+      "summary": "CSS Module da seção Artefatos do detalhe de tarefa: cada artefato vira um cartão recolhível com ícone de tipo, nome, códigos em mono (posição, tipo, relação) e conteúdo em faixas separadas por fio. Também traz o resumo de refeição (calorias em destaque, lista de macros, barra proporcional, lista de alimentos recolhível) e o rodapé de aviso da IA.",
+      "tags": ["css-module", "styling", "task-detail", "artifacts", "meal-summary"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-artifacts.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "file",
+      "name": "task-detail.module.css",
+      "summary": "CSS Module base do detalhe de tarefa de pessoa: topbar (voltar, título, ações), cabeçalho com título e chips de status/prioridade, lista de escolha em popover, valores de Informações, descrição e link de local para o Google Maps. Compõe estilos de `ui/page.module.css` e `ui/controls.module.css` e serve de base para as variantes de agente e chat.",
+      "tags": ["css-module", "styling", "task-detail", "layout", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/task-detail.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-edit-artifacts.module.css",
+      "type": "file",
+      "name": "task-edit-artifacts.module.css",
+      "summary": "CSS Module curto do modo de edição de artefatos no detalhe de tarefa, ajustando o layout dos controles de edição para conviver com a lista de cartões de artefato. Segue o padrão de tokens de cor e espaçamento do módulo.",
+      "tags": ["css-module", "styling", "task-detail", "artifacts", "editing"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/task-edit-artifacts.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-edit-recurrence.module.css",
+      "type": "file",
+      "name": "task-edit-recurrence.module.css",
+      "summary": "CSS Module curto do editor de recorrência dentro do detalhe de tarefa, organizando os campos de frequência e os controles do formulário inline. Usa somente tokens do tema para acompanhar a troca de cores.",
+      "tags": ["css-module", "styling", "task-detail", "recurrence", "form"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/task-edit-recurrence.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/task-relations.module.css",
+      "type": "file",
+      "name": "task-relations.module.css",
+      "summary": "CSS Module das seções de relação do detalhe de tarefa: grupos com rótulo em mono, linhas de tarefa (nome e metadados), linhas de pedido ao agente que criou/atualizou a tarefa e a ação de adicionar (subtarefa, artefato) com o \"+\" em círculo.",
+      "tags": ["css-module", "styling", "task-detail", "relations", "list"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/task-relations.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "target": "file:apps/web/src/components/ui/controls.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/chat-task-detail.module.css",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/agent-task-detail.module.css",
+      "target": "file:apps/web/src/components/task-detail/task-detail.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/task-edit-artifacts.module.css",
+      "target": "file:apps/web/src/components/task-detail/task-artifacts.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "nodes": [
+    {
+      "id": "document:apps/extension/README.md",
+      "type": "document",
+      "name": "README.md",
+      "summary": "Documentação da extensão do Chrome que guarda a página aberta em markdown na tarefa \"Leitura diária\" do dia, incluindo instalação local, fluxo de desenvolvimento contra worktrees, tratamento de vídeos do YouTube via fila de transcrição, política de imagens e permissões.",
+      "tags": ["documentation", "chrome-extension", "leitura-diaria", "onboarding", "youtube"],
+      "complexity": "moderate",
+      "filePath": "apps/extension/README.md"
+    },
+    {
+      "id": "config:apps/extension/biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração mínima do Biome para a extensão, que apenas referencia o schema e estende a configuração compartilhada do monorepo.",
+      "tags": ["configuration", "linting", "biome", "tooling"],
+      "complexity": "simple",
+      "filePath": "apps/extension/biome.json"
+    },
+    {
+      "id": "config:apps/extension/manifest.json",
+      "type": "config",
+      "name": "manifest.json",
+      "summary": "Manifest V3 da extensão Candeia: Leitura diária, definindo o service worker de background, a tela de opções, as permissões mínimas (activeTab, scripting, storage), o acesso opcional ao host do app e o atalho Alt+Shift+L.",
+      "tags": ["configuration", "chrome-extension", "manifest-v3", "permissions", "service-worker"],
+      "complexity": "simple",
+      "filePath": "apps/extension/manifest.json"
+    },
+    {
+      "id": "config:apps/extension/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Pacote @repo/extension do workspace: declara os scripts de build/watch com esbuild, lint com Biome e typecheck com tsc, além das dependências de extração de conteúdo (Readability, Turndown) e dos contratos compartilhados.",
+      "tags": ["configuration", "package-manifest", "build", "dependencies", "workspace"],
+      "complexity": "simple",
+      "filePath": "apps/extension/package.json"
+    },
+    {
+      "id": "config:apps/extension/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript da extensão, herdando o preset compartilhado do monorepo e restringindo a compilação aos fontes do app.",
+      "tags": ["configuration", "typescript", "compiler-options", "tooling"],
+      "complexity": "simple",
+      "filePath": "apps/extension/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/extension/manifest.json",
+      "target": "file:apps/extension/src/background.ts",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/extension/package.json",
+      "target": "config:apps/extension/tsconfig.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/extension/biome.json",
+      "target": "config:apps/extension/package.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/extension/README.md",
+      "target": "config:apps/extension/manifest.json",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/extension/README.md",
+      "target": "file:apps/extension/src/save.ts",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/extension/README.md",
+      "target": "file:apps/extension/src/api.ts",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/extension/README.md",
+      "target": "config:apps/extension/package.json",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

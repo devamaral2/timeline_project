@@ -1,0 +1,399 @@
+{
+  "nodes": [
+    {
+      "id": "file:design system/Criar conta · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (Criar conta · desktop · Névoa)",
+      "summary": "Bundle minificado e gerado do runtime `dc-runtime` que renderiza templates `<x-dc>` com React dentro da página exportada do mockup \"Criar conta · desktop · Névoa\". É código de infraestrutura do export visual: não deve ser editado nem copiado para o app; existe apenas para a referência abrir no navegador.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Criar conta · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Detalhe do evento · anatomia-html/Detalhe-Anatomia.dc.html",
+      "type": "file",
+      "name": "Detalhe-Anatomia.dc.html",
+      "summary": "Artboard de referência que decompõe a anatomia da tela de detalhe do evento, mostrando as partes do layout e os valores exatos de cor, tipografia e espaçamento em estilos inline. Serve como especificação visual para implementar o detalhe no app, não como código de produção.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "reference", "desktop-layout"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe do evento · anatomia-html/Detalhe-Anatomia.dc.html"
+    },
+    {
+      "id": "document:design system/Detalhe do evento · anatomia-html/README.md",
+      "type": "document",
+      "name": "README — Detalhe do evento · anatomia",
+      "summary": "Explica que a pasta é um mockup exportado de uma ferramenta visual e deve ser tratado como referência (valores de design), não como código. Lista o artboard, os assets e o runtime, e ensina como visualizar o export.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe do evento · anatomia-html/README.md"
+    },
+    {
+      "id": "file:design system/Detalhe do evento · anatomia-html/support.js",
+      "type": "file",
+      "name": "support.js (Detalhe do evento · anatomia)",
+      "summary": "Cópia minificada do runtime `dc-runtime` necessária para o artboard de anatomia do detalhe do evento ser renderizado no navegador. Gerado por build, sem lógica de domínio do projeto.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe do evento · anatomia-html/support.js"
+    },
+    {
+      "id": "file:design system/Detalhe · refeição · celular · Névoa-html/Detalhe-Refeicao-Celular-Nevoa.dc.html",
+      "type": "file",
+      "name": "Detalhe-Refeicao-Celular-Nevoa.dc.html",
+      "summary": "Artboard mobile (tema Névoa) da tela de detalhe de uma refeição, com cabeçalho do evento, situação realizada/não realizada, notas e valores de nutrição. É a referência visual a ser reproduzida na tela de detalhe do app.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "mobile-layout", "reference"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · refeição · celular · Névoa-html/Detalhe-Refeicao-Celular-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Detalhe · refeição · celular · Névoa-html/README.md",
+      "type": "document",
+      "name": "README — Detalhe · refeição · celular · Névoa",
+      "summary": "Nota de contexto do export visual da tela de detalhe de refeição no celular: avisa que o HTML é referência de design, descreve os arquivos da pasta e como abrir o mockup.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · refeição · celular · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Detalhe · refeição · celular · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (Detalhe · refeição · celular · Névoa)",
+      "summary": "Runtime `dc-runtime` minificado que monta o artboard de detalhe de refeição (mobile, Névoa) com React. Artefato de export, sem dependência do código do monorepo.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · refeição · celular · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Detalhe · sono · celular · Noite-html/Detalhe-Sono-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Detalhe-Sono-Celular-Noite.dc.html",
+      "summary": "Artboard de 390×844 (tema Noite) do detalhe de uma noite de sono: horários, duração, pontuação, tempo registrado e link para as notas. Define o padrão visual dessa tela no celular.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "mobile-layout", "dark-theme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · sono · celular · Noite-html/Detalhe-Sono-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Detalhe · sono · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README — Detalhe · sono · celular · Noite",
+      "summary": "Documenta o export do mockup de detalhe de sono no celular e reforça a regra de tratá-lo como referência de design em vez de código copiável.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · sono · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Detalhe · sono · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (Detalhe · sono · celular · Noite)",
+      "summary": "Bundle gerado do runtime de Design Component que faz o artboard de detalhe de sono (mobile, Noite) renderizar no navegador. Código vendorizado, não faz parte da aplicação.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · sono · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Detalhe · treino · celular · Noite-html/Detalhe-Treino-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Detalhe-Treino-Celular-Noite.dc.html",
+      "summary": "Artboard mobile no tema Noite com o detalhe de um treino: cabeçalho do evento, status de realização, métricas do treino e notas. Referência visual para a tela de detalhe de treino no app.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "mobile-layout", "dark-theme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · treino · celular · Noite-html/Detalhe-Treino-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Detalhe · treino · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README — Detalhe · treino · celular · Noite",
+      "summary": "Explica o conteúdo do export do detalhe de treino (celular, Noite) e como visualizá-lo, deixando claro que os valores são especificação de design.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · treino · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Detalhe · treino · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (Detalhe · treino · celular · Noite)",
+      "summary": "Runtime minificado do export visual que renderiza o artboard de detalhe de treino no celular com React. Artefato gerado, mantido apenas para abrir o mockup.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · treino · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Detalhe · treino · desktop · Névoa-html/Detalhe-Treino-Desktop.dc.html",
+      "type": "file",
+      "name": "Detalhe-Treino-Desktop.dc.html",
+      "summary": "Artboard desktop (tema Névoa) do detalhe de treino, dispondo métricas, notas e ações na largura ampla. Complementa a versão mobile como referência de layout responsivo.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "desktop-layout", "reference"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · treino · desktop · Névoa-html/Detalhe-Treino-Desktop.dc.html"
+    },
+    {
+      "id": "document:design system/Detalhe · treino · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README — Detalhe · treino · desktop · Névoa",
+      "summary": "Descreve o export do mockup de detalhe de treino em desktop, incluindo a lista de arquivos enviados (`assets/`) e as instruções de visualização.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · treino · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Detalhe · treino · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (Detalhe · treino · desktop · Névoa)",
+      "summary": "Cópia gerada do runtime de Design Component usada pelo artboard desktop de detalhe de treino. Não contém lógica do produto.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Detalhe · treino · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Entrar · celular · Noite-html/Login-Celular-Noite.dc.html",
+      "type": "file",
+      "name": "Login-Celular-Noite.dc.html",
+      "summary": "Artboard de login no celular com o tema Noite: campos de credenciais, ações e estados de erro/entrada. É a referência visual da tela de entrar na versão mobile.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "mobile-layout", "authentication"],
+      "complexity": "simple",
+      "filePath": "design system/Entrar · celular · Noite-html/Login-Celular-Noite.dc.html"
+    },
+    {
+      "id": "document:design system/Entrar · celular · Noite-html/README.md",
+      "type": "document",
+      "name": "README — Entrar · celular · Noite",
+      "summary": "Contextualiza o export do mockup de login mobile: aponta o artboard como especificação de valores visuais, lista os assets enviados e explica como abrir a página.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Entrar · celular · Noite-html/README.md"
+    },
+    {
+      "id": "file:design system/Entrar · celular · Noite-html/support.js",
+      "type": "file",
+      "name": "support.js (Entrar · celular · Noite)",
+      "summary": "Bundle minificado do runtime `dc-runtime` que executa o artboard de login mobile no navegador. Código gerado pelo export visual.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Entrar · celular · Noite-html/support.js"
+    },
+    {
+      "id": "file:design system/Entrar · desktop · Névoa-html/Login-Desktop-Nevoa.dc.html",
+      "type": "file",
+      "name": "Login-Desktop-Nevoa.dc.html",
+      "summary": "Artboard de login em desktop no tema Névoa, com o formulário de acesso e os estados de validação na composição de duas colunas. Serve de referência para a tela de entrar no web.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "desktop-layout", "authentication"],
+      "complexity": "simple",
+      "filePath": "design system/Entrar · desktop · Névoa-html/Login-Desktop-Nevoa.dc.html"
+    },
+    {
+      "id": "document:design system/Entrar · desktop · Névoa-html/README.md",
+      "type": "document",
+      "name": "README — Entrar · desktop · Névoa",
+      "summary": "Guia curto do export do login desktop: explica que o HTML é mockup de referência, o que cada arquivo faz e como visualizá-lo.",
+      "tags": ["documentation", "design-reference", "design-mockup", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Entrar · desktop · Névoa-html/README.md"
+    },
+    {
+      "id": "file:design system/Entrar · desktop · Névoa-html/support.js",
+      "type": "file",
+      "name": "support.js (Entrar · desktop · Névoa)",
+      "summary": "Runtime gerado responsável por renderizar o artboard de login desktop (Névoa) via React no navegador. Sem relação de build com o app.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Entrar · desktop · Névoa-html/support.js"
+    },
+    {
+      "id": "file:design system/Integração no timeline_project-html/Integracao.dc.html",
+      "type": "file",
+      "name": "Integracao.dc.html",
+      "summary": "Artboard grande (1440×4040) que documenta visualmente como o design system \"Síntese\" se integra ao timeline_project: nomes de tokens preservados, troca de valores e regra de precedência quando app e Síntese divergem. Funciona como prancha de apresentação da estratégia de adoção do design.",
+      "tags": ["design-mockup", "artboard", "inline-styles", "design-system", "documentation"],
+      "complexity": "moderate",
+      "filePath": "design system/Integração no timeline_project-html/Integracao.dc.html"
+    },
+    {
+      "id": "document:design system/Integração no timeline_project-html/README.md",
+      "type": "document",
+      "name": "README — Integração no timeline_project",
+      "summary": "Detalha a prancha de integração do design system: o que é o artboard, onde estão os valores a replicar (estilos inline e bloco `<helmet>`), os assets enviados e o runtime que o renderiza.",
+      "tags": ["documentation", "design-reference", "design-system", "readme"],
+      "complexity": "simple",
+      "filePath": "design system/Integração no timeline_project-html/README.md"
+    },
+    {
+      "id": "file:design system/Integração no timeline_project-html/support.js",
+      "type": "file",
+      "name": "support.js (Integração no timeline_project)",
+      "summary": "Runtime de Design Component minificado que monta a prancha de integração do design system no navegador, junto com React e React DOM vendorizados.",
+      "tags": ["vendored-runtime", "generated-code", "design-mockup", "react", "browser-runtime"],
+      "complexity": "simple",
+      "filePath": "design system/Integração no timeline_project-html/support.js"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:design system/Detalhe do evento · anatomia-html/README.md",
+      "target": "file:design system/Detalhe do evento · anatomia-html/Detalhe-Anatomia.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe do evento · anatomia-html/README.md",
+      "target": "file:design system/Detalhe do evento · anatomia-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Detalhe do evento · anatomia-html/Detalhe-Anatomia.dc.html",
+      "target": "file:design system/Detalhe do evento · anatomia-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · refeição · celular · Névoa-html/README.md",
+      "target": "file:design system/Detalhe · refeição · celular · Névoa-html/Detalhe-Refeicao-Celular-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · refeição · celular · Névoa-html/README.md",
+      "target": "file:design system/Detalhe · refeição · celular · Névoa-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Detalhe · refeição · celular · Névoa-html/Detalhe-Refeicao-Celular-Nevoa.dc.html",
+      "target": "file:design system/Detalhe · refeição · celular · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · sono · celular · Noite-html/README.md",
+      "target": "file:design system/Detalhe · sono · celular · Noite-html/Detalhe-Sono-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · sono · celular · Noite-html/README.md",
+      "target": "file:design system/Detalhe · sono · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Detalhe · sono · celular · Noite-html/Detalhe-Sono-Celular-Noite.dc.html",
+      "target": "file:design system/Detalhe · sono · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · treino · celular · Noite-html/README.md",
+      "target": "file:design system/Detalhe · treino · celular · Noite-html/Detalhe-Treino-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · treino · celular · Noite-html/README.md",
+      "target": "file:design system/Detalhe · treino · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Detalhe · treino · celular · Noite-html/Detalhe-Treino-Celular-Noite.dc.html",
+      "target": "file:design system/Detalhe · treino · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · treino · desktop · Névoa-html/README.md",
+      "target": "file:design system/Detalhe · treino · desktop · Névoa-html/Detalhe-Treino-Desktop.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Detalhe · treino · desktop · Névoa-html/README.md",
+      "target": "file:design system/Detalhe · treino · desktop · Névoa-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Detalhe · treino · desktop · Névoa-html/Detalhe-Treino-Desktop.dc.html",
+      "target": "file:design system/Detalhe · treino · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Entrar · celular · Noite-html/README.md",
+      "target": "file:design system/Entrar · celular · Noite-html/Login-Celular-Noite.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Entrar · celular · Noite-html/README.md",
+      "target": "file:design system/Entrar · celular · Noite-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Entrar · celular · Noite-html/Login-Celular-Noite.dc.html",
+      "target": "file:design system/Entrar · celular · Noite-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Entrar · desktop · Névoa-html/README.md",
+      "target": "file:design system/Entrar · desktop · Névoa-html/Login-Desktop-Nevoa.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Entrar · desktop · Névoa-html/README.md",
+      "target": "file:design system/Entrar · desktop · Névoa-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Entrar · desktop · Névoa-html/Login-Desktop-Nevoa.dc.html",
+      "target": "file:design system/Entrar · desktop · Névoa-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Integração no timeline_project-html/README.md",
+      "target": "file:design system/Integração no timeline_project-html/Integracao.dc.html",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:design system/Integração no timeline_project-html/README.md",
+      "target": "file:design system/Integração no timeline_project-html/support.js",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:design system/Integração no timeline_project-html/Integracao.dc.html",
+      "target": "file:design system/Integração no timeline_project-html/support.js",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

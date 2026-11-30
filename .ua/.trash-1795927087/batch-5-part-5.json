@@ -1,0 +1,1053 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "type": "file",
+      "name": "SearchScreen.kt",
+      "summary": "Pesquisa dentro do painel do chat: campo redondo no topo e lista de tarefas e artefatos, com os estados de busca, falha e nenhum resultado.",
+      "tags": [
+        "compose",
+        "search",
+        "chat",
+        "screen",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:SearchScreen",
+      "type": "function",
+      "name": "SearchScreen",
+      "summary": "Entrada da pesquisa, com ViewModel, argumento de abertura e navegação de volta.",
+      "tags": [
+        "search",
+        "screen",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        69,
+        80
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:SearchContent",
+      "type": "function",
+      "name": "SearchContent",
+      "summary": "Conteúdo da pesquisa com cabeçalho, resultados e rodapé de estado.",
+      "tags": [
+        "search",
+        "screen",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        82,
+        119
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:Header",
+      "type": "function",
+      "name": "Header",
+      "summary": "Campo de busca redondo com o voltar para o chat.",
+      "tags": [
+        "search",
+        "header",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        121,
+        180
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:ResultRow",
+      "type": "function",
+      "name": "ResultRow",
+      "summary": "Linha de resultado com a legenda do tipo e abertura do detalhe.",
+      "tags": [
+        "search",
+        "list",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        182,
+        219
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "type": "file",
+      "name": "SearchViewModel.kt",
+      "summary": "ViewModel Hilt da pesquisa do chat: busca tarefas e artefatos na API com espera depois da última tecla, tarefas primeiro, descartando respostas antigas.",
+      "tags": [
+        "viewmodel",
+        "search",
+        "hilt",
+        "debounce",
+        "state"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:SearchViewModel",
+      "type": "class",
+      "name": "SearchViewModel",
+      "summary": "ViewModel da pesquisa, apoiado no `EntityPickerController` para o debounce e a ordem dos resultados.",
+      "tags": [
+        "viewmodel",
+        "search",
+        "picker"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        51,
+        78
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:SearchResult",
+      "type": "class",
+      "name": "SearchResult",
+      "summary": "Resultado da pesquisa: uma tarefa ou um artefato, cada um abrindo o próprio detalhe.",
+      "tags": [
+        "data-model",
+        "search",
+        "result"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        20,
+        34
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:searchKindLabel",
+      "type": "function",
+      "name": "searchKindLabel",
+      "summary": "Legenda da linha do resultado (\"Tarefa\" ou \"Artefato · tipo\").",
+      "tags": [
+        "search",
+        "label",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        37,
+        41
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:searchBoth",
+      "type": "function",
+      "name": "searchBoth",
+      "summary": "Busca tarefas e artefatos e junta os resultados com as tarefas primeiro.",
+      "tags": [
+        "search",
+        "api",
+        "results"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        68,
+        73
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "type": "file",
+      "name": "SettingsScreen.kt",
+      "summary": "Tela de configurações aberta pelo `/configuracoes`: interruptor de tema claro/escuro, o assistente do celular e o \"Sair da conta\".",
+      "tags": [
+        "compose",
+        "settings",
+        "screen",
+        "theme",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsScreen",
+      "type": "function",
+      "name": "SettingsScreen",
+      "summary": "Entrada das configurações, com o tema ativo e o papel do assistente do celular.",
+      "tags": [
+        "settings",
+        "screen",
+        "theme"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        50,
+        71
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsContent",
+      "type": "function",
+      "name": "SettingsContent",
+      "summary": "Conteúdo das configurações com as linhas de tema, assistente e saída da conta.",
+      "tags": [
+        "settings",
+        "screen",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        73,
+        133
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsRow",
+      "type": "function",
+      "name": "SettingsRow",
+      "summary": "Linha de configuração com ícone, rótulo, estado habilitado e ação.",
+      "tags": [
+        "settings",
+        "row",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        135,
+        158
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "type": "file",
+      "name": "SettingsViewModel.kt",
+      "summary": "ViewModel Hilt das configurações: expõe a escolha de tema e o estado da sessão e executa o \"Sair da conta\" limpando os lembretes.",
+      "tags": [
+        "viewmodel",
+        "settings",
+        "session",
+        "theme",
+        "hilt"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:SettingsViewModel",
+      "type": "class",
+      "name": "SettingsViewModel",
+      "summary": "ViewModel de configurações que combina tema, sessão e o estado de saída.",
+      "tags": [
+        "viewmodel",
+        "settings",
+        "session"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        33,
+        81
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:SettingsUiState",
+      "type": "class",
+      "name": "SettingsUiState",
+      "summary": "Estado das configurações: escolha de tema, sessão ativa e saída em andamento.",
+      "tags": [
+        "state",
+        "settings",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        30
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:signOut",
+      "type": "function",
+      "name": "signOut",
+      "summary": "Sai da conta, limpando lembretes e sessão e tratando a falha.",
+      "tags": [
+        "settings",
+        "session",
+        "signout"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        61,
+        80
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "type": "file",
+      "name": "AgentButton.kt",
+      "summary": "Botão do agente na ponta da barra inferior: o aro sobre o fundo da dock, o robô que acompanha o chat fechado e o X que fecha o chat aberto.",
+      "tags": [
+        "compose",
+        "shell",
+        "chat",
+        "button",
+        "animation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt:AgentButton",
+      "type": "function",
+      "name": "AgentButton",
+      "summary": "Botão do agente com aro e estado do bot, fora da dock.",
+      "tags": [
+        "shell",
+        "button",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        43,
+        66
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt:AgentCore",
+      "type": "function",
+      "name": "AgentCore",
+      "summary": "Disco do botão: robô, X de fechar e as transições de entrada e saída do voo.",
+      "tags": [
+        "shell",
+        "button",
+        "animation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        80,
+        127
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "type": "file",
+      "name": "BottomBar.kt",
+      "summary": "Barra inferior flutuante com as três seções e o círculo do agente, incluindo o menu da seção que cresce por cima das abas quando se toca na aba atual.",
+      "tags": [
+        "compose",
+        "shell",
+        "navigation",
+        "dock",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:BraidBottomBar",
+      "type": "function",
+      "name": "BraidBottomBar",
+      "summary": "Barra inferior completa com a dock, o botão do agente e o menu da seção.",
+      "tags": [
+        "shell",
+        "dock",
+        "navigation"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        97,
+        153
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:Dock",
+      "type": "function",
+      "name": "Dock",
+      "summary": "Dock com as abas, o menu acima delas e a pílula da seção atual.",
+      "tags": [
+        "shell",
+        "dock",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        155,
+        209
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:DockTab",
+      "type": "function",
+      "name": "DockTab",
+      "summary": "Aba da dock com ícone, rótulo da seção atual e ponto de filtro.",
+      "tags": [
+        "shell",
+        "tab",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        227,
+        299
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:MainTab",
+      "type": "class",
+      "name": "MainTab",
+      "summary": "As três seções do app com rótulo e ícone, na ordem da barra inferior.",
+      "tags": [
+        "navigation",
+        "enum",
+        "shell"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        64,
+        71
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "type": "file",
+      "name": "ExecutionDrawer.kt",
+      "summary": "Gaveta de execução presa acima da barra de navegação nas três abas: mostra o que os agentes estão fazendo em uma linha, três ou todas, reservando altura nas telas.",
+      "tags": [
+        "compose",
+        "shell",
+        "execution",
+        "agents",
+        "ui"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:ExecutionDrawer",
+      "type": "function",
+      "name": "ExecutionDrawer",
+      "summary": "Gaveta de execução com as três alturas, o fade quando escondida e a reserva animada.",
+      "tags": [
+        "execution",
+        "drawer",
+        "shell"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        83,
+        131
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:Bar",
+      "type": "function",
+      "name": "Bar",
+      "summary": "Corpo da gaveta com o cabeçalho e a lista de execuções.",
+      "tags": [
+        "execution",
+        "drawer",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        139,
+        182
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:Header",
+      "type": "function",
+      "name": "Header",
+      "summary": "Cabeçalho da gaveta com título, contagem e a alternância entre três e todas.",
+      "tags": [
+        "execution",
+        "header",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        185,
+        248
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:RunRow",
+      "type": "function",
+      "name": "RunRow",
+      "summary": "Linha de uma execução com a tarefa, o status do agente e o tempo.",
+      "tags": [
+        "execution",
+        "list",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        261,
+        372
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "type": "file",
+      "name": "ExecutionDrawerLayout.kt",
+      "summary": "Medidas puras da gaveta de execução (linhas, cabeçalho, bordas e fração máxima da tela) e o estado da altura que cada tela reserva para ela.",
+      "tags": [
+        "layout",
+        "metrics",
+        "shell",
+        "execution",
+        "dp"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt:ExecutionDrawerLayout",
+      "type": "class",
+      "name": "ExecutionDrawerLayout",
+      "summary": "Objeto com as medidas da gaveta e as funções de altura, rolagem e reserva por tela.",
+      "tags": [
+        "layout",
+        "metrics",
+        "execution"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        16,
+        76
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt:ExecutionReserve",
+      "type": "class",
+      "name": "ExecutionReserve",
+      "summary": "Altura reservada pela gaveta, animada junto com ela e lida na fase de layout.",
+      "tags": [
+        "layout",
+        "state",
+        "execution"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        82,
+        85
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:SearchScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:SearchScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:SearchContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:SearchContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:Header",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:Header",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:ResultRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt:ResultRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:SearchViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:SearchViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:SearchResult",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:SearchResult",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:searchKindLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:searchKindLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:searchBoth",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt:searchBoth",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt:SettingsRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:SettingsViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:SettingsViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:SettingsUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:SettingsUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:signOut",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt:signOut",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt:AgentButton",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt:AgentButton",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt:AgentCore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt:AgentCore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:BraidBottomBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:BraidBottomBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:Dock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:Dock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:DockTab",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:DockTab",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:MainTab",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt:MainTab",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:ExecutionDrawer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:ExecutionDrawer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:Bar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:Bar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:Header",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:Header",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:RunRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt:RunRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt:ExecutionDrawerLayout",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt:ExecutionDrawerLayout",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt:ExecutionReserve",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerLayout.kt:ExecutionReserve",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/Artifact.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/artifact/ArtifactRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/search/SearchViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/picker/EntityPickerController.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/settings/SettingsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderSync.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/AgentButton.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/BottomBar.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/ProjectMark.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawer.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

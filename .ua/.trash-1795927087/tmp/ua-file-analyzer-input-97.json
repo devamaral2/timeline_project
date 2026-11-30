@@ -1,0 +1,28 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/gradle.properties",
+      "language": "properties",
+      "sizeLines": 15,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/gradlew.bat",
+      "language": "batch",
+      "sizeLines": 87,
+      "fileCategory": "script"
+    },
+    {
+      "path": "apps/mobile/package.json",
+      "language": "json",
+      "sizeLines": 12,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/gradle.properties": [],
+    "apps/mobile/gradlew.bat": [],
+    "apps/mobile/package.json": []
+  }
+}

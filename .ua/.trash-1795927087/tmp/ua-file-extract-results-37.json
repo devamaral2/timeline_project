@@ -1,0 +1,2874 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 28,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 28,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 28,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/api-core/tasks/request-clock.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "functions": [
+        {
+          "name": "requestClock",
+          "startLine": 4,
+          "endLine": 7,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "requestClock",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requestClock",
+          "callee": "getCurrentJob",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/agent-status.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 218,
+      "nonEmptyLines": 197,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/agent-status.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 171,
+      "nonEmptyLines": 144,
+      "functions": [
+        {
+          "name": "isIn",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "group",
+            "status"
+          ]
+        },
+        {
+          "name": "isOpenAgentStatus",
+          "startLine": 27,
+          "endLine": 29,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isInProgressAgentStatus",
+          "startLine": 31,
+          "endLine": 33,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isFinalAgentStatus",
+          "startLine": 35,
+          "endLine": 37,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isSuccessAgentStatus",
+          "startLine": 39,
+          "endLine": 41,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isInterruptedAgentStatus",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isCancelledAgentStatus",
+          "startLine": 47,
+          "endLine": 49,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isTurnAgentStatus",
+          "startLine": 54,
+          "endLine": 56,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "canTransitionAgentStatus",
+          "startLine": 76,
+          "endLine": 78,
+          "params": [
+            "from",
+            "to"
+          ]
+        },
+        {
+          "name": "agentStatusesBefore",
+          "startLine": 81,
+          "endLine": 83,
+          "params": [
+            "to"
+          ]
+        },
+        {
+          "name": "startStatusOf",
+          "startLine": 92,
+          "endLine": 94,
+          "params": [
+            "route"
+          ]
+        },
+        {
+          "name": "stoppedStatusOf",
+          "startLine": 104,
+          "endLine": 106,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "isChatKind",
+          "startLine": 128,
+          "endLine": 130,
+          "params": [
+            "kind"
+          ]
+        },
+        {
+          "name": "reviewFlagsOf",
+          "startLine": 143,
+          "endLine": 145,
+          "params": [
+            "choice"
+          ]
+        },
+        {
+          "name": "reviewChoiceOf",
+          "startLine": 148,
+          "endLine": 151,
+          "params": [
+            "flags"
+          ]
+        },
+        {
+          "name": "situationOnClose",
+          "startLine": 164,
+          "endLine": 169,
+          "params": [
+            "kind",
+            "status",
+            "skipReview",
+            "bookmarked"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "OPEN_AGENT_STATUSES",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "IN_PROGRESS_AGENT_STATUSES",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "FINAL_AGENT_STATUSES",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "SUCCESS_AGENT_STATUSES",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "INTERRUPTED_AGENT_STATUSES",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "CANCELLED_AGENT_STATUSES",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "isOpenAgentStatus",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "isInProgressAgentStatus",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "isFinalAgentStatus",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "isSuccessAgentStatus",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "isInterruptedAgentStatus",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "isCancelledAgentStatus",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "TURN_AGENT_STATUSES",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "isTurnAgentStatus",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "canTransitionAgentStatus",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "agentStatusesBefore",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "CHAT_REOPENABLE_AGENT_STATUSES",
+          "line": 89,
+          "isDefault": false
+        },
+        {
+          "name": "startStatusOf",
+          "line": 92,
+          "isDefault": false
+        },
+        {
+          "name": "STOPPABLE_RUNNING_STATUS",
+          "line": 100,
+          "isDefault": false
+        },
+        {
+          "name": "STOPPED_FROM_RUNNING",
+          "line": 101,
+          "isDefault": false
+        },
+        {
+          "name": "STOPPED_BEFORE_RUNNING",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "stoppedStatusOf",
+          "line": 104,
+          "isDefault": false
+        },
+        {
+          "name": "REVIEW_SITUATION_ON_CLOSE",
+          "line": 113,
+          "isDefault": false
+        },
+        {
+          "name": "REVIEW_SITUATION_WHEN_SKIPPED",
+          "line": 125,
+          "isDefault": false
+        },
+        {
+          "name": "isChatKind",
+          "line": 128,
+          "isDefault": false
+        },
+        {
+          "name": "REVIEW_SITUATION_WHEN_BOOKMARKED",
+          "line": 133,
+          "isDefault": false
+        },
+        {
+          "name": "reviewFlagsOf",
+          "line": 143,
+          "isDefault": false
+        },
+        {
+          "name": "reviewChoiceOf",
+          "line": 148,
+          "isDefault": false
+        },
+        {
+          "name": "situationOnClose",
+          "line": 164,
+          "isDefault": false
+        },
+        {
+          "name": "acceptsSituation",
+          "line": 171,
+          "isDefault": false
+        },
+        {
+          "name": "KINDS_WITHOUT_SITUATION",
+          "line": 171,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isIn",
+          "callee": "group.includes",
+          "lineNumber": 24
+        },
+        {
+          "caller": "isOpenAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 28
+        },
+        {
+          "caller": "isInProgressAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 32
+        },
+        {
+          "caller": "isFinalAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 36
+        },
+        {
+          "caller": "isSuccessAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 40
+        },
+        {
+          "caller": "isInterruptedAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 44
+        },
+        {
+          "caller": "isCancelledAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 48
+        },
+        {
+          "caller": "isTurnAgentStatus",
+          "callee": "isIn",
+          "lineNumber": 55
+        },
+        {
+          "caller": "canTransitionAgentStatus",
+          "callee": "TRANSITIONS[from].includes",
+          "lineNumber": 77
+        },
+        {
+          "caller": "agentStatusesBefore",
+          "callee": "(Object.keys(TRANSITIONS) as AgentTaskStatus[]).filter",
+          "lineNumber": 82
+        },
+        {
+          "caller": "agentStatusesBefore",
+          "callee": "Object.keys",
+          "lineNumber": 82
+        },
+        {
+          "caller": "agentStatusesBefore",
+          "callee": "TRANSITIONS[from].includes",
+          "lineNumber": 82
+        },
+        {
+          "caller": "situationOnClose",
+          "callee": "(KINDS_WITHOUT_SITUATION as readonly string[]).includes",
+          "lineNumber": 165
+        },
+        {
+          "caller": "situationOnClose",
+          "callee": "isChatKind",
+          "lineNumber": 166
+        },
+        {
+          "caller": "situationOnClose",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 168
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 31,
+        "functionCount": 16,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/artifacts/ports/artifact-task-link-query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 19,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/sets.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 92,
+      "nonEmptyLines": 81,
+      "exports": [
+        {
+          "name": "ACTORS",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "HUMAN_KINDS",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "AGENT_KINDS",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "TASK_KINDS",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "OFF_AGENDA_KINDS",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "AGENDA_KINDS",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "HUMAN_STATUSES",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "AGENT_STATUSES",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "TASK_STATUSES",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "SITUATIONS",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "PRIORITIES",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "ENTRY_KINDS",
+          "line": 59,
+          "isDefault": false
+        },
+        {
+          "name": "ENTRY_ROLES",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "ARTIFACT_TYPES",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "GLOBAL_ARTIFACT_TYPES",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "TASK_TASK_RELATIONS",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "SUBTASK_RELATION",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "TASK_ARTIFACT_RELATIONS",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "ARTIFACT_ARTIFACT_RELATIONS",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "JOB_STATUSES",
+          "line": 74,
+          "isDefault": false
+        },
+        {
+          "name": "RECURRENCE_FREQS",
+          "line": 76,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 21,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-project/set-conversation-project.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 80,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "run",
+          "startLine": 16,
+          "endLine": 16,
+          "params": [
+            "text",
+            "params"
+          ]
+        },
+        {
+          "name": "project",
+          "startLine": 26,
+          "endLine": 30,
+          "params": [
+            "name",
+            "userId"
+          ]
+        },
+        {
+          "name": "conversation",
+          "startLine": 32,
+          "endLine": 37,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "projectNameOf",
+          "startLine": 39,
+          "endLine": 39,
+          "params": [
+            "id"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "ctx.db.execute",
+          "lineNumber": 16
+        },
+        {
+          "caller": "run",
+          "callee": "sql.unsafe",
+          "lineNumber": 16
+        },
+        {
+          "caller": "project",
+          "callee": "ulid",
+          "lineNumber": 27
+        },
+        {
+          "caller": "project",
+          "callee": "run",
+          "lineNumber": 28
+        },
+        {
+          "caller": "conversation",
+          "callee": "store.start",
+          "lineNumber": 33
+        },
+        {
+          "caller": "conversation",
+          "callee": "ulid",
+          "lineNumber": 34
+        },
+        {
+          "caller": "projectNameOf",
+          "callee": "store.find",
+          "lineNumber": 39
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 190,
+      "nonEmptyLines": 151,
+      "functions": [
+        {
+          "name": "run",
+          "startLine": 16,
+          "endLine": 16,
+          "params": [
+            "text",
+            "params"
+          ]
+        },
+        {
+          "name": "conversation",
+          "startLine": 26,
+          "endLine": 31,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "rowOf",
+          "startLine": 33,
+          "endLine": 34,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "finishTurn",
+          "startLine": 37,
+          "endLine": 40,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "nextTurn",
+          "startLine": 116,
+          "endLine": 118,
+          "params": [
+            "id",
+            "text"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "ctx.db.execute",
+          "lineNumber": 16
+        },
+        {
+          "caller": "run",
+          "callee": "sql.unsafe",
+          "lineNumber": 16
+        },
+        {
+          "caller": "conversation",
+          "callee": "store.start",
+          "lineNumber": 27
+        },
+        {
+          "caller": "conversation",
+          "callee": "ulid",
+          "lineNumber": 28
+        },
+        {
+          "caller": "rowOf",
+          "callee": "run",
+          "lineNumber": 33
+        },
+        {
+          "caller": "finishTurn",
+          "callee": "run",
+          "lineNumber": 38
+        },
+        {
+          "caller": "finishTurn",
+          "callee": "store.finish",
+          "lineNumber": 39
+        },
+        {
+          "caller": "nextTurn",
+          "callee": "store.start",
+          "lineNumber": 117
+        },
+        {
+          "caller": "nextTurn",
+          "callee": "ulid",
+          "lineNumber": 117
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/baseline/api-http-baseline.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 534,
+      "nonEmptyLines": 456,
+      "functions": [
+        {
+          "name": "sessionHeaders",
+          "startLine": 23,
+          "endLine": 27,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "deviceHeaders",
+          "startLine": 29,
+          "endLine": 34,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "call",
+          "startLine": 49,
+          "endLine": 62,
+          "params": [
+            "method",
+            "path",
+            "options"
+          ]
+        },
+        {
+          "name": "concrete",
+          "startLine": 64,
+          "endLine": 64,
+          "params": [
+            "path"
+          ]
+        },
+        {
+          "name": "newUser",
+          "startLine": 67,
+          "endLine": 67,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "call",
+          "callee": "JSON.stringify",
+          "lineNumber": 51
+        },
+        {
+          "caller": "call",
+          "callee": "fetch",
+          "lineNumber": 53
+        },
+        {
+          "caller": "call",
+          "callee": "response.text",
+          "lineNumber": 54
+        },
+        {
+          "caller": "call",
+          "callee": "JSON.parse",
+          "lineNumber": 57
+        },
+        {
+          "caller": "concrete",
+          "callee": "path.replace",
+          "lineNumber": 64
+        },
+        {
+          "caller": "newUser",
+          "callee": "randomUUID",
+          "lineNumber": 67
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/baseline/api-http-operations.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 40,
+      "nonEmptyLines": 34,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/baseline/api-http-operations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 91,
+      "nonEmptyLines": 77,
+      "functions": [
+        {
+          "name": "operationKey",
+          "startLine": 84,
+          "endLine": 86,
+          "params": [
+            "operation"
+          ]
+        },
+        {
+          "name": "concretePath",
+          "startLine": 89,
+          "endLine": 91,
+          "params": [
+            "path",
+            "params"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "API_HTTP_OPERATIONS",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "API_PUBLIC_PATHS",
+          "line": 79,
+          "isDefault": false
+        },
+        {
+          "name": "operationKey",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "concretePath",
+          "line": 89,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "concretePath",
+          "callee": "path.replace",
+          "lineNumber": 90
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/fastify-http-compatibility.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 387,
+      "nonEmptyLines": 323,
+      "functions": [
+        {
+          "name": "session",
+          "startLine": 23,
+          "endLine": 27,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "call",
+          "startLine": 36,
+          "endLine": 49,
+          "params": [
+            "method",
+            "path",
+            "options"
+          ]
+        },
+        {
+          "name": "newUser",
+          "startLine": 51,
+          "endLine": 51,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "call",
+          "callee": "JSON.stringify",
+          "lineNumber": 38
+        },
+        {
+          "caller": "call",
+          "callee": "fetch",
+          "lineNumber": 40
+        },
+        {
+          "caller": "call",
+          "callee": "response.text",
+          "lineNumber": 41
+        },
+        {
+          "caller": "call",
+          "callee": "JSON.parse",
+          "lineNumber": 44
+        },
+        {
+          "caller": "newUser",
+          "callee": "randomUUID",
+          "lineNumber": 51
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/fastify-reading-transcription.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 271,
+      "nonEmptyLines": 233,
+      "functions": [
+        {
+          "name": "session",
+          "startLine": 19,
+          "endLine": 23,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "device",
+          "startLine": 25,
+          "endLine": 30,
+          "params": [
+            "userId",
+            "permissions"
+          ]
+        },
+        {
+          "name": "newUser",
+          "startLine": 32,
+          "endLine": 32,
+          "params": []
+        },
+        {
+          "name": "call",
+          "startLine": 41,
+          "endLine": 58,
+          "params": [
+            "method",
+            "path",
+            "options"
+          ]
+        },
+        {
+          "name": "jobOf",
+          "startLine": 94,
+          "endLine": 98,
+          "params": [
+            "taskId",
+            "kind"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "newUser",
+          "callee": "randomUUID",
+          "lineNumber": 32
+        },
+        {
+          "caller": "call",
+          "callee": "JSON.stringify",
+          "lineNumber": 47
+        },
+        {
+          "caller": "call",
+          "callee": "fetch",
+          "lineNumber": 49
+        },
+        {
+          "caller": "call",
+          "callee": "response.text",
+          "lineNumber": 50
+        },
+        {
+          "caller": "call",
+          "callee": "JSON.parse",
+          "lineNumber": 53
+        },
+        {
+          "caller": "jobOf",
+          "callee": "await ctx.query",
+          "lineNumber": 95
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/http/fastify-requests.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 171,
+      "nonEmptyLines": 146,
+      "functions": [
+        {
+          "name": "session",
+          "startLine": 18,
+          "endLine": 22,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "newUser",
+          "startLine": 24,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "call",
+          "startLine": 33,
+          "endLine": 50,
+          "params": [
+            "method",
+            "path",
+            "options"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "newUser",
+          "callee": "randomUUID",
+          "lineNumber": 24
+        },
+        {
+          "caller": "call",
+          "callee": "JSON.stringify",
+          "lineNumber": 39
+        },
+        {
+          "caller": "call",
+          "callee": "fetch",
+          "lineNumber": 41
+        },
+        {
+          "caller": "call",
+          "callee": "response.text",
+          "lineNumber": 42
+        },
+        {
+          "caller": "call",
+          "callee": "JSON.parse",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/jobs/job-context.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 68,
+      "nonEmptyLines": 60,
+      "functions": [
+        {
+          "name": "getCurrentJob",
+          "startLine": 36,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "completeCurrentJob",
+          "startLine": 46,
+          "endLine": 56,
+          "params": [
+            "tx"
+          ]
+        },
+        {
+          "name": "enqueueJobInTransaction",
+          "startLine": 59,
+          "endLine": 68,
+          "params": [
+            "tx",
+            "input"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "jobContext",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "getCurrentJob",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "completeCurrentJob",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "enqueueJobInTransaction",
+          "line": 59,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "getCurrentJob",
+          "callee": "jobContext.getStore",
+          "lineNumber": 37
+        },
+        {
+          "caller": "completeCurrentJob",
+          "callee": "jobContext.getStore",
+          "lineNumber": 47
+        },
+        {
+          "caller": "completeCurrentJob",
+          "callee": "tx.execute",
+          "lineNumber": 49
+        },
+        {
+          "caller": "completeCurrentJob",
+          "callee": "sql",
+          "lineNumber": 49
+        },
+        {
+          "caller": "enqueueJobInTransaction",
+          "callee": "tx.execute",
+          "lineNumber": 61
+        },
+        {
+          "caller": "enqueueJobInTransaction",
+          "callee": "sql",
+          "lineNumber": 61
+        },
+        {
+          "caller": "enqueueJobInTransaction",
+          "callee": "newJobId",
+          "lineNumber": 63
+        },
+        {
+          "caller": "enqueueJobInTransaction",
+          "callee": "sql.json",
+          "lineNumber": 64
+        },
+        {
+          "caller": "enqueueJobInTransaction",
+          "callee": "String",
+          "lineNumber": 67
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 593,
+      "nonEmptyLines": 504,
+      "callGraph": [
+        {
+          "caller": "enqueue",
+          "callee": "store.enqueue",
+          "lineNumber": 55
+        },
+        {
+          "caller": "exec",
+          "callee": "ctx.db.execute",
+          "lineNumber": 58
+        },
+        {
+          "caller": "exec",
+          "callee": "sql.unsafe",
+          "lineNumber": 58
+        },
+        {
+          "caller": "hoursFromNow",
+          "callee": "Date.now",
+          "lineNumber": 59
+        },
+        {
+          "caller": "rowOf",
+          "callee": "selectRows",
+          "lineNumber": 62
+        },
+        {
+          "caller": "rowOf",
+          "callee": "JSON.parse",
+          "lineNumber": 71
+        },
+        {
+          "caller": "rowOf",
+          "callee": "String",
+          "lineNumber": 71
+        },
+        {
+          "caller": "rowOf",
+          "callee": "String",
+          "lineNumber": 72
+        },
+        {
+          "caller": "statusOf",
+          "callee": "rowOf",
+          "lineNumber": 76
+        },
+        {
+          "caller": "makeAvailable",
+          "callee": "exec",
+          "lineNumber": 77
+        },
+        {
+          "caller": "expireLease",
+          "callee": "exec",
+          "lineNumber": 79
+        },
+        {
+          "caller": "expireLease",
+          "callee": "Date.now",
+          "lineNumber": 79
+        },
+        {
+          "caller": "drain",
+          "callee": "service.tick",
+          "lineNumber": 83
+        },
+        {
+          "caller": "drain",
+          "callee": "service.idle",
+          "lineNumber": 84
+        },
+        {
+          "caller": "requestTask",
+          "callee": "agentTask",
+          "lineNumber": 88
+        },
+        {
+          "caller": "requestTask",
+          "callee": "tasks.save",
+          "lineNumber": 89
+        },
+        {
+          "caller": "age",
+          "callee": "enqueue",
+          "lineNumber": 239
+        },
+        {
+          "caller": "age",
+          "callee": "exec",
+          "lineNumber": 240
+        },
+        {
+          "caller": "age",
+          "callee": "Date.now",
+          "lineNumber": 242
+        },
+        {
+          "caller": "age",
+          "callee": "hoursFromNow",
+          "lineNumber": 242
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 82,
+      "nonEmptyLines": 70,
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 163,
+      "nonEmptyLines": 150,
+      "functions": [
+        {
+          "name": "applyRecurrenceChange",
+          "startLine": 106,
+          "endLine": 124,
+          "params": [
+            "tx",
+            "userId",
+            "change"
+          ]
+        },
+        {
+          "name": "created",
+          "startLine": 126,
+          "endLine": 128,
+          "params": [
+            "changes"
+          ]
+        },
+        {
+          "name": "lockTargets",
+          "startLine": 134,
+          "endLine": 163,
+          "params": [
+            "tx",
+            "table",
+            "userId",
+            "changes"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteEntityBatchWriter",
+          "startLine": 40,
+          "endLine": 104,
+          "methods": [
+            "constructor",
+            "commit"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteEntityBatchWriter",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "commit",
+          "callee": "this.db.transaction",
+          "lineNumber": 46
+        },
+        {
+          "caller": "commit",
+          "callee": "lockTargets",
+          "lineNumber": 47
+        },
+        {
+          "caller": "commit",
+          "callee": "lockTargets",
+          "lineNumber": 48
+        },
+        {
+          "caller": "commit",
+          "callee": "created",
+          "lineNumber": 51
+        },
+        {
+          "caller": "commit",
+          "callee": "insertArtifact",
+          "lineNumber": 52
+        },
+        {
+          "caller": "commit",
+          "callee": "updateArtifactAggregate",
+          "lineNumber": 56
+        },
+        {
+          "caller": "commit",
+          "callee": "insertDerivations",
+          "lineNumber": 59
+        },
+        {
+          "caller": "commit",
+          "callee": "insertRecurrenceAggregate",
+          "lineNumber": 63
+        },
+        {
+          "caller": "commit",
+          "callee": "applyRecurrenceChange",
+          "lineNumber": 67
+        },
+        {
+          "caller": "commit",
+          "callee": "created",
+          "lineNumber": 71
+        },
+        {
+          "caller": "commit",
+          "callee": "insertTaskAggregate",
+          "lineNumber": 72
+        },
+        {
+          "caller": "commit",
+          "callee": "updateTaskAggregate",
+          "lineNumber": 78
+        },
+        {
+          "caller": "commit",
+          "callee": "applySubtaskChanges",
+          "lineNumber": 82
+        },
+        {
+          "caller": "commit",
+          "callee": "/not found/.test",
+          "lineNumber": 85
+        },
+        {
+          "caller": "commit",
+          "callee": "softDeleteArtifact",
+          "lineNumber": 93
+        },
+        {
+          "caller": "commit",
+          "callee": "softDeleteTask",
+          "lineNumber": 96
+        },
+        {
+          "caller": "commit",
+          "callee": "batch.afterWrite",
+          "lineNumber": 99
+        },
+        {
+          "caller": "commit",
+          "callee": "completeCurrentJob",
+          "lineNumber": 100
+        },
+        {
+          "caller": "applyRecurrenceChange",
+          "callee": "updateRecurrenceAggregate",
+          "lineNumber": 109
+        },
+        {
+          "caller": "applyRecurrenceChange",
+          "callee": "deleteRecurrenceAggregate",
+          "lineNumber": 111
+        },
+        {
+          "caller": "created",
+          "callee": "changes.flatMap",
+          "lineNumber": 127
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "expected.set",
+          "lineNumber": 142
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "expected.set",
+          "lineNumber": 143
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "expected.keys",
+          "lineNumber": 147
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "tx.all",
+          "lineNumber": 148
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "sql",
+          "lineNumber": 149
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "sql.raw",
+          "lineNumber": 149
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "sql.in",
+          "lineNumber": 150
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "rows.map",
+          "lineNumber": 154
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "found.has",
+          "lineNumber": 156
+        },
+        {
+          "caller": "lockTargets",
+          "callee": "found.get",
+          "lineNumber": 159
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 262,
+      "nonEmptyLines": 237,
+      "functions": [
+        {
+          "name": "request",
+          "startLine": 5,
+          "endLine": 26,
+          "params": [
+            "sql",
+            "overrides"
+          ]
+        },
+        {
+          "name": "run",
+          "startLine": 28,
+          "endLine": 29,
+          "params": [
+            "sql",
+            "overrides",
+            "timeoutMs"
+          ]
+        },
+        {
+          "name": "rows",
+          "startLine": 31,
+          "endLine": 35,
+          "params": [
+            "sql"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "runInSandbox",
+          "lineNumber": 29
+        },
+        {
+          "caller": "run",
+          "callee": "request",
+          "lineNumber": 29
+        },
+        {
+          "caller": "rows",
+          "callee": "run",
+          "lineNumber": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 239,
+      "nonEmptyLines": 217,
+      "functions": [
+        {
+          "name": "runInSandbox",
+          "startLine": 188,
+          "endLine": 228,
+          "params": [
+            "request",
+            "timeoutMs"
+          ]
+        },
+        {
+          "name": "parse",
+          "startLine": 230,
+          "endLine": 239,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "runInSandbox",
+          "line": 188,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "runInSandbox",
+          "callee": "spawn",
+          "lineNumber": 190
+        },
+        {
+          "caller": "kill",
+          "callee": "child.kill",
+          "lineNumber": 201
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "setTimeout",
+          "lineNumber": 204
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "kill",
+          "lineNumber": 205
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "Math.trunc",
+          "lineNumber": 205
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "Math.trunc",
+          "lineNumber": 206
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "child.stdout.on",
+          "lineNumber": 209
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "kill",
+          "lineNumber": 211
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "output.push",
+          "lineNumber": 212
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "child.stdin.on",
+          "lineNumber": 215
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "child.on",
+          "lineNumber": 216
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "clearTimeout",
+          "lineNumber": 217
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "resolve",
+          "lineNumber": 218
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "child.on",
+          "lineNumber": 221
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "clearTimeout",
+          "lineNumber": 222
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "resolve",
+          "lineNumber": 223
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "parse",
+          "lineNumber": 223
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "Buffer.concat(output).toString",
+          "lineNumber": 223
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "Buffer.concat",
+          "lineNumber": 223
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "child.stdin.end",
+          "lineNumber": 226
+        },
+        {
+          "caller": "runInSandbox",
+          "callee": "JSON.stringify",
+          "lineNumber": 226
+        },
+        {
+          "caller": "parse",
+          "callee": "JSON.parse",
+          "lineNumber": 232
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 55,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 237,
+      "nonEmptyLines": 226,
+      "functions": [
+        {
+          "name": "visibleArtifact",
+          "startLine": 53,
+          "endLine": 54,
+          "params": [
+            "userId"
+          ]
+        },
+        {
+          "name": "visibleTask",
+          "startLine": 55,
+          "endLine": 56,
+          "params": [
+            "alias",
+            "userId"
+          ]
+        },
+        {
+          "name": "logicalTables",
+          "startLine": 196,
+          "endLine": 198,
+          "params": []
+        },
+        {
+          "name": "createTableSql",
+          "startLine": 210,
+          "endLine": 213,
+          "params": [
+            "table"
+          ]
+        },
+        {
+          "name": "describeLogicalSchema",
+          "startLine": 215,
+          "endLine": 222,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "logicalTables",
+          "line": 196,
+          "isDefault": false
+        },
+        {
+          "name": "createTableSql",
+          "line": 210,
+          "isDefault": false
+        },
+        {
+          "name": "describeLogicalSchema",
+          "line": 215,
+          "isDefault": false
+        },
+        {
+          "name": "SQL_DIALECT_DESCRIPTION",
+          "line": 225,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "visibleArtifact",
+          "callee": "sql",
+          "lineNumber": 54
+        },
+        {
+          "caller": "visibleTask",
+          "callee": "sql",
+          "lineNumber": 56
+        },
+        {
+          "caller": "visibleTask",
+          "callee": "sql.raw",
+          "lineNumber": 56
+        },
+        {
+          "caller": "visibleTask",
+          "callee": "sql.raw",
+          "lineNumber": 56
+        },
+        {
+          "caller": "visibleTask",
+          "callee": "sql.raw",
+          "lineNumber": 56
+        },
+        {
+          "caller": "createTableSql",
+          "callee": "table.columns.map((column) => `${column.name} ${AFFINITY[column.type]}`).join",
+          "lineNumber": 211
+        },
+        {
+          "caller": "createTableSql",
+          "callee": "table.columns.map",
+          "lineNumber": 211
+        },
+        {
+          "caller": "describeLogicalSchema",
+          "callee": "TABLES.map((table) => {\n    const columns = table.columns\n      .map((column) => `  - ${column.name} ${column.type}${column.description ? ` — ${column.description}` : \"\"}`)\n      .join(\"\\n\");\n    return `${table.name}: ${table.description}\\n${columns}`;\n  }).join",
+          "lineNumber": 216
+        },
+        {
+          "caller": "describeLogicalSchema",
+          "callee": "TABLES.map",
+          "lineNumber": 216
+        },
+        {
+          "caller": "describeLogicalSchema",
+          "callee": "table.columns\n      .map((column) => `  - ${column.name} ${column.type}${column.description ? ` — ${column.description}` : \"\"}`)\n      .join",
+          "lineNumber": 217
+        },
+        {
+          "caller": "describeLogicalSchema",
+          "callee": "table.columns\n      .map",
+          "lineNumber": 217
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-sql/sql-policy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 52,
+      "nonEmptyLines": 48,
+      "exports": [
+        {
+          "name": "MAX_AGENT_SQL_LENGTH",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "ALLOWED_FUNCTIONS",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "ALLOWED_TABLE_FUNCTIONS",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "SANDBOX_LIMITS",
+          "line": 41,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 91,
+      "functions": [
+        {
+          "name": "toCell",
+          "startLine": 94,
+          "endLine": 98,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "truncate",
+          "startLine": 100,
+          "endLine": 102,
+          "params": [
+            "text",
+            "max"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteScopedSqlQuery",
+          "startLine": 31,
+          "endLine": 91,
+          "methods": [
+            "constructor",
+            "describeSchema",
+            "run",
+            "copyTables",
+            "copyTable"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteScopedSqlQuery",
+          "line": 31,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "describeSchema",
+          "callee": "describeLogicalSchema",
+          "lineNumber": 38
+        },
+        {
+          "caller": "run",
+          "callee": "this.copyTables",
+          "lineNumber": 48
+        },
+        {
+          "caller": "run",
+          "callee": "runInSandbox",
+          "lineNumber": 53
+        },
+        {
+          "caller": "run",
+          "callee": "truncate",
+          "lineNumber": 66
+        },
+        {
+          "caller": "copyTables",
+          "callee": "sql.toLowerCase",
+          "lineNumber": 76
+        },
+        {
+          "caller": "copyTables",
+          "callee": "logicalTables().filter",
+          "lineNumber": 77
+        },
+        {
+          "caller": "copyTables",
+          "callee": "logicalTables",
+          "lineNumber": 77
+        },
+        {
+          "caller": "copyTables",
+          "callee": "text.includes",
+          "lineNumber": 77
+        },
+        {
+          "caller": "copyTables",
+          "callee": "Promise.all",
+          "lineNumber": 78
+        },
+        {
+          "caller": "copyTables",
+          "callee": "wanted.map",
+          "lineNumber": 78
+        },
+        {
+          "caller": "copyTables",
+          "callee": "this.copyTable",
+          "lineNumber": 78
+        },
+        {
+          "caller": "copyTable",
+          "callee": "table.columns.map",
+          "lineNumber": 82
+        },
+        {
+          "caller": "copyTable",
+          "callee": "this.db.all",
+          "lineNumber": 83
+        },
+        {
+          "caller": "copyTable",
+          "callee": "table.select",
+          "lineNumber": 83
+        },
+        {
+          "caller": "copyTable",
+          "callee": "createTableSql",
+          "lineNumber": 86
+        },
+        {
+          "caller": "copyTable",
+          "callee": "found.map",
+          "lineNumber": 88
+        },
+        {
+          "caller": "copyTable",
+          "callee": "columns.map",
+          "lineNumber": 88
+        },
+        {
+          "caller": "copyTable",
+          "callee": "toCell",
+          "lineNumber": 88
+        },
+        {
+          "caller": "toCell",
+          "callee": "Number",
+          "lineNumber": 95
+        },
+        {
+          "caller": "toCell",
+          "callee": "Buffer.from(value).toString",
+          "lineNumber": 96
+        },
+        {
+          "caller": "toCell",
+          "callee": "Buffer.from",
+          "lineNumber": 96
+        },
+        {
+          "caller": "truncate",
+          "callee": "text.slice",
+          "lineNumber": 101
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "mapArtifactRow",
+          "startLine": 6,
+          "endLine": 25,
+          "params": [
+            "row",
+            "tags"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ArtifactRow",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "mapArtifactRow",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "mapArtifactRow",
+          "callee": "Artifact.rehydrate",
+          "lineNumber": 8
+        },
+        {
+          "caller": "mapArtifactRow",
+          "callee": "String",
+          "lineNumber": 22
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 51,
+      "nonEmptyLines": 46,
+      "classes": [
+        {
+          "name": "SqliteArtifactTaskLinkQuery",
+          "startLine": 17,
+          "endLine": 51,
+          "methods": [
+            "constructor",
+            "linksOf"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteArtifactTaskLinkQuery",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "linksOf",
+          "callee": "this.db.all",
+          "lineNumber": 24
+        },
+        {
+          "caller": "linksOf",
+          "callee": "sql",
+          "lineNumber": 25
+        },
+        {
+          "caller": "linksOf",
+          "callee": "sql.in",
+          "lineNumber": 30
+        },
+        {
+          "caller": "linksOf",
+          "callee": "links.get",
+          "lineNumber": 45
+        },
+        {
+          "caller": "linksOf",
+          "callee": "bucket.push",
+          "lineNumber": 46
+        },
+        {
+          "caller": "linksOf",
+          "callee": "links.set",
+          "lineNumber": 47
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 51,
+      "nonEmptyLines": 48,
+      "functions": [
+        {
+          "name": "startFoodGeneration",
+          "startLine": 16,
+          "endLine": 51,
+          "params": [
+            "tx",
+            "artifact"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "FOOD_GENERATION_JOB",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "startFoodGeneration",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "startFoodGeneration",
+          "callee": "ulid",
+          "lineNumber": 20
+        },
+        {
+          "caller": "startFoodGeneration",
+          "callee": "insertAgentTask",
+          "lineNumber": 21
+        },
+        {
+          "caller": "startFoodGeneration",
+          "callee": "tx.execute",
+          "lineNumber": 29
+        },
+        {
+          "caller": "startFoodGeneration",
+          "callee": "taskArtifactRelation.insert",
+          "lineNumber": 29
+        },
+        {
+          "caller": "startFoodGeneration",
+          "callee": "appendEntry",
+          "lineNumber": 30
+        },
+        {
+          "caller": "startFoodGeneration",
+          "callee": "enqueueJobInTransaction",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 258,
+      "nonEmptyLines": 233,
+      "functions": [
+        {
+          "name": "insertArtifact",
+          "startLine": 27,
+          "endLine": 44,
+          "params": [
+            "tx",
+            "artifact"
+          ]
+        },
+        {
+          "name": "insertArtifactTags",
+          "startLine": 46,
+          "endLine": 51,
+          "params": [
+            "tx",
+            "artifact"
+          ]
+        },
+        {
+          "name": "updateArtifactAggregate",
+          "startLine": 54,
+          "endLine": 89,
+          "params": [
+            "tx",
+            "artifact",
+            "actorUserId",
+            "expectedRevision"
+          ]
+        },
+        {
+          "name": "writeArtifacts",
+          "startLine": 95,
+          "endLine": 103,
+          "params": [
+            "tx",
+            "writes"
+          ]
+        },
+        {
+          "name": "insertDerivations",
+          "startLine": 106,
+          "endLine": 120,
+          "params": [
+            "tx",
+            "derivations"
+          ]
+        },
+        {
+          "name": "softDeleteArtifact",
+          "startLine": 126,
+          "endLine": 134,
+          "params": [
+            "tx",
+            "artifactId",
+            "actorUserId"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteArtifactRepository",
+          "startLine": 136,
+          "endLine": 258,
+          "methods": [
+            "constructor",
+            "finishFoodGeneration",
+            "save",
+            "update",
+            "delete",
+            "findById",
+            "findByIds",
+            "listByUserId",
+            "listGlobal",
+            "hydrate"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "insertArtifact",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "updateArtifactAggregate",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "writeArtifacts",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "insertDerivations",
+          "line": 106,
+          "isDefault": false
+        },
+        {
+          "name": "softDeleteArtifact",
+          "line": 126,
+          "isDefault": false
+        },
+        {
+          "name": "SqliteArtifactRepository",
+          "line": 136,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "insertArtifact",
+          "callee": "tx.execute",
+          "lineNumber": 28
+        },
+        {
+          "caller": "insertArtifact",
+          "callee": "artifacts.insert",
+          "lineNumber": 29
+        },
+        {
+          "caller": "insertArtifact",
+          "callee": "insertArtifactTags",
+          "lineNumber": 42
+        },
+        {
+          "caller": "insertArtifact",
+          "callee": "startFoodGeneration",
+          "lineNumber": 43
+        },
+        {
+          "caller": "insertArtifactTags",
+          "callee": "upsertTagIds",
+          "lineNumber": 49
+        },
+        {
+          "caller": "insertArtifactTags",
+          "callee": "tx.execute",
+          "lineNumber": 50
+        },
+        {
+          "caller": "insertArtifactTags",
+          "callee": "artifactTags.insert",
+          "lineNumber": 50
+        },
+        {
+          "caller": "insertArtifactTags",
+          "callee": "tagIds.map",
+          "lineNumber": 50
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "tx.execute",
+          "lineNumber": 60
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "sql",
+          "lineNumber": 60
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "sql.json",
+          "lineNumber": 65
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "tx.execute",
+          "lineNumber": 76
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "sql",
+          "lineNumber": 76
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "insertArtifactTags",
+          "lineNumber": 77
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "await tx.get",
+          "lineNumber": 81
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "sql",
+          "lineNumber": 81
+        },
+        {
+          "caller": "updateArtifactAggregate",
+          "callee": "classifyUpdateFailure",
+          "lineNumber": 84
+        },
+        {
+          "caller": "writeArtifacts",
+          "callee": "insertArtifact",
+          "lineNumber": 97
+        },
+        {
+          "caller": "writeArtifacts",
+          "callee": "updateArtifactAggregate",
+          "lineNumber": 100
+        },
+        {
+          "caller": "writeArtifacts",
+          "callee": "insertDerivations",
+          "lineNumber": 102
+        },
+        {
+          "caller": "insertDerivations",
+          "callee": "tx.execute",
+          "lineNumber": 111
+        },
+        {
+          "caller": "insertDerivations",
+          "callee": "artifactArtifactRelation.insert",
+          "lineNumber": 112
+        },
+        {
+          "caller": "insertDerivations",
+          "callee": "derivations.map",
+          "lineNumber": 113
+        },
+        {
+          "caller": "softDeleteArtifact",
+          "callee": "await tx.get",
+          "lineNumber": 127
+        },
+        {
+          "caller": "softDeleteArtifact",
+          "callee": "sql",
+          "lineNumber": 127
+        },
+        {
+          "caller": "softDeleteArtifact",
+          "callee": "tx.execute",
+          "lineNumber": 133
+        },
+        {
+          "caller": "softDeleteArtifact",
+          "callee": "sql",
+          "lineNumber": 133
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "this.db.transaction",
+          "lineNumber": 144
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "tx.execute",
+          "lineNumber": 147
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "sql",
+          "lineNumber": 147
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "sql.json",
+          "lineNumber": 149
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "await tx.execute",
+          "lineNumber": 168
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "sql",
+          "lineNumber": 168
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "sqlList",
+          "lineNumber": 174
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "agentStatusesBefore",
+          "lineNumber": 174
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "appendEntry",
+          "lineNumber": 179
+        },
+        {
+          "caller": "finishFoodGeneration",
+          "callee": "completeCurrentJob",
+          "lineNumber": 186
+        },
+        {
+          "caller": "save",
+          "callee": "this.db.transaction",
+          "lineNumber": 192
+        },
+        {
+          "caller": "save",
+          "callee": "insertArtifact",
+          "lineNumber": 193
+        },
+        {
+          "caller": "update",
+          "callee": "this.db.transaction",
+          "lineNumber": 198
+        },
+        {
+          "caller": "update",
+          "callee": "updateArtifactAggregate",
+          "lineNumber": 199
+        },
+        {
+          "caller": "delete",
+          "callee": "this.db.transaction",
+          "lineNumber": 204
+        },
+        {
+          "caller": "delete",
+          "callee": "softDeleteArtifact",
+          "lineNumber": 205
+        },
+        {
+          "caller": "findById",
+          "callee": "this.findByIds",
+          "lineNumber": 210
+        },
+        {
+          "caller": "findByIds",
+          "callee": "this.db.all",
+          "lineNumber": 217
+        },
+        {
+          "caller": "findByIds",
+          "callee": "sql",
+          "lineNumber": 218
+        },
+        {
+          "caller": "findByIds",
+          "callee": "artifacts.select",
+          "lineNumber": 218
+        },
+        {
+          "caller": "findByIds",
+          "callee": "sql.in",
+          "lineNumber": 218
+        },
+        {
+          "caller": "findByIds",
+          "callee": "this.hydrate",
+          "lineNumber": 221
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "sql",
+          "lineNumber": 225
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "sql.in",
+          "lineNumber": 225
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "this.db.all",
+          "lineNumber": 226
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "sql",
+          "lineNumber": 227
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "artifacts.select",
+          "lineNumber": 227
+        },
+        {
+          "caller": "listByUserId",
+          "callee": "this.hydrate",
+          "lineNumber": 232
+        },
+        {
+          "caller": "listGlobal",
+          "callee": "this.db.all",
+          "lineNumber": 236
+        },
+        {
+          "caller": "listGlobal",
+          "callee": "sql",
+          "lineNumber": 237
+        },
+        {
+          "caller": "listGlobal",
+          "callee": "artifacts.select",
+          "lineNumber": 237
+        },
+        {
+          "caller": "listGlobal",
+          "callee": "this.hydrate",
+          "lineNumber": 242
+        },
+        {
+          "caller": "hydrate",
+          "callee": "await this.db.all",
+          "lineNumber": 248
+        },
+        {
+          "caller": "hydrate",
+          "callee": "sql",
+          "lineNumber": 248
+        },
+        {
+          "caller": "hydrate",
+          "callee": "sql.in",
+          "lineNumber": 251
+        },
+        {
+          "caller": "hydrate",
+          "callee": "rows.map",
+          "lineNumber": 251
+        },
+        {
+          "caller": "hydrate",
+          "callee": "tagsByArtifact.set",
+          "lineNumber": 254
+        },
+        {
+          "caller": "hydrate",
+          "callee": "tagsByArtifact.get",
+          "lineNumber": 254
+        },
+        {
+          "caller": "hydrate",
+          "callee": "rows.map",
+          "lineNumber": 256
+        },
+        {
+          "caller": "hydrate",
+          "callee": "mapArtifactRow",
+          "lineNumber": 256
+        },
+        {
+          "caller": "hydrate",
+          "callee": "tagsByArtifact.get",
+          "lineNumber": 256
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 40,
+      "nonEmptyLines": 35,
+      "classes": [
+        {
+          "name": "SqliteWorkoutCatalog",
+          "startLine": 14,
+          "endLine": 40,
+          "methods": [
+            "constructor",
+            "findActiveByCodes"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteWorkoutCatalog",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "findActiveByCodes",
+          "callee": "this.db.all",
+          "lineNumber": 21
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "sql",
+          "lineNumber": 22
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "sql.in",
+          "lineNumber": 27
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "rows.map",
+          "lineNumber": 30
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "codes.map",
+          "lineNumber": 32
+        },
+        {
+          "caller": "findActiveByCodes",
+          "callee": "byCode.get",
+          "lineNumber": 33
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    }
+  ]
+}

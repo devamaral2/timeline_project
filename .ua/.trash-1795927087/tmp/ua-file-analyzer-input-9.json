@@ -1,0 +1,363 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/auth/src/audit/audit-event.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/audit/audit-redaction.ts",
+      "language": "typescript",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/audit/ports/audit-log.ts",
+      "language": "typescript",
+      "sizeLines": 3,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/audit/postgres-audit-log.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/audit/postgres-audit-log.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/password-hasher.ts",
+      "language": "typescript",
+      "sizeLines": 1,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/password-policy.test.ts",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/password-policy.ts",
+      "language": "typescript",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/prepare-password.ts",
+      "language": "typescript",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 1,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "language": "typescript",
+      "sizeLines": 6,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-access.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "language": "typescript",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "language": "typescript",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-session.repository.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 301,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "language": "typescript",
+      "sizeLines": 305,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/access-token-authentication.test.ts",
+      "language": "typescript",
+      "sizeLines": 124,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "language": "typescript",
+      "sizeLines": 70,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/authorization.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/authorization.service.ts",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/base64url.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/device-key-authentication.test.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/device-key-authentication.ts",
+      "language": "typescript",
+      "sizeLines": 22,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/jwt.test.ts",
+      "language": "typescript",
+      "sizeLines": 240,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/jwt.ts",
+      "language": "typescript",
+      "sizeLines": 188,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/key-encryption.test.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/key-encryption.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/auth/src/audit/audit-event.ts": [
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/audit/audit-redaction.ts": [
+      "apps/auth/src/audit/audit-event.ts"
+    ],
+    "apps/auth/src/audit/ports/audit-log.ts": [
+      "apps/auth/src/audit/audit-event.ts"
+    ],
+    "apps/auth/src/audit/postgres-audit-log.integration.test.ts": [
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/audit/postgres-audit-log.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/audit/audit-redaction.ts",
+      "apps/auth/src/audit/ports/audit-log.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts": [
+      "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "apps/auth/src/common/errors.ts"
+    ],
+    "apps/auth/src/auth-core/password/password-hasher.ts": [],
+    "apps/auth/src/auth-core/password/password-policy.test.ts": [
+      "apps/auth/src/auth-core/password/password-policy.ts"
+    ],
+    "apps/auth/src/auth-core/password/password-policy.ts": [],
+    "apps/auth/src/auth-core/password/prepare-password.ts": [
+      "apps/auth/src/auth-core/password/password-hasher.ts",
+      "apps/auth/src/auth-core/password/password-policy.ts",
+      "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "apps/auth/src/common/errors.ts"
+    ],
+    "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts": [],
+    "apps/auth/src/auth-core/password/scrypt-password-hasher.ts": [
+      "apps/auth/src/auth-core/password/password-hasher.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-access.ts": [
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts": [
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/invites/invite.ts",
+      "apps/auth/src/domain/rbac/effective-permissions.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts": [
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/rbac/resolve-user-permissions.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-session.repository.integration.test.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/auth-core/security/secret-token.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts",
+      "apps/auth/src/domain/users/user.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-session.repository.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "apps/auth/src/domain/sessions/session.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/persistence/postgres-user.repository.ts": [
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/access-token-authentication.test.ts": [
+      "apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts"
+    ],
+    "apps/auth/src/auth-core/security/access-token-authentication.ts": [
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/authorization.service.test.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/common/errors.ts"
+    ],
+    "apps/auth/src/auth-core/security/authorization.service.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/domain/rbac/effective-permissions.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/base64url.ts": [],
+    "apps/auth/src/auth-core/security/device-key-authentication.test.ts": [
+      "apps/auth/src/auth-core/security/device-key-authentication.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts"
+    ],
+    "apps/auth/src/auth-core/security/device-key-authentication.ts": [
+      "apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts"
+    ],
+    "apps/auth/src/auth-core/security/jwt.test.ts": [
+      "apps/auth/src/auth-core/security/base64url.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts"
+    ],
+    "apps/auth/src/auth-core/security/jwt.ts": [
+      "apps/auth/src/auth-core/security/base64url.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/domain/crypto/jwk.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/key-encryption.test.ts": [
+      "apps/auth/src/auth-core/security/key-encryption.ts"
+    ],
+    "apps/auth/src/auth-core/security/key-encryption.ts": []
+  }
+}

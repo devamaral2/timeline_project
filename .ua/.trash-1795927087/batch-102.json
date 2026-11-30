@@ -1,0 +1,90 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/notes/agent-file-backups.module.css",
+      "type": "file",
+      "name": "agent-file-backups.module.css",
+      "summary": "CSS module com o estilo da faixa de backups de arquivos de agente e skill exibida nas notas. Concentra apenas as regras de layout e tipografia desse bloco compacto, apoiando-se nos tokens do shell.",
+      "tags": ["css-module", "styles", "notes", "agent-files", "web"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/notes/agent-file-backups.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/markdown.module.css",
+      "type": "file",
+      "name": "markdown.module.css",
+      "summary": "Estilo compartilhado da renderização de markdown de uma nota, usado tanto na leitura (detalhe da nota e da tarefa) quanto no preview do editor. Usa só tokens base (--foreground, --border) porque o editor abre em um portal fora do shell, e cobre títulos, listas com checkbox, blockquotes, código, tabelas, player de YouTube e placeholder de imagem.",
+      "tags": ["css-module", "styles", "markdown", "typography", "notes"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/markdown.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/meal-recipe.module.css",
+      "type": "file",
+      "name": "meal-recipe.module.css",
+      "summary": "CSS module da receita de uma refeição, reaproveitado na nota, no detalhe da tarefa e no modal. Define cabeçalho com badge, meta, lista de ingredientes com quantidade à direita e passos numerados por contador CSS.",
+      "tags": ["css-module", "styles", "recipe", "meal", "notes"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/notes/meal-recipe.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/note-body.module.css",
+      "type": "file",
+      "name": "note-body.module.css",
+      "summary": "CSS module do corpo de uma nota, idêntico dentro da tarefa e no detalhe da nota. Traz o número principal em serifa, barra de pontuação do sono, barra e rótulos de macros, listas de alimentos com fio, e as linhas recolhíveis de treino com exercícios e chips.",
+      "tags": ["css-module", "styles", "note-body", "metrics", "notes"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/note-body.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/note-sheet.module.css",
+      "type": "file",
+      "name": "note-sheet.module.css",
+      "summary": "CSS module enxuto com o estilo da folha (sheet) de uma nota aberta no web. Cobre apenas a moldura e o espaçamento do painel onde o conteúdo da nota é apresentado.",
+      "tags": ["css-module", "styles", "note-sheet", "layout", "notes"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/notes/note-sheet.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/notes.module.css",
+      "type": "file",
+      "name": "notes.module.css",
+      "summary": "CSS module central da lista de notas agrupada por tag: gavetas recolhíveis com chevron animado, linhas com glifo, título, meta e status, animação de entrada escalonada e fios entre itens. Também cobre os estados de vazio/erro reaproveitando classes de page.module.css e controls.module.css, além do bloco de nota de skill/agente com alternância entre texto e renderizado.",
+      "tags": ["css-module", "styles", "notes-list", "animation", "web"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/notes.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/notes/summary-cards.module.css",
+      "type": "file",
+      "name": "summary-cards.module.css",
+      "summary": "CSS module das fichas de notícias, resumo de e-mail e transcrição (SummaryCards): números no topo, cartão por item com remetente, prazo, chips e ações, além das linhas de lista com minutagem, barra de mais assistidos e controles de expandir. Cartões usam linha de 1 px sem sombra e apenas a primeira ação aparece preenchida.",
+      "tags": ["css-module", "styles", "summary-cards", "transcript", "notes"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/notes/summary-cards.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/notes/notes.module.css",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/notes.module.css",
+      "target": "file:apps/web/src/components/ui/controls.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/notes/summary-cards.module.css",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

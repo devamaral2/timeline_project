@@ -1,0 +1,326 @@
+{
+  "nodes": [
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/21-detalhe-subtarefas-e-bloqueios.md",
+      "type": "document",
+      "name": "21: Detalhe: subtarefas e bloqueios",
+      "summary": "Ticket da spec \"web no banco novo\" que define o detalhe do evento com a lista de subtarefas (status trocável e fração feita) e as seções \"Bloqueado por\" e \"Bloqueia\". Depende dos tickets 20 e 10 e está marcado como concluído.",
+      "tags": ["ticket", "spec", "detalhe-do-evento", "subtarefas", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/21-detalhe-subtarefas-e-bloqueios.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/22-detalhe-artefatos-do-evento.md",
+      "type": "document",
+      "name": "22: Detalhe: artefatos do evento",
+      "summary": "Ticket que especifica a seção de artefatos dentro do detalhe do evento, ligando notas, alimentos e exercícios ao evento. Serve como critério de aceite para a tela de detalhe no banco novo.",
+      "tags": ["ticket", "spec", "detalhe-do-evento", "artefatos", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/22-detalhe-artefatos-do-evento.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/23-detalhe-apagar-evento.md",
+      "type": "document",
+      "name": "23: Detalhe: apagar evento",
+      "summary": "Ticket que descreve a ação de apagar um evento a partir do detalhe, com confirmação e volta para a lista. Define o comportamento esperado e os testes que precisam passar.",
+      "tags": ["ticket", "spec", "detalhe-do-evento", "exclusao", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/23-detalhe-apagar-evento.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/24-edicao-campos-basicos.md",
+      "type": "document",
+      "name": "24: Edição: campos básicos, Descartar e Salvar",
+      "summary": "Ticket do modo de edição do evento: quais campos básicos ficam editáveis e como os botões Descartar e Salvar se comportam. É a base dos tickets de edição seguintes (25 a 31).",
+      "tags": ["ticket", "spec", "edicao", "formulario", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/24-edicao-campos-basicos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/25-edicao-lembretes-e-tags.md",
+      "type": "document",
+      "name": "25: Edição: lembretes e tags",
+      "summary": "Ticket que especifica a edição de lembretes e tags dentro do modo de edição do evento, incluindo adicionar, remover e salvar junto com os demais campos.",
+      "tags": ["ticket", "spec", "edicao", "lembretes", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/25-edicao-lembretes-e-tags.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/26-edicao-tarefa-persistente.md",
+      "type": "document",
+      "name": "26: Edição: tarefa persistente",
+      "summary": "Ticket que trata da edição de uma tarefa persistente (sem data fixa), cobrindo a persistência das alterações e a atualização da linha na lista.",
+      "tags": ["ticket", "spec", "edicao", "tarefa-persistente", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/26-edicao-tarefa-persistente.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/27-edicao-subtarefas.md",
+      "type": "document",
+      "name": "27: Edição: subtarefas",
+      "summary": "Ticket que define como adicionar, remover e renomear subtarefas no modo de edição do evento, mantendo a relação entre evento pai e subtarefas.",
+      "tags": ["ticket", "spec", "edicao", "subtarefas", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/27-edicao-subtarefas.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/28-edicao-bloqueios.md",
+      "type": "document",
+      "name": "28: Edição: bloqueios",
+      "summary": "Ticket que especifica a edição dos bloqueios do evento nos dois sentidos (\"Bloqueado por\" e \"Bloqueia\"), com seleção e remoção de eventos ligados.",
+      "tags": ["ticket", "spec", "edicao", "bloqueios", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/28-edicao-bloqueios.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/29-edicao-artefatos.md",
+      "type": "document",
+      "name": "29: Edição: ligar, reordenar e remover artefatos",
+      "summary": "Ticket que cobre a edição da lista de artefatos do evento: ligar artefatos existentes, reordenar e remover, preservando a ordem escolhida pelo usuário.",
+      "tags": ["ticket", "spec", "edicao", "artefatos", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/29-edicao-artefatos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/30-edicao-alimento-e-exercicio.md",
+      "type": "document",
+      "name": "30: Edição: alimento na refeição e exercício no treino",
+      "summary": "Ticket específico das refeições e treinos: editar o alimento de uma refeição e o exercício de um treino, refletindo nos cálculos da artefato correspondente.",
+      "tags": ["ticket", "spec", "edicao", "alimento", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/30-edicao-alimento-e-exercicio.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/31-edicao-recorrencia.md",
+      "type": "document",
+      "name": "31: Edição: recorrência",
+      "summary": "Ticket que define a edição da regra de recorrência de uma tarefa e o que acontece com as ocorrências já materializadas na timeline.",
+      "tags": ["ticket", "spec", "edicao", "recorrencia", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/31-edicao-recorrencia.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/32-criacao-de-evento.md",
+      "type": "document",
+      "name": "32: Criação de evento pelo formulário",
+      "summary": "Ticket da criação de um evento novo pelo formulário, incluindo validação dos campos obrigatórios e a inserção do resultado na timeline.",
+      "tags": ["ticket", "spec", "criacao", "formulario", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/32-criacao-de-evento.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/33-aba-notas-lista-artefatos.md",
+      "type": "document",
+      "name": "33: Aba Notas lista artefatos",
+      "summary": "Ticket que pede a listagem dos artefatos na aba Notas, com a mesma linha única das demais listas e o link para o detalhe de cada artefato.",
+      "tags": ["ticket", "spec", "aba-notas", "artefatos", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/33-aba-notas-lista-artefatos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/34-detalhe-do-artefato.md",
+      "type": "document",
+      "name": "34: Detalhe do artefato",
+      "summary": "Ticket da tela de detalhe de um artefato, mostrando os dados da nota, do alimento ou do exercício e a quais eventos ele está ligado.",
+      "tags": ["ticket", "spec", "detalhe-do-artefato", "navegacao", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/34-detalhe-do-artefato.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/35-nota-de-texto.md",
+      "type": "document",
+      "name": "35: Nota de texto: criar, editar e apagar",
+      "summary": "Ticket do ciclo de vida completo de uma nota de texto como artefato: criar, editar o conteúdo e apagar, com o comportamento esperado no web.",
+      "tags": ["ticket", "spec", "nota-de-texto", "artefatos", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/35-nota-de-texto.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/36-alimento-criar-e-acompanhar.md",
+      "type": "document",
+      "name": "36: Alimento: criar e acompanhar o cálculo",
+      "summary": "Ticket que descreve a criação de um artefato de alimento e a exibição do cálculo nutricional que acompanha os valores informados.",
+      "tags": ["ticket", "spec", "alimento", "calculo", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/36-alimento-criar-e-acompanhar.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/37-arquivo-do-agente-texto.md",
+      "type": "document",
+      "name": "37: Arquivo do agente: texto atual",
+      "summary": "Ticket da tela de arquivo do agente que exibe o texto atualmente usado como instrução, base para os tickets de backup e de pedido de edição.",
+      "tags": ["ticket", "spec", "arquivo-do-agente", "instrucoes", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/37-arquivo-do-agente-texto.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/38-arquivo-do-agente-backups.md",
+      "type": "document",
+      "name": "38: Arquivo do agente: backups e restauração",
+      "summary": "Ticket que especifica o histórico de versões do arquivo do agente, com backup a cada alteração e restauração de uma versão anterior.",
+      "tags": ["ticket", "spec", "arquivo-do-agente", "backup", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/38-arquivo-do-agente-backups.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/39-arquivo-do-agente-pedido-de-edicao.md",
+      "type": "document",
+      "name": "39: Arquivo do agente: pedido de edição",
+      "summary": "Ticket do fluxo em que o usuário pede uma alteração no arquivo do agente e o sistema propõe a edição para revisão antes de gravar uma nova versão.",
+      "tags": ["ticket", "spec", "arquivo-do-agente", "edicao", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/39-arquivo-do-agente-pedido-de-edicao.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/40-chat-por-passos.md",
+      "type": "document",
+      "name": "40: Chat por passos sobre pedidos",
+      "summary": "Ticket que reescreve o que há por baixo do chat: enviar mensagem abre um pedido na API, o chat acompanha os passos, mostra entidades tocadas e a resposta, e permite cancelar. Depende do ticket 06 e está concluído.",
+      "tags": ["ticket", "spec", "chat", "pedidos", "documentation"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/40-chat-por-passos.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/21-detalhe-subtarefas-e-bloqueios.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/22-detalhe-artefatos-do-evento.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/23-detalhe-apagar-evento.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/24-edicao-campos-basicos.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/25-edicao-lembretes-e-tags.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/26-edicao-tarefa-persistente.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/27-edicao-subtarefas.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/28-edicao-bloqueios.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/29-edicao-artefatos.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/30-edicao-alimento-e-exercicio.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/31-edicao-recorrencia.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/32-criacao-de-evento.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/33-aba-notas-lista-artefatos.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/34-detalhe-do-artefato.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/35-nota-de-texto.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/36-alimento-criar-e-acompanhar.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/37-arquivo-do-agente-texto.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/38-arquivo-do-agente-backups.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/39-arquivo-do-agente-pedido-de-edicao.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/40-chat-por-passos.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

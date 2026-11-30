@@ -1,0 +1,352 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/audit/audit-event.ts",
+      "type": "file",
+      "name": "audit-event.ts",
+      "filePath": "apps/auth/src/audit/audit-event.ts",
+      "summary": "Define o contrato do evento de auditoria e amarra cada evento ao contexto da requisição que o originou. É a base de tipos usada por todo o módulo de auditoria do serviço de autenticação.",
+      "tags": ["data-model", "audit", "types", "auth"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/audit/audit-redaction.ts",
+      "type": "file",
+      "name": "audit-redaction.ts",
+      "filePath": "apps/auth/src/audit/audit-redaction.ts",
+      "summary": "Barreira de segurança que percorre o evento de auditoria e rejeita qualquer payload com chaves sensíveis (senha, token, segredo) antes da persistência.",
+      "tags": ["audit", "security", "validation", "guard-rail"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/audit/ports/audit-log.ts",
+      "type": "file",
+      "name": "audit-log.ts",
+      "filePath": "apps/auth/src/audit/ports/audit-log.ts",
+      "summary": "Porta de injeção de dependência (token AUDIT_LOG) que desacopla casos de uso da implementação concreta de log de auditoria.",
+      "tags": ["port", "dependency-injection", "audit", "abstraction"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/audit/postgres-audit-log.integration.test.ts",
+      "type": "file",
+      "name": "postgres-audit-log.integration.test.ts",
+      "filePath": "apps/auth/src/audit/postgres-audit-log.integration.test.ts",
+      "summary": "Teste de integração que grava eventos de auditoria em um SQLite de teste e confere o conteúdo efetivamente persistido.",
+      "tags": ["test", "integration-test", "audit", "sqlite"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/audit/postgres-audit-log.ts",
+      "type": "file",
+      "name": "postgres-audit-log.ts",
+      "filePath": "apps/auth/src/audit/postgres-audit-log.ts",
+      "summary": "Implementação da porta de auditoria sobre SQL: insere eventos em lote dentro da transação recebida e aplica a redação obrigatória em cada evento.",
+      "tags": ["repository", "audit", "persistence", "database"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "type": "file",
+      "name": "http-pwned-passwords.gateway.ts",
+      "filePath": "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "summary": "Gateway HTTP que consulta a API Pwned Passwords com k-anonymity: calcula o SHA-1 da senha, envia apenas o prefixo e interpreta a contagem de vazamentos.",
+      "tags": ["security", "password", "http-client", "gateway"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/password-hasher.ts",
+      "type": "file",
+      "name": "password-hasher.ts",
+      "filePath": "apps/auth/src/auth-core/password/password-hasher.ts",
+      "summary": "Contrato (hash/verify) do hasher de senhas, permitindo trocar a implementação scrypt por um fake nos testes.",
+      "tags": ["port", "password", "contract", "security"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/password-policy.test.ts",
+      "type": "file",
+      "name": "password-policy.test.ts",
+      "filePath": "apps/auth/src/auth-core/password/password-policy.test.ts",
+      "summary": "Testes da política de senha: tamanho mínimo, caracteres proibidos, reutilização de dados pessoais e senhas comuns.",
+      "tags": ["test", "unit-test", "password", "policy"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/password-policy.ts",
+      "type": "file",
+      "name": "password-policy.ts",
+      "filePath": "apps/auth/src/auth-core/password/password-policy.ts",
+      "summary": "Política local de senha: normaliza Unicode e rejeita senhas curtas, com caracteres proibidos, iguais a dados do usuário ou presentes numa lista de senhas comuns.",
+      "tags": ["security", "password", "validation", "policy"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/prepare-password.ts",
+      "type": "file",
+      "name": "prepare-password.ts",
+      "filePath": "apps/auth/src/auth-core/password/prepare-password.ts",
+      "summary": "Caso de uso que encadeia avaliação de política, consulta de vazamento e hashing para produzir a senha pronta para persistir.",
+      "tags": ["use-case", "password", "security", "orchestration"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "type": "file",
+      "name": "pwned-passwords.gateway.ts",
+      "filePath": "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "summary": "Porta do gateway de senhas vazadas, permitindo substituir a chamada externa por uma implementação fake em testes.",
+      "tags": ["port", "password", "abstraction", "testing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "type": "file",
+      "name": "scrypt-password-hasher.ts",
+      "filePath": "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "summary": "Hasher de senhas baseado em scrypt, com salt aleatório, formato canônico sal.digest e verificação em tempo constante.",
+      "tags": ["security", "password", "hashing", "crypto"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/persistence/postgres-access.ts",
+      "type": "file",
+      "name": "postgres-access.ts",
+      "filePath": "apps/auth/src/auth-core/persistence/postgres-access.ts",
+      "summary": "Resolve papéis, permissões, negações e grupos de um usuário dentro de uma transação já aberta, devolvendo o acesso efetivo.",
+      "tags": ["persistence", "rbac", "access-control", "transaction"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts",
+      "type": "file",
+      "name": "postgres-device-key.repository.integration.test.ts",
+      "filePath": "apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts",
+      "summary": "Teste de integração do repositório de chaves de dispositivo, cobrindo emissão, autenticação e revogação sobre SQLite.",
+      "tags": ["test", "integration-test", "device-key", "sqlite"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "type": "file",
+      "name": "postgres-device-key.repository.ts",
+      "filePath": "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "summary": "Repositório de chaves de dispositivo: emite, revoga e autentica chaves, registrando o evento de auditoria na mesma transação da mudança.",
+      "tags": ["repository", "device-key", "persistence", "audit"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts",
+      "type": "file",
+      "name": "postgres-invite.repository.integration.test.ts",
+      "filePath": "apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts",
+      "summary": "Teste de integração dos convites, cobrindo aceite, inspeção por hash de token e criação de usuário pendente.",
+      "tags": ["test", "integration-test", "invite", "sqlite"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "type": "file",
+      "name": "postgres-invite.repository.ts",
+      "filePath": "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "summary": "Repositório de convites: aceita convite, inspeciona por hash de token, cria usuário pendente com acesso e grava auditoria numa transação.",
+      "tags": ["repository", "invite", "onboarding", "audit"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "type": "file",
+      "name": "postgres-rbac.repository.ts",
+      "filePath": "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "summary": "Repositório RBAC que lista papéis, filtra por chave e resolve o acesso efetivo de um usuário a partir das permissões gravadas.",
+      "tags": ["repository", "rbac", "access-control", "permissions"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/auth/src/audit/audit-redaction.ts:assertValue",
+      "type": "function",
+      "name": "assertValue",
+      "summary": "Percorre recursivamente arrays e objetos do evento de auditoria e falha ao encontrar chaves sensíveis em qualquer nível.",
+      "tags": ["validation", "recursion", "security"],
+      "complexity": "simple",
+      "lineRange": [5, 14]
+    },
+    {
+      "id": "function:apps/auth/src/audit/audit-redaction.ts:assertSafeAuditEvent",
+      "type": "function",
+      "name": "assertSafeAuditEvent",
+      "summary": "Valida o evento inteiro, rejeitando payloads com dados sensíveis antes de qualquer gravação de auditoria.",
+      "tags": ["validation", "security", "guard-rail"],
+      "complexity": "simple",
+      "lineRange": [15, 15]
+    },
+    {
+      "id": "function:apps/auth/src/audit/postgres-audit-log.ts:insertAuditEvents",
+      "type": "function",
+      "name": "insertAuditEvents",
+      "summary": "Insere um lote de eventos de auditoria dentro da transação recebida, validando a redação e gerando um ULID por evento.",
+      "tags": ["audit", "batch-insert", "transaction"],
+      "complexity": "simple",
+      "lineRange": [8, 15]
+    },
+    {
+      "id": "class:apps/auth/src/audit/postgres-audit-log.ts:PostgresAuditLog",
+      "type": "class",
+      "name": "PostgresAuditLog",
+      "summary": "Implementa a porta de auditoria gravando eventos individualmente, com validação de redação antes do insert.",
+      "tags": ["repository", "audit", "persistence"],
+      "complexity": "simple",
+      "lineRange": [16, 23]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts:HttpPwnedPasswordsGateway",
+      "type": "class",
+      "name": "HttpPwnedPasswordsGateway",
+      "summary": "Consulta a API Pwned Passwords usando k-anonymity: envia o prefixo do SHA-1, compara o sufixo e reporta se a senha aparece em vazamentos.",
+      "tags": ["security", "password", "http-client"],
+      "complexity": "simple",
+      "lineRange": [4, 4]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/password/password-policy.ts:evaluatePassword",
+      "type": "function",
+      "name": "evaluatePassword",
+      "summary": "Normaliza senha, e-mail e nome (NFC/NFKC) e aplica as regras da política, devolvendo o resultado da avaliação.",
+      "tags": ["password", "validation", "normalization"],
+      "complexity": "simple",
+      "lineRange": [9, 9]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/password/prepare-password.ts:PreparePassword",
+      "type": "class",
+      "name": "PreparePassword",
+      "summary": "Orquestra avaliação de política, checagem de senha vazada e hashing para preparar a credencial do usuário.",
+      "tags": ["use-case", "password", "orchestration"],
+      "complexity": "simple",
+      "lineRange": [5, 5]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/password/scrypt-password-hasher.ts:ScryptPasswordHasher",
+      "type": "class",
+      "name": "ScryptPasswordHasher",
+      "summary": "Gera e verifica hashes scrypt no formato sal.digest, usando comparação de tempo constante na verificação.",
+      "tags": ["password", "hashing", "crypto"],
+      "complexity": "simple",
+      "lineRange": [6, 6]
+    },
+    {
+      "id": "function:apps/auth/src/auth-core/persistence/postgres-access.ts:resolveAccessInTransaction",
+      "type": "function",
+      "name": "resolveAccessInTransaction",
+      "summary": "Consulta papéis, permissões, negações e grupos do usuário na transação e devolve o acesso efetivo já resolvido.",
+      "tags": ["rbac", "access-control", "transaction"],
+      "complexity": "simple",
+      "lineRange": [15, 22]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts:PostgresDeviceKeyRepository",
+      "type": "class",
+      "name": "PostgresDeviceKeyRepository",
+      "summary": "Emite, revoga e autentica chaves de dispositivo em transações, anexando o evento de auditoria correspondente a cada operação.",
+      "tags": ["repository", "device-key", "audit"],
+      "complexity": "moderate",
+      "lineRange": [19, 64]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts:PostgresInviteRepository",
+      "type": "class",
+      "name": "PostgresInviteRepository",
+      "summary": "Aceita convites, inspeciona por hash de token e cria usuário pendente com acesso e convite na mesma transação, sempre auditando.",
+      "tags": ["repository", "invite", "onboarding"],
+      "complexity": "moderate",
+      "lineRange": [23, 66]
+    },
+    {
+      "id": "class:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts:PostgresRbacRepository",
+      "type": "class",
+      "name": "PostgresRbacRepository",
+      "summary": "Expõe listagem de papéis e resolução de acesso efetivo, combinando permissões e negações vindas do banco.",
+      "tags": ["repository", "rbac", "permissions"],
+      "complexity": "simple",
+      "lineRange": [7, 7]
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/auth/src/audit/audit-event.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/audit-redaction.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/ports/audit-log.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.integration.test.ts", "target": "file:apps/auth/src/audit/postgres-audit-log.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.integration.test.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.integration.test.ts", "target": "file:apps/auth/src/testing/sqlite-test-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "file:apps/auth/src/audit/audit-redaction.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "file:apps/auth/src/audit/ports/audit-log.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts", "target": "file:apps/auth/src/auth-core/password/pwned-passwords.gateway.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/password-policy.test.ts", "target": "file:apps/auth/src/auth-core/password/password-policy.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/prepare-password.ts", "target": "file:apps/auth/src/auth-core/password/password-hasher.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/prepare-password.ts", "target": "file:apps/auth/src/auth-core/password/password-policy.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/prepare-password.ts", "target": "file:apps/auth/src/auth-core/password/pwned-passwords.gateway.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/prepare-password.ts", "target": "file:apps/auth/src/common/errors.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts", "target": "file:apps/auth/src/auth-core/password/password-hasher.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "file:apps/auth/src/domain/rbac/effective-permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "file:apps/auth/src/domain/rbac/permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "file:apps/auth/src/domain/users/user.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts", "target": "file:apps/auth/src/testing/sqlite-test-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "file:apps/auth/src/audit/postgres-audit-log.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "file:apps/auth/src/common/request-context.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "file:apps/auth/src/domain/device-keys/device-key.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts", "target": "file:apps/auth/src/testing/sqlite-test-database.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "file:apps/auth/src/audit/audit-event.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "file:apps/auth/src/audit/postgres-audit-log.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "file:apps/auth/src/domain/invites/invite.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "file:apps/auth/src/domain/rbac/effective-permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "target": "file:apps/auth/src/db/client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "target": "file:apps/auth/src/domain/rbac/effective-permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "target": "file:apps/auth/src/domain/rbac/permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "target": "file:apps/auth/src/domain/rbac/resolve-user-permissions.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "file:apps/auth/src/audit/audit-redaction.ts", "target": "function:apps/auth/src/audit/audit-redaction.ts:assertValue", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/audit-redaction.ts", "target": "function:apps/auth/src/audit/audit-redaction.ts:assertSafeAuditEvent", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "function:apps/auth/src/audit/postgres-audit-log.ts:insertAuditEvents", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "class:apps/auth/src/audit/postgres-audit-log.ts:PostgresAuditLog", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts", "target": "class:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts:HttpPwnedPasswordsGateway", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/password-policy.ts", "target": "function:apps/auth/src/auth-core/password/password-policy.ts:evaluatePassword", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/prepare-password.ts", "target": "class:apps/auth/src/auth-core/password/prepare-password.ts:PreparePassword", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts", "target": "class:apps/auth/src/auth-core/password/scrypt-password-hasher.ts:ScryptPasswordHasher", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "function:apps/auth/src/auth-core/persistence/postgres-access.ts:resolveAccessInTransaction", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "class:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts:PostgresDeviceKeyRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "class:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts:PostgresInviteRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "target": "class:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts:PostgresRbacRepository", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/auth/src/audit/audit-redaction.ts", "target": "function:apps/auth/src/audit/audit-redaction.ts:assertSafeAuditEvent", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "function:apps/auth/src/audit/postgres-audit-log.ts:insertAuditEvents", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "class:apps/auth/src/audit/postgres-audit-log.ts:PostgresAuditLog", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts", "target": "class:apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts:HttpPwnedPasswordsGateway", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/password-policy.ts", "target": "function:apps/auth/src/auth-core/password/password-policy.ts:evaluatePassword", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/prepare-password.ts", "target": "class:apps/auth/src/auth-core/password/prepare-password.ts:PreparePassword", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/scrypt-password-hasher.ts", "target": "class:apps/auth/src/auth-core/password/scrypt-password-hasher.ts:ScryptPasswordHasher", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-access.ts", "target": "function:apps/auth/src/auth-core/persistence/postgres-access.ts:resolveAccessInTransaction", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "class:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts:PostgresDeviceKeyRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "class:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts:PostgresInviteRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts", "target": "class:apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts:PostgresRbacRepository", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "function:apps/auth/src/audit/postgres-audit-log.ts:insertAuditEvents", "target": "function:apps/auth/src/audit/audit-redaction.ts:assertSafeAuditEvent", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "class:apps/auth/src/auth-core/password/prepare-password.ts:PreparePassword", "target": "function:apps/auth/src/auth-core/password/password-policy.ts:evaluatePassword", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/auth/src/audit/postgres-audit-log.ts", "target": "file:apps/auth/src/audit/postgres-audit-log.integration.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/password/password-policy.ts", "target": "file:apps/auth/src/auth-core/password/password-policy.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-device-key.repository.integration.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.ts", "target": "file:apps/auth/src/auth-core/persistence/postgres-invite.repository.integration.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

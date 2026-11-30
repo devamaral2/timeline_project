@@ -1,0 +1,3637 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/app/[userId]/notas/[noteId]/editar/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "Page",
+          "startLine": 8,
+          "endLine": 11,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "Page",
+          "line": 8,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/notas/[noteId]/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "NotePage",
+          "startLine": 8,
+          "endLine": 11,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "NotePage",
+          "line": 8,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/notas/nova/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "Page",
+          "startLine": 8,
+          "endLine": 11,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "Page",
+          "line": 8,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/notas/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "NotesPage",
+          "startLine": 10,
+          "endLine": 13,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "NotesPage",
+          "line": 10,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 34,
+      "functions": [
+        {
+          "name": "generateMetadata",
+          "startLine": 11,
+          "endLine": 19,
+          "params": [
+            "{\n  params,\n}"
+          ]
+        },
+        {
+          "name": "UserTimelinePage",
+          "startLine": 32,
+          "endLine": 39,
+          "params": [
+            "{\n  params,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "dynamic",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "generateMetadata",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "UserTimelinePage",
+          "line": 32,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "UserTimelinePage",
+          "callee": "dayKeyOf",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/tarefas/[taskId]/editar/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "Page",
+          "startLine": 8,
+          "endLine": 11,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "Page",
+          "line": 8,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 119,
+      "nonEmptyLines": 106,
+      "functions": [
+        {
+          "name": "TaskPage",
+          "startLine": 19,
+          "endLine": 114,
+          "params": [
+            "{ params }"
+          ]
+        },
+        {
+          "name": "isMissing",
+          "startLine": 117,
+          "endLine": 119,
+          "params": [
+            "error"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskPage",
+          "line": 19,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskPage",
+          "callee": "useMotionRouter",
+          "lineNumber": 20
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useState",
+          "lineNumber": 21
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useState",
+          "lineNumber": 22
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useState",
+          "lineNumber": 23
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useState",
+          "lineNumber": 24
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useState",
+          "lineNumber": 26
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useEffect",
+          "lineNumber": 28
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "params.then",
+          "lineNumber": 30
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setUserId",
+          "lineNumber": 32
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setTaskId",
+          "lineNumber": 33
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useEffect",
+          "lineNumber": 39
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 42
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setRefreshNotice",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "getTask(taskId).then",
+          "lineNumber": 44
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "getTask",
+          "lineNumber": 44
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setTask",
+          "lineNumber": 47
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 48
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 51
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "isMissing",
+          "lineNumber": 51
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useCallback",
+          "lineNumber": 58
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setTask",
+          "lineNumber": 61
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "getTask",
+          "lineNumber": 61
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setRefreshNotice",
+          "lineNumber": 63
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 65
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "isMissing",
+          "lineNumber": 65
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "useCallback",
+          "lineNumber": 74
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "Promise.allSettled",
+          "lineNumber": 76
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "getTask",
+          "lineNumber": 76
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "alsoRead",
+          "lineNumber": 76
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setTask",
+          "lineNumber": 78
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 79
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "isMissing",
+          "lineNumber": 80
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 81
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setState",
+          "lineNumber": 84
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "setRefreshNotice",
+          "lineNumber": 86
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "usePullRefresh",
+          "lineNumber": 90
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "pull",
+          "lineNumber": 90
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "Boolean",
+          "lineNumber": 90
+        },
+        {
+          "caller": "frame",
+          "callee": "router.back",
+          "lineNumber": 97
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "frame",
+          "lineNumber": 104
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "frame",
+          "lineNumber": 106
+        },
+        {
+          "caller": "TaskPage",
+          "callee": "frame",
+          "lineNumber": 108
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/tarefas/nova/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 11,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "Page",
+          "startLine": 8,
+          "endLine": 11,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "Page",
+          "line": 8,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/[userId]/tarefas/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "TasksPage",
+          "startLine": 10,
+          "endLine": 13,
+          "params": [
+            "{ params }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "TasksPage",
+          "line": 10,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/convites/aceitar/page.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 58,
+      "nonEmptyLines": 48,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/convites/aceitar/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 202,
+      "nonEmptyLines": 177,
+      "functions": [
+        {
+          "name": "readTokenFromHash",
+          "startLine": 27,
+          "endLine": 30,
+          "params": []
+        },
+        {
+          "name": "postAuth",
+          "startLine": 32,
+          "endLine": 49,
+          "params": [
+            "path",
+            "body"
+          ]
+        },
+        {
+          "name": "genericErrorMessage",
+          "startLine": 61,
+          "endLine": 65,
+          "params": [
+            "status",
+            "code"
+          ]
+        },
+        {
+          "name": "AcceptInvitePage",
+          "startLine": 67,
+          "endLine": 98,
+          "params": []
+        },
+        {
+          "name": "InvalidInvite",
+          "startLine": 100,
+          "endLine": 107,
+          "params": []
+        },
+        {
+          "name": "AcceptForm",
+          "startLine": 109,
+          "endLine": 174,
+          "params": [
+            "{\n  step,\n  onAccepted,\n}"
+          ]
+        },
+        {
+          "name": "PasswordInput",
+          "startLine": 176,
+          "endLine": 191,
+          "params": [
+            "{ label, value, onChange }"
+          ]
+        },
+        {
+          "name": "SuccessPanel",
+          "startLine": 193,
+          "endLine": 202,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "AcceptInvitePage",
+          "line": 67,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "readTokenFromHash",
+          "callee": "/(?:^|[#&])token=([^&]+)/.exec",
+          "lineNumber": 28
+        },
+        {
+          "caller": "readTokenFromHash",
+          "callee": "decodeURIComponent",
+          "lineNumber": 29
+        },
+        {
+          "caller": "postAuth",
+          "callee": "fetch",
+          "lineNumber": 33
+        },
+        {
+          "caller": "postAuth",
+          "callee": "JSON.stringify",
+          "lineNumber": 36
+        },
+        {
+          "caller": "postAuth",
+          "callee": "response.text",
+          "lineNumber": 39
+        },
+        {
+          "caller": "postAuth",
+          "callee": "JSON.parse",
+          "lineNumber": 42
+        },
+        {
+          "caller": "postAuth",
+          "callee": "response.json",
+          "lineNumber": 48
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "useState",
+          "lineNumber": 68
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "useEffect",
+          "lineNumber": 70
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "readTokenFromHash",
+          "lineNumber": 71
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "setStep",
+          "lineNumber": 73
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "(async () => {\n      const result = await postAuth<InspectResponse>(\"/invites/inspect\", { token });\n      setStep(result.ok\n        ? { kind: \"form\", token, name: result.data.name, maskedEmail: result.data.email }\n        : { kind: \"invalid\" });\n    })",
+          "lineNumber": 76
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "await postAuth",
+          "lineNumber": 77
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "setStep",
+          "lineNumber": 78
+        },
+        {
+          "caller": "AcceptInvitePage",
+          "callee": "setStep",
+          "lineNumber": 93
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "useState",
+          "lineNumber": 116
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "useState",
+          "lineNumber": 117
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "useState",
+          "lineNumber": 118
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "useState",
+          "lineNumber": 119
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "passwordRequirements",
+          "lineNumber": 120
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "isStrongPassword",
+          "lineNumber": 122
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "event.preventDefault",
+          "lineNumber": 125
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "setLoading",
+          "lineNumber": 127
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "setError",
+          "lineNumber": 128
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "await postAuth",
+          "lineNumber": 130
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "setLoading",
+          "lineNumber": 132
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "setError",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "genericErrorMessage",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleSubmit",
+          "callee": "onAccepted",
+          "lineNumber": 137
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "handleSubmit",
+          "lineNumber": 141
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "PASSWORD_REQUIREMENTS.map",
+          "lineNumber": 150
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "cn",
+          "lineNumber": 154
+        },
+        {
+          "caller": "AcceptForm",
+          "callee": "cn",
+          "lineNumber": 169
+        },
+        {
+          "caller": "PasswordInput",
+          "callee": "onChange",
+          "lineNumber": 186
+        },
+        {
+          "caller": "SuccessPanel",
+          "callee": "cn",
+          "lineNumber": 199
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/convites/aceitar/password-requirements.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 19,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/convites/aceitar/password-requirements.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 17,
+      "functions": [
+        {
+          "name": "passwordRequirements",
+          "startLine": 14,
+          "endLine": 16,
+          "params": [
+            "password"
+          ]
+        },
+        {
+          "name": "isStrongPassword",
+          "startLine": 18,
+          "endLine": 20,
+          "params": [
+            "password"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "PASSWORD_REQUIREMENTS",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "passwordRequirements",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "isStrongPassword",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "passwordRequirements",
+          "callee": "Object.fromEntries",
+          "lineNumber": 15
+        },
+        {
+          "caller": "passwordRequirements",
+          "callee": "PASSWORD_REQUIREMENTS.map",
+          "lineNumber": 15
+        },
+        {
+          "caller": "passwordRequirements",
+          "callee": "requirement.test",
+          "lineNumber": 15
+        },
+        {
+          "caller": "isStrongPassword",
+          "callee": "PASSWORD_REQUIREMENTS.every",
+          "lineNumber": 19
+        },
+        {
+          "caller": "isStrongPassword",
+          "callee": "requirement.test",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/lista-tarefas/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 12,
+      "nonEmptyLines": 10,
+      "functions": [
+        {
+          "name": "TaskListMockup",
+          "startLine": 10,
+          "endLine": 12,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "TaskListMockup",
+          "line": 10,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/lista-tarefas/task-rail-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 131,
+      "nonEmptyLines": 116,
+      "functions": [
+        {
+          "name": "railHeightOf",
+          "startLine": 88,
+          "endLine": 90,
+          "params": [
+            "minutes",
+            "min",
+            "max"
+          ]
+        },
+        {
+          "name": "statusOf",
+          "startLine": 92,
+          "endLine": 99,
+          "params": [
+            "task",
+            "relation",
+            "now"
+          ]
+        },
+        {
+          "name": "railItemsOf",
+          "startLine": 102,
+          "endLine": 113,
+          "params": [
+            "day",
+            "now"
+          ]
+        },
+        {
+          "name": "scheduledMinutesOf",
+          "startLine": 115,
+          "endLine": 117,
+          "params": [
+            "day"
+          ]
+        },
+        {
+          "name": "durationLabel",
+          "startLine": 119,
+          "endLine": 125,
+          "params": [
+            "minutes"
+          ]
+        },
+        {
+          "name": "clockOf",
+          "startLine": 127,
+          "endLine": 131,
+          "params": [
+            "minutes"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RAIL_NOW",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "RAIL_DAYS",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "railHeightOf",
+          "line": 88,
+          "isDefault": false
+        },
+        {
+          "name": "statusOf",
+          "line": 92,
+          "isDefault": false
+        },
+        {
+          "name": "railItemsOf",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "scheduledMinutesOf",
+          "line": 115,
+          "isDefault": false
+        },
+        {
+          "name": "durationLabel",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "clockOf",
+          "line": 127,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "railHeightOf",
+          "callee": "Math.min",
+          "lineNumber": 89
+        },
+        {
+          "caller": "railHeightOf",
+          "callee": "Math.max",
+          "lineNumber": 89
+        },
+        {
+          "caller": "railHeightOf",
+          "callee": "Math.round",
+          "lineNumber": 89
+        },
+        {
+          "caller": "railItemsOf",
+          "callee": "[...day.tasks].sort",
+          "lineNumber": 103
+        },
+        {
+          "caller": "railItemsOf",
+          "callee": "tasks.forEach",
+          "lineNumber": 105
+        },
+        {
+          "caller": "railItemsOf",
+          "callee": "items.push",
+          "lineNumber": 108
+        },
+        {
+          "caller": "railItemsOf",
+          "callee": "items.push",
+          "lineNumber": 110
+        },
+        {
+          "caller": "railItemsOf",
+          "callee": "statusOf",
+          "lineNumber": 110
+        },
+        {
+          "caller": "scheduledMinutesOf",
+          "callee": "day.tasks.reduce",
+          "lineNumber": 116
+        },
+        {
+          "caller": "durationLabel",
+          "callee": "Math.floor",
+          "lineNumber": 120
+        },
+        {
+          "caller": "clockOf",
+          "callee": "String(Math.floor(minutes / 60)).padStart",
+          "lineNumber": 128
+        },
+        {
+          "caller": "clockOf",
+          "callee": "String",
+          "lineNumber": 128
+        },
+        {
+          "caller": "clockOf",
+          "callee": "Math.floor",
+          "lineNumber": 128
+        },
+        {
+          "caller": "clockOf",
+          "callee": "String(minutes % 60).padStart",
+          "lineNumber": 129
+        },
+        {
+          "caller": "clockOf",
+          "callee": "String",
+          "lineNumber": 129
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/lista-tarefas/task-rail.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 157,
+      "nonEmptyLines": 139,
+      "functions": [
+        {
+          "name": "TaskRail",
+          "startLine": 24,
+          "endLine": 85,
+          "params": []
+        },
+        {
+          "name": "TaskRow",
+          "startLine": 87,
+          "endLine": 129,
+          "params": [
+            "{ entry }"
+          ]
+        },
+        {
+          "name": "StatusLabel",
+          "startLine": 131,
+          "endLine": 139,
+          "params": [
+            "{ status, elapsed }"
+          ]
+        },
+        {
+          "name": "FreeRow",
+          "startLine": 141,
+          "endLine": 157,
+          "params": [
+            "{ gap }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskRail",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "TaskRail",
+          "callee": "useState",
+          "lineNumber": 25
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "RAIL_DAYS.findIndex",
+          "lineNumber": 25
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "railItemsOf",
+          "lineNumber": 27
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "durationLabel",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "scheduledMinutesOf",
+          "lineNumber": 43
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "setDayIndex",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "Math.max",
+          "lineNumber": 53
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "setDayIndex",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "Math.min",
+          "lineNumber": 62
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "day.label.toLowerCase",
+          "lineNumber": 72
+        },
+        {
+          "caller": "TaskRail",
+          "callee": "items.map",
+          "lineNumber": 73
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "visualForItemType",
+          "lineNumber": 89
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "railHeightOf",
+          "lineNumber": 91
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "Math.min",
+          "lineNumber": 93
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "Math.max",
+          "lineNumber": 93
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "Math.round",
+          "lineNumber": 93
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "clockOf",
+          "lineNumber": 102
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "clockOf",
+          "lineNumber": 103
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "durationLabel",
+          "lineNumber": 116
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "task.tags.map",
+          "lineNumber": 117
+        },
+        {
+          "caller": "TaskRow",
+          "callee": "tagColorStyle",
+          "lineNumber": 118
+        },
+        {
+          "caller": "StatusLabel",
+          "callee": "durationLabel",
+          "lineNumber": 133
+        },
+        {
+          "caller": "FreeRow",
+          "callee": "railHeightOf",
+          "lineNumber": 143
+        },
+        {
+          "caller": "FreeRow",
+          "callee": "durationLabel",
+          "lineNumber": 153
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/detalhe/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 69,
+      "nonEmptyLines": 65,
+      "functions": [
+        {
+          "name": "TaskDetailMockup",
+          "startLine": 62,
+          "endLine": 69,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "metadata",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "TaskDetailMockup",
+          "line": 62,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/notas/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 4,
+      "functions": [
+        {
+          "name": "NotesPage",
+          "startLine": 3,
+          "endLine": 5,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "NotesPage",
+          "line": 3,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/notes-examples.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 70,
+      "nonEmptyLines": 69,
+      "exports": [
+        {
+          "name": "noteExamples",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/notes-preview.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 92,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "SourceIcon",
+          "startLine": 12,
+          "endLine": 16,
+          "params": [
+            "{ source }"
+          ]
+        },
+        {
+          "name": "paragraphs",
+          "startLine": 19,
+          "endLine": 26,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "Tags",
+          "startLine": 28,
+          "endLine": 30,
+          "params": [
+            "{ tags }"
+          ]
+        },
+        {
+          "name": "NotesPreview",
+          "startLine": 32,
+          "endLine": 92,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "NotesPreview",
+          "line": 32,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "SourceIcon",
+          "callee": "source.includes",
+          "lineNumber": 13
+        },
+        {
+          "caller": "SourceIcon",
+          "callee": "source.includes",
+          "lineNumber": 13
+        },
+        {
+          "caller": "SourceIcon",
+          "callee": "source.includes",
+          "lineNumber": 13
+        },
+        {
+          "caller": "SourceIcon",
+          "callee": "source.startsWith",
+          "lineNumber": 13
+        },
+        {
+          "caller": "SourceIcon",
+          "callee": "source.includes",
+          "lineNumber": 14
+        },
+        {
+          "caller": "SourceIcon",
+          "callee": "source.includes",
+          "lineNumber": 14
+        },
+        {
+          "caller": "SourceIcon",
+          "callee": "source.includes",
+          "lineNumber": 14
+        },
+        {
+          "caller": "paragraphs",
+          "callee": "text.split(\"\\n\").map",
+          "lineNumber": 21
+        },
+        {
+          "caller": "paragraphs",
+          "callee": "text.split",
+          "lineNumber": 21
+        },
+        {
+          "caller": "paragraphs",
+          "callee": "seen.get",
+          "lineNumber": 22
+        },
+        {
+          "caller": "paragraphs",
+          "callee": "seen.set",
+          "lineNumber": 23
+        },
+        {
+          "caller": "Tags",
+          "callee": "tags.map",
+          "lineNumber": 29
+        },
+        {
+          "caller": "Tags",
+          "callee": "tagColorStyle",
+          "lineNumber": 29
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 33
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 34
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 35
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 36
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 37
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 38
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 39
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 40
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useState",
+          "lineNumber": 41
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useRef",
+          "lineNumber": 42
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "notes.filter",
+          "lineNumber": 43
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "note.source.startsWith",
+          "lineNumber": 43
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "`${note.title} ${note.body} ${note.tags.join(\" \")}`.toLocaleLowerCase(\"pt-BR\").includes",
+          "lineNumber": 43
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "`${note.title} ${note.body} ${note.tags.join(\" \")}`.toLocaleLowerCase",
+          "lineNumber": 43
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "note.tags.join",
+          "lineNumber": 43
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "query.toLocaleLowerCase",
+          "lineNumber": 43
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "useEffect",
+          "lineNumber": 45
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "searchRef.current?.focus",
+          "lineNumber": 46
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setCreating",
+          "lineNumber": 50
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "event.preventDefault",
+          "lineNumber": 52
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "content.trim().split",
+          "lineNumber": 53
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "content.trim",
+          "lineNumber": 53
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "Date.now",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "lines.slice(1).join",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "lines.slice",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "tagInput.split(/[,\\s]+/).map(tag => tag.replace(/^#/, \"\")).filter",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "tagInput.split(/[,\\s]+/).map",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "tagInput.split",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "tag.replace",
+          "lineNumber": 55
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setNotes",
+          "lineNumber": 56
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setCreating",
+          "lineNumber": 56
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setContent",
+          "lineNumber": 56
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setTagInput",
+          "lineNumber": 56
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setSource",
+          "lineNumber": 56
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setSelected",
+          "lineNumber": 56
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setContent",
+          "lineNumber": 59
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setSource",
+          "lineNumber": 61
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "noteExamples.filter(note => note.source !== \"Nota solta\").map",
+          "lineNumber": 61
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "noteExamples.filter",
+          "lineNumber": 61
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setTagInput",
+          "lineNumber": 62
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "content.trim",
+          "lineNumber": 63
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setSelected",
+          "lineNumber": 69
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "selected.source.includes",
+          "lineNumber": 71
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "paragraphs(selected.id === \"4\" ? \"Começar pelo problema do cliente, não pela solução. Eles reclamaram duas vezes do prazo da primeira fase, e é isso que a proposta precisa resolver primeiro.\" : selected.body).map",
+          "lineNumber": 75
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "paragraphs",
+          "lineNumber": 75
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setSearching",
+          "lineNumber": 82
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setCreating",
+          "lineNumber": 82
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setQuery",
+          "lineNumber": 83
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "filters.map",
+          "lineNumber": 84
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setFilter",
+          "lineNumber": 84
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "groups.map",
+          "lineNumber": 85
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "visible.filter",
+          "lineNumber": 86
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "items.map",
+          "lineNumber": 87
+        },
+        {
+          "caller": "NotesPreview",
+          "callee": "setSelected",
+          "lineNumber": 87
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/app/mockups/tarefas/page.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 4,
+      "functions": [
+        {
+          "name": "TasksMockup",
+          "startLine": 3,
+          "endLine": 5,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TasksMockup",
+          "line": 3,
+          "isDefault": true
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-data.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 91,
+      "nonEmptyLines": 79,
+      "functions": [
+        {
+          "name": "card",
+          "startLine": 5,
+          "endLine": 26,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-data.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 53,
+      "functions": [
+        {
+          "name": "isAgendaCard",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "agendaTaskFromCard",
+          "startLine": 22,
+          "endLine": 39,
+          "params": [
+            "card"
+          ]
+        },
+        {
+          "name": "agendaTasksByDay",
+          "startLine": 42,
+          "endLine": 59,
+          "params": [
+            "cards"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "isAgendaCard",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "agendaTaskFromCard",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "agendaTasksByDay",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isAgendaCard",
+          "callee": "OFF_AGENDA_KINDS.includes",
+          "lineNumber": 13
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "new Date(card.startedAt).getTime",
+          "lineNumber": 23
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "new Date(card.estimatedFinishAt).getTime",
+          "lineNumber": 24
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "Math.max",
+          "lineNumber": 25
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "Math.round",
+          "lineNumber": 25
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "formatTime",
+          "lineNumber": 31
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "formatTime",
+          "lineNumber": 31
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "formatTime",
+          "lineNumber": 31
+        },
+        {
+          "caller": "agendaTaskFromCard",
+          "callee": "cardDurationLabel",
+          "lineNumber": 33
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "seen.has",
+          "lineNumber": 46
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "isAgendaCard",
+          "lineNumber": 46
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "seen.add",
+          "lineNumber": 47
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "agendaTaskFromCard",
+          "lineNumber": 48
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "taskDayKeysOf",
+          "lineNumber": 49
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "dayTasks.push",
+          "lineNumber": 51
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "Object.values",
+          "lineNumber": 55
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "dayTasks.sort",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "Date.parse",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "Date.parse",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agendaTasksByDay",
+          "callee": "(left.id ?? \"\").localeCompare",
+          "lineNumber": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-day.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 119,
+      "nonEmptyLines": 100,
+      "functions": [
+        {
+          "name": "slotsOf",
+          "startLine": 66,
+          "endLine": 66,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "slotsOf",
+          "callee": "Array.from",
+          "lineNumber": 66
+        },
+        {
+          "caller": "slotsOf",
+          "callee": "document.querySelectorAll",
+          "lineNumber": 66
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-day.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 144,
+      "nonEmptyLines": 138,
+      "functions": [
+        {
+          "name": "DurationFigure",
+          "startLine": 20,
+          "endLine": 27,
+          "params": [
+            "{ minutes }"
+          ]
+        },
+        {
+          "name": "agendaRowsOf",
+          "startLine": 35,
+          "endLine": 45,
+          "params": [
+            "tasks",
+            "dayKey",
+            "showFreeTime"
+          ]
+        },
+        {
+          "name": "FreeTimeRow",
+          "startLine": 48,
+          "endLine": 70,
+          "params": [
+            "{ slot, dayKey, now, onPlan }"
+          ]
+        },
+        {
+          "name": "AgendaDay",
+          "startLine": 72,
+          "endLine": 144,
+          "params": [
+            "{ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onStatusClick, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AgendaDay",
+          "line": 72,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "DurationFigure",
+          "callee": "Math.floor",
+          "lineNumber": 23
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "tasks.map",
+          "lineNumber": 36
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "spanForExample",
+          "lineNumber": 36
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "tasks.filter((task) => task.card?.actor !== \"agent\").map",
+          "lineNumber": 37
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "tasks.filter",
+          "lineNumber": 37
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "spanForExample",
+          "lineNumber": 37
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "freeTimeSlots(personSpans, dayKey).filter",
+          "lineNumber": 38
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "freeTimeSlots",
+          "lineNumber": 38
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "tasks.map",
+          "lineNumber": 40
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "freeSlots.map",
+          "lineNumber": 41
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "rows.sort",
+          "lineNumber": 44
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "startOf",
+          "lineNumber": 44
+        },
+        {
+          "caller": "agendaRowsOf",
+          "callee": "startOf",
+          "lineNumber": 44
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "formatTime",
+          "lineNumber": 49
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "new Date(slot.startMs).toISOString",
+          "lineNumber": 49
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "formatTime",
+          "lineNumber": 50
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "new Date(slot.endMs).toISOString",
+          "lineNumber": 50
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "freeWindowGrade",
+          "lineNumber": 52
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "vtName",
+          "lineNumber": 54
+        },
+        {
+          "caller": "FreeTimeRow",
+          "callee": "onPlan",
+          "lineNumber": 59
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "exampleTasksOn",
+          "lineNumber": 94
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "agendaRowsOf",
+          "lineNumber": 96
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "mediumDate",
+          "lineNumber": 99
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "relativeDayLabel",
+          "lineNumber": 101
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "shortDate(dayKey).toLowerCase",
+          "lineNumber": 101
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "shortDate",
+          "lineNumber": 101
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "rows.map",
+          "lineNumber": 106
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "visualForItemType",
+          "lineNumber": 111
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "timingForExample",
+          "lineNumber": 114
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "freshIds?.has",
+          "lineNumber": 117
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "vtName",
+          "lineNumber": 117
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "onSelectTask",
+          "lineNumber": 121
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "tags.map",
+          "lineNumber": 124
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "tagAccentStyle",
+          "lineNumber": 124
+        },
+        {
+          "caller": "AgendaDay",
+          "callee": "onSelectTask",
+          "lineNumber": 132
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-examples.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 54,
+      "functions": [
+        {
+          "name": "exampleTasksOn",
+          "startLine": 56,
+          "endLine": 61,
+          "params": [
+            "dayKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "EXAMPLE_TODAY",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "EXAMPLE_NOW",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "exampleTasksOn",
+          "line": 56,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "exampleTasksOn",
+          "callee": "weekdayIndexOf",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-refresh.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 4,
+      "functions": [
+        {
+          "name": "requestAgendaRefresh",
+          "startLine": 3,
+          "endLine": 5,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "agendaRefreshEvent",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "requestAgendaRefresh",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requestAgendaRefresh",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-screen.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 476,
+      "nonEmptyLines": 436,
+      "functions": [
+        {
+          "name": "monthName",
+          "startLine": 55,
+          "endLine": 57,
+          "params": [
+            "dayKey",
+            "todayKey"
+          ]
+        },
+        {
+          "name": "AgendaScreen",
+          "startLine": 59,
+          "endLine": 476,
+          "params": [
+            "{ userId, todayKey = EXAMPLE_TODAY }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AgendaScreen",
+          "line": 59,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "monthName",
+          "callee": "dayKey.slice",
+          "lineNumber": 56
+        },
+        {
+          "caller": "monthName",
+          "callee": "todayKey.slice",
+          "lineNumber": 56
+        },
+        {
+          "caller": "monthName",
+          "callee": "monthLabel(dayKey).replace",
+          "lineNumber": 56
+        },
+        {
+          "caller": "monthName",
+          "callee": "monthLabel",
+          "lineNumber": 56
+        },
+        {
+          "caller": "monthName",
+          "callee": "monthLabel",
+          "lineNumber": 56
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useSessionState",
+          "lineNumber": 60
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useNow",
+          "lineNumber": 61
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 62
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "realNow?.getTime",
+          "lineNumber": 65
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Date.now",
+          "lineNumber": 65
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Math.max",
+          "lineNumber": 66
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "realNow.getTime",
+          "lineNumber": 66
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 67
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 68
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 69
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 70
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 71
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useViewMode",
+          "lineNumber": 73
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 76
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "hasOpenAgentTask",
+          "lineNumber": 77
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Object.values(tasksByDay).flat().flatMap",
+          "lineNumber": 77
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Object.values(tasksByDay).flat",
+          "lineNumber": 77
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Object.values",
+          "lineNumber": 77
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useOpenAgentRefresh",
+          "lineNumber": 78
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Boolean",
+          "lineNumber": 78
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setRefreshVersion",
+          "lineNumber": 80
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 83
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 84
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 86
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 87
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 88
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 89
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 90
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 92
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 93
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 94
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 95
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 96
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 97
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useState",
+          "lineNumber": 98
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 101
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 103
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 104
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 105
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 106
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 107
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useRef",
+          "lineNumber": 108
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekOf",
+          "lineNumber": 110
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "dayKeyRange",
+          "lineNumber": 111
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "shiftDayKey",
+          "lineNumber": 111
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 116
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 118
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setShowFreeTime",
+          "lineNumber": 118
+        },
+        {
+          "caller": "openStatusPicker",
+          "callee": "setStatusAnchor",
+          "lineNumber": 125
+        },
+        {
+          "caller": "openStatusPicker",
+          "callee": "setStatusCard",
+          "lineNumber": 126
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "setStatusCard",
+          "lineNumber": 131
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "setStatusNote",
+          "lineNumber": 132
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "updateTask",
+          "lineNumber": 134
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "statusPatch",
+          "lineNumber": 134
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 135
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 138
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "setStatusNote",
+          "lineNumber": 139
+        },
+        {
+          "caller": "changeReferenceStatus",
+          "callee": "setStatusNote",
+          "lineNumber": 141
+        },
+        {
+          "caller": "changeShowFreeTime",
+          "callee": "reflow",
+          "lineNumber": 148
+        },
+        {
+          "caller": "changeShowFreeTime",
+          "callee": "setShowFreeTime",
+          "lineNumber": 148
+        },
+        {
+          "caller": "changeShowFreeTime",
+          "callee": "window.localStorage.setItem",
+          "lineNumber": 150
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 154
+        },
+        {
+          "caller": "refresh",
+          "callee": "setRefreshVersion",
+          "lineNumber": 156
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 158
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 159
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 162
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setLoadState",
+          "lineNumber": 172
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "zonedDayStart(rangeStart).toISOString",
+          "lineNumber": 176
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "zonedDayStart",
+          "lineNumber": 176
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "zonedDayEnd(rangeEnd).toISOString",
+          "lineNumber": 177
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "zonedDayEnd",
+          "lineNumber": 177
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "listAgenda",
+          "lineNumber": 178
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "agendaTasksByDay",
+          "lineNumber": 184
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "shiftDayKey",
+          "lineNumber": 186
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "Object.entries(next).flatMap",
+          "lineNumber": 189
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "Object.entries",
+          "lineNumber": 189
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "before.map",
+          "lineNumber": 192
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "tasks.flatMap",
+          "lineNumber": 193
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "ids.has",
+          "lineNumber": 193
+        },
+        {
+          "caller": "apply",
+          "callee": "setTasksByDay",
+          "lineNumber": 196
+        },
+        {
+          "caller": "apply",
+          "callee": "setLoadState",
+          "lineNumber": 197
+        },
+        {
+          "caller": "apply",
+          "callee": "setFreshIds",
+          "lineNumber": 198
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "reflow",
+          "lineNumber": 200
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "apply",
+          "lineNumber": 201
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "setLoadState",
+          "lineNumber": 203
+        },
+        {
+          "caller": "loadTasks",
+          "callee": "pulled",
+          "lineNumber": 205
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "loadTasks",
+          "lineNumber": 209
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "pulled",
+          "lineNumber": 212
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 216
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.setTimeout",
+          "lineNumber": 218
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setFreshIds",
+          "lineNumber": 218
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.clearTimeout",
+          "lineNumber": 219
+        },
+        {
+          "caller": "selectDay",
+          "callee": "setSelectedDay",
+          "lineNumber": 223
+        },
+        {
+          "caller": "selectDay",
+          "callee": "setNavigation",
+          "lineNumber": 224
+        },
+        {
+          "caller": "selectDay",
+          "callee": "setDayRange",
+          "lineNumber": 225
+        },
+        {
+          "caller": "selectDay",
+          "callee": "setMonthOpen",
+          "lineNumber": 226
+        },
+        {
+          "caller": "selectDay",
+          "callee": "window.scrollTo",
+          "lineNumber": 227
+        },
+        {
+          "caller": "changeMode",
+          "callee": "setMode",
+          "lineNumber": 231
+        },
+        {
+          "caller": "changeMode",
+          "callee": "selectDay",
+          "lineNumber": 232
+        },
+        {
+          "caller": "changeMode",
+          "callee": "setDayRange",
+          "lineNumber": 233
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Boolean",
+          "lineNumber": 237
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useLayoutEffect",
+          "lineNumber": 240
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekOf(navigation.dayKey).indexOf",
+          "lineNumber": 244
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekOf",
+          "lineNumber": 244
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "slideIn",
+          "lineNumber": 248
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "strip.querySelector",
+          "lineNumber": 248
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 253
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "strip.querySelector",
+          "lineNumber": 256
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "fitHeight",
+          "lineNumber": 259
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "observer?.observe",
+          "lineNumber": 261
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "observer?.disconnect",
+          "lineNumber": 262
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 266
+        },
+        {
+          "caller": "extend",
+          "callee": "Date.now",
+          "lineNumber": 270
+        },
+        {
+          "caller": "extend",
+          "callee": "setDayRange",
+          "lineNumber": 273
+        },
+        {
+          "caller": "extend",
+          "callee": "Math.min",
+          "lineNumber": 274
+        },
+        {
+          "caller": "extend",
+          "callee": "Math.min",
+          "lineNumber": 275
+        },
+        {
+          "caller": "revealBoundary",
+          "callee": "agendaScrollBoundaryFromAttempt",
+          "lineNumber": 279
+        },
+        {
+          "caller": "revealBoundary",
+          "callee": "extend",
+          "lineNumber": 285
+        },
+        {
+          "caller": "onScroll",
+          "callee": "extend",
+          "lineNumber": 293
+        },
+        {
+          "caller": "onScroll",
+          "callee": "extend",
+          "lineNumber": 294
+        },
+        {
+          "caller": "onWheel",
+          "callee": "revealBoundary",
+          "lineNumber": 298
+        },
+        {
+          "caller": "onTouchMove",
+          "callee": "revealBoundary",
+          "lineNumber": 308
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 316
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 317
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 318
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 319
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 320
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 322
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 323
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 324
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 325
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 326
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "useEffect",
+          "lineNumber": 331
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "cancelAnimationFrame",
+          "lineNumber": 334
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "requestAnimationFrame",
+          "lineNumber": 335
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "controlsRef.current?.getBoundingClientRect",
+          "lineNumber": 337
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "daysRef.current?.querySelectorAll",
+          "lineNumber": 338
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "Array.from(sections ?? []).find",
+          "lineNumber": 339
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "Array.from",
+          "lineNumber": 339
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "section.getBoundingClientRect",
+          "lineNumber": 339
+        },
+        {
+          "caller": "syncVisibleDay",
+          "callee": "setSelectedDay",
+          "lineNumber": 340
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.addEventListener",
+          "lineNumber": 343
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "window.removeEventListener",
+          "lineNumber": 345
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "cancelAnimationFrame",
+          "lineNumber": 346
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "usePullRefresh",
+          "lineNumber": 352
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "pullDone.current",
+          "lineNumber": 353
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setRefreshVersion",
+          "lineNumber": 356
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Boolean",
+          "lineNumber": 357
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "usePublishSectionMenu",
+          "lineNumber": 361
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "changeMode",
+          "lineNumber": 366
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "changeMode",
+          "lineNumber": 367
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "changeShowFreeTime",
+          "lineNumber": 369
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "search.trim",
+          "lineNumber": 371
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setSearch",
+          "lineNumber": 372
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "plainText",
+          "lineNumber": 374
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "search.trim",
+          "lineNumber": 374
+        },
+        {
+          "caller": "matching",
+          "callee": "tasks.filter",
+          "lineNumber": 375
+        },
+        {
+          "caller": "matching",
+          "callee": "plainText(task.name).includes",
+          "lineNumber": 375
+        },
+        {
+          "caller": "matching",
+          "callee": "plainText",
+          "lineNumber": 375
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "longDate",
+          "lineNumber": 389
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setMonthOpen",
+          "lineNumber": 396
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "monthLabel(browsingMonth).replace",
+          "lineNumber": 397
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "monthLabel",
+          "lineNumber": 397
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setBrowsingMonth",
+          "lineNumber": 400
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "shiftMonthKey",
+          "lineNumber": 400
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setBrowsingMonth",
+          "lineNumber": 401
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "shiftMonthKey",
+          "lineNumber": 401
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekOf(browsingMonth).map",
+          "lineNumber": 405
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekOf",
+          "lineNumber": 405
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekday(dayKey).slice",
+          "lineNumber": 405
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekday",
+          "lineNumber": 405
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "monthGridOf(browsingMonth).map",
+          "lineNumber": 408
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "monthGridOf",
+          "lineNumber": 408
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "longDate",
+          "lineNumber": 410
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "longDate",
+          "lineNumber": 410
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "isSameMonth",
+          "lineNumber": 410
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "selectDay",
+          "lineNumber": 410
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "dayNumber",
+          "lineNumber": 410
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "selectDay",
+          "lineNumber": 415
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "briefDate",
+          "lineNumber": 416
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setBrowsingMonth",
+          "lineNumber": 423
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setMonthOpen",
+          "lineNumber": 423
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "monthName",
+          "lineNumber": 424
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekday(selectedDay).toLowerCase",
+          "lineNumber": 431
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "weekday",
+          "lineNumber": 431
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "event.preventDefault",
+          "lineNumber": 439
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "selectDay",
+          "lineNumber": 440
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "shiftDayKey",
+          "lineNumber": 440
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Math.round",
+          "lineNumber": 447
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setSelectedDay",
+          "lineNumber": 448
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "pageDays.map",
+          "lineNumber": 451
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "requestHubOpen",
+          "lineNumber": 451
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "matching",
+          "lineNumber": 451
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "matching",
+          "lineNumber": 451
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "exampleTasksOn",
+          "lineNumber": 451
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "Boolean",
+          "lineNumber": 451
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "changeReferenceStatus",
+          "lineNumber": 462
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setStatusCard",
+          "lineNumber": 463
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setTrackings",
+          "lineNumber": 470
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setMissedTasks",
+          "lineNumber": 471
+        },
+        {
+          "caller": "AgendaScreen",
+          "callee": "setSelectedTask",
+          "lineNumber": 472
+        }
+      ],
+      "metrics": {
+        "importCount": 25,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-scroll-boundary.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 8,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-scroll-boundary.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 12,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "agendaScrollBoundaryFromAttempt",
+          "startLine": 3,
+          "endLine": 12,
+          "params": [
+            "{ deltaY, scrollY, viewportHeight, documentHeight }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "agendaScrollBoundaryFromAttempt",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/agenda-timing.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 24,
+      "functions": [
+        {
+          "name": "spanForExample",
+          "startLine": 6,
+          "endLine": 16,
+          "params": [
+            "task",
+            "dayKey"
+          ]
+        },
+        {
+          "name": "timingForExample",
+          "startLine": 19,
+          "endLine": 26,
+          "params": [
+            "task",
+            "dayKey",
+            "now"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "spanForExample",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "timingForExample",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "spanForExample",
+          "callee": "task.time.split",
+          "lineNumber": 7
+        },
+        {
+          "caller": "spanForExample",
+          "callee": "startLabel.split(\":\").map",
+          "lineNumber": 8
+        },
+        {
+          "caller": "spanForExample",
+          "callee": "startLabel.split",
+          "lineNumber": 8
+        },
+        {
+          "caller": "spanForExample",
+          "callee": "new Date(task.startedAt).getTime",
+          "lineNumber": 10
+        },
+        {
+          "caller": "spanForExample",
+          "callee": "zonedDayStart(dayKey).getTime",
+          "lineNumber": 11
+        },
+        {
+          "caller": "spanForExample",
+          "callee": "zonedDayStart",
+          "lineNumber": 11
+        },
+        {
+          "caller": "spanForExample",
+          "callee": "new Date(task.finishedAt).getTime",
+          "lineNumber": 13
+        },
+        {
+          "caller": "timingForExample",
+          "callee": "spanForExample",
+          "lineNumber": 20
+        },
+        {
+          "caller": "timingForExample",
+          "callee": "new Date(started).toISOString",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/agenda/free-time.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "at",
+          "startLine": 4,
+          "endLine": 4,
+          "params": [
+            "time"
+          ]
+        },
+        {
+          "name": "span",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "start",
+            "end"
+          ]
+        },
+        {
+          "name": "summary",
+          "startLine": 6,
+          "endLine": 8,
+          "params": [
+            "spans"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "at",
+          "callee": "new Date(`2026-09-14T${time}:00-03:00`).getTime",
+          "lineNumber": 4
+        },
+        {
+          "caller": "span",
+          "callee": "at",
+          "lineNumber": 5
+        },
+        {
+          "caller": "span",
+          "callee": "at",
+          "lineNumber": 5
+        },
+        {
+          "caller": "summary",
+          "callee": "freeTimeSlots(spans, \"2026-09-14\").map",
+          "lineNumber": 6
+        },
+        {
+          "caller": "summary",
+          "callee": "freeTimeSlots",
+          "lineNumber": 6
+        },
+        {
+          "caller": "summary",
+          "callee": "new Date(slot.startMs).toISOString",
+          "lineNumber": 7
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    }
+  ]
+}

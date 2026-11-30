@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-patch-cases.json",
+      "language": "json",
+      "sizeLines": 2001,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-place-suggestions.json",
+      "language": "json",
+      "sizeLines": 12,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-rebase-cases.json",
+      "language": "json",
+      "sizeLines": 700,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-reloaded.json",
+      "language": "json",
+      "sizeLines": 32,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-reminder-cases.json",
+      "language": "json",
+      "sizeLines": 155,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-tag-cases.json",
+      "language": "json",
+      "sizeLines": 40,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-tag-suggestions.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-tasks.json",
+      "language": "json",
+      "sizeLines": 243,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-validate-cases.json",
+      "language": "json",
+      "sizeLines": 396,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-create-body.json",
+      "language": "json",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-created.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-patch-cases.json",
+      "language": "json",
+      "sizeLines": 568,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-accepted.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing-bare.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing.json",
+      "language": "json",
+      "sizeLines": 34,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done.json",
+      "language": "json",
+      "sizeLines": 59,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed-bare.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed.json",
+      "language": "json",
+      "sizeLines": 19,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-queued.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running-step.json",
+      "language": "json",
+      "sizeLines": 24,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-patch-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-place-suggestions.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-rebase-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-reloaded.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-reminder-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-tag-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-tag-suggestions.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-tasks.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-edit-validate-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-create-body.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-created.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-patch-cases.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed-bare.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-queued.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running-step.json": []
+  }
+}

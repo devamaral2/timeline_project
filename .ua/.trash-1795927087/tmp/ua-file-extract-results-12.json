@@ -1,0 +1,1991 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 28,
+      "classes": [
+        {
+          "name": "IssueDeviceKeyUseCase",
+          "startLine": 11,
+          "endLine": 31,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "IssueDeviceKeyUseCase",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.users.findByEmail",
+          "lineNumber": 20
+        },
+        {
+          "caller": "execute",
+          "callee": "normalizeEmail",
+          "lineNumber": 20
+        },
+        {
+          "caller": "execute",
+          "callee": "canSignIn",
+          "lineNumber": 21
+        },
+        {
+          "caller": "execute",
+          "callee": "this.secrets.randomBytes(32).toString",
+          "lineNumber": 23
+        },
+        {
+          "caller": "execute",
+          "callee": "this.secrets.randomBytes",
+          "lineNumber": 23
+        },
+        {
+          "caller": "execute",
+          "callee": "this.secrets.randomId",
+          "lineNumber": 24
+        },
+        {
+          "caller": "execute",
+          "callee": "this.keys.issue",
+          "lineNumber": 25
+        },
+        {
+          "caller": "execute",
+          "callee": "hashSecretToken",
+          "lineNumber": 26
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 12,
+      "classes": [
+        {
+          "name": "RevokeDeviceKeyUseCase",
+          "startLine": 5,
+          "endLine": 14,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RevokeDeviceKeyUseCase",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.keys.revoke",
+          "lineNumber": 12
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 22,
+      "functions": [
+        {
+          "name": "inspectInviteRoutes",
+          "startLine": 13,
+          "endLine": 25,
+          "params": [
+            "dependencies"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "inspectInviteRoutes",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "inspectInviteRoutes",
+          "callee": "parseRequest",
+          "lineNumber": 20
+        },
+        {
+          "caller": "inspectInviteRoutes",
+          "callee": "dependencies.inspectInvite.execute",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "functions": [
+        {
+          "name": "maskInviteEmail",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "email"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "InspectInviteUseCase",
+          "startLine": 6,
+          "endLine": 6,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "maskInviteEmail",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "InspectInviteUseCase",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "maskInviteEmail",
+          "callee": "email.indexOf",
+          "lineNumber": 5
+        },
+        {
+          "caller": "maskInviteEmail",
+          "callee": "email.lastIndexOf",
+          "lineNumber": 5
+        },
+        {
+          "caller": "maskInviteEmail",
+          "callee": "email.slice",
+          "lineNumber": 5
+        },
+        {
+          "caller": "maskInviteEmail",
+          "callee": "email.slice",
+          "lineNumber": 5
+        },
+        {
+          "caller": "execute",
+          "callee": "this.invites.inspectByTokenHash",
+          "lineNumber": 6
+        },
+        {
+          "caller": "execute",
+          "callee": "hashSecretToken",
+          "lineNumber": 6
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 6
+        },
+        {
+          "caller": "execute",
+          "callee": "maskInviteEmail",
+          "lineNumber": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/http/login-with-password-flow.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 61,
+      "nonEmptyLines": 55,
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 32,
+      "nonEmptyLines": 29,
+      "functions": [
+        {
+          "name": "loginWithPasswordRoutes",
+          "startLine": 15,
+          "endLine": 32,
+          "params": [
+            "dependencies"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "loginWithPasswordRoutes",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "loginWithPasswordRoutes",
+          "callee": "parseRequest",
+          "lineNumber": 24
+        },
+        {
+          "caller": "loginWithPasswordRoutes",
+          "callee": "dependencies.loginWithPassword.execute",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/postgres-login.repository.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 49,
+      "nonEmptyLines": 45,
+      "callGraph": [
+        {
+          "caller": "transaction",
+          "callee": "work",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 74,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "audit",
+          "startLine": 28,
+          "endLine": 35,
+          "params": [
+            "tx",
+            "events"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "PostgresLoginRepository",
+          "startLine": 37,
+          "endLine": 74,
+          "methods": [
+            "constructor",
+            "completeLogin"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresLoginRepository",
+          "line": 37,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "audit",
+          "callee": "import",
+          "lineNumber": 28
+        },
+        {
+          "caller": "audit",
+          "callee": "tx.query",
+          "lineNumber": 30
+        },
+        {
+          "caller": "audit",
+          "callee": "randomUUID",
+          "lineNumber": 32
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "this.db.transaction",
+          "lineNumber": 41
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "await tx.query",
+          "lineNumber": 42
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "tx.query",
+          "lineNumber": 45
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "tx.query",
+          "lineNumber": 49
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "resolveAccessInTransaction",
+          "lineNumber": 54
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "await tx.query",
+          "lineNumber": 55
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "sign",
+          "lineNumber": 58
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "buildUnsignedAccessTokenClaims",
+          "lineNumber": 58
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "Math.floor",
+          "lineNumber": 67
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "command.newSession.authTime.getTime",
+          "lineNumber": 67
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "audit",
+          "lineNumber": 70
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/login-credential-checker.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 5,
+      "nonEmptyLines": 5,
+      "functions": [
+        {
+          "name": "usableScryptHash",
+          "startLine": 4,
+          "endLine": 4,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "LoginCredentialChecker",
+          "startLine": 5,
+          "endLine": 5,
+          "methods": [
+            "constructor",
+            "check"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "LoginCredentialChecker",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "usableScryptHash",
+          "callee": "value.split",
+          "lineNumber": 4
+        },
+        {
+          "caller": "usableScryptHash",
+          "callee": "/^[A-Za-z0-9_-]{22}$/.test",
+          "lineNumber": 4
+        },
+        {
+          "caller": "usableScryptHash",
+          "callee": "/^[A-Za-z0-9_-]{86}$/.test",
+          "lineNumber": 4
+        },
+        {
+          "caller": "check",
+          "callee": "usableScryptHash",
+          "lineNumber": 5
+        },
+        {
+          "caller": "check",
+          "callee": "this.hasher.verify",
+          "lineNumber": 5
+        },
+        {
+          "caller": "check",
+          "callee": "password.normalize",
+          "lineNumber": 5
+        },
+        {
+          "caller": "check",
+          "callee": "Boolean",
+          "lineNumber": 5
+        },
+        {
+          "caller": "check",
+          "callee": "usableScryptHash",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 19,
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 21,
+      "classes": [
+        {
+          "name": "PostgresRateLimiter",
+          "startLine": 5,
+          "endLine": 22,
+          "methods": [
+            "constructor",
+            "hit"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PostgresRateLimiter",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "hit",
+          "callee": "rateLimitSubjectHash",
+          "lineNumber": 8
+        },
+        {
+          "caller": "hit",
+          "callee": "input.now.getTime",
+          "lineNumber": 9
+        },
+        {
+          "caller": "hit",
+          "callee": "await this.db.query",
+          "lineNumber": 10
+        },
+        {
+          "caller": "hit",
+          "callee": "Math.max",
+          "lineNumber": 20
+        },
+        {
+          "caller": "hit",
+          "callee": "Math.ceil",
+          "lineNumber": 20
+        },
+        {
+          "caller": "hit",
+          "callee": "new Date(bucket.window_expires_at).getTime",
+          "lineNumber": 20
+        },
+        {
+          "caller": "hit",
+          "callee": "input.now.getTime",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/rate-limit-key.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 6,
+      "nonEmptyLines": 6,
+      "functions": [
+        {
+          "name": "deriveRateLimitKey",
+          "startLine": 3,
+          "endLine": 3,
+          "params": [
+            "keyEncryptionKey"
+          ]
+        },
+        {
+          "name": "rateLimitSubjectHash",
+          "startLine": 4,
+          "endLine": 6,
+          "params": [
+            "key",
+            "scope",
+            "normalizedSubject"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "deriveRateLimitKey",
+          "line": 3,
+          "isDefault": false
+        },
+        {
+          "name": "rateLimitSubjectHash",
+          "line": 4,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "deriveRateLimitKey",
+          "callee": "Buffer.from",
+          "lineNumber": 3
+        },
+        {
+          "caller": "deriveRateLimitKey",
+          "callee": "hkdfSync",
+          "lineNumber": 3
+        },
+        {
+          "caller": "deriveRateLimitKey",
+          "callee": "Buffer.alloc",
+          "lineNumber": 3
+        },
+        {
+          "caller": "rateLimitSubjectHash",
+          "callee": "createHmac(\"sha256\", key).update(scope).update(\"\\0\").update(normalizedSubject).digest",
+          "lineNumber": 5
+        },
+        {
+          "caller": "rateLimitSubjectHash",
+          "callee": "createHmac(\"sha256\", key).update(scope).update(\"\\0\").update",
+          "lineNumber": 5
+        },
+        {
+          "caller": "rateLimitSubjectHash",
+          "callee": "createHmac(\"sha256\", key).update(scope).update",
+          "lineNumber": 5
+        },
+        {
+          "caller": "rateLimitSubjectHash",
+          "callee": "createHmac(\"sha256\", key).update",
+          "lineNumber": 5
+        },
+        {
+          "caller": "rateLimitSubjectHash",
+          "callee": "createHmac",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "exports": [
+        {
+          "name": "RATE_LIMITER",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 45,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "users",
+          "startLine": 16,
+          "endLine": 16,
+          "params": [
+            "user"
+          ]
+        },
+        {
+          "name": "usecase",
+          "startLine": 22,
+          "endLine": 24,
+          "params": [
+            "repoOverrides"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "FixedClock",
+          "startLine": 13,
+          "endLine": 13,
+          "methods": [
+            "now"
+          ],
+          "properties": []
+        },
+        {
+          "name": "FixedSecrets",
+          "startLine": 14,
+          "endLine": 14,
+          "methods": [
+            "randomId",
+            "randomBytes"
+          ],
+          "properties": [
+            "id"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "randomBytes",
+          "callee": "Buffer.alloc",
+          "lineNumber": 14
+        },
+        {
+          "caller": "users",
+          "callee": "vi.fn",
+          "lineNumber": 16
+        },
+        {
+          "caller": "users",
+          "callee": "vi.fn().mockResolvedValue",
+          "lineNumber": 16
+        },
+        {
+          "caller": "users",
+          "callee": "vi.fn",
+          "lineNumber": 16
+        },
+        {
+          "caller": "usecase",
+          "callee": "users",
+          "lineNumber": 23
+        },
+        {
+          "caller": "usecase",
+          "callee": "fakeAuthenticationRepository",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 110,
+      "nonEmptyLines": 104,
+      "classes": [
+        {
+          "name": "LoginWithPasswordUseCase",
+          "startLine": 27,
+          "endLine": 110,
+          "methods": [
+            "constructor",
+            "execute",
+            "completeLogin"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "LoginWithPasswordUseCase",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 43
+        },
+        {
+          "caller": "execute",
+          "callee": "normalizeEmail",
+          "lineNumber": 44
+        },
+        {
+          "caller": "execute",
+          "callee": "input.password.normalize",
+          "lineNumber": 45
+        },
+        {
+          "caller": "execute",
+          "callee": "this.limiter.hit",
+          "lineNumber": 46
+        },
+        {
+          "caller": "execute",
+          "callee": "this.limiter.hit",
+          "lineNumber": 53
+        },
+        {
+          "caller": "execute",
+          "callee": "Math.max",
+          "lineNumber": 61
+        },
+        {
+          "caller": "execute",
+          "callee": "this.users.findByEmail",
+          "lineNumber": 64
+        },
+        {
+          "caller": "execute",
+          "callee": "this.credentials.check",
+          "lineNumber": 65
+        },
+        {
+          "caller": "execute",
+          "callee": "this.completeLogin",
+          "lineNumber": 67
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "this.secrets.randomBytes(32).toString",
+          "lineNumber": 71
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "this.secrets.randomBytes",
+          "lineNumber": 71
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "now.getTime",
+          "lineNumber": 72
+        },
+        {
+          "caller": "audit",
+          "callee": "import",
+          "lineNumber": 73
+        },
+        {
+          "caller": "audit",
+          "callee": "import",
+          "lineNumber": 73
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "this.repo.completeLogin",
+          "lineNumber": 85
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "this.secrets.randomId",
+          "lineNumber": 88
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "this.secrets.randomId",
+          "lineNumber": 94
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "hashSecretToken",
+          "lineNumber": 95
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "audit",
+          "lineNumber": 100
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "audit",
+          "lineNumber": 100
+        },
+        {
+          "caller": "completeLogin",
+          "callee": "committed.refreshTokenExpiresAt.toISOString",
+          "lineNumber": 107
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/logout-all/http/logout-all.routes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "logoutAllRoutes",
+          "startLine": 10,
+          "endLine": 25,
+          "params": [
+            "dependencies"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "logoutAllRoutes",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "logoutAllRoutes",
+          "callee": "dependencies.logoutAll.execute",
+          "lineNumber": 18
+        },
+        {
+          "caller": "logoutAllRoutes",
+          "callee": "authenticatedActor",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/logout-all/usecases/logout-all.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 24,
+      "nonEmptyLines": 22,
+      "classes": [
+        {
+          "name": "LogoutAllUseCase",
+          "startLine": 11,
+          "endLine": 24,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "LogoutAllUseCase",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.sessions.revokeAllOfUser",
+          "lineNumber": 18
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/logout/http/logout.routes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 25,
+      "functions": [
+        {
+          "name": "logoutRoutes",
+          "startLine": 13,
+          "endLine": 28,
+          "params": [
+            "dependencies"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "logoutRoutes",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "logoutRoutes",
+          "callee": "parseRequest",
+          "lineNumber": 20
+        },
+        {
+          "caller": "logoutRoutes",
+          "callee": "dependencies.logout.execute",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/logout/usecases/logout.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 23,
+      "classes": [
+        {
+          "name": "LogoutUseCase",
+          "startLine": 12,
+          "endLine": 25,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "LogoutUseCase",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.sessions.revokeByRefreshToken",
+          "lineNumber": 19
+        },
+        {
+          "caller": "execute",
+          "callee": "hashSecretToken",
+          "lineNumber": 20
+        },
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/features/refresh-token/http/refresh-token.routes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "refreshTokenRoutes",
+          "startLine": 13,
+          "endLine": 29,
+          "params": [
+            "dependencies"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "refreshTokenRoutes",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "refreshTokenRoutes",
+          "callee": "parseRequest",
+          "lineNumber": 20
+        },
+        {
+          "caller": "refreshTokenRoutes",
+          "callee": "dependencies.refresh.execute",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 94,
+      "nonEmptyLines": 84,
+      "functions": [
+        {
+          "name": "repositoryReturning",
+          "startLine": 16,
+          "endLine": 36,
+          "params": [
+            "result"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 64,
+      "nonEmptyLines": 58,
+      "classes": [
+        {
+          "name": "RefreshTokenUseCase",
+          "startLine": 26,
+          "endLine": 64,
+          "methods": [
+            "constructor",
+            "execute"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RefreshTokenUseCase",
+          "line": 26,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "execute",
+          "callee": "this.clock.now",
+          "lineNumber": 35
+        },
+        {
+          "caller": "execute",
+          "callee": "this.secrets.randomBytes(32).toString",
+          "lineNumber": 36
+        },
+        {
+          "caller": "execute",
+          "callee": "this.secrets.randomBytes",
+          "lineNumber": 36
+        },
+        {
+          "caller": "execute",
+          "callee": "this.secrets.randomId",
+          "lineNumber": 38
+        },
+        {
+          "caller": "execute",
+          "callee": "hashSecretToken",
+          "lineNumber": 39
+        },
+        {
+          "caller": "execute",
+          "callee": "now.getTime",
+          "lineNumber": 41
+        },
+        {
+          "caller": "execute",
+          "callee": "this.sessions.rotateRefreshToken",
+          "lineNumber": 44
+        },
+        {
+          "caller": "execute",
+          "callee": "hashSecretToken",
+          "lineNumber": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 10,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/http/api-gateway.upgrade.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 178,
+      "nonEmptyLines": 160,
+      "functions": [
+        {
+          "name": "startUpgradeUpstream",
+          "startLine": 26,
+          "endLine": 59,
+          "params": []
+        },
+        {
+          "name": "connectUpgrade",
+          "startLine": 68,
+          "endLine": 93,
+          "params": [
+            "port",
+            "path"
+          ]
+        },
+        {
+          "name": "portOf",
+          "startLine": 95,
+          "endLine": 97,
+          "params": [
+            "url"
+          ]
+        },
+        {
+          "name": "closeApp",
+          "startLine": 103,
+          "endLine": 106,
+          "params": [
+            "target"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "createServer",
+          "lineNumber": 29
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "response.writeHead",
+          "lineNumber": 29
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "response.end",
+          "lineNumber": 29
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "server.on",
+          "lineNumber": 30
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "sockets.add",
+          "lineNumber": 31
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.on",
+          "lineNumber": 32
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "sockets.delete",
+          "lineNumber": 32
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "server.on",
+          "lineNumber": 34
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "seen.push",
+          "lineNumber": 35
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "request.url?.includes",
+          "lineNumber": 36
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.end",
+          "lineNumber": 37
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.write",
+          "lineNumber": 40
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.write",
+          "lineNumber": 43
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "head.toString",
+          "lineNumber": 43
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.on",
+          "lineNumber": 44
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.write",
+          "lineNumber": 44
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "chunk.toString",
+          "lineNumber": 44
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "server.listen",
+          "lineNumber": 46
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "server.address",
+          "lineNumber": 47
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "socket.destroy",
+          "lineNumber": 54
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "server.closeAllConnections",
+          "lineNumber": 55
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "server.close",
+          "lineNumber": 56
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "reject",
+          "lineNumber": 56
+        },
+        {
+          "caller": "startUpgradeUpstream",
+          "callee": "resolve",
+          "lineNumber": 56
+        },
+        {
+          "caller": "connectUpgrade",
+          "callee": "connect",
+          "lineNumber": 69
+        },
+        {
+          "caller": "connectUpgrade",
+          "callee": "once",
+          "lineNumber": 70
+        },
+        {
+          "caller": "connectUpgrade",
+          "callee": "socket.on",
+          "lineNumber": 72
+        },
+        {
+          "caller": "connectUpgrade",
+          "callee": "chunks.push",
+          "lineNumber": 72
+        },
+        {
+          "caller": "text",
+          "callee": "Buffer.concat(chunks).toString",
+          "lineNumber": 73
+        },
+        {
+          "caller": "text",
+          "callee": "Buffer.concat",
+          "lineNumber": 73
+        },
+        {
+          "caller": "connectUpgrade",
+          "callee": "socket.write",
+          "lineNumber": 74
+        },
+        {
+          "caller": "waitFor",
+          "callee": "predicate",
+          "lineNumber": 79
+        },
+        {
+          "caller": "waitFor",
+          "callee": "text",
+          "lineNumber": 79
+        },
+        {
+          "caller": "waitFor",
+          "callee": "text",
+          "lineNumber": 79
+        },
+        {
+          "caller": "waitFor",
+          "callee": "setTimeout",
+          "lineNumber": 81
+        },
+        {
+          "caller": "waitFor",
+          "callee": "reject",
+          "lineNumber": 81
+        },
+        {
+          "caller": "waitFor",
+          "callee": "JSON.stringify",
+          "lineNumber": 81
+        },
+        {
+          "caller": "waitFor",
+          "callee": "text",
+          "lineNumber": 81
+        },
+        {
+          "caller": "onData",
+          "callee": "predicate",
+          "lineNumber": 83
+        },
+        {
+          "caller": "onData",
+          "callee": "text",
+          "lineNumber": 83
+        },
+        {
+          "caller": "onData",
+          "callee": "clearTimeout",
+          "lineNumber": 84
+        },
+        {
+          "caller": "onData",
+          "callee": "socket.off",
+          "lineNumber": 85
+        },
+        {
+          "caller": "onData",
+          "callee": "resolve",
+          "lineNumber": 86
+        },
+        {
+          "caller": "waitFor",
+          "callee": "socket.on",
+          "lineNumber": 88
+        },
+        {
+          "caller": "waitFor",
+          "callee": "text",
+          "lineNumber": 90
+        },
+        {
+          "caller": "connectUpgrade",
+          "callee": "socket.destroy",
+          "lineNumber": 92
+        },
+        {
+          "caller": "portOf",
+          "callee": "Number",
+          "lineNumber": 96
+        },
+        {
+          "caller": "closeApp",
+          "callee": "target.server.closeAllConnections",
+          "lineNumber": 104
+        },
+        {
+          "caller": "closeApp",
+          "callee": "target.close",
+          "lineNumber": 105
+        },
+        {
+          "caller": "done",
+          "callee": "clearTimeout",
+          "lineNumber": 145
+        },
+        {
+          "caller": "done",
+          "callee": "resolve",
+          "lineNumber": 145
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/api-gateway.forward.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 42,
+      "nonEmptyLines": 39,
+      "functions": [
+        {
+          "name": "forwardToApi",
+          "startLine": 14,
+          "endLine": 42,
+          "params": [
+            "env",
+            "request",
+            "reply",
+            "identity"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "forwardToApi",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "forwardToApi",
+          "callee": "Object.entries",
+          "lineNumber": 21
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "DROPPED_HEADERS.includes",
+          "lineNumber": 22
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "name.startsWith",
+          "lineNumber": 22
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "headers.set",
+          "lineNumber": 23
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "Array.isArray",
+          "lineNumber": 24
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "headers.set",
+          "lineNumber": 24
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "value.join",
+          "lineNumber": 24
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "headers.set",
+          "lineNumber": 28
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "Object.entries",
+          "lineNumber": 29
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "headers.set",
+          "lineNumber": 29
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "fetch",
+          "lineNumber": 32
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "JSON.stringify",
+          "lineNumber": 35
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "reply.code",
+          "lineNumber": 37
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "upstream.headers.forEach",
+          "lineNumber": 38
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "reply.header",
+          "lineNumber": 39
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "reply.send",
+          "lineNumber": 41
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "Buffer.from",
+          "lineNumber": 41
+        },
+        {
+          "caller": "forwardToApi",
+          "callee": "upstream.arrayBuffer",
+          "lineNumber": 41
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/api-upgrade-proxy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 53,
+      "classes": [
+        {
+          "name": "ApiUpgradeProxy",
+          "startLine": 14,
+          "endLine": 59,
+          "methods": [
+            "constructor",
+            "attach",
+            "detach"
+          ],
+          "properties": [
+            "onUpgrade"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ApiUpgradeProxy",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "console.warn",
+          "lineNumber": 17
+        },
+        {
+          "caller": "attach",
+          "callee": "server.on",
+          "lineNumber": 21
+        },
+        {
+          "caller": "detach",
+          "callee": "server.off",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/device-gateway.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 99,
+      "nonEmptyLines": 83,
+      "callGraph": [
+        {
+          "caller": "call",
+          "callee": "fetch",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/gateway-policy.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 50,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/api-proxy/gateway-policy.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 23,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "policyFor",
+          "startLine": 5,
+          "endLine": 23,
+          "params": [
+            "method",
+            "path"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "policyFor",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "policyFor",
+          "callee": "path.startsWith",
+          "lineNumber": 9
+        },
+        {
+          "caller": "policyFor",
+          "callee": "path.startsWith",
+          "lineNumber": 10
+        },
+        {
+          "caller": "policyFor",
+          "callee": "path.startsWith",
+          "lineNumber": 11
+        },
+        {
+          "caller": "policyFor",
+          "callee": "path.startsWith",
+          "lineNumber": 12
+        },
+        {
+          "caller": "policyFor",
+          "callee": "path.startsWith",
+          "lineNumber": 13
+        },
+        {
+          "caller": "policyFor",
+          "callee": "path.startsWith",
+          "lineNumber": 13
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/auth-error-response.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 155,
+      "nonEmptyLines": 129,
+      "functions": [
+        {
+          "name": "map",
+          "startLine": 16,
+          "endLine": 20,
+          "params": [
+            "exception",
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "map",
+          "callee": "toAuthErrorResponse",
+          "lineNumber": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/auth-error-response.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 119,
+      "nonEmptyLines": 112,
+      "functions": [
+        {
+          "name": "toAuthErrorResponse",
+          "startLine": 54,
+          "endLine": 119,
+          "params": [
+            "exception",
+            "options"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "toAuthErrorResponse",
+          "line": 54,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "logger.error",
+          "lineNumber": 59
+        },
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "logger.error",
+          "lineNumber": 69
+        },
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "String",
+          "lineNumber": 77
+        },
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "Math.max",
+          "lineNumber": 77
+        },
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "Math.ceil",
+          "lineNumber": 77
+        },
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "logger.error",
+          "lineNumber": 90
+        },
+        {
+          "caller": "toAuthErrorResponse",
+          "callee": "logger.error",
+          "lineNumber": 111
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/http/feature-routing.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 81,
+      "nonEmptyLines": 69,
+      "callGraph": [
+        {
+          "caller": "post",
+          "callee": "fetch",
+          "lineNumber": 39
+        },
+        {
+          "caller": "post",
+          "callee": "fetch",
+          "lineNumber": 59
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

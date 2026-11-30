@@ -1,0 +1,737 @@
+{
+  "nodes": [
+    {
+      "id": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "type": "file",
+      "name": "task-hierarchy.ts",
+      "summary": "Fixtures de hierarquia de tarefas (pai, filho e subtarefas) e das requisições de agente associadas a elas.",
+      "tags": [
+        "test-fixture",
+        "hierarchy",
+        "subtasks",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/task-hierarchy.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/task-list.ts",
+      "type": "file",
+      "name": "task-list.ts",
+      "summary": "Gera fixtures da lista de tarefas: filtros, situações, ordenação embaralhada e aninhamento, cobrindo os read models do web.",
+      "tags": [
+        "test-fixture",
+        "task-list",
+        "filters",
+        "codegen"
+      ],
+      "complexity": "complex",
+      "filePath": "scripts/mobile/fixtures/task-list.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/tasks.ts",
+      "type": "file",
+      "name": "tasks.ts",
+      "summary": "Fixtures base de tarefas e cards, com o instante fixo NOW, reutilizadas por outras fixtures e testes mobile.",
+      "tags": [
+        "test-fixture",
+        "tasks",
+        "shared-data",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/tasks.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/timeline.ts",
+      "type": "file",
+      "name": "timeline.ts",
+      "summary": "Fixtures da linha do tempo: casos, marcações de projeto e rótulos de dia derivados do pacote timeline e do tema.",
+      "tags": [
+        "test-fixture",
+        "timeline",
+        "day-labels",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/timeline.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/transcription.ts",
+      "type": "file",
+      "name": "transcription.ts",
+      "summary": "Fixtures de transcrição e leitura diária, incluindo textos, estágios e resultados, para os testes Android do serviço de transcrição.",
+      "tags": [
+        "test-fixture",
+        "transcription",
+        "daily-reading",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/transcription.ts"
+    },
+    {
+      "id": "file:scripts/mobile/fixtures/youtube.ts",
+      "type": "file",
+      "name": "youtube.ts",
+      "summary": "Fixtures de links e metadados do YouTube usadas para testar a extração de vídeo nas notas.",
+      "tags": [
+        "test-fixture",
+        "youtube",
+        "notes",
+        "codegen"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/fixtures/youtube.ts"
+    },
+    {
+      "id": "file:scripts/mobile/generate-fixtures.ts",
+      "type": "file",
+      "name": "generate-fixtures.ts",
+      "summary": "Ponto de entrada do gerador: coleta todas as fixtures, limpa o diretório de resources e escreve os JSON que os testes Kotlin do app Android leem.",
+      "tags": [
+        "entry-point",
+        "codegen",
+        "fixtures",
+        "build-tooling",
+        "mobile-parity"
+      ],
+      "complexity": "moderate",
+      "filePath": "scripts/mobile/generate-fixtures.ts"
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/task-hierarchy.ts:taskHierarchyFixtures",
+      "type": "function",
+      "name": "taskHierarchyFixtures",
+      "summary": "Monta as fixtures de hierarquia de tarefas e das requisições do agente relacionadas.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        125,
+        143
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/task-list.ts:taskListFixtures",
+      "type": "function",
+      "name": "taskListFixtures",
+      "summary": "Monta as fixtures da lista de tarefas com filtros, situações e aninhamento.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        168,
+        251
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/tasks.ts:tasksFixtures",
+      "type": "function",
+      "name": "tasksFixtures",
+      "summary": "Monta as fixtures base de tarefas e cards a partir do instante NOW.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        84,
+        159
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/timeline.ts:timelineFixtures",
+      "type": "function",
+      "name": "timelineFixtures",
+      "summary": "Monta as fixtures da linha do tempo com casos, marcações de projeto e rótulos de dia.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        72,
+        127
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/transcription.ts:transcriptionFixtures",
+      "type": "function",
+      "name": "transcriptionFixtures",
+      "summary": "Monta as fixtures de transcrição e leitura diária com textos e resultados.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        64,
+        87
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/fixtures/youtube.ts:youtubeFixtures",
+      "type": "function",
+      "name": "youtubeFixtures",
+      "summary": "Monta as fixtures de metadados e links do YouTube.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        65,
+        71
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/generate-fixtures.ts:collectFixtures",
+      "type": "function",
+      "name": "collectFixtures",
+      "summary": "Injeta o zod dos contratos e agrega o resultado de todos os módulos de fixtures num único mapa nome para JSON.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        50,
+        53
+      ]
+    },
+    {
+      "id": "function:scripts/mobile/generate-fixtures.ts:generateFixtures",
+      "type": "function",
+      "name": "generateFixtures",
+      "summary": "Escreve os JSON no diretório de resources do Android, removendo fixtures antigas, e devolve os nomes gerados.",
+      "tags": [
+        "function",
+        "codegen",
+        "test-fixture"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        55,
+        66
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "target": "function:scripts/mobile/fixtures/task-hierarchy.ts:taskHierarchyFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "function:scripts/mobile/fixtures/task-list.ts:taskListFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "function:scripts/mobile/fixtures/tasks.ts:tasksFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/timeline.ts",
+      "target": "function:scripts/mobile/fixtures/timeline.ts:timelineFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "function:scripts/mobile/fixtures/transcription.ts:transcriptionFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/youtube.ts",
+      "target": "function:scripts/mobile/fixtures/youtube.ts:youtubeFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "function:scripts/mobile/generate-fixtures.ts:collectFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "function:scripts/mobile/generate-fixtures.ts:generateFixtures",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "target": "function:scripts/mobile/fixtures/task-hierarchy.ts:taskHierarchyFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "function:scripts/mobile/fixtures/task-list.ts:taskListFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "function:scripts/mobile/fixtures/tasks.ts:tasksFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/timeline.ts",
+      "target": "function:scripts/mobile/fixtures/timeline.ts:timelineFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "function:scripts/mobile/fixtures/transcription.ts:transcriptionFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/youtube.ts",
+      "target": "function:scripts/mobile/fixtures/youtube.ts:youtubeFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "function:scripts/mobile/generate-fixtures.ts:collectFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "function:scripts/mobile/generate-fixtures.ts:generateFixtures",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:apps/web/src/components/tasks/task-situation.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:apps/web/src/lib/tasks/task-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:apps/web/src/lib/tasks/task-filters.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:apps/web/src/lib/tasks/task-groups.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/task-list.ts",
+      "target": "file:scripts/mobile/fixtures/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:apps/web/src/components/agenda/agenda-data.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:packages/timeline/src/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/tasks.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/timeline.ts",
+      "target": "file:apps/web/src/lib/dates/day-labels.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/timeline.ts",
+      "target": "file:packages/theme/src/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/timeline.ts",
+      "target": "file:packages/timeline/src/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "file:apps/web/src/lib/transcription/texts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "file:packages/contracts/src/schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "file:scripts/mobile/css-stub.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/transcription.ts",
+      "target": "file:scripts/mobile/fixtures/project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/fixtures/youtube.ts",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/agenda.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/agent-files.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/agent-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/chat.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/document-edit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/documents.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/entity-edit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/execution.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/executor.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/model-favorites.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/notifications.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/projects.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/recurrence.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/speech.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/summary-cards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/task-artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/task-detail.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/task-drawers.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/task-edit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/task-hierarchy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/task-list.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/theme.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/timeline.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/transcription.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:scripts/mobile/generate-fixtures.ts",
+      "target": "file:scripts/mobile/fixtures/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

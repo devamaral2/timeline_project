@@ -1,0 +1,836 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/domain/projects/ports/project-repository.ts",
+      "type": "file",
+      "name": "project-repository.ts",
+      "summary": "Port de escrita de projetos do domínio da API: declara a interface `ProjectRepository`, cujo único método cria o projeto de um usuário com o nome já normalizado. Separa a escrita (aqui) da leitura, que fica em `ProjectQuery`.",
+      "tags": ["domain", "port", "repository", "projects"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/projects/ports/project-repository.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/projects/types/project.ts",
+      "type": "file",
+      "name": "project.ts",
+      "summary": "Define `ProjectRef`, a referência mínima de projeto (id, nome e flag de projeto pessoal) usada pelas tarefas. Segundo a ADR 0022, toda tarefa pertence a um projeto, caindo no `diario` quando não há escolha.",
+      "tags": ["domain", "types", "projects", "data-model"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/projects/types/project.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "type": "file",
+      "name": "recurrence-rule.ts",
+      "summary": "Contrato da regra de recorrência: define o tipo `RecurrenceRule`, a lista `RECURRENCE_FREQUENCIES` com o guard `isRecurrenceFrequency` e o mapa de bits dos dias da semana com `weekdayBit`. É a base compartilhada entre a entidade de recorrência e suas validações.",
+      "tags": ["domain", "contracts", "recurrence", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/recurrences/contracts/recurrence-rule.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "type": "file",
+      "name": "recurrence.entity.test.ts",
+      "summary": "Suíte de testes da entidade `Recurrence`, cobrindo criação a partir de uma regra, revisão da série e cálculo da marca d'água de materialização. Usa um helper `create` para montar séries com regra e data base.",
+      "tags": ["tests", "domain", "recurrence", "entity"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "type": "file",
+      "name": "recurrence.entity.ts",
+      "summary": "Agregado `Recurrence`: a série que gera ocorrências (tarefas) a partir de uma regra normalizada. Expõe `create`, `rehydrate`, `revise` e `materializedUntil`, além de `normalizeRule`, que valida frequência, intervalo, horário, fuso e limites de dias.",
+      "tags": ["domain", "entity", "recurrence", "aggregate", "validation"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/recurrences/entities/recurrence.entity.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/recurrences/errors/recurrence.errors.ts",
+      "type": "file",
+      "name": "recurrence.errors.ts",
+      "summary": "Erros de domínio de recorrência: validação, não encontrado, posse indevida e conflito de revisão. São exceções tipadas usadas pela entidade e pelos casos de uso para traduzir falhas em respostas HTTP.",
+      "tags": ["domain", "errors", "recurrence", "exceptions"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/recurrences/errors/recurrence.errors.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "type": "file",
+      "name": "recurrence-repository.ts",
+      "summary": "Port de persistência das séries recorrentes: gravação do template com artefatos, revisão que apaga ocorrências futuras não destacadas, exclusão a partir de um dia, exceções e materialização transacional das ocorrências.",
+      "tags": ["domain", "port", "repository", "recurrence", "persistence"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/recurrences/ports/recurrence-repository.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "type": "file",
+      "name": "occurrence-link.ts",
+      "summary": "Tipo que liga uma tarefa à série de que ela é ocorrência e o helper `detachOccurrence`, usado ao destacar uma ocorrência da recorrência. Mantém a série e a tarefa desacopladas ao editar uma ocorrência isolada.",
+      "tags": ["domain", "types", "recurrence", "occurrence"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/recurrences/types/occurrence-link.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "type": "file",
+      "name": "task.entity.test.ts",
+      "summary": "Suíte extensa da entidade `Task`, cobrindo criação com duração padrão por tipo, cálculo de término estimado, troca de situação e revisão de campos. Usa helpers locais `props`, `stored` e `link` para montar cenários.",
+      "tags": ["tests", "domain", "tasks", "entity"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/tasks/entities/task.entity.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "type": "file",
+      "name": "task.entity.ts",
+      "summary": "Agregado central `Task`: valida e imutabiliza todos os campos (situação, prioridade, tipo, datas, notificações, tags, artefatos, subtarefas e vínculo com projeto/ocorrência) em `build`, e expõe `create`, `rehydrate`, `withSituation` e `revise`. É a fonte das regras de consistência usadas pela API e pelos repositórios.",
+      "tags": ["domain", "entity", "tasks", "aggregate", "validation"],
+      "complexity": "complex",
+      "filePath": "apps/api/src/domain/tasks/entities/task.entity.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/errors/task.errors.ts",
+      "type": "file",
+      "name": "task.errors.ts",
+      "summary": "Erros de domínio de tarefas: validação, não encontrado, posse indevida, conflito de revisão e situação não permitida. Carregam a mensagem e o motivo que a camada HTTP converte em resposta ao cliente.",
+      "tags": ["domain", "errors", "tasks", "exceptions"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/errors/task.errors.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "type": "file",
+      "name": "task-card-query.ts",
+      "summary": "Port de leitura que alimenta o cartão da agenda e a lista de tarefas: define `TaskCard`, os parâmetros de consulta da agenda e da lista, e a interface `TaskCardQuery` com `agenda`, `tracked` e `cardsOf`.",
+      "tags": ["domain", "port", "read-model", "tasks", "query"],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/domain/tasks/ports/task-card-query.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/ports/task-repository.ts",
+      "type": "file",
+      "name": "task-repository.ts",
+      "summary": "Port de persistência de tarefas: gravação, atualização com revisão esperada, exclusão, busca por id e por lote, e gravação da situação do pedido de agente. Artefatos que nascem com a tarefa são gravados na mesma transação.",
+      "tags": ["domain", "port", "repository", "tasks", "persistence"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/ports/task-repository.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "type": "file",
+      "name": "artifact-link.ts",
+      "summary": "Tipo de vínculo entre tarefa e artefato e o helper `normalizeArtifactLinks`, que remove duplicatas e aplica o limite `MAX_ARTIFACT_LINKS`. Valida a lista antes de a tarefa aceitar os vínculos.",
+      "tags": ["domain", "types", "tasks", "artifacts", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/types/artifact-link.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "type": "file",
+      "name": "default-task-duration.ts",
+      "summary": "Tabela de duração padrão por tipo de tarefa, com `DEFAULT_TASK_DURATION_MINUTES` de fallback e a função `defaultTaskDurationMinutesFor`. É usada pela entidade ao criar uma tarefa sem término estimado.",
+      "tags": ["domain", "types", "tasks", "defaults"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/types/default-task-duration.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts",
+      "type": "file",
+      "name": "notification-offset-minutes.test.ts",
+      "summary": "Testes do guard `isNotificationOffsetMinutes`, verificando os limites mínimo e máximo e o comportamento dos offsets padrão de notificação.",
+      "tags": ["tests", "domain", "tasks", "notifications"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "type": "file",
+      "name": "notification-offset-minutes.ts",
+      "summary": "Regras dos offsets de notificação de uma tarefa: limites `MIN`/`MAX`, o guard `isNotificationOffsetMinutes` e a lista padrão `DEFAULT_TASK_NOTIFICATION_OFFSETS_MINUTES`.",
+      "tags": ["domain", "types", "tasks", "notifications", "validation"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/types/notification-offset-minutes.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "type": "file",
+      "name": "tag-list.ts",
+      "summary": "Value object `TagList` que normaliza as tags de uma tarefa: apara espaços, converte para minúsculas e descarta vazias. Garante que tags iguais sejam comparáveis em todo o domínio.",
+      "tags": ["domain", "value-object", "tasks", "tags"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/value-objects/tag-list.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/tasks/value-objects/task-id.ts",
+      "type": "file",
+      "name": "task-id.ts",
+      "summary": "Value object `TaskId` que cria o identificador de uma nova tarefa a partir de um ULID. Centraliza o formato de id usado pelo agregado `Task`.",
+      "tags": ["domain", "value-object", "tasks", "identifier"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/tasks/value-objects/task-id.ts"
+    },
+    {
+      "id": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:isRecurrenceFrequency",
+      "type": "function",
+      "name": "isRecurrenceFrequency",
+      "summary": "Guard que verifica se um valor pertence à lista `RECURRENCE_FREQUENCIES`. É a primeira checagem aplicada ao normalizar uma regra de recorrência.",
+      "tags": ["domain", "contracts", "guard", "recurrence"],
+      "complexity": "simple",
+      "lineRange": [7, 9]
+    },
+    {
+      "id": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:weekdayBit",
+      "type": "function",
+      "name": "weekdayBit",
+      "summary": "Converte o índice de um dia da semana no bit correspondente da máscara de dias. Usado tanto ao montar quanto ao interpretar a regra de recorrência.",
+      "tags": ["domain", "contracts", "bitmask", "recurrence"],
+      "complexity": "simple",
+      "lineRange": [18, 20]
+    },
+    {
+      "id": "function:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:normalizeRule",
+      "type": "function",
+      "name": "normalizeRule",
+      "summary": "Normaliza e valida a regra de recorrência inteira: frequência, intervalo, dia do mês, dias da semana, horário, fuso e datas de início/fim. Lança `RecurrenceValidationError` quando algum campo sai dos limites.",
+      "tags": ["domain", "validation", "recurrence", "normalization"],
+      "complexity": "moderate",
+      "lineRange": [157, 223]
+    },
+    {
+      "id": "class:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:Recurrence",
+      "type": "class",
+      "name": "Recurrence",
+      "summary": "Entidade que representa uma série recorrente, imutável e congelada após `build`. Cria (`create`), reidrata (`rehydrate`), revisa a regra (`revise`) e informa até quando as ocorrências já foram geradas (`materializedUntil`).",
+      "tags": ["domain", "entity", "recurrence", "aggregate"],
+      "complexity": "moderate",
+      "lineRange": [63, 155]
+    },
+    {
+      "id": "class:apps/api/src/domain/recurrences/ports/recurrence-repository.ts:RecurrenceRepository",
+      "type": "class",
+      "name": "RecurrenceRepository",
+      "summary": "Contrato do repositório de séries recorrentes, cobrindo template, revisão com remoção de ocorrências futuras, exceções por dia e materialização transacional com marca d'água.",
+      "tags": ["domain", "port", "repository", "recurrence"],
+      "complexity": "moderate",
+      "lineRange": [5, 46]
+    },
+    {
+      "id": "function:apps/api/src/domain/recurrences/types/occurrence-link.ts:detachOccurrence",
+      "type": "function",
+      "name": "detachOccurrence",
+      "summary": "Devolve o vínculo de ocorrência sem a referência à série, destacando a tarefa da recorrência. É chamado quando uma ocorrência passa a ser editada isoladamente.",
+      "tags": ["domain", "recurrence", "occurrence", "utility"],
+      "complexity": "simple",
+      "lineRange": [15, 17]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "type": "class",
+      "name": "Task",
+      "summary": "Agregado de tarefa: valida e congela identidade, situação, tipo, datas, notificações, tags, artefatos, hierarquia, projeto e vínculo com ocorrência. Concentra as transições de estado (`withSituation`) e as edições com revisão (`revise`).",
+      "tags": ["domain", "entity", "tasks", "aggregate", "task-management"],
+      "complexity": "complex",
+      "lineRange": [157, 454]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/errors/task.errors.ts:TaskSituationNotAllowedError",
+      "type": "class",
+      "name": "TaskSituationNotAllowedError",
+      "summary": "Erro lançado quando a tarefa não aceita a situação pedida, carregando a situação recusada na mensagem. A entidade usa esse erro em `withSituation` e no `build`.",
+      "tags": ["domain", "errors", "tasks", "state"],
+      "complexity": "simple",
+      "lineRange": [18, 22]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/ports/task-card-query.ts:TaskCard",
+      "type": "class",
+      "name": "TaskCard",
+      "summary": "Modelo de leitura do cartão exibido na agenda e na lista: a tarefa, o projeto, os tipos de artefatos na ordem exibida e, quando houver, a série recorrente correspondente.",
+      "tags": ["domain", "read-model", "tasks", "query"],
+      "complexity": "simple",
+      "lineRange": [7, 15]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/ports/task-card-query.ts:TaskCardQuery",
+      "type": "class",
+      "name": "TaskCardQuery",
+      "summary": "Contrato de leitura dos cartões: `agenda` pagina as tarefas com início, `tracked` lista por status incluindo as longas, e `cardsOf` devolve os cartões vivos na ordem dos ids.",
+      "tags": ["domain", "port", "read-model", "tasks"],
+      "complexity": "simple",
+      "lineRange": [53, 60]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/ports/task-repository.ts:TaskRepository",
+      "type": "class",
+      "name": "TaskRepository",
+      "summary": "Contrato de persistência das tarefas, com gravação transacional de artefatos, atualização otimista por revisão, exclusão, buscas e gravação da situação do pedido de agente.",
+      "tags": ["domain", "port", "repository", "tasks"],
+      "complexity": "simple",
+      "lineRange": [10, 23]
+    },
+    {
+      "id": "function:apps/api/src/domain/tasks/types/artifact-link.ts:normalizeArtifactLinks",
+      "type": "function",
+      "name": "normalizeArtifactLinks",
+      "summary": "Deduplica os vínculos de artefato mantendo a ordem de chegada e recusa listas acima de `MAX_ARTIFACT_LINKS`. É chamado pela entidade `Task` no `build`.",
+      "tags": ["domain", "tasks", "artifacts", "validation"],
+      "complexity": "simple",
+      "lineRange": [19, 35]
+    },
+    {
+      "id": "function:apps/api/src/domain/tasks/types/default-task-duration.ts:defaultTaskDurationMinutesFor",
+      "type": "function",
+      "name": "defaultTaskDurationMinutesFor",
+      "summary": "Devolve a duração padrão em minutos para um tipo de tarefa, caindo em `DEFAULT_TASK_DURATION_MINUTES` quando o tipo não tem valor próprio. Alimenta o término estimado na criação.",
+      "tags": ["domain", "tasks", "defaults", "utility"],
+      "complexity": "simple",
+      "lineRange": [17, 20]
+    },
+    {
+      "id": "function:apps/api/src/domain/tasks/types/notification-offset-minutes.ts:isNotificationOffsetMinutes",
+      "type": "function",
+      "name": "isNotificationOffsetMinutes",
+      "summary": "Guard que valida um offset de notificação como inteiro dentro dos limites mínimo e máximo. A entidade `Task` o usa ao conferir a lista de offsets.",
+      "tags": ["domain", "tasks", "notifications", "validation"],
+      "complexity": "simple",
+      "lineRange": [15, 22]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/value-objects/tag-list.ts:TagList",
+      "type": "class",
+      "name": "TagList",
+      "summary": "Value object que cria a lista canônica de tags de uma tarefa, apara espaços, converte para minúsculas e descarta valores vazios.",
+      "tags": ["domain", "value-object", "tasks", "tags"],
+      "complexity": "simple",
+      "lineRange": [1, 5]
+    },
+    {
+      "id": "class:apps/api/src/domain/tasks/value-objects/task-id.ts:TaskId",
+      "type": "class",
+      "name": "TaskId",
+      "summary": "Value object que gera o id de uma nova tarefa usando ULID. Encapsula o formato do identificador usado pelo agregado.",
+      "tags": ["domain", "value-object", "tasks", "identifier"],
+      "complexity": "simple",
+      "lineRange": [3, 7]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/domain/projects/ports/project-repository.ts",
+      "target": "file:apps/api/src/domain/projects/types/project.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "target": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "target": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "target": "file:apps/api/src/domain/recurrences/errors/recurrence.errors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "target": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "target": "file:apps/api/src/domain/recurrences/errors/recurrence.errors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "target": "file:apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "target": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "target": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "target": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "target": "file:apps/api/src/domain/tasks/errors/task.errors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "target": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/errors/task.errors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/value-objects/task-id.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "file:apps/api/src/domain/projects/types/project.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-repository.ts",
+      "target": "file:apps/api/src/domain/artifacts/types/artifact-writes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-repository.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-repository.ts",
+      "target": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "target": "file:apps/api/src/domain/tasks/errors/task.errors.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts",
+      "target": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+
+    {
+      "source": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "target": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:isRecurrenceFrequency",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "target": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:weekdayBit",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "target": "class:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:Recurrence",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "target": "function:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:normalizeRule",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "target": "class:apps/api/src/domain/recurrences/ports/recurrence-repository.ts:RecurrenceRepository",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "target": "function:apps/api/src/domain/recurrences/types/occurrence-link.ts:detachOccurrence",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/errors/task.errors.ts",
+      "target": "class:apps/api/src/domain/tasks/errors/task.errors.ts:TaskSituationNotAllowedError",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "class:apps/api/src/domain/tasks/ports/task-card-query.ts:TaskCard",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "class:apps/api/src/domain/tasks/ports/task-card-query.ts:TaskCardQuery",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-repository.ts",
+      "target": "class:apps/api/src/domain/tasks/ports/task-repository.ts:TaskRepository",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "target": "function:apps/api/src/domain/tasks/types/artifact-link.ts:normalizeArtifactLinks",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "target": "function:apps/api/src/domain/tasks/types/default-task-duration.ts:defaultTaskDurationMinutesFor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "target": "function:apps/api/src/domain/tasks/types/notification-offset-minutes.ts:isNotificationOffsetMinutes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "target": "class:apps/api/src/domain/tasks/value-objects/tag-list.ts:TagList",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/value-objects/task-id.ts",
+      "target": "class:apps/api/src/domain/tasks/value-objects/task-id.ts:TaskId",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+
+    {
+      "source": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "target": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:isRecurrenceFrequency",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts",
+      "target": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:weekdayBit",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "target": "class:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:Recurrence",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/ports/recurrence-repository.ts",
+      "target": "class:apps/api/src/domain/recurrences/ports/recurrence-repository.ts:RecurrenceRepository",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/recurrences/types/occurrence-link.ts",
+      "target": "function:apps/api/src/domain/recurrences/types/occurrence-link.ts:detachOccurrence",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/errors/task.errors.ts",
+      "target": "class:apps/api/src/domain/tasks/errors/task.errors.ts:TaskSituationNotAllowedError",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "class:apps/api/src/domain/tasks/ports/task-card-query.ts:TaskCard",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-card-query.ts",
+      "target": "class:apps/api/src/domain/tasks/ports/task-card-query.ts:TaskCardQuery",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/ports/task-repository.ts",
+      "target": "class:apps/api/src/domain/tasks/ports/task-repository.ts:TaskRepository",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/artifact-link.ts",
+      "target": "function:apps/api/src/domain/tasks/types/artifact-link.ts:normalizeArtifactLinks",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/default-task-duration.ts",
+      "target": "function:apps/api/src/domain/tasks/types/default-task-duration.ts:defaultTaskDurationMinutesFor",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "target": "function:apps/api/src/domain/tasks/types/notification-offset-minutes.ts:isNotificationOffsetMinutes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/value-objects/tag-list.ts",
+      "target": "class:apps/api/src/domain/tasks/value-objects/tag-list.ts:TagList",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/value-objects/task-id.ts",
+      "target": "class:apps/api/src/domain/tasks/value-objects/task-id.ts:TaskId",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+
+    {
+      "source": "function:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:normalizeRule",
+      "target": "function:apps/api/src/domain/recurrences/contracts/recurrence-rule.ts:isRecurrenceFrequency",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "target": "function:apps/api/src/domain/tasks/types/artifact-link.ts:normalizeArtifactLinks",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "target": "class:apps/api/src/domain/tasks/value-objects/tag-list.ts:TagList",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "target": "function:apps/api/src/domain/tasks/types/default-task-duration.ts:defaultTaskDurationMinutesFor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "target": "class:apps/api/src/domain/tasks/value-objects/task-id.ts:TaskId",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:apps/api/src/domain/tasks/entities/task.entity.ts:Task",
+      "target": "function:apps/api/src/domain/recurrences/types/occurrence-link.ts:detachOccurrence",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:Recurrence",
+      "target": "function:apps/api/src/domain/recurrences/entities/recurrence.entity.ts:normalizeRule",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+
+    {
+      "source": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.ts",
+      "target": "file:apps/api/src/domain/recurrences/entities/recurrence.entity.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/entities/task.entity.ts",
+      "target": "file:apps/api/src/domain/tasks/entities/task.entity.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.ts",
+      "target": "file:apps/api/src/domain/tasks/types/notification-offset-minutes.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

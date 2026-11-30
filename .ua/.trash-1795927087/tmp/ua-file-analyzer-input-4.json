@@ -1,0 +1,335 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "language": "kotlin",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt",
+      "language": "kotlin",
+      "sizeLines": 354,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 53,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "language": "kotlin",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "language": "kotlin",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "language": "kotlin",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "language": "kotlin",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt",
+      "language": "kotlin",
+      "sizeLines": 208,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 304,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt",
+      "language": "kotlin",
+      "sizeLines": 253,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 360,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt",
+      "language": "kotlin",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt",
+      "language": "kotlin",
+      "sizeLines": 217,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt",
+      "language": "kotlin",
+      "sizeLines": 447,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 347,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "language": "kotlin",
+      "sizeLines": 213,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt",
+      "language": "kotlin",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt",
+      "language": "kotlin",
+      "sizeLines": 137,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 234,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "language": "kotlin",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "language": "kotlin",
+      "sizeLines": 515,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "language": "kotlin",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 203,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt",
+      "language": "kotlin",
+      "sizeLines": 403,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt",
+      "language": "kotlin",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "language": "kotlin",
+      "sizeLines": 302,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "language": "kotlin",
+      "sizeLines": 297,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt",
+      "language": "kotlin",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "language": "kotlin",
+      "sizeLines": 349,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "language": "kotlin",
+      "sizeLines": 688,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "language": "kotlin",
+      "sizeLines": 335,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetail.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDraft.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/Project.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskEditRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskPickerRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaDay.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskRow.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/TaskStatusSheet.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaSequence.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/agenda/FreeTimeRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/FreeTimeRow.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/MonthPicker.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileSection.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/documents/MarkdownView.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/taskdetail/DetailIcons.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/agentfile/AgentFileViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/AiEditBar.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/DraftDictation.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechDictation.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditBar.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/EntityEditViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestFollow.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/MicrophonePermissionEffect.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt": [],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt"
+    ],
+    "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt": [
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt"
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "docs/agent-instructions.md",
+      "language": "markdown",
+      "sizeLines": 1146,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/architecture.md",
+      "language": "markdown",
+      "sizeLines": 81,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/configuracao-agente-trabalho-realizado.md",
+      "language": "markdown",
+      "sizeLines": 58,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/markdown-anchors.md",
+      "language": "markdown",
+      "sizeLines": 38,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/mobile-parity.md",
+      "language": "markdown",
+      "sizeLines": 130,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/mobile-release.md",
+      "language": "markdown",
+      "sizeLines": 123,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/plugins-and-memory.md",
+      "language": "markdown",
+      "sizeLines": 21,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/staging.md",
+      "language": "markdown",
+      "sizeLines": 15,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/summary-cards.md",
+      "language": "markdown",
+      "sizeLines": 136,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "docs/agent-instructions.md": [],
+    "docs/architecture.md": [],
+    "docs/configuracao-agente-trabalho-realizado.md": [],
+    "docs/markdown-anchors.md": [],
+    "docs/mobile-parity.md": [],
+    "docs/mobile-release.md": [],
+    "docs/plugins-and-memory.md": [],
+    "docs/staging.md": [],
+    "docs/summary-cards.md": []
+  }
+}

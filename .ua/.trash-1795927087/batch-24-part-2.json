@@ -1,0 +1,1039 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "type": "file",
+      "name": "get-artifact.route.test.ts",
+      "summary": "Testes de rota do endpoint de leitura de artefato, cobrindo acesso autenticado, artefato inexistente e vínculo do artefato com tarefas.",
+      "tags": [
+        "test",
+        "route",
+        "artifact",
+        "authorization"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-artifact/get-artifact.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria o kit de tarefas, o repositório de artefatos em memória e a instância Fastify com a rota de artefato registrada.",
+      "tags": [
+        "test-setup",
+        "fixtures",
+        "in-memory"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "lineRange": [
+        14,
+        27
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "type": "file",
+      "name": "get-artifact.route.ts",
+      "summary": "Rota HTTP que expõe a leitura de um artefato por identificador, traduzindo o resultado do use case em resposta ou erro.",
+      "tags": [
+        "route",
+        "artifact",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-artifact/get-artifact.route.ts:getArtifactRoute",
+      "type": "function",
+      "name": "getArtifactRoute",
+      "summary": "Define a operação de consulta de artefato e delega a execução ao use case com o identificador da rota.",
+      "tags": [
+        "route",
+        "handler",
+        "artifact"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "lineRange": [
+        14,
+        23
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "type": "file",
+      "name": "get-artifact.usecase.test.ts",
+      "summary": "Testes do caso de uso de leitura de artefato, verificando isolamento por usuário e conversão para DTO com vínculos.",
+      "tags": [
+        "test",
+        "usecase",
+        "artifact"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.usecase.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts:linked",
+      "type": "function",
+      "name": "linked",
+      "summary": "Cria uma tarefa de apoio vinculada a um artefato, usada para montar cenários de vínculo nos testes.",
+      "tags": [
+        "fixture",
+        "test-helper",
+        "task"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "lineRange": [
+        16,
+        25
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "type": "file",
+      "name": "get-artifact.usecase.ts",
+      "summary": "Caso de uso que busca um artefato do usuário autenticado e o converte em DTO, incluindo as tarefas às quais ele está vinculado.",
+      "tags": [
+        "usecase",
+        "artifact",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/get-artifact/get-artifact.usecase.ts:GetArtifactUseCase",
+      "type": "class",
+      "name": "GetArtifactUseCase",
+      "summary": "Recupera o artefato no repositório, responde não encontrado quando ausente e completa o DTO com os vínculos de tarefa.",
+      "tags": [
+        "usecase",
+        "artifact",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "lineRange": [
+        7,
+        23
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-model-options/get-model-options.route.test.ts",
+      "type": "file",
+      "name": "get-model-options.route.test.ts",
+      "summary": "Testes de rota que conferem a listagem de modelos disponíveis devolvida pelo endpoint de opções de modelo.",
+      "tags": [
+        "test",
+        "route",
+        "models"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-model-options/get-model-options.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "type": "file",
+      "name": "get-model-options.route.ts",
+      "summary": "Rota HTTP somente leitura que devolve o catálogo de modelos de IA disponíveis para o usuário escolher nas requisições.",
+      "tags": [
+        "route",
+        "models",
+        "catalog",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-model-options/get-model-options.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-model-options/get-model-options.route.ts:getModelOptionsRoute",
+      "type": "function",
+      "name": "getModelOptionsRoute",
+      "summary": "Registra a operação de listagem e responde com modelOptions() em caso de sucesso, propagando erros HTTP.",
+      "tags": [
+        "route",
+        "handler",
+        "models"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "lineRange": [
+        17,
+        26
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "type": "file",
+      "name": "get-recurrence.route.test.ts",
+      "summary": "Testes de rota da consulta de recorrência, semeando o repositório em memória e verificando respostas de encontrado e não encontrado.",
+      "tags": [
+        "test",
+        "route",
+        "recurrence"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/get-recurrence/get-recurrence.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Semeia recorrências no kit de tarefas e monta a instância Fastify com a rota de recorrência.",
+      "tags": [
+        "test-setup",
+        "fixtures",
+        "recurrence"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "lineRange": [
+        26,
+        36
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "type": "file",
+      "name": "get-recurrence.route.ts",
+      "summary": "Rota HTTP que devolve uma recorrência por identificador a partir do caso de uso correspondente.",
+      "tags": [
+        "route",
+        "recurrence",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-recurrence/get-recurrence.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-recurrence/get-recurrence.route.ts:getRecurrenceRoute",
+      "type": "function",
+      "name": "getRecurrenceRoute",
+      "summary": "Declara a operação de consulta de recorrência e executa o use case com o id recebido na URL.",
+      "tags": [
+        "route",
+        "handler",
+        "recurrence"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "lineRange": [
+        14,
+        23
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "type": "file",
+      "name": "get-recurrence.usecase.ts",
+      "summary": "Caso de uso que carrega uma recorrência do usuário autenticado e a converte em DTO, sinalizando ausência quando não existe.",
+      "tags": [
+        "usecase",
+        "recurrence",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-recurrence/get-recurrence.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts:GetRecurrenceUseCase",
+      "type": "class",
+      "name": "GetRecurrenceUseCase",
+      "summary": "Consulta o repositório de recorrências por id e usuário e devolve o DTO da recorrência ou nulo.",
+      "tags": [
+        "usecase",
+        "recurrence",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "lineRange": [
+        7,
+        16
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "type": "file",
+      "name": "get-request.route.test.ts",
+      "summary": "Testes de rota da consulta de requisição, verificando a visão devolvida e o tratamento de requisição inexistente.",
+      "tags": [
+        "test",
+        "route",
+        "request"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-request/get-request.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "type": "file",
+      "name": "get-request.route.ts",
+      "summary": "Rota HTTP que devolve a visão consolidada de uma requisição de IA pelo identificador.",
+      "tags": [
+        "route",
+        "request",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-request/get-request.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-request/get-request.route.ts:getRequestRoute",
+      "type": "function",
+      "name": "getRequestRoute",
+      "summary": "Registra a operação de consulta de requisição e delega ao serviço de operações de requisição para montar a resposta.",
+      "tags": [
+        "route",
+        "handler",
+        "request"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-request/get-request.route.ts",
+      "lineRange": [
+        12,
+        17
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "type": "file",
+      "name": "get-task.route.ts",
+      "summary": "Rota HTTP que expõe a leitura completa de uma tarefa, incluindo artefatos, recorrência, requisições e projeto.",
+      "tags": [
+        "route",
+        "task",
+        "api-handler"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-task/get-task.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-task/get-task.route.ts:getTaskRoute",
+      "type": "function",
+      "name": "getTaskRoute",
+      "summary": "Declara a operação de consulta de tarefa e executa o use case com o id da rota.",
+      "tags": [
+        "route",
+        "handler",
+        "task"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-task/get-task.route.ts",
+      "lineRange": [
+        14,
+        23
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "type": "file",
+      "name": "get-task.usecase.test.ts",
+      "summary": "Testes do caso de uso de leitura de tarefa, cobrindo agregados como artefatos, recorrência, requisições e projeto.",
+      "tags": [
+        "test",
+        "usecase",
+        "task"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/get-task/get-task.usecase.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/get-task/get-task.usecase.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Instancia o caso de uso com os repositórios e consultas em memória usados nos cenários de teste.",
+      "tags": [
+        "test-setup",
+        "fixtures",
+        "in-memory"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "lineRange": [
+        15,
+        26
+      ]
+    },
+    {
+      "id": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "type": "file",
+      "name": "get-task.usecase.ts",
+      "summary": "Caso de uso que carrega uma tarefa e, em paralelo, busca artefatos, recorrência, requisições vinculadas e dados de projeto para montar o DTO.",
+      "tags": [
+        "usecase",
+        "task",
+        "aggregation",
+        "dto"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-task/get-task.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/get-task/get-task.usecase.ts:GetTaskUseCase",
+      "type": "class",
+      "name": "GetTaskUseCase",
+      "summary": "Consulta a tarefa, resolve dependências com Promise.all e devolve o DTO completo ou nulo quando a tarefa não pertence ao usuário.",
+      "tags": [
+        "usecase",
+        "task",
+        "aggregation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/get-task/get-task.usecase.ts",
+      "lineRange": [
+        13,
+        39
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "function:apps/api/src/features/get-artifact/get-artifact.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "target": "function:apps/api/src/features/get-artifact/get-artifact.route.ts:getArtifactRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "target": "function:apps/api/src/features/get-artifact/get-artifact.route.ts:getArtifactRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/get-artifact/get-artifact.route.ts:getArtifactRoute",
+      "target": "class:apps/api/src/features/get-artifact/get-artifact.usecase.ts:GetArtifactUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "target": "function:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts:linked",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "class:apps/api/src/features/get-artifact/get-artifact.usecase.ts:GetArtifactUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "class:apps/api/src/features/get-artifact/get-artifact.usecase.ts:GetArtifactUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "target": "function:apps/api/src/features/get-model-options/get-model-options.route.ts:getModelOptionsRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "target": "function:apps/api/src/features/get-model-options/get-model-options.route.ts:getModelOptionsRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "target": "file:apps/api/src/features/get-model-options/get-model-options.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "function:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "target": "function:apps/api/src/features/get-recurrence/get-recurrence.route.ts:getRecurrenceRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "target": "function:apps/api/src/features/get-recurrence/get-recurrence.route.ts:getRecurrenceRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "target": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/get-recurrence/get-recurrence.route.ts:getRecurrenceRoute",
+      "target": "class:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts:GetRecurrenceUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "class:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts:GetRecurrenceUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "class:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts:GetRecurrenceUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "target": "function:apps/api/src/features/get-request/get-request.route.ts:getRequestRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "target": "function:apps/api/src/features/get-request/get-request.route.ts:getRequestRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "target": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "target": "function:apps/api/src/features/get-task/get-task.route.ts:getTaskRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "target": "function:apps/api/src/features/get-task/get-task.route.ts:getTaskRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/features/get-task/get-task.route.ts:getTaskRoute",
+      "target": "class:apps/api/src/features/get-task/get-task.usecase.ts:GetTaskUseCase",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "function:apps/api/src/features/get-task/get-task.usecase.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "class:apps/api/src/features/get-task/get-task.usecase.ts:GetTaskUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "class:apps/api/src/features/get-task/get-task.usecase.ts:GetTaskUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.test.ts",
+      "target": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "file:apps/api/src/api-core/dto/artifact.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-artifact/get-artifact.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.test.ts",
+      "target": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "target": "file:apps/api/src/api-core/requests/model-catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-model-options/get-model-options.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "target": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "file:apps/api/src/api-core/recurrences/recurrence.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-recurrence/get-recurrence.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "target": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-request/get-request.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "target": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-request-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/task-fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.test.ts",
+      "target": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "file:apps/api/src/api-core/dto/task.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/get-task/get-task.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

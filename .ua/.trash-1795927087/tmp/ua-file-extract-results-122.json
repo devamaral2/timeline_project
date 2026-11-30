@@ -1,0 +1,779 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [
+    "apps/extension/src/options/options.css",
+    "apps/extension/src/options/options.html",
+    "apps/mobile/app/proguard-rules.pro",
+    "apps/mobile/app/src/debug/AndroidManifest.xml",
+    "apps/mobile/app/src/debug/res/xml/network_security_config.xml"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 19,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/api-core/requests/ui.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "_when",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "failure",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "dispatchFailed",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "requestFailed",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "targetFailed",
+          "level": 1,
+          "line": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "apps/api/src/architecture/build.architecture.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 37,
+      "nonEmptyLines": 31,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/architecture/feature-organization.architecture.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 107,
+      "nonEmptyLines": 95,
+      "functions": [
+        {
+          "name": "filesUnder",
+          "startLine": 8,
+          "endLine": 14,
+          "params": [
+            "directory"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "filesUnder",
+          "callee": "existsSync",
+          "lineNumber": 9
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync(directory, { withFileTypes: true }).flatMap",
+          "lineNumber": 10
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync",
+          "lineNumber": 10
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "join",
+          "lineNumber": 11
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "entry.isDirectory",
+          "lineNumber": 12
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "filesUnder",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/architecture/no-nest.architecture.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 58,
+      "nonEmptyLines": 49,
+      "functions": [
+        {
+          "name": "filesUnder",
+          "startLine": 8,
+          "endLine": 14,
+          "params": [
+            "directory"
+          ]
+        },
+        {
+          "name": "sourceOf",
+          "startLine": 16,
+          "endLine": 16,
+          "params": [
+            "path"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "filesUnder",
+          "callee": "existsSync",
+          "lineNumber": 9
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync(directory, { withFileTypes: true }).flatMap",
+          "lineNumber": 10
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync",
+          "lineNumber": 10
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "join",
+          "lineNumber": 11
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "entry.isDirectory",
+          "lineNumber": 12
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "filesUnder",
+          "lineNumber": 12
+        },
+        {
+          "caller": "sourceOf",
+          "callee": "readFileSync",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/agent/errors/entity-batch.errors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 7,
+      "classes": [
+        {
+          "name": "EntityBatchConflictError",
+          "startLine": 2,
+          "endLine": 7,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "EntityBatchConflictError",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/domain/agent/ports/scoped-sql-query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 15,
+      "nonEmptyLines": 14,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/chat-title.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 63,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/chat-title.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 49,
+      "nonEmptyLines": 45,
+      "functions": [
+        {
+          "name": "chatTitleOf",
+          "startLine": 30,
+          "endLine": 41,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "truncateAtWord",
+          "startLine": 43,
+          "endLine": 49,
+          "params": [
+            "text",
+            "max"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "CHAT_TITLE_CHARS",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "chatTitleOf",
+          "line": 30,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "chatTitleOf",
+          "callee": "text.replace(/\\s+/g, \" \").trim",
+          "lineNumber": 31
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "text.replace",
+          "lineNumber": 31
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "rest.replace(COMMAND, \"\").replace",
+          "lineNumber": 33
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "rest.replace",
+          "lineNumber": 33
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "rest.replace",
+          "lineNumber": 37
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "rest.charAt(0).toLocaleUpperCase",
+          "lineNumber": 39
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "rest.charAt",
+          "lineNumber": 39
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "rest.slice",
+          "lineNumber": 39
+        },
+        {
+          "caller": "chatTitleOf",
+          "callee": "truncateAtWord",
+          "lineNumber": 40
+        },
+        {
+          "caller": "truncateAtWord",
+          "callee": "text.slice",
+          "lineNumber": 45
+        },
+        {
+          "caller": "truncateAtWord",
+          "callee": "text.charAt",
+          "lineNumber": 47
+        },
+        {
+          "caller": "truncateAtWord",
+          "callee": "head.slice",
+          "lineNumber": 47
+        },
+        {
+          "caller": "truncateAtWord",
+          "callee": "Math.max",
+          "lineNumber": 47
+        },
+        {
+          "caller": "truncateAtWord",
+          "callee": "head.lastIndexOf",
+          "lineNumber": 47
+        },
+        {
+          "caller": "truncateAtWord",
+          "callee": "cut.replace",
+          "lineNumber": 48
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/idempotency/ports/idempotency-store.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 27,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/ports/tag-repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 5,
+      "exports": [
+        {
+          "name": "TagSuggestionDto",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/domain/tasks/ports/task-request-link-query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 18,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/testing/test-user.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 7,
+      "nonEmptyLines": 6,
+      "functions": [
+        {
+          "name": "createTestUserForFile",
+          "startLine": 3,
+          "endLine": 7,
+          "params": [
+            "file"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createTestUserForFile",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createTestUserForFile",
+          "callee": "randomUUID",
+          "lineNumber": 4
+        },
+        {
+          "caller": "createTestUserForFile",
+          "callee": "file.split(/[\\\\/]/).pop()?.replace(/[^a-z0-9]/gi, \"-\").toLowerCase",
+          "lineNumber": 5
+        },
+        {
+          "caller": "createTestUserForFile",
+          "callee": "file.split(/[\\\\/]/).pop()?.replace",
+          "lineNumber": 5
+        },
+        {
+          "caller": "createTestUserForFile",
+          "callee": "file.split(/[\\\\/]/).pop",
+          "lineNumber": 5
+        },
+        {
+          "caller": "createTestUserForFile",
+          "callee": "file.split",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/scripts/build.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 14,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/architecture.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 76,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "filesUnder",
+          "startLine": 8,
+          "endLine": 13,
+          "params": [
+            "directory"
+          ]
+        },
+        {
+          "name": "sourceOf",
+          "startLine": 16,
+          "endLine": 16,
+          "params": [
+            "path"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync(directory, { withFileTypes: true }).flatMap",
+          "lineNumber": 9
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "readdirSync",
+          "lineNumber": 9
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "join",
+          "lineNumber": 10
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "entry.isDirectory",
+          "lineNumber": 11
+        },
+        {
+          "caller": "filesUnder",
+          "callee": "filesUnder",
+          "lineNumber": 11
+        },
+        {
+          "caller": "sourceOf",
+          "callee": "readFileSync",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/domain/sessions/refresh-token.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/auth/src/scope-boundary.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "sourceFiles",
+          "startLine": 16,
+          "endLine": 21,
+          "params": [
+            "directory"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "sourceFiles",
+          "callee": "readdirSync(directory, { withFileTypes: true }).flatMap",
+          "lineNumber": 17
+        },
+        {
+          "caller": "sourceFiles",
+          "callee": "readdirSync",
+          "lineNumber": 17
+        },
+        {
+          "caller": "sourceFiles",
+          "callee": "resolve",
+          "lineNumber": 18
+        },
+        {
+          "caller": "sourceFiles",
+          "callee": "entry.isDirectory",
+          "lineNumber": 19
+        },
+        {
+          "caller": "sourceFiles",
+          "callee": "sourceFiles",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/build.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 34,
+      "functions": [
+        {
+          "name": "copyStatic",
+          "startLine": 22,
+          "endLine": 30,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "copyStatic",
+          "callee": "mkdir",
+          "lineNumber": 23
+        },
+        {
+          "caller": "copyStatic",
+          "callee": "Promise.all",
+          "lineNumber": 24
+        },
+        {
+          "caller": "copyStatic",
+          "callee": "cp",
+          "lineNumber": 25
+        },
+        {
+          "caller": "copyStatic",
+          "callee": "cp",
+          "lineNumber": 26
+        },
+        {
+          "caller": "copyStatic",
+          "callee": "cp",
+          "lineNumber": 27
+        },
+        {
+          "caller": "copyStatic",
+          "callee": "cp",
+          "lineNumber": 28
+        },
+        {
+          "caller": "copyStatic",
+          "callee": "source.endsWith",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/extension/src/turndown-plugin-gfm.d.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 6,
+      "nonEmptyLines": 5,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mcp/scripts/dev.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 31,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/build.gradle.kts",
+      "language": "kotlin",
+      "fileCategory": "code",
+      "totalLines": 180,
+      "nonEmptyLines": 158,
+      "functions": [
+        {
+          "name": "localProp",
+          "startLine": 23,
+          "endLine": 26,
+          "params": [
+            "name",
+            "fallback"
+          ]
+        },
+        {
+          "name": "buildConfigString",
+          "startLine": 50,
+          "endLine": 50,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "localProp",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "buildConfigString",
+          "line": 50,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "localProp",
+          "callee": "getProperty",
+          "lineNumber": 26
+        },
+        {
+          "caller": "buildConfigString",
+          "callee": "replace",
+          "lineNumber": 50
+        },
+        {
+          "caller": "buildConfigString",
+          "callee": "replace",
+          "lineNumber": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

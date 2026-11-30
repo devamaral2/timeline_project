@@ -1,0 +1,449 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt",
+      "type": "file",
+      "name": "ChatText.kt",
+      "summary": "Textos do chat no Android: mensagens de falha, o que foi feito com a entidade pedida e a janela de tempo anexada à requisição do agente.",
+      "tags": ["chat", "formatting", "text", "error-handling"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt",
+      "type": "file",
+      "name": "TraceFormat.kt",
+      "summary": "Modela o rastro do Hermes (passos, faixas por tipo e barras de tempo) e converte durações para o mesmo formato numérico do web.",
+      "tags": ["chat", "trace", "timeline", "formatting", "domain"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt",
+      "type": "file",
+      "name": "Anchors.kt",
+      "summary": "Lê as marcas `{#t-<segundos>}` do markdown e resolve âncoras internas e o destino de rolagem dentro do leitor de artefatos.",
+      "tags": ["markdown", "anchors", "parsing", "utility"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt",
+      "type": "file",
+      "name": "Markdown.kt",
+      "summary": "Parser próprio do subconjunto de markdown que o web renderiza — títulos, listas, citações, código, tabelas, ênfase, riscado e links — sem interpretar HTML cru, produzindo blocos e inlines tipados.",
+      "tags": ["markdown", "parser", "domain", "text", "rendering"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt",
+      "type": "file",
+      "name": "SummaryCards.kt",
+      "summary": "Lê o markdown de um resumo e monta as fichas estruturadas (notícias, e-mail, transcrição) que a tela desenha no lugar do texto corrido, replicando `summary-cards.ts` do web.",
+      "tags": ["markdown", "summary-cards", "parser", "news", "email"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt",
+      "type": "file",
+      "name": "YouTube.kt",
+      "summary": "Reconhece links do YouTube no markdown, extrai identificador, tempo de início e legenda, e monta a URL de embed usada pelo player.",
+      "tags": ["youtube", "url-parsing", "markdown", "video"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt",
+      "type": "file",
+      "name": "ProjectSearch.kt",
+      "summary": "Filtro simples de projetos por termo de busca, usado pelo seletor de projeto na interface.",
+      "tags": ["project", "search", "utility", "filter"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ExactAlarm.kt",
+      "type": "file",
+      "name": "ExactAlarm.kt",
+      "summary": "Decide se o app deve explicar a permissão de alarme exato (Android 12+) antes de agendar lembretes.",
+      "tags": ["reminder", "permission", "android", "policy"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ExactAlarm.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt",
+      "type": "file",
+      "name": "ReminderAlert.kt",
+      "summary": "Formata o alerta de lembrete: tempo restante, rótulo do tipo, horário do alarme e a frase de referência ao compromisso.",
+      "tags": ["reminder", "formatting", "domain", "time"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt",
+      "type": "file",
+      "name": "ReminderPorts.kt",
+      "summary": "Portas de saída do domínio de lembretes (AlarmManager, refresh em background, notificação, armazenamento de chaves e de agenda) para manter a camada testável.",
+      "tags": ["reminder", "ports", "interfaces", "dependency-inversion"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt",
+      "type": "file",
+      "name": "AgentRequestText.kt",
+      "summary": "Rótulos e textos do ciclo de uma requisição de agente: progresso dos passos, operação sobre entidade, tipo de rastro, falha e status final.",
+      "tags": ["agent", "request", "formatting", "labels"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt",
+      "type": "file",
+      "name": "EntityEdit.kt",
+      "summary": "Mapeia artefatos para o tipo de entidade editável correspondente e fornece os rótulos e placeholders do formulário de edição.",
+      "tags": ["entity", "edit", "artifact", "labels", "domain"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt:chatEntityText",
+      "type": "function",
+      "name": "chatEntityText",
+      "summary": "Descreve em texto o que o chat fez com a entidade (criada, alterada, removida), incluindo o tipo e o nome do item.",
+      "tags": ["chat", "formatting", "entity", "text"],
+      "complexity": "simple",
+      "lineRange": { "start": 27, "end": 36 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt:requestWithWindow",
+      "type": "function",
+      "name": "requestWithWindow",
+      "summary": "Anexa à requisição do agente a janela de tempo relevante para a pergunta, ampliando o período quando o texto sugere um intervalo maior.",
+      "tags": ["chat", "request", "time-window"],
+      "complexity": "simple",
+      "lineRange": { "start": 51, "end": 56 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt:timelineBars",
+      "type": "function",
+      "name": "timelineBars",
+      "summary": "Converte os passos do rastro em barras posicionadas na linha do tempo, agrupando por faixa e normalizando início e duração.",
+      "tags": ["trace", "timeline", "formatting", "ui-model"],
+      "complexity": "moderate",
+      "lineRange": { "start": 92, "end": 112 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt:TraceLane",
+      "type": "class",
+      "name": "TraceLane",
+      "summary": "Faixa do rastro do Hermes, com código, cor e rótulo, que agrupa as barras de um mesmo tipo de passo.",
+      "tags": ["trace", "enum", "ui-model"],
+      "complexity": "simple",
+      "lineRange": { "start": 59, "end": 66 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt:anchorsOf",
+      "type": "function",
+      "name": "anchorsOf",
+      "summary": "Varre os blocos do markdown e devolve as âncoras de tempo encontradas, na ordem em que aparecem no texto.",
+      "tags": ["markdown", "anchors", "parsing"],
+      "complexity": "simple",
+      "lineRange": { "start": 30, "end": 39 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:MarkdownBlock",
+      "type": "class",
+      "name": "MarkdownBlock",
+      "summary": "Interface selada dos blocos de markdown (título, parágrafo, lista, código, citação, tabela, régua), com âncora opcional nos parágrafos.",
+      "tags": ["markdown", "data-model", "sealed-interface"],
+      "complexity": "moderate",
+      "lineRange": { "start": 10, "end": 43 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:MarkdownInline",
+      "type": "class",
+      "name": "MarkdownInline",
+      "summary": "Interface selada dos trechos inline (texto, ênfase, código, riscado, link e imagem), incluindo a regra de quando a imagem vira imagem ou texto alternativo.",
+      "tags": ["markdown", "data-model", "sealed-interface", "inline"],
+      "complexity": "moderate",
+      "lineRange": { "start": 51, "end": 84 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:BlockParser",
+      "type": "class",
+      "name": "BlockParser",
+      "summary": "Parser de blocos que percorre as linhas do texto e despacha para título, cerca de código, citação, lista, tabela, régua ou parágrafo.",
+      "tags": ["markdown", "parser", "state-machine"],
+      "complexity": "complex",
+      "lineRange": { "start": 92, "end": 323 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseMarkdown",
+      "type": "function",
+      "name": "parseMarkdown",
+      "summary": "Ponto de entrada do parser: recebe o texto do artefato e devolve a lista de blocos de markdown já interpretados.",
+      "tags": ["markdown", "parser", "entry-point"],
+      "complexity": "simple",
+      "lineRange": { "start": 87, "end": 90 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseInline",
+      "type": "function",
+      "name": "parseInline",
+      "summary": "Interpreta o conteúdo inline de um bloco — código, links, URL solta, ênfase e riscado — respeitando as opções de imagem pedidas por quem chama.",
+      "tags": ["markdown", "parser", "inline", "links"],
+      "complexity": "complex",
+      "lineRange": { "start": 333, "end": 439 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseList",
+      "type": "function",
+      "name": "parseList",
+      "summary": "Consome as linhas de uma lista (com marcador, numerada ou de tarefa) e devolve o bloco com itens, recuo e estado de conclusão.",
+      "tags": ["markdown", "parser", "lists"],
+      "complexity": "moderate",
+      "lineRange": { "start": 195, "end": 239 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseEmphasis",
+      "type": "function",
+      "name": "parseEmphasis",
+      "summary": "Resolve os delimitadores de ênfase (negrito, itálico e riscado) no texto inline, tratando combinações e aninhamento.",
+      "tags": ["markdown", "parser", "emphasis", "inline"],
+      "complexity": "moderate",
+      "lineRange": { "start": 534, "end": 576 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummaryCard",
+      "type": "class",
+      "name": "SummaryCard",
+      "summary": "Modelo de uma ficha de resumo, com título, autor, tempo, etiquetas, pontuação, fontes, ações e seções de conteúdo.",
+      "tags": ["summary-cards", "data-model", "news", "ui-model"],
+      "complexity": "moderate",
+      "lineRange": { "start": 47, "end": 61 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummaryDocument",
+      "type": "class",
+      "name": "SummaryDocument",
+      "summary": "Resultado da leitura de um resumo: o tipo de ficha reconhecido e as fichas prontas para a tela desenhar.",
+      "tags": ["summary-cards", "data-model", "document"],
+      "complexity": "simple",
+      "lineRange": { "start": 114, "end": 124 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummarySection",
+      "type": "class",
+      "name": "SummarySection",
+      "summary": "Seção de uma ficha de resumo, com título, tipo de apresentação e linhas ou texto já interpretados.",
+      "tags": ["summary-cards", "data-model", "section"],
+      "complexity": "moderate",
+      "lineRange": { "start": 79, "end": 101 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:summaryCardsOf",
+      "type": "function",
+      "name": "summaryCardsOf",
+      "summary": "Lê o markdown do resumo, reconhece o tipo de ficha (notícias, e-mail, transcrição) e devolve as fichas; texto sem título nenhum retorna `null`.",
+      "tags": ["summary-cards", "parser", "entry-point"],
+      "complexity": "complex",
+      "lineRange": { "start": 210, "end": 263 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:cardOf",
+      "type": "function",
+      "name": "cardOf",
+      "summary": "Monta uma ficha a partir de um bloco de título e seu conteúdo, distribuindo cabeçalho, etiquetas, fontes e seções.",
+      "tags": ["summary-cards", "parser", "mapping"],
+      "complexity": "complex",
+      "lineRange": { "start": 312, "end": 366 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:scoreOf",
+      "type": "function",
+      "name": "scoreOf",
+      "summary": "Interpreta a linha de pontuação de uma ficha (nota, faixa e rótulo) tolerando as variações de formatação que o web aceita.",
+      "tags": ["summary-cards", "parser", "score"],
+      "complexity": "complex",
+      "lineRange": { "start": 482, "end": 557 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:VideoLink",
+      "type": "class",
+      "name": "VideoLink",
+      "summary": "Par de vídeo do YouTube e legenda, usado quando o markdown traz um único link e o texto ao redor vira a legenda.",
+      "tags": ["youtube", "data-model", "video"],
+      "complexity": "simple",
+      "lineRange": { "start": 97, "end": 105 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:youtubeVideoOf",
+      "type": "function",
+      "name": "youtubeVideoOf",
+      "summary": "Analisa uma URL do YouTube e devolve o vídeo reconhecido (identificador, tempo de início e formato do link) ou `null`.",
+      "tags": ["youtube", "url-parsing", "entry-point"],
+      "complexity": "moderate",
+      "lineRange": { "start": 26, "end": 61 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:soleYouTubeLink",
+      "type": "function",
+      "name": "soleYouTubeLink",
+      "summary": "Detecta quando o conteúdo de um artefato é apenas um link do YouTube e, nesse caso, devolve o vídeo com o texto restante como legenda.",
+      "tags": ["youtube", "markdown", "detection"],
+      "complexity": "simple",
+      "lineRange": { "start": 115, "end": 124 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt:searchProjects",
+      "type": "function",
+      "name": "searchProjects",
+      "summary": "Filtra a lista de projetos pelo termo digitado, comparando o nome sem diferenciar maiúsculas, minúsculas ou acentos.",
+      "tags": ["project", "search", "filter"],
+      "complexity": "simple",
+      "lineRange": { "start": 9, "end": 15 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt:remainingTimeOf",
+      "type": "function",
+      "name": "remainingTimeOf",
+      "summary": "Calcula o tempo restante até o disparo do lembrete e o converte em rótulo legível (minutos, horas ou dias).",
+      "tags": ["reminder", "time", "formatting"],
+      "complexity": "simple",
+      "lineRange": { "start": 29, "end": 41 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt:alertAnchorLabel",
+      "type": "function",
+      "name": "alertAnchorLabel",
+      "summary": "Monta a frase que ancora o lembrete ao compromisso ou tarefa de origem, com horário e título do item.",
+      "tags": ["reminder", "formatting", "label"],
+      "complexity": "simple",
+      "lineRange": { "start": 65, "end": 80 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderAlarms",
+      "type": "class",
+      "name": "ReminderAlarms",
+      "summary": "Porta do AlarmManager: verifica permissão de alarme exato, agenda por chave, cancela e lista os alarmes ativos.",
+      "tags": ["reminder", "port", "alarm-manager", "dependency-inversion"],
+      "complexity": "simple",
+      "lineRange": { "start": 7, "end": 21 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderNotifier",
+      "type": "class",
+      "name": "ReminderNotifier",
+      "summary": "Porta de notificação que exibe o alerta do lembrete ao usuário.",
+      "tags": ["reminder", "port", "notification"],
+      "complexity": "simple",
+      "lineRange": { "start": 35, "end": 37 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderScheduleStore",
+      "type": "class",
+      "name": "ReminderScheduleStore",
+      "summary": "Porta de persistência da agenda de lembretes, lida e gravada pela camada de dados.",
+      "tags": ["reminder", "port", "persistence"],
+      "complexity": "simple",
+      "lineRange": { "start": 57, "end": 61 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt:traceKindName",
+      "type": "function",
+      "name": "traceKindName",
+      "summary": "Traduz o tipo de rastro do agente (passo, ferramenta, resposta) para o nome exibido na tela de acompanhamento.",
+      "tags": ["agent", "trace", "labels"],
+      "complexity": "simple",
+      "lineRange": { "start": 45, "end": 54 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt:requestStatusLine",
+      "type": "function",
+      "name": "requestStatusLine",
+      "summary": "Compõe a linha de status de uma requisição de agente, combinando estado, código final e tempo decorrido.",
+      "tags": ["agent", "request", "status", "formatting"],
+      "complexity": "simple",
+      "lineRange": { "start": 89, "end": 96 }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt:EditEntityType",
+      "type": "class",
+      "name": "EditEntityType",
+      "summary": "Enum dos tipos de entidade editáveis no app, com o código usado na API para cada um (tarefa, refeição, treino, sono etc.).",
+      "tags": ["entity", "enum", "edit", "api-contract"],
+      "complexity": "simple",
+      "lineRange": { "start": 11, "end": 22 }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt:editEntityTypeOfArtifact",
+      "type": "function",
+      "name": "editEntityTypeOfArtifact",
+      "summary": "Relaciona um artefato ao tipo de entidade editável correspondente, permitindo abrir o formulário de edição a partir do artefato.",
+      "tags": ["entity", "edit", "mapping", "artifact"],
+      "complexity": "simple",
+      "lineRange": { "start": 28, "end": 44 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt:chatEntityText", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt:chatEntityText", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt:requestWithWindow", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatText.kt:requestWithWindow", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt:timelineBars", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt:timelineBars", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt:TraceLane", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/TraceFormat.kt:TraceLane", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Anchors.kt:anchorsOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:MarkdownBlock", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:MarkdownBlock", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:MarkdownInline", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:MarkdownInline", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:BlockParser", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseMarkdown", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseMarkdown", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseInline", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseInline", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseList", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/Markdown.kt:parseEmphasis", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummaryCard", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummaryCard", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummaryDocument", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummaryDocument", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummarySection", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:SummarySection", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:summaryCardsOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:summaryCardsOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:cardOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/SummaryCards.kt:scoreOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:VideoLink", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:VideoLink", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:youtubeVideoOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:youtubeVideoOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:soleYouTubeLink", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/markdown/YouTube.kt:soleYouTubeLink", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt:searchProjects", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/project/ProjectSearch.kt:searchProjects", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt:remainingTimeOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt:remainingTimeOf", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt:alertAnchorLabel", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderAlert.kt:alertAnchorLabel", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderAlarms", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderAlarms", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderNotifier", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderNotifier", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderScheduleStore", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/reminder/ReminderPorts.kt:ReminderScheduleStore", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt:traceKindName", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt:traceKindName", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt:requestStatusLine", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequestText.kt:requestStatusLine", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt:EditEntityType", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt", "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt:EditEntityType", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt:editEntityTypeOfArtifact", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt", "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/EntityEdit.kt:editEntityTypeOfArtifact", "type": "exports", "weight": 0.8, "direction": "forward" }
+  ]
+}

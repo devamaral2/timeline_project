@@ -1,0 +1,31 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "test/quiet-reporter.ts",
+      "language": "typescript",
+      "sizeLines": 255,
+      "fileCategory": "code"
+    },
+    {
+      "path": "vitest.config.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "vitest.quiet.config.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "test/quiet-reporter.ts": [],
+    "vitest.config.ts": [],
+    "vitest.quiet.config.ts": [
+      "test/quiet-reporter.ts",
+      "vitest.config.ts"
+    ]
+  }
+}

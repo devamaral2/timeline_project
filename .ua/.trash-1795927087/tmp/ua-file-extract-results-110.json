@@ -1,0 +1,753 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 9,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 9,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 9
+    }
+  },
+  "results": [
+    {
+      "path": "docs/agent-instructions.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 1146,
+      "nonEmptyLines": 865,
+      "sections": [
+        {
+          "heading": "Instruções para agentes — inventário consolidado",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Sumário das fontes",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Onde há (e onde não há) instrução por aplicação",
+          "level": 3,
+          "line": 24
+        },
+        {
+          "heading": "1. Guia raiz — `AGENTS.md`",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "Repository Guide",
+          "level": 1,
+          "line": 35
+        },
+        {
+          "heading": "Paridade web ↔ mobile",
+          "level": 2,
+          "line": 57
+        },
+        {
+          "heading": "2. Shim — `CLAUDE.md` (raiz)",
+          "level": 2,
+          "line": 73
+        },
+        {
+          "heading": "3. Aplicação web — `apps/web/AGENTS.md`",
+          "level": 2,
+          "line": 83
+        },
+        {
+          "heading": "This is NOT the Next.js you know",
+          "level": 1,
+          "line": 87
+        },
+        {
+          "heading": "4. Shim — `apps/web/CLAUDE.md`",
+          "level": 2,
+          "line": 97
+        },
+        {
+          "heading": "5. Contrato da infraestrutura de IA — `.agents/README.md`",
+          "level": 2,
+          "line": 107
+        },
+        {
+          "heading": "Infraestrutura compartilhada de IA",
+          "level": 1,
+          "line": 109
+        },
+        {
+          "heading": "O que entra aqui",
+          "level": 2,
+          "line": 114
+        },
+        {
+          "heading": "O que não entra aqui",
+          "level": 2,
+          "line": 125
+        },
+        {
+          "heading": "Descoberta e precedência",
+          "level": 2,
+          "line": 132
+        },
+        {
+          "heading": "Convenções",
+          "level": 2,
+          "line": 141
+        },
+        {
+          "heading": "Componentes",
+          "level": 2,
+          "line": 148
+        },
+        {
+          "heading": "6. Manifesto — `.agents/manifest.yaml`",
+          "level": 2,
+          "line": 161
+        },
+        {
+          "heading": "7. Adaptadores — `.agents/adapters/README.md`",
+          "level": 2,
+          "line": 217
+        },
+        {
+          "heading": "Adaptadores",
+          "level": 1,
+          "line": 219
+        },
+        {
+          "heading": "Skill: `db-migrations` — `.agents/skills/db-migrations/SKILL.md`",
+          "level": 2,
+          "line": 229
+        },
+        {
+          "heading": "Database migrations",
+          "level": 1,
+          "line": 236
+        },
+        {
+          "heading": "API database",
+          "level": 2,
+          "line": 246
+        },
+        {
+          "heading": "Auth database",
+          "level": 2,
+          "line": 269
+        },
+        {
+          "heading": "Non-negotiable rule",
+          "level": 2,
+          "line": 283
+        },
+        {
+          "heading": "Skill: `e2e-tests` — `.agents/skills/e2e-tests/SKILL.md`",
+          "level": 2,
+          "line": 291
+        },
+        {
+          "heading": "Adding E2E scenarios",
+          "level": 1,
+          "line": 298
+        },
+        {
+          "heading": "Skill: `frontend-design` — `.agents/skills/frontend-design/SKILL.md`",
+          "level": 2,
+          "line": 309
+        },
+        {
+          "heading": "Frontend Design",
+          "level": 1,
+          "line": 317
+        },
+        {
+          "heading": "Ground It In The Subject",
+          "level": 2,
+          "line": 321
+        },
+        {
+          "heading": "Design Principles",
+          "level": 2,
+          "line": 325
+        },
+        {
+          "heading": "Hero As Thesis",
+          "level": 3,
+          "line": 327
+        },
+        {
+          "heading": "Typography Carries Personality",
+          "level": 3,
+          "line": 331
+        },
+        {
+          "heading": "Structure Is Information",
+          "level": 3,
+          "line": 335
+        },
+        {
+          "heading": "Motion With Intent",
+          "level": 3,
+          "line": 339
+        },
+        {
+          "heading": "Match Complexity To Vision",
+          "level": 3,
+          "line": 343
+        },
+        {
+          "heading": "Copy Is Design Material",
+          "level": 3,
+          "line": 347
+        },
+        {
+          "heading": "Process",
+          "level": 2,
+          "line": 351
+        },
+        {
+          "heading": "Pass 1: Build A Compact Design Plan",
+          "level": 3,
+          "line": 355
+        },
+        {
+          "heading": "Pass 2: Critique The Plan Before Coding",
+          "level": 3,
+          "line": 364
+        },
+        {
+          "heading": "Implementation Guidance",
+          "level": 2,
+          "line": 376
+        },
+        {
+          "heading": "Restraint And Self-Critique",
+          "level": 2,
+          "line": 382
+        },
+        {
+          "heading": "Writing For Design",
+          "level": 2,
+          "line": 396
+        },
+        {
+          "heading": "Skill: `grill-me` — `.agents/skills/grill-me/SKILL.md`",
+          "level": 2,
+          "line": 410
+        },
+        {
+          "heading": "Skill: `grill-with-docs` — `.agents/skills/grill-with-docs/SKILL.md`",
+          "level": 2,
+          "line": 422
+        },
+        {
+          "heading": "Skill: `install-dependencies` — `.agents/skills/install-dependencies/SKILL.md`",
+          "level": 2,
+          "line": 434
+        },
+        {
+          "heading": "Install dependencies",
+          "level": 1,
+          "line": 441
+        },
+        {
+          "heading": "Install or repair",
+          "level": 2,
+          "line": 447
+        },
+        {
+          "heading": "Add a dependency",
+          "level": 2,
+          "line": 457
+        },
+        {
+          "heading": "Common failures",
+          "level": 2,
+          "line": 469
+        },
+        {
+          "heading": "Verify",
+          "level": 2,
+          "line": 483
+        },
+        {
+          "heading": "Skill: `investigate-first` — `.agents/skills/investigate-first/SKILL.md`",
+          "level": 2,
+          "line": 504
+        },
+        {
+          "heading": "Investigate first",
+          "level": 1,
+          "line": 511
+        },
+        {
+          "heading": "Skill: `kotlin-android` — `.agents/skills/kotlin-android/SKILL.md`",
+          "level": 2,
+          "line": 525
+        },
+        {
+          "heading": "Kotlin Android no Braid",
+          "level": 1,
+          "line": 532
+        },
+        {
+          "heading": "Mapa da arquitetura",
+          "level": 2,
+          "line": 539
+        },
+        {
+          "heading": "Java → Kotlin para quem já conhece Java",
+          "level": 2,
+          "line": 607
+        },
+        {
+          "heading": "Null-safety",
+          "level": 3,
+          "line": 612
+        },
+        {
+          "heading": "`val`, `var` e imutabilidade",
+          "level": 3,
+          "line": 629
+        },
+        {
+          "heading": "`data class` e `sealed interface`",
+          "level": 3,
+          "line": 646
+        },
+        {
+          "heading": "Extension functions",
+          "level": 3,
+          "line": 677
+        },
+        {
+          "heading": "Lambdas e scope functions",
+          "level": 3,
+          "line": 693
+        },
+        {
+          "heading": "`object` e `companion object`",
+          "level": 3,
+          "line": 710
+        },
+        {
+          "heading": "Coroutines e Flow",
+          "level": 2,
+          "line": 734
+        },
+        {
+          "heading": "Compose",
+          "level": 2,
+          "line": 758
+        },
+        {
+          "heading": "Padrões do projeto",
+          "level": 2,
+          "line": 775
+        },
+        {
+          "heading": "Procedimento: portar uma tela do web",
+          "level": 2,
+          "line": 791
+        },
+        {
+          "heading": "Rodar, testar e depurar",
+          "level": 2,
+          "line": 812
+        },
+        {
+          "heading": "Armadilhas comuns",
+          "level": 2,
+          "line": 835
+        },
+        {
+          "heading": "Skill: `running-tests` — `.agents/skills/running-tests/SKILL.md`",
+          "level": 2,
+          "line": 850
+        },
+        {
+          "heading": "Running tests",
+          "level": 1,
+          "line": 857
+        },
+        {
+          "heading": "Test commands",
+          "level": 2,
+          "line": 869
+        },
+        {
+          "heading": "Workspace behavior",
+          "level": 2,
+          "line": 885
+        },
+        {
+          "heading": "Skill: `typesafe-ai` — `.agents/skills/typesafe-ai/SKILL.md`",
+          "level": 2,
+          "line": 901
+        },
+        {
+          "heading": "Build with TypeSafe",
+          "level": 1,
+          "line": 918
+        },
+        {
+          "heading": "Read the live docs",
+          "level": 2,
+          "line": 928
+        },
+        {
+          "heading": "Find the useful shape",
+          "level": 2,
+          "line": 957
+        },
+        {
+          "heading": "Design the judgments",
+          "level": 2,
+          "line": 998
+        },
+        {
+          "heading": "Compose and verify",
+          "level": 2,
+          "line": 1026
+        },
+        {
+          "heading": "Skill: `worktree-app-testing` — `.agents/skills/worktree-app-testing/SKILL.md`",
+          "level": 2,
+          "line": 1055
+        },
+        {
+          "heading": "Por que isto existe",
+          "level": 2,
+          "line": 1070
+        },
+        {
+          "heading": "Passo a passo",
+          "level": 2,
+          "line": 1082
+        },
+        {
+          "heading": "O que nao fazer",
+          "level": 2,
+          "line": 1138
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 83
+      }
+    },
+    {
+      "path": "docs/architecture.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 81,
+      "nonEmptyLines": 63,
+      "sections": [
+        {
+          "heading": "Arquitetura da infraestrutura compartilhada de IA",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Objetivo",
+          "level": 2,
+          "line": 6
+        },
+        {
+          "heading": "Regra de propriedade",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "Estrutura canônica",
+          "level": 2,
+          "line": 24
+        },
+        {
+          "heading": "Contratos e precedência",
+          "level": 2,
+          "line": 45
+        },
+        {
+          "heading": "Limites",
+          "level": 2,
+          "line": 57
+        },
+        {
+          "heading": "Segurança e ciclo de vida",
+          "level": 2,
+          "line": 72
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/configuracao-agente-trabalho-realizado.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 58,
+      "nonEmptyLines": 40,
+      "sections": [
+        {
+          "heading": "Configuração editável do agente: trabalho realizado",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "Objetivo",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Decisões da entrevista",
+          "level": 2,
+          "line": 11
+        },
+        {
+          "heading": "Documentos",
+          "level": 2,
+          "line": 20
+        },
+        {
+          "heading": "Implementação (backend, pronta e testada)",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "Pendente",
+          "level": 2,
+          "line": 48
+        },
+        {
+          "heading": "Fora do escopo desta mudança",
+          "level": 2,
+          "line": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/markdown-anchors.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 38,
+      "nonEmptyLines": 29,
+      "sections": [
+        {
+          "heading": "Âncoras internas nos documentos de markdown",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Convenção",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Exemplo",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Onde está no código",
+          "level": 2,
+          "line": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "docs/mobile-parity.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 130,
+      "nonEmptyLines": 123,
+      "sections": [
+        {
+          "heading": "Paridade web ↔ mobile",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "docs/mobile-release.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 123,
+      "nonEmptyLines": 95,
+      "sections": [
+        {
+          "heading": "Braid Mobile — assinatura do release",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Gerar uma versão nova",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Google Drive",
+          "level": 2,
+          "line": 31
+        },
+        {
+          "heading": "Gerar o keystore uma única vez",
+          "level": 2,
+          "line": 58
+        },
+        {
+          "heading": "Configurar o GitHub Actions",
+          "level": 2,
+          "line": 72
+        },
+        {
+          "heading": "Build local assinado",
+          "level": 2,
+          "line": 89
+        },
+        {
+          "heading": "Validação manual contra produção",
+          "level": 2,
+          "line": 106
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    },
+    {
+      "path": "docs/plugins-and-memory.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 21,
+      "nonEmptyLines": 16,
+      "sections": [
+        {
+          "heading": "MCPs, plugins e ai-memory",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "docs/staging.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 15,
+      "nonEmptyLines": 12,
+      "sections": [
+        {
+          "heading": "Ambiente local efêmero de IA",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "docs/summary-cards.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 136,
+      "nonEmptyLines": 104,
+      "sections": [
+        {
+          "heading": "Fichas de notícias, de resumo de e-mail e de transcrição",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Como cada resumo nasce em fichas",
+          "level": 2,
+          "line": 22
+        },
+        {
+          "heading": "Formato",
+          "level": 2,
+          "line": 36
+        },
+        {
+          "heading": "Notícias",
+          "level": 3,
+          "line": 75
+        },
+        {
+          "heading": "Transcrição",
+          "level": 3,
+          "line": 89
+        },
+        {
+          "heading": "Números do topo",
+          "level": 2,
+          "line": 119
+        },
+        {
+          "heading": "Onde está no código",
+          "level": 2,
+          "line": 129
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 7
+      }
+    }
+  ]
+}

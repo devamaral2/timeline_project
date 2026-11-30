@@ -1,0 +1,359 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/auth/src/http/http-contract.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 728,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/http-contract.inventory.ts",
+      "language": "typescript",
+      "sizeLines": 93,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/openapi.ts",
+      "language": "typescript",
+      "sizeLines": 113,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/signing-key-startup.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 111,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/http/validation.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/main.ts",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/production-chain.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 333,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/auth-server.test.ts",
+      "language": "typescript",
+      "sizeLines": 191,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/auth-server.ts",
+      "language": "typescript",
+      "sizeLines": 213,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/documentation.routes.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/feature-routes.test.ts",
+      "language": "typescript",
+      "sizeLines": 482,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/feature.routes.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/guards.ts",
+      "language": "typescript",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/health.routes.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/jwks.routes.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/proxy.routes.test.ts",
+      "language": "typescript",
+      "sizeLines": 374,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/proxy.routes.ts",
+      "language": "typescript",
+      "sizeLines": 120,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/server/routes.ts",
+      "language": "typescript",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/authentication-repository.double.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/create-test-app.ts",
+      "language": "typescript",
+      "sizeLines": 126,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/fake-http-server.ts",
+      "language": "typescript",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/in-memory-audit-log.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/in-memory-rate-limiter.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/sqlite-test-database.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/testing/test-user.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/browser-network.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/create-file-user.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/login-failure.e2e.spec.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/login-flow.e2e.spec.ts",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/auth/src/http/http-contract.integration.test.ts": [
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "apps/auth/src/http/http-contract.inventory.ts",
+      "apps/auth/src/http/openapi.ts",
+      "apps/auth/src/testing/create-test-app.ts",
+      "apps/auth/src/testing/fake-http-server.ts",
+      "apps/auth/src/testing/in-memory-device-key.repository.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/http/http-contract.inventory.ts": [],
+    "apps/auth/src/http/openapi.ts": [],
+    "apps/auth/src/http/signing-key-startup.integration.test.ts": [
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/testing/create-test-app.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/http/validation.ts": [],
+    "apps/auth/src/main.ts": [
+      "apps/auth/src/composition-root.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts"
+    ],
+    "apps/auth/src/production-chain.integration.test.ts": [
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/server/auth-server.test.ts": [
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/readiness.ts",
+      "apps/auth/src/domain/crypto/jwk.ts",
+      "apps/auth/src/http/openapi.ts",
+      "apps/auth/src/server/auth-server.ts"
+    ],
+    "apps/auth/src/server/auth-server.ts": [
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/domain/users/user.ts",
+      "apps/auth/src/http/auth-error-response.ts",
+      "apps/auth/src/server/documentation.routes.ts",
+      "apps/auth/src/server/feature.routes.ts",
+      "apps/auth/src/server/guards.ts",
+      "apps/auth/src/server/health.routes.ts",
+      "apps/auth/src/server/jwks.routes.ts",
+      "apps/auth/src/server/proxy.routes.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/documentation.routes.ts": [
+      "apps/auth/src/http/openapi.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/feature-routes.test.ts": [
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/db/readiness.ts",
+      "apps/auth/src/domain/crypto/jwk.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "apps/auth/src/server/auth-server.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/feature.routes.ts": [
+      "apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "apps/auth/src/features/logout-all/http/logout-all.routes.ts",
+      "apps/auth/src/features/logout/http/logout.routes.ts",
+      "apps/auth/src/features/refresh-token/http/refresh-token.routes.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/guards.ts": [
+      "apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/auth-core/security/request-actor.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/auth-core/security/super-admin-authorization.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/server/health.routes.ts": [
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/db/readiness.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/jwks.routes.ts": [
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/proxy.routes.test.ts": [
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/db/readiness.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts",
+      "apps/auth/src/server/auth-server.ts",
+      "apps/auth/src/testing/fake-http-server.ts"
+    ],
+    "apps/auth/src/server/proxy.routes.ts": [
+      "apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/auth-core/security/device-key-authentication.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts",
+      "apps/auth/src/http/api-proxy/api-gateway.forward.ts",
+      "apps/auth/src/http/api-proxy/gateway-policy.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/server/routes.ts": [
+      "apps/auth/src/server/guards.ts"
+    ],
+    "apps/auth/src/testing/authentication-repository.double.ts": [
+      "apps/auth/src/features/login-with-password/postgres-login.repository.ts"
+    ],
+    "apps/auth/src/testing/create-test-app.ts": [
+      "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/composition-root.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/testing/fake-http-server.ts": [],
+    "apps/auth/src/testing/in-memory-audit-log.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/audit/audit-redaction.ts",
+      "apps/auth/src/audit/ports/audit-log.ts"
+    ],
+    "apps/auth/src/testing/in-memory-device-key.repository.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/domain/device-keys/device-key.ts"
+    ],
+    "apps/auth/src/testing/in-memory-rate-limiter.ts": [
+      "apps/auth/src/features/login-with-password/services/rate-limit/rate-limiter.ts"
+    ],
+    "apps/auth/src/testing/sqlite-test-database.ts": [
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/testing/test-user.ts": [],
+    "test/e2e/browser-network.ts": [],
+    "test/e2e/create-file-user.ts": [
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/testing/test-user.ts"
+    ],
+    "test/e2e/login-failure.e2e.spec.ts": [
+      "test/e2e/browser-network.ts",
+      "test/e2e/create-file-user.ts"
+    ],
+    "test/e2e/login-flow.e2e.spec.ts": [
+      "test/e2e/browser-network.ts",
+      "test/e2e/create-file-user.ts"
+    ]
+  }
+}

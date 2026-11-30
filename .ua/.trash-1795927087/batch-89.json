@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/projects-list.json",
+      "type": "config",
+      "name": "projects-list.json",
+      "summary": "Fixture com a lista de projetos disponíveis no app Android (pessoal, Açaí, agent-skills e timeline_project), usada em testes que precisam escolher ou exibir projetos.",
+      "tags": ["fixture", "teste", "projetos", "lista", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/projects-list.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-create-cases.json",
+      "type": "config",
+      "name": "recurrence-create-cases.json",
+      "summary": "Conjunto extenso de casos de teste para a criação de recorrências: cada entrada combina rascunho do formulário, formulário completo e o payload esperado enviado à API, cobrindo weekly, intervalos, endsOn, tags e reminders.",
+      "tags": ["fixture", "teste", "recorrencia", "casos-de-teste", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-create-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-created.json",
+      "type": "config",
+      "name": "recurrence-created.json",
+      "summary": "Resposta mínima de criação de recorrência, contendo apenas o recurrenceId retornado pela API; serve para stubs de teste.",
+      "tags": ["fixture", "teste", "recorrencia", "resposta-api", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-created.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-draft-from-rule.json",
+      "type": "config",
+      "name": "recurrence-draft-from-rule.json",
+      "summary": "Fixture que mapeia uma regra de recorrência existente para o rascunho editável do formulário, validando a conversão de frequency, interval, weekday, timeOfDay e duração.",
+      "tags": ["fixture", "teste", "recorrencia", "rascunho", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-draft-from-rule.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-edit-validation.json",
+      "type": "config",
+      "name": "recurrence-edit-validation.json",
+      "summary": "Casos de validação para edição de recorrência já existente, com entradas inválidas e as mensagens de erro esperadas por campo.",
+      "tags": ["fixture", "teste", "recorrencia", "validacao", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-edit-validation.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-empty-drafts.json",
+      "type": "config",
+      "name": "recurrence-empty-drafts.json",
+      "summary": "Define os rascunhos iniciais vazios de cada tipo de recorrência (diária, semanal, mensal, anual), usado como estado de partida nos testes de formulário.",
+      "tags": ["fixture", "teste", "recorrencia", "estado-inicial", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-empty-drafts.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-new-validation.json",
+      "type": "config",
+      "name": "recurrence-new-validation.json",
+      "summary": "A maior fixture do lote: catálogo de casos de validação para criação de novas recorrências, cobrindo combinações de data, hora, endsOn, timezone e campos obrigatórios com os respectivos erros.",
+      "tags": ["fixture", "teste", "recorrencia", "validacao", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-new-validation.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-plan-cases.json",
+      "type": "config",
+      "name": "recurrence-plan-cases.json",
+      "summary": "Casos de teste para a geração do plano de ocorrências de uma recorrência, com entrada de regra e lista esperada de datas calculadas.",
+      "tags": ["fixture", "teste", "recorrencia", "planejamento", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-plan-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-schedule-after.json",
+      "type": "config",
+      "name": "recurrence-schedule-after.json",
+      "summary": "Fixture que descreve o formulário antes e depois de deslocar o agendamento de uma recorrência, permitindo testar o recálculo de startDate/endDate e horários.",
+      "tags": ["fixture", "teste", "recorrencia", "agendamento", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-schedule-after.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-series-reloaded.json",
+      "type": "config",
+      "name": "recurrence-series-reloaded.json",
+      "summary": "Representação de uma série de recorrência recarregada do servidor, com frequency, interval, byWeekday, template e revision, usada para testar round-trip de dados.",
+      "tags": ["fixture", "teste", "recorrencia", "serie", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-series-reloaded.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/recurrence-series.json",
+      "type": "config",
+      "name": "recurrence-series.json",
+      "summary": "Fixture com séries de recorrência de exemplo para cada frequência (weekly, weeklyEnded, daily, monthly, yearly) e uma série vinculada a projeto, servindo de base para testes de listagem e edição.",
+      "tags": ["fixture", "teste", "recorrencia", "serie", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/recurrence-series.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-accepted.json",
+      "type": "config",
+      "name": "request-accepted.json",
+      "summary": "Resposta mínima de aceite de uma requisição de IA, contendo apenas o requestId; serve como stub de teste do fluxo de submissão.",
+      "tags": ["fixture", "teste", "requisicao-ia", "resposta-api", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-bare.json",
+      "type": "config",
+      "name": "request-bare.json",
+      "summary": "Requisição de IA em estado mínimo (sem steps nem entities preenchidos), usada para validar renderização e parsing de campos opcionais ausentes.",
+      "tags": ["fixture", "teste", "requisicao-ia", "estado-minimo", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-cancelled.json",
+      "type": "config",
+      "name": "request-cancelled.json",
+      "summary": "Requisição de IA cancelada, com steps interrompidos, entities geradas e trace de execução; cobre a tela de detalhe de uma requisição encerrada por cancelamento.",
+      "tags": ["fixture", "teste", "requisicao-ia", "cancelamento", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-cancelled.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-chat-bookmarked.json",
+      "type": "config",
+      "name": "request-chat-bookmarked.json",
+      "summary": "Requisição conversacional com turnos e a flag bookmarked ativa, usada para testar a exibição de conversas favoritadas no app Android.",
+      "tags": ["fixture", "teste", "requisicao-ia", "conversa", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-chat-bookmarked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-chat-done.json",
+      "type": "config",
+      "name": "request-chat-done.json",
+      "summary": "Requisição conversacional já concluída, com turnId, skipReview e histórico de turnos; base para testes de estado final do chat.",
+      "tags": ["fixture", "teste", "requisicao-ia", "conversa", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-chat-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-chat-hermes.json",
+      "type": "config",
+      "name": "request-chat-hermes.json",
+      "summary": "Requisição conversacional associada ao agente Hermes, usada para testar a personalização da interface conforme o agente que responde.",
+      "tags": ["fixture", "teste", "requisicao-ia", "hermes", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-chat-hermes.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-chat-running.json",
+      "type": "config",
+      "name": "request-chat-running.json",
+      "summary": "Requisição conversacional em execução, incluindo o campo progress, para testar indicadores de andamento e streaming no chat do app.",
+      "tags": ["fixture", "teste", "requisicao-ia", "conversa", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-chat-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-chat-skip-off.json",
+      "type": "config",
+      "name": "request-chat-skip-off.json",
+      "summary": "Requisição conversacional com skipReview desativado e bookmark presente, cobrindo o fluxo em que a revisão dos resultados é obrigatória.",
+      "tags": ["fixture", "teste", "requisicao-ia", "conversa", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-chat-skip-off.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/request-chat.json",
+      "type": "config",
+      "name": "request-chat.json",
+      "summary": "Requisição conversacional padrão com turnos e skipReview, usada como fixture base para os testes de chat de IA no app Android.",
+      "tags": ["fixture", "teste", "requisicao-ia", "conversa", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/request-chat.json"
+    }
+  ],
+  "edges": []
+}

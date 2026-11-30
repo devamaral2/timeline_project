@@ -1,0 +1,344 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/api-core/agent/agent-input.schemas.ts",
+      "language": "typescript",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/config/agent-files.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 169,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "language": "typescript",
+      "sizeLines": 316,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "language": "typescript",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts",
+      "language": "typescript",
+      "sizeLines": 215,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 240,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/services/agent-change-session.test.ts",
+      "language": "typescript",
+      "sizeLines": 126,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "language": "typescript",
+      "sizeLines": 423,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/artifact-targets.test.ts",
+      "language": "typescript",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/artifact-targets.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/generate-food.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 286,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "language": "typescript",
+      "sizeLines": 179,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "language": "typescript",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/dto/artifact.dto.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/dto/task.dto.test.ts",
+      "language": "typescript",
+      "sizeLines": 324,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/dto/task.dto.ts",
+      "language": "typescript",
+      "sizeLines": 111,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/http-input-validation.test.ts",
+      "language": "typescript",
+      "sizeLines": 306,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/http-input-validation.ts",
+      "language": "typescript",
+      "sizeLines": 168,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/list-filters.ts",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/projects/testing/in-memory-project.repository.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/materialize-recurrences.usecase.test.ts",
+      "language": "typescript",
+      "sizeLines": 391,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts",
+      "language": "typescript",
+      "sizeLines": 91,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/prepare-recurrence.test.ts",
+      "language": "typescript",
+      "sizeLines": 386,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/prepare-recurrence.ts",
+      "language": "typescript",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/recurrence-templates.ts",
+      "language": "typescript",
+      "sizeLines": 168,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/recurrence.dto.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/recurrences/revise-recurrence.test.ts",
+      "language": "typescript",
+      "sizeLines": 265,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/api-core/agent/agent-input.schemas.ts": [],
+    "apps/api/src/api-core/agent/config/agent-config-access.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/config/env.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/api-core/agent/config/agent-files.service.test.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts"
+    ],
+    "apps/api/src/api-core/agent/config/agent-files.service.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts"
+    ],
+    "apps/api/src/api-core/agent/errors/agent.errors.ts": [],
+    "apps/api/src/api-core/agent/gateways/structured-completion.gateway.test.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts"
+    ],
+    "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/config/env.ts"
+    ],
+    "apps/api/src/api-core/agent/services/agent-change-session.test.ts": [
+      "apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/agent/services/agent-change-session.ts": [
+      "apps/api/src/api-core/recurrences/prepare-recurrence.ts",
+      "apps/api/src/api-core/recurrences/recurrence-templates.ts",
+      "apps/api/src/api-core/recurrences/revise-recurrence.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/artifacts/artifact-targets.test.ts": [
+      "apps/api/src/api-core/artifacts/artifact-targets.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/artifacts/artifact-targets.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/artifacts/generate-food.usecase.test.ts": [
+      "apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/artifacts/services/artifact-builder.service.test.ts": [
+      "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts": [
+      "apps/api/src/api-core/tasks/services/meal-task-name.service.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/artifacts/testing/in-memory-artifact-task-link.query.ts": [
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/dto/artifact.dto.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/dto/task.dto.test.ts": [
+      "apps/api/src/api-core/dto/artifact.dto.ts",
+      "apps/api/src/api-core/dto/task.dto.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/dto/task.dto.ts": [
+      "apps/api/src/api-core/dto/artifact.dto.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/http-input-validation.test.ts": [
+      "apps/api/src/api-core/http-input-validation.ts",
+      "apps/api/src/api-core/list-filters.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/infrastructure/persistence/tasks/queries/agenda-cursor.ts"
+    ],
+    "apps/api/src/api-core/http-input-validation.ts": [
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/index.ts"
+    ],
+    "apps/api/src/api-core/list-filters.ts": [
+      "apps/api/src/common/http-errors.ts"
+    ],
+    "apps/api/src/api-core/projects/testing/in-memory-project.query.ts": [
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/projects/testing/in-memory-project.repository.ts": [
+      "apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/recurrences/materialize-recurrences.usecase.test.ts": [
+      "apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts",
+      "apps/api/src/api-core/recurrences/prepare-recurrence.ts",
+      "apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts": [
+      "apps/api/src/api-core/recurrences/recurrence-templates.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/recurrences/prepare-recurrence.test.ts": [
+      "apps/api/src/api-core/recurrences/prepare-recurrence.ts",
+      "apps/api/src/api-core/recurrences/recurrence-templates.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/recurrences/prepare-recurrence.ts": [
+      "apps/api/src/api-core/recurrences/recurrence-templates.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/api-core/recurrences/recurrence-templates.ts": [
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts"
+    ],
+    "apps/api/src/api-core/recurrences/recurrence.dto.ts": [
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/recurrences/revise-recurrence.test.ts": [
+      "apps/api/src/api-core/recurrences/revise-recurrence.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ]
+  }
+}

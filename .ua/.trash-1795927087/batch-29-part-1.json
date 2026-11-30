@@ -1,0 +1,746 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/app/[userId]/layout.tsx",
+      "type": "file",
+      "name": "layout.tsx",
+      "summary": "Layout raiz do segmento [userId] do App Router: recebe o parâmetro de rota e monta o AppShell em volta do conteúdo de cada página do usuário.",
+      "tags": [
+        "layout",
+        "app-router",
+        "react-component",
+        "shell"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/[userId]/layout.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx",
+      "type": "file",
+      "name": "agent-task.test.tsx",
+      "summary": "Teste de integração do detalhe da tarefa quando ela foi criada por um pedido do agente, cobrindo situação, passos, continuidade e as leituras de requests na fake-api.",
+      "tags": [
+        "teste",
+        "integracao",
+        "agente",
+        "fake-api",
+        "task-detail"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx",
+      "type": "file",
+      "name": "page.test.tsx",
+      "summary": "Teste da página de detalhe da tarefa: carregamento dos dados e patches enviados à API, usando a fake-api no lugar do backend real.",
+      "tags": [
+        "teste",
+        "integracao",
+        "task-detail",
+        "fake-api"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-artifacts.test.tsx",
+      "type": "file",
+      "name": "task-artifacts.test.tsx",
+      "summary": "Teste dos artefatos exibidos no detalhe da tarefa, incluindo artefatos de refeição com seus valores nutricionais.",
+      "tags": [
+        "teste",
+        "integracao",
+        "artefatos",
+        "nutricao",
+        "fake-api"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/task-artifacts.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-delete.test.tsx",
+      "type": "file",
+      "name": "task-delete.test.tsx",
+      "summary": "Teste do fluxo de exclusão de tarefa a partir do detalhe: abre o diálogo de confirmação, confirma e verifica a chamada DELETE e a saída da tela.",
+      "tags": [
+        "teste",
+        "exclusao",
+        "dialogo",
+        "task-detail"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/task-delete.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-hierarchy.test.tsx",
+      "type": "file",
+      "name": "task-hierarchy.test.tsx",
+      "summary": "Teste da hierarquia de tarefas no detalhe, verificando tarefas pai e filhas e a navegação entre elas.",
+      "tags": [
+        "teste",
+        "hierarquia",
+        "task-detail",
+        "fake-api"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/app/[userId]/tarefas/[taskId]/task-hierarchy.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/mockups/tarefas/layout.tsx",
+      "type": "file",
+      "name": "layout.tsx",
+      "summary": "Layout das páginas de mockup de tarefas, reaproveitando o AppShell para exibir protótipos dentro do mesmo chrome da aplicação.",
+      "tags": [
+        "layout",
+        "mockup",
+        "app-router",
+        "shell"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/mockups/tarefas/layout.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/page.test.tsx",
+      "type": "file",
+      "name": "page.test.tsx",
+      "summary": "Teste da página raiz, garantindo o redirecionamento para a rota do usuário autenticado.",
+      "tags": [
+        "teste",
+        "redirecionamento",
+        "rota",
+        "sessao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/page.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/app/page.tsx",
+      "type": "file",
+      "name": "page.tsx",
+      "summary": "Página raiz do web: consulta o estado da sessão e redireciona o visitante para a timeline do seu usuário, exibindo o login quando não há sessão.",
+      "tags": [
+        "entry-point",
+        "redirecionamento",
+        "sessao",
+        "app-router"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/app/page.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-screen-api.test.tsx",
+      "type": "file",
+      "name": "agenda-screen-api.test.tsx",
+      "summary": "Teste de integração da tela de agenda contra a fake-api: paginação da lista, leitura de tarefas por dia e links gerados para cada tarefa.",
+      "tags": [
+        "teste",
+        "integracao",
+        "agenda",
+        "paginacao",
+        "fake-api"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/agenda/agenda-screen-api.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/agenda-screen-view-mode.test.tsx",
+      "type": "file",
+      "name": "agenda-screen-view-mode.test.tsx",
+      "summary": "Teste do modo de visualização da agenda, verificando que a query de tarefas enviada à API reflete o view-mode escolhido.",
+      "tags": [
+        "teste",
+        "agenda",
+        "view-mode",
+        "query"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/agenda-screen-view-mode.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/auth/LoginForm.test.tsx",
+      "type": "file",
+      "name": "LoginForm.test.tsx",
+      "summary": "Teste do formulário de login: preenche e-mail e senha, envia e cobre os estados de erro e de sucesso.",
+      "tags": [
+        "teste",
+        "autenticacao",
+        "formulario"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/auth/LoginForm.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "type": "file",
+      "name": "LoginForm.tsx",
+      "summary": "Formulário de login da página raiz: controla e-mail e senha, estado de carregamento e mensagens de erro, e chama signIn do hook de sessão antes de avisar o chamador.",
+      "tags": [
+        "componente",
+        "autenticacao",
+        "formulario",
+        "hook"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/auth/LoginForm.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/detail/EntityAiEditBar.test.tsx",
+      "type": "file",
+      "name": "EntityAiEditBar.test.tsx",
+      "summary": "Teste da barra de edição por IA de uma entidade: abertura do pedido, escolha de modelo, revisão e aplicação da edição.",
+      "tags": [
+        "teste",
+        "ia",
+        "edicao",
+        "fake-api"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/detail/EntityAiEditBar.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "type": "file",
+      "name": "EntityAiEditBar.tsx",
+      "summary": "Barra de comando que envia um pedido de edição em linguagem natural sobre uma entidade, acompanha os passos do agente e aplica a alteração quando ele termina, com ditado por voz e troca de modelo.",
+      "tags": [
+        "componente",
+        "ia",
+        "edicao",
+        "voz",
+        "polling"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/detail/EntityAiEditBar.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/[userId]/layout.tsx:UserLayout",
+      "type": "function",
+      "name": "UserLayout",
+      "summary": "Layout padrão exportado pelo segmento: resolve o parâmetro userId e delega a montagem do shell para UserShell.",
+      "tags": [
+        "layout",
+        "app-router",
+        "react-component"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        16
+      ],
+      "filePath": "apps/web/src/app/[userId]/layout.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/mockups/tarefas/layout.tsx:MockupLayout",
+      "type": "function",
+      "name": "MockupLayout",
+      "summary": "Componente de layout que envolve as páginas de mockup de tarefas no AppShell.",
+      "tags": [
+        "layout",
+        "mockup",
+        "react-component"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        17
+      ],
+      "filePath": "apps/web/src/app/mockups/tarefas/layout.tsx"
+    },
+    {
+      "id": "function:apps/web/src/app/page.tsx:TimelinePage",
+      "type": "function",
+      "name": "TimelinePage",
+      "summary": "Página raiz: observa o estado da sessão e redireciona para a timeline do usuário; enquanto não há sessão, renderiza o LoginForm.",
+      "tags": [
+        "entry-point",
+        "sessao",
+        "redirecionamento"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        9,
+        42
+      ],
+      "filePath": "apps/web/src/app/page.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/auth/LoginForm.tsx:LoginForm",
+      "type": "function",
+      "name": "LoginForm",
+      "summary": "Formulário controlado de login: valida o preenchimento, chama signIn, exibe erro em caso de falha e avisa o chamador via onSignedIn.",
+      "tags": [
+        "componente",
+        "autenticacao",
+        "formulario"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        18,
+        73
+      ],
+      "filePath": "apps/web/src/components/auth/LoginForm.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/detail/EntityAiEditBar.tsx:EntityAiEditBar",
+      "type": "function",
+      "name": "EntityAiEditBar",
+      "summary": "Barra de edição por IA: mantém o texto do comando, trata comandos de modelo e ditado por voz, e dispara a edição da entidade avisando onEdited quando o agente conclui.",
+      "tags": [
+        "componente",
+        "ia",
+        "edicao",
+        "voz"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        40,
+        154
+      ],
+      "filePath": "apps/web/src/components/detail/EntityAiEditBar.tsx"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/app/[userId]/layout.tsx",
+      "target": "function:apps/web/src/app/[userId]/layout.tsx:UserLayout",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/layout.tsx",
+      "target": "function:apps/web/src/app/[userId]/layout.tsx:UserLayout",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/layout.tsx",
+      "target": "function:apps/web/src/app/mockups/tarefas/layout.tsx:MockupLayout",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/layout.tsx",
+      "target": "function:apps/web/src/app/mockups/tarefas/layout.tsx:MockupLayout",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.tsx",
+      "target": "function:apps/web/src/app/page.tsx:TimelinePage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.tsx",
+      "target": "function:apps/web/src/app/page.tsx:TimelinePage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "target": "function:apps/web/src/components/auth/LoginForm.tsx:LoginForm",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "target": "function:apps/web/src/components/auth/LoginForm.tsx:LoginForm",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "function:apps/web/src/components/detail/EntityAiEditBar.tsx:EntityAiEditBar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "function:apps/web/src/components/detail/EntityAiEditBar.tsx:EntityAiEditBar",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/layout.tsx",
+      "target": "file:apps/web/src/components/shell/app-shell.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx",
+      "target": "file:apps/web/src/components/shell/pull-to-refresh.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/agent-task.test.tsx",
+      "target": "file:apps/web/src/test/pull-down.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx",
+      "target": "file:apps/web/src/components/shell/pull-to-refresh.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.test.tsx",
+      "target": "file:apps/web/src/test/pull-down.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-artifacts.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-artifacts.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-artifacts.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-delete.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-delete.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-delete.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-hierarchy.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/[userId]/tarefas/[taskId]/task-hierarchy.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/mockups/tarefas/layout.tsx",
+      "target": "file:apps/web/src/components/shell/app-shell.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.test.tsx",
+      "target": "file:apps/web/src/app/page.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.tsx",
+      "target": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.tsx",
+      "target": "file:apps/web/src/components/auth/login.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.tsx",
+      "target": "file:apps/web/src/lib/session/use-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-api.test.tsx",
+      "target": "file:apps/web/src/components/shell/pull-to-refresh.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-api.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-api.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-api.test.tsx",
+      "target": "file:apps/web/src/test/pull-down.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-view-mode.test.tsx",
+      "target": "file:apps/web/src/lib/tasks/view-mode.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-view-mode.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/agenda-screen-view-mode.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/auth/LoginForm.test.tsx",
+      "target": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "target": "file:apps/web/src/components/auth/login.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "target": "file:apps/web/src/lib/session/use-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.test.tsx",
+      "target": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.test.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/model-selection.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.test.tsx",
+      "target": "file:apps/web/src/test/fake-api/requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/hub/model-picker.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-composer.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-flight.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/ui/hermes-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/lib/agent-chat/model-selection-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/lib/entity-edit/use-entity-ai-edit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/lib/motion/change-flash.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/lib/speech/use-speech-recognition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/auth/LoginForm.tsx",
+      "target": "file:apps/web/src/components/auth/LoginForm.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/app/page.tsx",
+      "target": "file:apps/web/src/app/page.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/EntityAiEditBar.tsx",
+      "target": "file:apps/web/src/components/detail/EntityAiEditBar.test.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

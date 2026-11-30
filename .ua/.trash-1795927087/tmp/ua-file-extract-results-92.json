@@ -1,0 +1,1945 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-chat-hermes.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 27,
+      "nonEmptyLines": 27,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "hermes",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 25
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 21
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-chat.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 33,
+      "nonEmptyLines": 33,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "situation",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "model",
+          "level": 1,
+          "line": 25
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 30
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 31
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 21
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading-reloaded.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 25,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 19
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 25,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 19
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 73,
+      "nonEmptyLines": 73,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "location",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "estimatedFinishAt",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 27
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 28
+        },
+        {
+          "heading": "recurrence",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 44
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 45
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 46
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 47
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 48
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 52
+        },
+        {
+          "heading": "finishedAt",
+          "level": 1,
+          "line": 72
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 24
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-long.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 28,
+      "nonEmptyLines": 28,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "estimatedFinishAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 25
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 26
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 20
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-minimal.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 25,
+      "nonEmptyLines": 25,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 19
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-parent.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 27,
+      "nonEmptyLines": 27,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 19
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-person.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 72,
+      "nonEmptyLines": 72,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "location",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "estimatedFinishAt",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 27
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 28
+        },
+        {
+          "heading": "recurrence",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 44
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 45
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 46
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 47
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 48
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 23
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reference.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 24,
+      "nonEmptyLines": 24,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 18
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-doing.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 72,
+      "nonEmptyLines": 72,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "location",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "estimatedFinishAt",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 27
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 28
+        },
+        {
+          "heading": "recurrence",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 44
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 45
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 46
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 47
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 48
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 23
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 73,
+      "nonEmptyLines": 73,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "location",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "estimatedFinishAt",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 27
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 28
+        },
+        {
+          "heading": "recurrence",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 44
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 45
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 46
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 47
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 48
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 52
+        },
+        {
+          "heading": "finishedAt",
+          "level": 1,
+          "line": 72
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 24
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-urgent.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 72,
+      "nonEmptyLines": 72,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "location",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "estimatedFinishAt",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 27
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 28
+        },
+        {
+          "heading": "recurrence",
+          "level": 1,
+          "line": 29
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 44
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 45
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 46
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 47
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 48
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 23
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-1.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 20
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-2.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "actor",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "priority",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 8
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "startedAt",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "longRunning",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "notifyOffsetsMinutes",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "tags",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "artifactTypes",
+          "level": 1,
+          "line": 18
+        },
+        {
+          "heading": "parentTaskId",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "revision",
+          "level": 1,
+          "line": 20
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 21
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 22
+        },
+        {
+          "heading": "artifacts",
+          "level": 1,
+          "line": 23
+        },
+        {
+          "heading": "subtaskIds",
+          "level": 1,
+          "line": 24
+        },
+        {
+          "heading": "requests",
+          "level": 1,
+          "line": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 20
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-detail-text.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 696,
+      "nonEmptyLines": 696,
+      "sections": [
+        {
+          "heading": "moments",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "recurrences",
+          "level": 1,
+          "line": 32
+        },
+        {
+          "heading": "reminders",
+          "level": 1,
+          "line": 207
+        },
+        {
+          "heading": "maps",
+          "level": 1,
+          "line": 245
+        },
+        {
+          "heading": "priorityPatches",
+          "level": 1,
+          "line": 267
+        },
+        {
+          "heading": "info",
+          "level": 1,
+          "line": 297
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-create-cases.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 237,
+      "nonEmptyLines": 237,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-created.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "sections": [
+        {
+          "heading": "taskId",
+          "level": 1,
+          "line": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-draft-from-task.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 459,
+      "nonEmptyLines": 459,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-edit-empty-draft.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 40,
+      "nonEmptyLines": 40,
+      "sections": [
+        {
+          "heading": "empty",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "named",
+          "level": 1,
+          "line": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    }
+  ]
+}

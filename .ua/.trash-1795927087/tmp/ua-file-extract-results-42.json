@@ -1,0 +1,1908 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 22,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 22,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 22,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/transcriber/src/api/http-worker-api.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 77,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "apiWith",
+          "startLine": 10,
+          "endLine": 18,
+          "params": [
+            "respond"
+          ]
+        },
+        {
+          "name": "json",
+          "startLine": 20,
+          "endLine": 20,
+          "params": [
+            "body",
+            "status"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "apiWith",
+          "callee": "calls.push",
+          "lineNumber": 14
+        },
+        {
+          "caller": "apiWith",
+          "callee": "respond",
+          "lineNumber": 15
+        },
+        {
+          "caller": "json",
+          "callee": "JSON.stringify",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/api/http-worker-api.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 54,
+      "nonEmptyLines": 47,
+      "classes": [
+        {
+          "name": "HttpWorkerApi",
+          "startLine": 16,
+          "endLine": 54,
+          "methods": [
+            "constructor",
+            "next",
+            "renew",
+            "deliver",
+            "post",
+            "read"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "HttpWorkerApi",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "next",
+          "callee": "this.post",
+          "lineNumber": 24
+        },
+        {
+          "caller": "next",
+          "callee": "this.read",
+          "lineNumber": 26
+        },
+        {
+          "caller": "renew",
+          "callee": "this.read",
+          "lineNumber": 30
+        },
+        {
+          "caller": "renew",
+          "callee": "this.post",
+          "lineNumber": 30
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.read",
+          "lineNumber": 34
+        },
+        {
+          "caller": "deliver",
+          "callee": "this.post",
+          "lineNumber": 34
+        },
+        {
+          "caller": "post",
+          "callee": "this.fetchImpl",
+          "lineNumber": 38
+        },
+        {
+          "caller": "post",
+          "callee": "JSON.stringify",
+          "lineNumber": 41
+        },
+        {
+          "caller": "post",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 42
+        },
+        {
+          "caller": "read",
+          "callee": "response.json",
+          "lineNumber": 47
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/transcriber/src/cache/audio-cache.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 59,
+      "callGraph": [
+        {
+          "caller": "put",
+          "callee": "join",
+          "lineNumber": 20
+        },
+        {
+          "caller": "put",
+          "callee": "writeFile",
+          "lineNumber": 21
+        },
+        {
+          "caller": "put",
+          "callee": "NOW.getTime",
+          "lineNumber": 22
+        },
+        {
+          "caller": "put",
+          "callee": "utimes",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/cache/audio-cache.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 37,
+      "classes": [
+        {
+          "name": "AudioCache",
+          "startLine": 12,
+          "endLine": 41,
+          "methods": [
+            "constructor",
+            "find",
+            "cleanup"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "AudioCache",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "find",
+          "callee": "SAFE_ID.test",
+          "lineNumber": 19
+        },
+        {
+          "caller": "find",
+          "callee": "mkdir",
+          "lineNumber": 20
+        },
+        {
+          "caller": "find",
+          "callee": "(await readdir(this.dir)).find",
+          "lineNumber": 21
+        },
+        {
+          "caller": "find",
+          "callee": "readdir",
+          "lineNumber": 21
+        },
+        {
+          "caller": "find",
+          "callee": "entry.startsWith",
+          "lineNumber": 21
+        },
+        {
+          "caller": "find",
+          "callee": "PARTIAL.test",
+          "lineNumber": 21
+        },
+        {
+          "caller": "find",
+          "callee": "join",
+          "lineNumber": 23
+        },
+        {
+          "caller": "find",
+          "callee": "stat",
+          "lineNumber": 24
+        },
+        {
+          "caller": "find",
+          "callee": "info.isFile",
+          "lineNumber": 25
+        },
+        {
+          "caller": "cleanup",
+          "callee": "mkdir",
+          "lineNumber": 30
+        },
+        {
+          "caller": "cleanup",
+          "callee": "readdir",
+          "lineNumber": 32
+        },
+        {
+          "caller": "cleanup",
+          "callee": "join",
+          "lineNumber": 33
+        },
+        {
+          "caller": "cleanup",
+          "callee": "stat",
+          "lineNumber": 34
+        },
+        {
+          "caller": "cleanup",
+          "callee": "info.isFile",
+          "lineNumber": 35
+        },
+        {
+          "caller": "cleanup",
+          "callee": "now.getTime",
+          "lineNumber": 35
+        },
+        {
+          "caller": "cleanup",
+          "callee": "unlink",
+          "lineNumber": 36
+        },
+        {
+          "caller": "cleanup",
+          "callee": "removed.push",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/transcriber/src/config.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 74,
+      "nonEmptyLines": 63,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 98,
+      "nonEmptyLines": 86,
+      "functions": [
+        {
+          "name": "words",
+          "startLine": 37,
+          "endLine": 37,
+          "params": [
+            "value",
+            "fallback"
+          ]
+        },
+        {
+          "name": "loadConfig",
+          "startLine": 40,
+          "endLine": 98,
+          "params": [
+            "env"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConfigError",
+          "startLine": 6,
+          "endLine": 11,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ConfigError",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "loadConfig",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 8
+        },
+        {
+          "caller": "constructor",
+          "callee": "problems.join",
+          "lineNumber": 8
+        },
+        {
+          "caller": "words",
+          "callee": "value?.trim",
+          "lineNumber": 37
+        },
+        {
+          "caller": "words",
+          "callee": "value.trim().split",
+          "lineNumber": 37
+        },
+        {
+          "caller": "words",
+          "callee": "value.trim",
+          "lineNumber": 37
+        },
+        {
+          "caller": "positive",
+          "callee": "Number",
+          "lineNumber": 46
+        },
+        {
+          "caller": "positive",
+          "callee": "Number.isFinite",
+          "lineNumber": 47
+        },
+        {
+          "caller": "positive",
+          "callee": "problems.push",
+          "lineNumber": 48
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "(env.TRANSCRIBER_API_URL ?? \"\").trim().replace",
+          "lineNumber": 54
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "(env.TRANSCRIBER_API_URL ?? \"\").trim",
+          "lineNumber": 54
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "problems.push",
+          "lineNumber": 55
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "/^https?:\\/\\//.test",
+          "lineNumber": 56
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "problems.push",
+          "lineNumber": 56
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "(env.TRANSCRIBER_DEVICE_KEY ?? \"\").trim",
+          "lineNumber": 58
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "problems.push",
+          "lineNumber": 59
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "deviceKey.startsWith",
+          "lineNumber": 60
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "problems.push",
+          "lineNumber": 61
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "Math.round",
+          "lineNumber": 64
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "positive",
+          "lineNumber": 64
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "Math.round",
+          "lineNumber": 65
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "positive",
+          "lineNumber": 65
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "Math.round",
+          "lineNumber": 66
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "positive",
+          "lineNumber": 66
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "Math.round",
+          "lineNumber": 67
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "positive",
+          "lineNumber": 67
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "homedir",
+          "lineNumber": 71
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "join",
+          "lineNumber": 72
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "join",
+          "lineNumber": 72
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "join",
+          "lineNumber": 73
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "join",
+          "lineNumber": 73
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "words",
+          "lineNumber": 89
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "words",
+          "lineNumber": 90
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "join",
+          "lineNumber": 93
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "words",
+          "lineNumber": 94
+        },
+        {
+          "caller": "loadConfig",
+          "callee": "join",
+          "lineNumber": 95
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/transcriber/src/error-message.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 9,
+      "nonEmptyLines": 8,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/error-message.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 2,
+      "nonEmptyLines": 2,
+      "functions": [
+        {
+          "name": "errorMessage",
+          "startLine": 2,
+          "endLine": 2,
+          "params": [
+            "cause"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "errorMessage",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "errorMessage",
+          "callee": "String",
+          "lineNumber": 2
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/command-runner.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "runCommand",
+          "startLine": 14,
+          "endLine": 38,
+          "params": [
+            "command",
+            "args",
+            "{ signal, env }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "runCommand",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "runCommand",
+          "callee": "reject",
+          "lineNumber": 16
+        },
+        {
+          "caller": "runCommand",
+          "callee": "spawn",
+          "lineNumber": 17
+        },
+        {
+          "caller": "runCommand",
+          "callee": "child.stdout.on",
+          "lineNumber": 20
+        },
+        {
+          "caller": "runCommand",
+          "callee": "out.push",
+          "lineNumber": 20
+        },
+        {
+          "caller": "runCommand",
+          "callee": "child.stderr.on",
+          "lineNumber": 21
+        },
+        {
+          "caller": "runCommand",
+          "callee": "err.push",
+          "lineNumber": 21
+        },
+        {
+          "caller": "onAbort",
+          "callee": "child.kill",
+          "lineNumber": 23
+        },
+        {
+          "caller": "runCommand",
+          "callee": "signal.addEventListener",
+          "lineNumber": 24
+        },
+        {
+          "caller": "runCommand",
+          "callee": "child.on",
+          "lineNumber": 26
+        },
+        {
+          "caller": "runCommand",
+          "callee": "signal.removeEventListener",
+          "lineNumber": 27
+        },
+        {
+          "caller": "runCommand",
+          "callee": "reject",
+          "lineNumber": 28
+        },
+        {
+          "caller": "runCommand",
+          "callee": "child.on",
+          "lineNumber": 30
+        },
+        {
+          "caller": "runCommand",
+          "callee": "signal.removeEventListener",
+          "lineNumber": 31
+        },
+        {
+          "caller": "runCommand",
+          "callee": "Buffer.concat(out).toString",
+          "lineNumber": 32
+        },
+        {
+          "caller": "runCommand",
+          "callee": "Buffer.concat",
+          "lineNumber": 32
+        },
+        {
+          "caller": "runCommand",
+          "callee": "Buffer.concat(err).toString",
+          "lineNumber": 33
+        },
+        {
+          "caller": "runCommand",
+          "callee": "Buffer.concat",
+          "lineNumber": 33
+        },
+        {
+          "caller": "runCommand",
+          "callee": "reject",
+          "lineNumber": 34
+        },
+        {
+          "caller": "runCommand",
+          "callee": "resolve",
+          "lineNumber": 35
+        },
+        {
+          "caller": "runCommand",
+          "callee": "reject",
+          "lineNumber": 36
+        },
+        {
+          "caller": "runCommand",
+          "callee": "stderr.slice(-STDERR_TAIL).trim",
+          "lineNumber": 36
+        },
+        {
+          "caller": "runCommand",
+          "callee": "stderr.slice",
+          "lineNumber": 36
+        },
+        {
+          "caller": "runCommand",
+          "callee": "stdout.slice(-STDERR_TAIL).trim",
+          "lineNumber": 36
+        },
+        {
+          "caller": "runCommand",
+          "callee": "stdout.slice",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/diarization-json.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 21,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/diarization-json.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "parseDiarization",
+          "startLine": 5,
+          "endLine": 17,
+          "params": [
+            "stdout"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseDiarization",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseDiarization",
+          "callee": "stdout.indexOf",
+          "lineNumber": 6
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "JSON.parse",
+          "lineNumber": 8
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "stdout.slice",
+          "lineNumber": 8
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "Array.isArray",
+          "lineNumber": 9
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "list.flatMap",
+          "lineNumber": 10
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "isRecord",
+          "lineNumber": 11
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "num",
+          "lineNumber": 12
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "num",
+          "lineNumber": 13
+        },
+        {
+          "caller": "parseDiarization",
+          "callee": "text",
+          "lineNumber": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/json-guards.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 6,
+      "nonEmptyLines": 5,
+      "functions": [
+        {
+          "name": "isRecord",
+          "startLine": 4,
+          "endLine": 4,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "text",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "num",
+          "startLine": 6,
+          "endLine": 6,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "isRecord",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "text",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "num",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isRecord",
+          "callee": "Array.isArray",
+          "lineNumber": 4
+        },
+        {
+          "caller": "num",
+          "callee": "Number.isFinite",
+          "lineNumber": 6
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/local-tools.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 82,
+      "nonEmptyLines": 70,
+      "callGraph": [
+        {
+          "caller": "runner",
+          "callee": "calls.push",
+          "lineNumber": 13
+        },
+        {
+          "caller": "runner",
+          "callee": "respond",
+          "lineNumber": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/local-tools.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 67,
+      "functions": [
+        {
+          "name": "withWav",
+          "startLine": 10,
+          "endLine": 20,
+          "params": [
+            "run",
+            "ffmpegBin",
+            "audio",
+            "workDir",
+            "signal",
+            "use"
+          ]
+        },
+        {
+          "name": "baseLanguage",
+          "startLine": 49,
+          "endLine": 49,
+          "params": [
+            "language"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "WhisperCpp",
+          "startLine": 32,
+          "endLine": 46,
+          "methods": [
+            "constructor",
+            "transcribe"
+          ],
+          "properties": []
+        },
+        {
+          "name": "PyannoteDiarizer",
+          "startLine": 62,
+          "endLine": 75,
+          "methods": [
+            "constructor",
+            "diarize"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "WhisperCpp",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "PyannoteDiarizer",
+          "line": 62,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "withWav",
+          "callee": "mkdir",
+          "lineNumber": 11
+        },
+        {
+          "caller": "withWav",
+          "callee": "mkdtemp",
+          "lineNumber": 12
+        },
+        {
+          "caller": "withWav",
+          "callee": "join",
+          "lineNumber": 12
+        },
+        {
+          "caller": "withWav",
+          "callee": "join",
+          "lineNumber": 14
+        },
+        {
+          "caller": "withWav",
+          "callee": "run",
+          "lineNumber": 15
+        },
+        {
+          "caller": "withWav",
+          "callee": "use",
+          "lineNumber": 16
+        },
+        {
+          "caller": "withWav",
+          "callee": "rm",
+          "lineNumber": 18
+        },
+        {
+          "caller": "transcribe",
+          "callee": "withWav",
+          "lineNumber": 40
+        },
+        {
+          "caller": "transcribe",
+          "callee": "join",
+          "lineNumber": 41
+        },
+        {
+          "caller": "transcribe",
+          "callee": "this.run",
+          "lineNumber": 42
+        },
+        {
+          "caller": "transcribe",
+          "callee": "baseLanguage",
+          "lineNumber": 42
+        },
+        {
+          "caller": "transcribe",
+          "callee": "parseWhisperJson",
+          "lineNumber": 43
+        },
+        {
+          "caller": "transcribe",
+          "callee": "JSON.parse",
+          "lineNumber": 43
+        },
+        {
+          "caller": "transcribe",
+          "callee": "readFile",
+          "lineNumber": 43
+        },
+        {
+          "caller": "baseLanguage",
+          "callee": "language?.split(/[-_]/)[0]?.toLowerCase",
+          "lineNumber": 49
+        },
+        {
+          "caller": "baseLanguage",
+          "callee": "language?.split",
+          "lineNumber": 49
+        },
+        {
+          "caller": "diarize",
+          "callee": "withWav",
+          "lineNumber": 70
+        },
+        {
+          "caller": "diarize",
+          "callee": "this.run",
+          "lineNumber": 71
+        },
+        {
+          "caller": "diarize",
+          "callee": "parseDiarization",
+          "lineNumber": 72
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/whisper-json.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 23,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/whisper-json.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 18,
+      "functions": [
+        {
+          "name": "parseWhisperJson",
+          "startLine": 5,
+          "endLine": 19,
+          "params": [
+            "json"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseWhisperJson",
+          "line": 5,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseWhisperJson",
+          "callee": "isRecord",
+          "lineNumber": 6
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "Array.isArray",
+          "lineNumber": 7
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "list.flatMap",
+          "lineNumber": 8
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "isRecord",
+          "lineNumber": 9
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "isRecord",
+          "lineNumber": 10
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "num",
+          "lineNumber": 11
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "num",
+          "lineNumber": 12
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "text(entry.text).trim",
+          "lineNumber": 13
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "text",
+          "lineNumber": 13
+        },
+        {
+          "caller": "parseWhisperJson",
+          "callee": "/^[[(].*[\\])]$/.test",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp-json.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 80,
+      "nonEmptyLines": 74,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp-json.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 78,
+      "nonEmptyLines": 72,
+      "functions": [
+        {
+          "name": "chaptersOf",
+          "startLine": 4,
+          "endLine": 11,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "heatmapOf",
+          "startLine": 13,
+          "endLine": 22,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "humanSubtitlesOf",
+          "startLine": 25,
+          "endLine": 30,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "audioBytesOf",
+          "startLine": 33,
+          "endLine": 41,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "parseMetadata",
+          "startLine": 44,
+          "endLine": 60,
+          "params": [
+            "json"
+          ]
+        },
+        {
+          "name": "parseComments",
+          "startLine": 63,
+          "endLine": 78,
+          "params": [
+            "json"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseMetadata",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "parseComments",
+          "line": 63,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "chaptersOf",
+          "callee": "Array.isArray",
+          "lineNumber": 5
+        },
+        {
+          "caller": "chaptersOf",
+          "callee": "value.flatMap",
+          "lineNumber": 6
+        },
+        {
+          "caller": "chaptersOf",
+          "callee": "isRecord",
+          "lineNumber": 7
+        },
+        {
+          "caller": "chaptersOf",
+          "callee": "num",
+          "lineNumber": 8
+        },
+        {
+          "caller": "chaptersOf",
+          "callee": "text",
+          "lineNumber": 9
+        },
+        {
+          "caller": "heatmapOf",
+          "callee": "Array.isArray",
+          "lineNumber": 14
+        },
+        {
+          "caller": "heatmapOf",
+          "callee": "value.flatMap",
+          "lineNumber": 15
+        },
+        {
+          "caller": "heatmapOf",
+          "callee": "isRecord",
+          "lineNumber": 16
+        },
+        {
+          "caller": "heatmapOf",
+          "callee": "num",
+          "lineNumber": 17
+        },
+        {
+          "caller": "heatmapOf",
+          "callee": "num",
+          "lineNumber": 18
+        },
+        {
+          "caller": "heatmapOf",
+          "callee": "num",
+          "lineNumber": 19
+        },
+        {
+          "caller": "humanSubtitlesOf",
+          "callee": "isRecord",
+          "lineNumber": 26
+        },
+        {
+          "caller": "humanSubtitlesOf",
+          "callee": "Object.keys(value)\n    .filter((language) => language !== \"live_chat\")\n    .map",
+          "lineNumber": 27
+        },
+        {
+          "caller": "humanSubtitlesOf",
+          "callee": "Object.keys(value)\n    .filter",
+          "lineNumber": 27
+        },
+        {
+          "caller": "humanSubtitlesOf",
+          "callee": "Object.keys",
+          "lineNumber": 27
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "Array.isArray",
+          "lineNumber": 34
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "value\n    .filter(isRecord)\n    .filter((format) => format.vcodec === \"none\" && format.acodec !== \"none\")\n    .sort",
+          "lineNumber": 35
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "value\n    .filter(isRecord)\n    .filter",
+          "lineNumber": 35
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "value\n    .filter",
+          "lineNumber": 35
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "num",
+          "lineNumber": 38
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "num",
+          "lineNumber": 38
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "num",
+          "lineNumber": 40
+        },
+        {
+          "caller": "audioBytesOf",
+          "callee": "num",
+          "lineNumber": 40
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "isRecord",
+          "lineNumber": 45
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "text",
+          "lineNumber": 50
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "text",
+          "lineNumber": 51
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "text",
+          "lineNumber": 51
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "num",
+          "lineNumber": 52
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "text",
+          "lineNumber": 53
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "chaptersOf",
+          "lineNumber": 54
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "text",
+          "lineNumber": 55
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "humanSubtitlesOf",
+          "lineNumber": 56
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "heatmapOf",
+          "lineNumber": 57
+        },
+        {
+          "caller": "parseMetadata",
+          "callee": "audioBytesOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "parseComments",
+          "callee": "isRecord",
+          "lineNumber": 64
+        },
+        {
+          "caller": "parseComments",
+          "callee": "Array.isArray",
+          "lineNumber": 64
+        },
+        {
+          "caller": "parseComments",
+          "callee": "json.comments.flatMap",
+          "lineNumber": 65
+        },
+        {
+          "caller": "parseComments",
+          "callee": "isRecord",
+          "lineNumber": 66
+        },
+        {
+          "caller": "parseComments",
+          "callee": "text",
+          "lineNumber": 67
+        },
+        {
+          "caller": "parseComments",
+          "callee": "text",
+          "lineNumber": 70
+        },
+        {
+          "caller": "parseComments",
+          "callee": "text",
+          "lineNumber": 71
+        },
+        {
+          "caller": "parseComments",
+          "callee": "num",
+          "lineNumber": 72
+        },
+        {
+          "caller": "parseComments",
+          "callee": "num",
+          "lineNumber": 73
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 2,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 113,
+      "nonEmptyLines": 93,
+      "callGraph": [
+        {
+          "caller": "runner",
+          "callee": "calls.push",
+          "lineNumber": 13
+        },
+        {
+          "caller": "runner",
+          "callee": "respond",
+          "lineNumber": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/transcriber/src/executors/ytdlp.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 112,
+      "nonEmptyLines": 103,
+      "classes": [
+        {
+          "name": "RealYtDlp",
+          "startLine": 23,
+          "endLine": 112,
+          "methods": [
+            "constructor",
+            "update",
+            "metadata",
+            "downloadAudio",
+            "downloadSubtitles",
+            "comments",
+            "args"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RealYtDlp",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "update",
+          "callee": "this.run",
+          "lineNumber": 32
+        },
+        {
+          "caller": "metadata",
+          "callee": "this.run",
+          "lineNumber": 36
+        },
+        {
+          "caller": "metadata",
+          "callee": "this.args",
+          "lineNumber": 36
+        },
+        {
+          "caller": "metadata",
+          "callee": "parseMetadata",
+          "lineNumber": 37
+        },
+        {
+          "caller": "metadata",
+          "callee": "JSON.parse",
+          "lineNumber": 37
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "this.run",
+          "lineNumber": 41
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "this.args",
+          "lineNumber": 43
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "String",
+          "lineNumber": 48
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "stdout.trim().split(\"\\n\").at(-1)?.trim",
+          "lineNumber": 61
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "stdout.trim().split(\"\\n\").at",
+          "lineNumber": 61
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "stdout.trim().split",
+          "lineNumber": 61
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "stdout.trim",
+          "lineNumber": 61
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "/larger than/i.test",
+          "lineNumber": 63
+        },
+        {
+          "caller": "downloadAudio",
+          "callee": "stat",
+          "lineNumber": 66
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "SAFE_LANGUAGE.test",
+          "lineNumber": 70
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "mkdtemp",
+          "lineNumber": 71
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "join",
+          "lineNumber": 71
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "tmpdir",
+          "lineNumber": 71
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "this.run",
+          "lineNumber": 73
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "this.args",
+          "lineNumber": 75
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "(await readdir(folder)).find",
+          "lineNumber": 92
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "readdir",
+          "lineNumber": 92
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "name.endsWith",
+          "lineNumber": 92
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "readFile",
+          "lineNumber": 94
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "join",
+          "lineNumber": 94
+        },
+        {
+          "caller": "downloadSubtitles",
+          "callee": "rm",
+          "lineNumber": 96
+        },
+        {
+          "caller": "comments",
+          "callee": "this.run",
+          "lineNumber": 101
+        },
+        {
+          "caller": "comments",
+          "callee": "this.args",
+          "lineNumber": 103
+        },
+        {
+          "caller": "comments",
+          "callee": "parseComments",
+          "lineNumber": 106
+        },
+        {
+          "caller": "comments",
+          "callee": "JSON.parse",
+          "lineNumber": 106
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/transcriber/src/lease-keeper.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 72,
+      "nonEmptyLines": 64,
+      "classes": [
+        {
+          "name": "LeaseKeeper",
+          "startLine": 12,
+          "endLine": 72,
+          "methods": [
+            "constructor",
+            "isLost",
+            "start",
+            "stop",
+            "report",
+            "tick",
+            "renew"
+          ],
+          "properties": [
+            "stage",
+            "percent",
+            "timer",
+            "lost",
+            "inFlight"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "LeaseKeeper",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "start",
+          "callee": "setInterval",
+          "lineNumber": 32
+        },
+        {
+          "caller": "start",
+          "callee": "this.tick",
+          "lineNumber": 32
+        },
+        {
+          "caller": "stop",
+          "callee": "clearInterval",
+          "lineNumber": 36
+        },
+        {
+          "caller": "report",
+          "callee": "this.tick",
+          "lineNumber": 43
+        },
+        {
+          "caller": "tick",
+          "callee": "this.inFlight.then",
+          "lineNumber": 48
+        },
+        {
+          "caller": "tick",
+          "callee": "this.renew",
+          "lineNumber": 48
+        },
+        {
+          "caller": "renew",
+          "callee": "this.api.renew",
+          "lineNumber": 55
+        },
+        {
+          "caller": "renew",
+          "callee": "this.stop",
+          "lineNumber": 64
+        },
+        {
+          "caller": "renew",
+          "callee": "this.log.warn",
+          "lineNumber": 65
+        },
+        {
+          "caller": "renew",
+          "callee": "this.onLost",
+          "lineNumber": 66
+        },
+        {
+          "caller": "renew",
+          "callee": "this.log.warn",
+          "lineNumber": 69
+        },
+        {
+          "caller": "renew",
+          "callee": "errorMessage",
+          "lineNumber": 69
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/transcriber/src/logger.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 24,
+      "functions": [
+        {
+          "name": "createLogger",
+          "startLine": 13,
+          "endLine": 21,
+          "params": [
+            "write",
+            "prefix"
+          ]
+        },
+        {
+          "name": "silentLogger",
+          "startLine": 23,
+          "endLine": 26,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "createLogger",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "silentLogger",
+          "line": 23,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createLogger",
+          "callee": "process.stdout.write",
+          "lineNumber": 13
+        },
+        {
+          "caller": "line",
+          "callee": "write",
+          "lineNumber": 14
+        },
+        {
+          "caller": "line",
+          "callee": "level.padEnd",
+          "lineNumber": 14
+        },
+        {
+          "caller": "createLogger",
+          "callee": "line",
+          "lineNumber": 16
+        },
+        {
+          "caller": "createLogger",
+          "callee": "line",
+          "lineNumber": 17
+        },
+        {
+          "caller": "createLogger",
+          "callee": "line",
+          "lineNumber": 18
+        },
+        {
+          "caller": "createLogger",
+          "callee": "createLogger",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

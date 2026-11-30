@@ -1,0 +1,432 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/api-core/requests/request-config.test.ts",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-config.ts",
+      "language": "typescript",
+      "sizeLines": 126,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "language": "typescript",
+      "sizeLines": 300,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-dispatcher.ts",
+      "language": "typescript",
+      "sizeLines": 216,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 150,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "language": "typescript",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-edit-worker.ts",
+      "language": "typescript",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "language": "typescript",
+      "sizeLines": 219,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 737,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "language": "typescript",
+      "sizeLines": 191,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-errors.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-finalizer.test.ts",
+      "language": "typescript",
+      "sizeLines": 133,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-finalizer.ts",
+      "language": "typescript",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-flow.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 1413,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-model-selection.test.ts",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-operations.test.ts",
+      "language": "typescript",
+      "sizeLines": 377,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-operations.ts",
+      "language": "typescript",
+      "sizeLines": 324,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-query-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-query-worker.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-step-common.ts",
+      "language": "typescript",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-steps.ts",
+      "language": "typescript",
+      "sizeLines": 96,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-store.ts",
+      "language": "typescript",
+      "sizeLines": 373,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 231,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "language": "typescript",
+      "sizeLines": 200,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-target-edit.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-trace.test.ts",
+      "language": "typescript",
+      "sizeLines": 280,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-trace.ts",
+      "language": "typescript",
+      "sizeLines": 320,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-view.ts",
+      "language": "typescript",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/api-core/requests/request-config.test.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts"
+    ],
+    "apps/api/src/api-core/requests/request-config.ts": [
+      "apps/api/src/api-core/requests/jev/dispatch.json",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/ui.json"
+    ],
+    "apps/api/src/api-core/requests/request-dispatcher.test.ts": [
+      "apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "apps/api/src/api-core/requests/conversation-actions.ts",
+      "apps/api/src/api-core/requests/jev.client.ts",
+      "apps/api/src/api-core/requests/request-candidates.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-dispatcher.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts"
+    ],
+    "apps/api/src/api-core/requests/request-dispatcher.ts": [
+      "apps/api/src/api-core/agent/time.ts",
+      "apps/api/src/api-core/requests/conversation-actions.ts",
+      "apps/api/src/api-core/requests/jev.client.ts",
+      "apps/api/src/api-core/requests/request-candidates.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/common/logger.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts"
+    ],
+    "apps/api/src/api-core/requests/request-edit-target-worker.test.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/request-edit-target-worker.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts"
+    ],
+    "apps/api/src/api-core/requests/request-edit-worker.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-target-edit.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/requests/request-entity-changes.ts": [
+      "apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "apps/api/src/api-core/agent/time.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-recurrence.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "apps/api/src/api-core/transcription/youtube-save.ts"
+    ],
+    "apps/api/src/api-core/requests/request-entity-worker.test.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/request-candidates.ts",
+      "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/request-entity-worker.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-candidates.ts",
+      "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/requests/request-errors.ts": [],
+    "apps/api/src/api-core/requests/request-finalizer.test.ts": [
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    ],
+    "apps/api/src/api-core/requests/request-finalizer.ts": [
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/agent-status.ts"
+    ],
+    "apps/api/src/api-core/requests/request-flow.integration.test.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "apps/api/src/api-core/requests/chat-title-worker.ts",
+      "apps/api/src/api-core/requests/conversation-actions.ts",
+      "apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "apps/api/src/api-core/requests/model-turn-worker.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-dispatcher.ts",
+      "apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "apps/api/src/api-core/requests/request-edit-worker.ts",
+      "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "apps/api/src/api-core/requests/request-finalizer.ts",
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/api-core/requests/request-query-worker.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "apps/api/src/api-core/requests/voice-task-worker.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "apps/api/src/config/env.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/set-conversation-project/set-conversation-project.usecase.ts",
+      "apps/api/src/features/set-conversation-skip-review/set-conversation-skip-review.usecase.ts",
+      "apps/api/src/infrastructure/hermes/hermes.client.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "apps/api/src/infrastructure/model-agent/model-agent.ts",
+      "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "apps/api/src/infrastructure/persistence/requests/sqlite-candidate.query.ts",
+      "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/api-core/requests/request-model-selection.test.ts": [
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/request-operations.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts"
+    ],
+    "apps/api/src/api-core/requests/request-operations.ts": [
+      "apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "apps/api/src/api-core/artifacts/generate-food.usecase.ts",
+      "apps/api/src/api-core/requests/chat-title-worker.ts",
+      "apps/api/src/api-core/requests/hermes-turn-worker.ts",
+      "apps/api/src/api-core/requests/model-turn-worker.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-dispatcher.ts",
+      "apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "apps/api/src/api-core/requests/request-edit-worker.ts",
+      "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "apps/api/src/api-core/requests/request-errors.ts",
+      "apps/api/src/api-core/requests/request-finalizer.ts",
+      "apps/api/src/api-core/requests/request-query-worker.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/api-core/requests/voice-task-worker.ts",
+      "apps/api/src/common/http-errors.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/http/request-identity/authenticated-user.ts",
+      "apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts"
+    ],
+    "apps/api/src/api-core/requests/request-query-worker.test.ts": [
+      "apps/api/src/api-core/requests/request-view.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    ],
+    "apps/api/src/api-core/requests/request-query-worker.ts": [
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/requests/request-step-common.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/request-steps.ts": [],
+    "apps/api/src/api-core/requests/request-store.ts": [
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/api-core/requests/request-candidates.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/sets.ts"
+    ],
+    "apps/api/src/api-core/requests/request-target-edit-worker.test.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/requests/request-target-edit-worker.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-target-edit.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/requests/request-target-edit.ts": [
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-step-common.ts",
+      "apps/api/src/api-core/requests/request-store.ts"
+    ],
+    "apps/api/src/api-core/requests/request-trace.test.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-trace.ts"
+    ],
+    "apps/api/src/api-core/requests/request-trace.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/agent-status.ts"
+    ],
+    "apps/api/src/api-core/requests/request-view.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-trace.ts",
+      "apps/api/src/domain/agent-status.ts"
+    ]
+  }
+}

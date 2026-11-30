@@ -1,0 +1,50 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "scripts/onepassword/check-one.mjs",
+      "language": "javascript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/check.mjs",
+      "language": "javascript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/exec.mjs",
+      "language": "javascript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/loader.mjs",
+      "language": "javascript",
+      "sizeLines": 342,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/onepassword/loader.test.mjs",
+      "language": "javascript",
+      "sizeLines": 258,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "scripts/onepassword/check-one.mjs": [
+      "scripts/onepassword/loader.mjs"
+    ],
+    "scripts/onepassword/check.mjs": [
+      "scripts/onepassword/loader.mjs"
+    ],
+    "scripts/onepassword/exec.mjs": [
+      "scripts/onepassword/loader.mjs"
+    ],
+    "scripts/onepassword/loader.mjs": [],
+    "scripts/onepassword/loader.test.mjs": [
+      "scripts/onepassword/loader.mjs"
+    ]
+  }
+}

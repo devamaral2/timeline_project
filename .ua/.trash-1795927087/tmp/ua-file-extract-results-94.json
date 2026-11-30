@@ -1,0 +1,541 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 20,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 20,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 20
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 18,
+      "nonEmptyLines": 18,
+      "sections": [
+        {
+          "heading": "id",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "kind",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "route",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "status",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "title",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "project",
+          "level": 1,
+          "line": 7
+        },
+        {
+          "heading": "createdAt",
+          "level": 1,
+          "line": 12
+        },
+        {
+          "heading": "updatedAt",
+          "level": 1,
+          "line": 13
+        },
+        {
+          "heading": "text",
+          "level": 1,
+          "line": 14
+        },
+        {
+          "heading": "steps",
+          "level": 1,
+          "line": 15
+        },
+        {
+          "heading": "entities",
+          "level": 1,
+          "line": 16
+        },
+        {
+          "heading": "progress",
+          "level": 1,
+          "line": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tasks.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 286,
+      "nonEmptyLines": 286,
+      "sections": [
+        {
+          "heading": "open",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "lone",
+          "level": 1,
+          "line": 31
+        },
+        {
+          "heading": "parent",
+          "level": 1,
+          "line": 56
+        },
+        {
+          "heading": "otherParent",
+          "level": 1,
+          "line": 83
+        },
+        {
+          "heading": "sub1",
+          "level": 1,
+          "line": 107
+        },
+        {
+          "heading": "sub2",
+          "level": 1,
+          "line": 133
+        },
+        {
+          "heading": "agentTask",
+          "level": 1,
+          "line": 160
+        },
+        {
+          "heading": "created",
+          "level": 1,
+          "line": 185
+        },
+        {
+          "heading": "hermesTop",
+          "level": 1,
+          "line": 210
+        },
+        {
+          "heading": "hermesChild",
+          "level": 1,
+          "line": 235
+        },
+        {
+          "heading": "hermesSecond",
+          "level": 1,
+          "line": 261
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked-filtered.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 23,
+      "nonEmptyLines": 23,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 159,
+      "nonEmptyLines": 159,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-after-conflict.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 579,
+      "nonEmptyLines": 579,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-after-doing.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 579,
+      "nonEmptyLines": 579,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-after-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 579,
+      "nonEmptyLines": 579,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-agents-finished.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 579,
+      "nonEmptyLines": 579,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-agents.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 134,
+      "nonEmptyLines": 134,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-all.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 579,
+      "nonEmptyLines": 579,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-contrato.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 26,
+      "nonEmptyLines": 26,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-drawers.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 2756,
+      "nonEmptyLines": 2756,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "rule",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "pipeline",
+          "level": 1,
+          "line": 1976
+        },
+        {
+          "heading": "empty",
+          "level": 1,
+          "line": 2417
+        },
+        {
+          "heading": "situationChanges",
+          "level": 1,
+          "line": 2463
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-empty.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-human.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 447,
+      "nonEmptyLines": 447,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-nesting.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 755,
+      "nonEmptyLines": 755,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cards",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "cases",
+          "level": 1,
+          "line": 342
+        },
+        {
+          "heading": "drawer",
+          "level": 1,
+          "line": 678
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-rules.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 921,
+      "nonEmptyLines": 921,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cards",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "rowIds",
+          "level": 1,
+          "line": 582
+        },
+        {
+          "heading": "whens",
+          "level": 1,
+          "line": 601
+        },
+        {
+          "heading": "rules",
+          "level": 1,
+          "line": 708
+        },
+        {
+          "heading": "filterCases",
+          "level": 1,
+          "line": 808
+        },
+        {
+          "heading": "priorityOrder",
+          "level": 1,
+          "line": 897
+        },
+        {
+          "heading": "tagsByUse",
+          "level": 1,
+          "line": 903
+        },
+        {
+          "heading": "patches",
+          "level": 1,
+          "line": 909
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 9
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-saved-content.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 70,
+      "nonEmptyLines": 70,
+      "sections": [
+        {
+          "heading": "now",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "cards",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "drawers",
+          "level": 1,
+          "line": 49
+        },
+        {
+          "heading": "execution",
+          "level": 1,
+          "line": 57
+        },
+        {
+          "heading": "whens",
+          "level": 1,
+          "line": 60
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-situations.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 181,
+      "nonEmptyLines": 181,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-conflict.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 339,
+      "nonEmptyLines": 339,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-done.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 339,
+      "nonEmptyLines": 339,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    }
+  ]
+}

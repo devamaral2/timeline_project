@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-chat-hermes.json",
+      "type": "config",
+      "name": "task-detail-chat-hermes.json",
+      "summary": "Fixture de tarefa do tipo `chat` originada por agente (flag `hermes: true`) usada nos testes de contrato da tela de detalhe no app Android. Serve para validar a renderização de uma conversa já concluída, em situação `to_review`.",
+      "tags": ["test-fixture", "task-detail", "chat", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-chat-hermes.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-chat.json",
+      "type": "config",
+      "name": "task-detail-chat.json",
+      "summary": "Fixture de tarefa `chat` comum (sem flag de agente) com modelo de IA associado, usada para exercitar o detalhe de tarefa conversacional no app Android. Complementa a variante `hermes` ao cobrir o caminho padrão de chat.",
+      "tags": ["test-fixture", "task-detail", "chat", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-chat.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading-reloaded.json",
+      "type": "config",
+      "name": "task-detail-daily-reading-reloaded.json",
+      "summary": "Fixture da tarefa recorrente \"Leitura diária\" em estado recarregado, usada para verificar que o detalhe da tarefa mantém os campos de recorrência após um reload. Faz par com `task-detail-daily-reading.json`.",
+      "tags": ["test-fixture", "task-detail", "recurrence", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading-reloaded.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading.json",
+      "type": "config",
+      "name": "task-detail-daily-reading.json",
+      "summary": "Fixture base da tarefa recorrente \"Leitura diária\", usada pelos testes de detalhe de tarefa no app Android. Cobre o payload mínimo de uma tarefa com recorrência e sem artefatos.",
+      "tags": ["test-fixture", "task-detail", "recurrence", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-daily-reading.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-done.json",
+      "type": "config",
+      "name": "task-detail-done.json",
+      "summary": "Fixture de tarefa concluída com localização, recorrência, subtarefas, artefatos e `finishedAt` preenchido, usada para validar a seção de encerramento do detalhe. É a variante mais completa do estado `done`.",
+      "tags": ["test-fixture", "task-detail", "completed-task", "android", "contract-test"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-long.json",
+      "type": "config",
+      "name": "task-detail-long.json",
+      "summary": "Fixture de tarefa longa (com `estimatedFinishAt` e `longRunning`) usada para testar o detalhe de tarefas de duração prolongada no app Android. Serve de base para estados de andamento com previsão de término.",
+      "tags": ["test-fixture", "task-detail", "long-running", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-long.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-minimal.json",
+      "type": "config",
+      "name": "task-detail-minimal.json",
+      "summary": "Fixture de tarefa mínima, com apenas os campos obrigatórios do contrato e coleções vazias, usada como caso base dos testes de detalhe. Ajuda a garantir que a tela não dependa de campos opcionais.",
+      "tags": ["test-fixture", "task-detail", "minimal-payload", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-minimal.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-parent.json",
+      "type": "config",
+      "name": "task-detail-parent.json",
+      "summary": "Fixture de tarefa pai com `subtaskIds` preenchidos, usada para testar a navegação e a listagem de subtarefas dentro do detalhe. Complementa as fixtures `task-detail-sub-1` e `task-detail-sub-2`.",
+      "tags": ["test-fixture", "task-detail", "subtasks", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-parent.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-person.json",
+      "type": "config",
+      "name": "task-detail-person.json",
+      "summary": "Fixture de tarefa do tipo \"pessoa\", com localização, recorrência e `requests` detalhados, usada para validar o layout específico desse tipo no detalhe. Cobre também o vínculo com tarefa pai.",
+      "tags": ["test-fixture", "task-detail", "person-task", "android", "contract-test"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-person.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-reference.json",
+      "type": "config",
+      "name": "task-detail-reference.json",
+      "summary": "Fixture de tarefa de referência, sem o campo `status`, usada para testar a tolerância do detalhe a payloads sem estado explícito. Serve de contraponto às fixtures com `status` preenchido.",
+      "tags": ["test-fixture", "task-detail", "optional-fields", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-reference.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-doing.json",
+      "type": "config",
+      "name": "task-detail-reloaded-doing.json",
+      "summary": "Fixture de tarefa em andamento após recarregar a tela, usada para verificar a persistência do estado `doing` e dos campos de tempo entre aberturas do detalhe. Faz parte do trio `reloaded-*`.",
+      "tags": ["test-fixture", "task-detail", "reload", "android", "contract-test"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-doing.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-done.json",
+      "type": "config",
+      "name": "task-detail-reloaded-done.json",
+      "summary": "Fixture de tarefa concluída após recarregar a tela, com `finishedAt` e dados de recorrência, usada para validar o detalhe de tarefas finalizadas ao reabrir. Espelha `task-detail-done.json` no fluxo de reload.",
+      "tags": ["test-fixture", "task-detail", "reload", "android", "contract-test"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-urgent.json",
+      "type": "config",
+      "name": "task-detail-reloaded-urgent.json",
+      "summary": "Fixture de tarefa com prioridade urgente após recarregar a tela, usada para conferir como o detalhe destaca prioridade e prazos ao reabrir uma tarefa. Completa o trio `reloaded-*`.",
+      "tags": ["test-fixture", "task-detail", "reload", "android", "contract-test"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-reloaded-urgent.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-sub-1.json",
+      "type": "config",
+      "name": "task-detail-sub-1.json",
+      "summary": "Fixture da primeira subtarefa, com `parentTaskId` apontando para a tarefa pai, usada para validar o cabeçalho de subtarefa no detalhe. Par de `task-detail-sub-2.json`.",
+      "tags": ["test-fixture", "task-detail", "subtask", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-1.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-sub-2.json",
+      "type": "config",
+      "name": "task-detail-sub-2.json",
+      "summary": "Fixture da segunda subtarefa de uma mesma tarefa pai, usada junto com `task-detail-sub-1.json` para testar listas de subtarefas no detalhe. Mantém `parentTaskId` compartilhado.",
+      "tags": ["test-fixture", "task-detail", "subtask", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-sub-2.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-detail-text.json",
+      "type": "config",
+      "name": "task-detail-text.json",
+      "summary": "Grande fixture de textos e expectativas da tela de detalhe, organizada em blocos `moments`, `recurrences`, `reminders`, `maps`, `priorityPatches` e `info`. É a principal fonte de verdade textual dos testes de detalhe no app Android.",
+      "tags": ["test-fixture", "task-detail", "text-expectations", "android", "contract-test"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-detail-text.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-create-cases.json",
+      "type": "config",
+      "name": "task-edit-create-cases.json",
+      "summary": "Lista de casos de teste de criação de tarefa, cada um com `name`, o `draft` de origem, o instante `now` e o `input` esperado enviado à API. Cobre cenários como mínimo, completo e tipos específicos de tarefa.",
+      "tags": ["test-fixture", "task-edit", "create-flow", "android", "contract-test"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-create-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-created.json",
+      "type": "config",
+      "name": "task-edit-created.json",
+      "summary": "Resposta mínima de criação de tarefa, contendo apenas o `taskId` retornado pela API. Usada como stub nas verificações do fluxo de criação no app Android.",
+      "tags": ["test-fixture", "task-edit", "api-response", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-created.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-draft-from-task.json",
+      "type": "config",
+      "name": "task-edit-draft-from-task.json",
+      "summary": "Conjunto extenso de expectativas que mapeiam uma tarefa existente para o rascunho de edição (datas, horários, lembretes, tags, projeto e artefatos). Sustenta os testes de hidratação do formulário de edição no app Android.",
+      "tags": ["test-fixture", "task-edit", "draft-mapping", "android", "contract-test"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-draft-from-task.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-empty-draft.json",
+      "type": "config",
+      "name": "task-edit-empty-draft.json",
+      "summary": "Fixture com dois rascunhos de edição vazios (`empty` e `named`), usada para validar os valores padrão do formulário de tarefa no app Android. Define o estado inicial de `status`, prioridade, coleções e projeto nulo.",
+      "tags": ["test-fixture", "task-edit", "default-values", "android", "contract-test"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-empty-draft.json"
+    }
+  ],
+  "edges": []
+}

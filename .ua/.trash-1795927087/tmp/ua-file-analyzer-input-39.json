@@ -1,0 +1,274 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/lib/notes/notes-model.test.ts",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/notifications/load-notification-sources.test.ts",
+      "language": "typescript",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/refresh-session.test.ts",
+      "language": "typescript",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/refresh-session.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/use-session.test.tsx",
+      "language": "typescript",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/session/use-session.ts",
+      "language": "typescript",
+      "sizeLines": 115,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/speech/speech-error-messages.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/speech/use-speech-recognition.test.tsx",
+      "language": "typescript",
+      "sizeLines": 288,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/speech/use-speech-recognition.ts",
+      "language": "typescript",
+      "sizeLines": 196,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/agent-request-model.test.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/view-mode.test.ts",
+      "language": "typescript",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/view-mode.ts",
+      "language": "typescript",
+      "sizeLines": 70,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/voice-tasks/use-voice-task-queue.test.ts",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/voice-tasks/use-voice-task-queue.ts",
+      "language": "typescript",
+      "sizeLines": 169,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/agent-files.ts",
+      "language": "typescript",
+      "sizeLines": 263,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/artifacts.ts",
+      "language": "typescript",
+      "sizeLines": 396,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/fake-api.test.ts",
+      "language": "typescript",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/index.ts",
+      "language": "typescript",
+      "sizeLines": 231,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/projects.ts",
+      "language": "typescript",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/recurrences.ts",
+      "language": "typescript",
+      "sizeLines": 162,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/requests.ts",
+      "language": "typescript",
+      "sizeLines": 427,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/task-artifacts.test.ts",
+      "language": "typescript",
+      "sizeLines": 215,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/tasks.ts",
+      "language": "typescript",
+      "sizeLines": 370,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/fake-api/transcription.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/test/pull-down.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/css-stub.ts",
+      "language": "typescript",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/chat.ts",
+      "language": "typescript",
+      "sizeLines": 434,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/mobile/fixtures/speech.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/lib/notes/notes-model.test.ts": [
+      "apps/web/src/lib/notes/notes-model.ts",
+      "apps/web/src/test/fake-api/artifacts.ts"
+    ],
+    "apps/web/src/lib/notifications/load-notification-sources.test.ts": [
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/lib/session/refresh-session.test.ts": [
+      "apps/web/src/lib/session/refresh-session.ts"
+    ],
+    "apps/web/src/lib/session/refresh-session.ts": [],
+    "apps/web/src/lib/session/use-session.test.tsx": [
+      "apps/web/src/lib/session/use-session.ts"
+    ],
+    "apps/web/src/lib/session/use-session.ts": [
+      "apps/web/src/lib/session/auth-service.ts",
+      "apps/web/src/lib/session/refresh-session.ts"
+    ],
+    "apps/web/src/lib/speech/speech-error-messages.ts": [],
+    "apps/web/src/lib/speech/use-speech-recognition.test.tsx": [
+      "apps/web/src/lib/speech/use-speech-recognition.ts"
+    ],
+    "apps/web/src/lib/speech/use-speech-recognition.ts": [
+      "apps/web/src/lib/speech/speech-error-messages.ts"
+    ],
+    "apps/web/src/lib/tasks/agent-request-model.test.ts": [
+      "apps/web/src/lib/tasks/agent-request-model.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/lib/tasks/view-mode.test.ts": [
+      "apps/web/src/lib/tasks/view-mode.ts"
+    ],
+    "apps/web/src/lib/tasks/view-mode.ts": [],
+    "apps/web/src/lib/voice-tasks/use-voice-task-queue.test.ts": [
+      "apps/web/src/lib/voice-tasks/use-voice-task-queue.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/lib/voice-tasks/use-voice-task-queue.ts": [
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/api/client-request.ts",
+      "apps/web/src/lib/api/operation-id.ts",
+      "apps/web/src/lib/api/requests.ts",
+      "apps/web/src/lib/session/use-session.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/test/fake-api/agent-files.ts": [
+      "apps/web/src/test/fake-api/projects.ts"
+    ],
+    "apps/web/src/test/fake-api/artifacts.ts": [],
+    "apps/web/src/test/fake-api/fake-api.test.ts": [
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/test/fake-api/index.ts": [
+      "apps/web/src/lib/api/authed-fetch.ts"
+    ],
+    "apps/web/src/test/fake-api/projects.ts": [],
+    "apps/web/src/test/fake-api/recurrences.ts": [
+      "apps/web/src/test/fake-api/projects.ts"
+    ],
+    "apps/web/src/test/fake-api/requests.ts": [
+      "apps/web/src/test/fake-api/projects.ts"
+    ],
+    "apps/web/src/test/fake-api/task-artifacts.test.ts": [
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/test/fake-api/tasks.ts": [
+      "apps/web/src/components/agenda/agenda-data.ts",
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/projects.ts"
+    ],
+    "apps/web/src/test/fake-api/transcription.ts": [
+      "apps/web/src/lib/notes/youtube.ts"
+    ],
+    "apps/web/src/test/pull-down.ts": [],
+    "scripts/mobile/css-stub.ts": [],
+    "scripts/mobile/fixtures/chat.ts": [
+      "apps/web/src/components/hub/agent-chat-panel.tsx",
+      "apps/web/src/components/hub/agent-trace.tsx",
+      "apps/web/src/components/hub/entity-rows.tsx",
+      "apps/web/src/components/hub/hub-commands.ts",
+      "apps/web/src/lib/agent-chat/answer-format.ts",
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "apps/web/src/lib/agent-chat/hermes-steps.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts",
+      "apps/web/src/lib/agent-chat/pending-step.ts",
+      "apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "apps/web/src/lib/agent-chat/user-message-time.ts",
+      "packages/contracts/src/schemas.ts",
+      "scripts/mobile/css-stub.ts",
+      "scripts/mobile/fixtures/project.ts"
+    ],
+    "scripts/mobile/fixtures/speech.ts": [
+      "apps/web/src/components/hub/hub-commands.ts",
+      "apps/web/src/lib/speech/speech-error-messages.ts",
+      "scripts/mobile/css-stub.ts"
+    ]
+  }
+}

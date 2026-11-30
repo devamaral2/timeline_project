@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-accepted.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-conversation-text.json",
+      "language": "json",
+      "sizeLines": 277,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-functions.json",
+      "language": "json",
+      "sizeLines": 3668,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-accepted.json",
+      "language": "json",
+      "sizeLines": 74,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-done.json",
+      "language": "json",
+      "sizeLines": 85,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-failed.json",
+      "language": "json",
+      "sizeLines": 19,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-hermes-off.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-model-accepted.json",
+      "language": "json",
+      "sizeLines": 58,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-model-done.json",
+      "language": "json",
+      "sizeLines": 69,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-model-options.json",
+      "language": "json",
+      "sizeLines": 45,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-accepted.json",
+      "language": "json",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-bookmarked.json",
+      "language": "json",
+      "sizeLines": 76,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-failed.json",
+      "language": "json",
+      "sizeLines": 32,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-hermes.json",
+      "language": "json",
+      "sizeLines": 73,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-model.json",
+      "language": "json",
+      "sizeLines": 78,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-running.json",
+      "language": "json",
+      "sizeLines": 57,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-steps.json",
+      "language": "json",
+      "sizeLines": 73,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-open-to-review.json",
+      "language": "json",
+      "sizeLines": 76,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-cancelled.json",
+      "language": "json",
+      "sizeLines": 25,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/chat-request-done.json",
+      "language": "json",
+      "sizeLines": 65,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/chat-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-conversation-text.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-functions.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-hermes-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-hermes-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-hermes-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-hermes-off.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-model-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-model-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-model-options.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-accepted.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-bookmarked.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-hermes.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-model.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-running.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-steps.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-open-to-review.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-cancelled.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/chat-request-done.json": []
+  }
+}

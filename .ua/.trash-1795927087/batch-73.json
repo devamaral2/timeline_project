@@ -1,0 +1,228 @@
+{
+  "nodes": [
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/01-gateway-artefatos-e-pedidos.md",
+      "type": "document",
+      "name": "01: Gateway libera artefatos e pedidos",
+      "summary": "Ticket que descreve a liberação das rotas `/api/artifacts` e `/api/requests` no gateway do Auth, mapeando caminhos para os recursos `artifact` e `agent` e removendo as políticas de `task` e `note`. Também exige que os testes da política de rotas cubram os casos novos.",
+      "tags": ["ticket", "autorizacao", "gateway", "api", "testes"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/01-gateway-artefatos-e-pedidos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/02-web-usa-contratos-compartilhados.md",
+      "type": "document",
+      "name": "02: Web usa os contratos compartilhados",
+      "summary": "Ticket que move o web para os contratos compartilhados de `packages/contracts`, abandonando os tipos locais e alinhando as telas ao esquema novo da API. Serve de base para os tickets de cliente da API e de leitura da agenda e da lista.",
+      "tags": ["ticket", "contratos", "tipos", "web", "refatoracao"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/02-web-usa-contratos-compartilhados.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/03-cliente-e-api-falsa-eventos.md",
+      "type": "document",
+      "name": "03: Cliente da API e API falsa: eventos e tags",
+      "summary": "Ticket que cria o módulo único de cliente da API com funções para eventos e tags, exigindo paginação por `nextCursor`, `expectedRevision` nas edições e `Idempotency-Key` nas criações. Define também a API falsa em memória que valida corpos e respostas contra os esquemas do contrato.",
+      "tags": ["ticket", "api-client", "fake-api", "eventos", "contrato"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/03-cliente-e-api-falsa-eventos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/04-cliente-e-api-falsa-artefatos.md",
+      "type": "document",
+      "name": "04: Cliente da API e API falsa: artefatos",
+      "summary": "Ticket que acrescenta ao cliente da API as funções de artefatos e a contraparte correspondente na API falsa em memória, sempre validando as mensagens contra os esquemas do contrato compartilhado.",
+      "tags": ["ticket", "api-client", "fake-api", "artefatos", "contrato"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/04-cliente-e-api-falsa-artefatos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/05-cliente-e-api-falsa-series.md",
+      "type": "document",
+      "name": "05: Cliente da API e API falsa: séries",
+      "summary": "Ticket que estende o cliente da API e a API falsa com as rotas de séries recorrentes, cobrindo leitura e edição da regra de recorrência dentro dos padrões do contrato.",
+      "tags": ["ticket", "api-client", "fake-api", "series", "recorrencia"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/05-cliente-e-api-falsa-series.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/06-cliente-e-api-falsa-pedidos.md",
+      "type": "document",
+      "name": "06: Cliente da API e API falsa: pedidos",
+      "summary": "Ticket que adiciona as funções de pedidos ao agente (rota `/api/requests`) no cliente da API e na API falsa, mantendo a conferência de `userId` e o formato de erro do contrato.",
+      "tags": ["ticket", "api-client", "fake-api", "pedidos", "agente"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/06-cliente-e-api-falsa-pedidos.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/07-cliente-e-api-falsa-arquivos-do-agente.md",
+      "type": "document",
+      "name": "07: Cliente da API e API falsa: arquivos do agente",
+      "summary": "Ticket que cobre as rotas de arquivos do agente no cliente da API e na API falsa, permitindo que as telas leiam e gravem os arquivos gerados pelo agente dentro dos esquemas do contrato.",
+      "tags": ["ticket", "api-client", "fake-api", "arquivos", "agente"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/07-cliente-e-api-falsa-arquivos-do-agente.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/08-textos-calculados-da-linha.md",
+      "type": "document",
+      "name": "08: Textos calculados da linha",
+      "summary": "Ticket que extrai os textos calculados da linha das listas (dia e hora, atraso, prazo, duração, tempo decorrido do agente, espera e regra de série) para funções puras que recebem o cartão de evento e o instante atual. Fixa relógio e fuso nos testes.",
+      "tags": ["ticket", "funcoes-puras", "formatacao", "listas", "testes"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/08-textos-calculados-da-linha.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/09-glifos-de-status-e-icones-de-tipo.md",
+      "type": "document",
+      "name": "09: Glifos de status e ícones de tipo",
+      "summary": "Ticket que padroniza os glifos de status e os ícones de tipo usados nas linhas, no detalhe e na agenda, alinhando o web ao desenho do canvas e às necessidades do Android.",
+      "tags": ["ticket", "ui", "icones", "status", "design-system"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/09-glifos-de-status-e-icones-de-tipo.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/10-linha-unica-das-listas.md",
+      "type": "document",
+      "name": "10: Linha única das listas",
+      "summary": "Ticket que unifica a linha das listas de tarefas e de agenda num componente só, consumindo os textos calculados e os glifos padronizados para evitar duplicação entre as telas.",
+      "tags": ["ticket", "componente", "listas", "reuso", "ui"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/10-linha-unica-das-listas.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/11-agenda-le-a-api-nova.md",
+      "type": "document",
+      "name": "11: Agenda lê a API nova",
+      "summary": "Ticket que liga a tela de agenda ao cliente da API novo, carregando eventos de pessoa e de agente por janela e mantendo os estados de carregando, erro e vazio.",
+      "tags": ["ticket", "agenda", "api-client", "web", "integracao"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/11-agenda-le-a-api-nova.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/12-agenda-tempo-livre-so-de-pessoa.md",
+      "type": "document",
+      "name": "12: Agenda: tempo livre só de pessoa",
+      "summary": "Ticket que ajusta o cálculo de tempo livre da agenda para considerar apenas eventos de pessoa, ignorando os eventos de agente que rodam em paralelo.",
+      "tags": ["ticket", "agenda", "tempo-livre", "regra-de-negocio", "eventos"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/12-agenda-tempo-livre-so-de-pessoa.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/13-agenda-evento-de-referencia-ganha-status.md",
+      "type": "document",
+      "name": "13: Agenda: evento de referência ganha status",
+      "summary": "Ticket que faz o cartão de referência da agenda exibir o status do evento, aproximando a agenda da leitura mostrada na lista de tarefas.",
+      "tags": ["ticket", "agenda", "status", "ui", "eventos"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/13-agenda-evento-de-referencia-ganha-status.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/14-avisos-da-agenda-e-da-lista.md",
+      "type": "document",
+      "name": "14: Avisos a partir da agenda e da lista de tarefas",
+      "summary": "Ticket que implementa os avisos (toasts) disparados pelas ações da agenda e da lista de tarefas, padronizando mensagens de sucesso, erro e revisão desatualizada.",
+      "tags": ["ticket", "feedback", "toast", "agenda", "listas"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/14-avisos-da-agenda-e-da-lista.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/15-lista-de-tarefas-le-a-api-nova.md",
+      "type": "document",
+      "name": "15: Lista de tarefas lê a API nova, em seis grupos",
+      "summary": "Ticket que reescreve a lista de tarefas para carregar eventos pela API nova e agrupá-los em seis grupos ordenados (Em curso, A fazer, Sem data, Em espera, Feitas, Encerradas), com contagens e grupos recolhíveis.",
+      "tags": ["ticket", "lista-de-tarefas", "agrupamento", "api-client", "paridade-mobile"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/15-lista-de-tarefas-le-a-api-nova.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/16-lista-serie-fracao-e-espera.md",
+      "type": "document",
+      "name": "16: Lista de tarefas: série uma vez, fração e espera",
+      "summary": "Ticket que resolve a exibição de ocorrências de série (aparecer uma vez só), da fração de conclusão de subtarefas e do estado de espera por bloqueios na lista de tarefas.",
+      "tags": ["ticket", "lista-de-tarefas", "series", "subtarefas", "estado"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/16-lista-serie-fracao-e-espera.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/17-lista-concluir-e-reabrir.md",
+      "type": "document",
+      "name": "17: Lista de tarefas: concluir e reabrir pelo glifo",
+      "summary": "Ticket que permite concluir e reabrir um evento tocando no glifo de status da linha da lista, enviando a revisão lida e tratando os avisos de erro.",
+      "tags": ["ticket", "lista-de-tarefas", "mutacao", "status", "ux"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/17-lista-concluir-e-reabrir.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/18-lista-filtros.md",
+      "type": "document",
+      "name": "18: Lista de tarefas: filtros",
+      "summary": "Ticket que liga os filtros da lista de tarefas (ator, status, prioridade, tag, busca textual e eventos longos) aos parâmetros aceitos pelo cliente da API novo.",
+      "tags": ["ticket", "lista-de-tarefas", "filtros", "api-client", "busca"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/18-lista-filtros.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/19-listas-se-recarregam.md",
+      "type": "document",
+      "name": "19: Listas se recarregam com evento de agente em aberto",
+      "summary": "Ticket que faz a agenda e a lista de tarefas se recarregarem quando há um evento de agente em aberto, mantendo os dados frescos enquanto o agente trabalha.",
+      "tags": ["ticket", "atualizacao", "eventos-de-agente", "listas", "agenda"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/19-listas-se-recarregam.md"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/20-rota-unica-de-detalhe.md",
+      "type": "document",
+      "name": "20: Rota única de detalhe do evento",
+      "summary": "Ticket que consolida uma única rota de detalhe de evento, em modo de leitura, com cabeçalho, troca inline de status e prioridade e a seção Informações limitada ao que o contrato entrega. O endereço antigo de detalhe de tarefa passa a redirecionar.",
+      "tags": ["ticket", "detalhe", "rotas", "leitura", "paridade-mobile"],
+      "complexity": "simple",
+      "filePath": ".scratch/web-no-banco-novo/issues/20-rota-unica-de-detalhe.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/03-cliente-e-api-falsa-eventos.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/02-web-usa-contratos-compartilhados.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/08-textos-calculados-da-linha.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/02-web-usa-contratos-compartilhados.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/15-lista-de-tarefas-le-a-api-nova.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/03-cliente-e-api-falsa-eventos.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/15-lista-de-tarefas-le-a-api-nova.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/10-linha-unica-das-listas.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/20-rota-unica-de-detalhe.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/03-cliente-e-api-falsa-eventos.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/20-rota-unica-de-detalhe.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/09-glifos-de-status-e-icones-de-tipo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

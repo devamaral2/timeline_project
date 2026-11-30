@@ -8,9 +8,9 @@ import { RowPicker } from "./row-picker";
 import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 
 /**
- * A escolha dos sete status de pessoa, aberta pelo glifo de uma linha: o ponto
- * azul de uma tarefa de referência na agenda e o glifo de qualquer tarefa na
- * lista de tarefas. A lista é a mesma do topo do detalhe; aqui ela abre logo
+ * A escolha dos sete status de pessoa, aberta pelo glifo de uma linha: o glifo
+ * de qualquer tarefa de pessoa, na agenda e na lista de tarefas. A lista é a
+ * mesma do topo do detalhe; aqui ela abre logo
  * abaixo do glifo tocado, alinhada à esquerda dele (acima, quando não cabe
  * embaixo), com o status atual marcado, e fecha com Esc ou toque fora. Sem
  * glifo de âncora, fica no cartão do pé da tela que o CSS define.

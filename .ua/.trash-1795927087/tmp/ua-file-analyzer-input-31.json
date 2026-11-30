@@ -1,0 +1,304 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskCreateRoute.test.tsx",
+      "language": "typescript",
+      "sizeLines": 209,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx",
+      "language": "typescript",
+      "sizeLines": 410,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx",
+      "language": "typescript",
+      "sizeLines": 474,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "language": "typescript",
+      "sizeLines": 385,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "language": "typescript",
+      "sizeLines": 254,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx",
+      "language": "typescript",
+      "sizeLines": 210,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRoute.test.tsx",
+      "language": "typescript",
+      "sizeLines": 427,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskRequestsSection.test.tsx",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-draft.test.ts",
+      "language": "typescript",
+      "sizeLines": 488,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "language": "typescript",
+      "sizeLines": 90,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "language": "typescript",
+      "sizeLines": 699,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "language": "typescript",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "language": "typescript",
+      "sizeLines": 189,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "language": "typescript",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-composer.tsx",
+      "language": "typescript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-flight.test.ts",
+      "language": "typescript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-flight.ts",
+      "language": "typescript",
+      "sizeLines": 90,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-glyph.tsx",
+      "language": "typescript",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-mark.tsx",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/components/ui/nav-icons.tsx",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/answer-format.test.ts",
+      "language": "typescript",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/answer-format.ts",
+      "language": "typescript",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-failures.ts",
+      "language": "typescript",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-mode-command.test.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-texts.ts",
+      "language": "typescript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-turns.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-types.ts",
+      "language": "typescript",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/hermes-steps.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/task-detail/TaskAddVideo.test.tsx": [
+      "apps/web/src/components/task-detail/TaskAddVideo.tsx",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/transcription.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskCreateRoute.test.tsx": [
+      "apps/web/src/components/edit/edit-test-helpers.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx": [
+      "apps/web/src/test/fake-api/artifacts.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx": [
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskEditProject.test.tsx": [
+      "apps/web/src/components/edit/edit-test-helpers.ts",
+      "apps/web/src/components/tasks/task-row.tsx",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/projects.ts",
+      "apps/web/src/test/fake-api/recurrences.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx": [
+      "apps/web/src/components/edit/edit-test-helpers.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/recurrences.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx": [
+      "apps/web/src/components/edit/edit-test-helpers.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskEditRoute.test.tsx": [
+      "apps/web/src/components/edit/edit-test-helpers.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/TaskRequestsSection.test.tsx": [
+      "apps/web/src/components/task-detail/TaskRequestsSection.tsx",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-detail/task-draft.test.ts": [
+      "apps/web/src/components/task-detail/task-draft.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx": [
+      "apps/web/src/lib/tasks/view-mode.ts",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/components/task-list/TaskListScreen.test.tsx": [
+      "apps/web/src/components/shell/pull-to-refresh.tsx",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/tasks.ts",
+      "apps/web/src/test/pull-down.ts"
+    ],
+    "apps/web/src/components/tasks/VoiceJobStatus.tsx": [
+      "apps/web/src/lib/voice-tasks/use-voice-task-queue.ts"
+    ],
+    "apps/web/src/components/tasks/VoiceTaskButton.test.tsx": [
+      "apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "apps/web/src/test/fake-api/index.ts",
+      "apps/web/src/test/fake-api/requests.ts"
+    ],
+    "apps/web/src/components/tasks/VoiceTaskButton.tsx": [
+      "apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "apps/web/src/components/ui/button-styles.ts",
+      "apps/web/src/lib/speech/use-speech-recognition.ts",
+      "apps/web/src/lib/utils.ts",
+      "apps/web/src/lib/voice-tasks/use-voice-task-queue.ts"
+    ],
+    "apps/web/src/components/ui/hermes-composer.tsx": [
+      "apps/web/src/components/detail/entity-ai-edit-bar.module.css",
+      "apps/web/src/components/hub/model-picker.tsx"
+    ],
+    "apps/web/src/components/ui/hermes-flight.test.ts": [
+      "apps/web/src/components/ui/hermes-flight.ts"
+    ],
+    "apps/web/src/components/ui/hermes-flight.ts": [],
+    "apps/web/src/components/ui/hermes-glyph.tsx": [],
+    "apps/web/src/components/ui/hermes-mark.tsx": [
+      "apps/web/src/components/ui/hermes-bot.tsx",
+      "apps/web/src/components/ui/hermes-mark.module.css"
+    ],
+    "apps/web/src/components/ui/nav-icons.tsx": [],
+    "apps/web/src/lib/agent-chat/answer-format.test.ts": [
+      "apps/web/src/lib/agent-chat/answer-format.ts"
+    ],
+    "apps/web/src/lib/agent-chat/answer-format.ts": [],
+    "apps/web/src/lib/agent-chat/chat-failures.ts": [
+      "apps/web/src/lib/api/authed-fetch.ts",
+      "apps/web/src/lib/api/client-request.ts"
+    ],
+    "apps/web/src/lib/agent-chat/chat-mode-command.test.ts": [
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts"
+    ],
+    "apps/web/src/lib/agent-chat/chat-mode-command.ts": [],
+    "apps/web/src/lib/agent-chat/chat-texts.ts": [
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "apps/web/src/lib/agent-chat/model-selection.ts"
+    ],
+    "apps/web/src/lib/agent-chat/chat-turns.ts": [
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/lib/agent-chat/chat-types.ts": [
+      "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "apps/web/src/lib/agent-chat/hermes-steps.ts"
+    ],
+    "apps/web/src/lib/agent-chat/hermes-steps.ts": []
+  }
+}

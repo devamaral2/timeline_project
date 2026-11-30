@@ -1,0 +1,810 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/auth/src/server/documentation.routes.ts",
+      "type": "file",
+      "name": "documentation.routes.ts",
+      "summary": "Rota que renderiza a referência da API com Scalar a partir do documento OpenAPI e serve o HTML em /docs.",
+      "tags": [
+        "documentation",
+        "http-route",
+        "openapi",
+        "scalar"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/server/documentation.routes.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/feature-routes.test.ts",
+      "type": "file",
+      "name": "feature-routes.test.ts",
+      "summary": "Testes das rotas de feature (login, refresh, logout, logout-all, usuário atual e convites) usando banco falso, tokens assinados e permissões RBAC.",
+      "tags": [
+        "test",
+        "http-route",
+        "authorization",
+        "auth"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/auth/src/server/feature-routes.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/feature.routes.ts",
+      "type": "file",
+      "name": "feature.routes.ts",
+      "summary": "Agregador que registra todos os plugins de rota das features de autenticação no escopo Fastify fornecido.",
+      "tags": [
+        "routes",
+        "barrel",
+        "http",
+        "auth"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/server/feature.routes.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/guards.ts",
+      "type": "file",
+      "name": "guards.ts",
+      "summary": "Cria os guards HTTP de autenticação: preHandler de bearer token que resolve o ator da requisição e guard de super admin, além de helpers para ler cabeçalhos.",
+      "tags": [
+        "authorization",
+        "middleware",
+        "jwt",
+        "security"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/server/guards.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/health.routes.ts",
+      "type": "file",
+      "name": "health.routes.ts",
+      "summary": "Rotas de health e readiness que verificam a versão de schema e a disponibilidade do banco antes de responder.",
+      "tags": [
+        "http-route",
+        "health-check",
+        "readiness",
+        "observability"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/server/health.routes.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/jwks.routes.ts",
+      "type": "file",
+      "name": "jwks.routes.ts",
+      "summary": "Rota JWKS que publica as chaves públicas com ETag e Cache-Control, respondendo 304 quando o cliente já tem a versão atual.",
+      "tags": [
+        "http-route",
+        "jwks",
+        "caching",
+        "security"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/auth/src/server/jwks.routes.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "type": "file",
+      "name": "proxy.routes.test.ts",
+      "summary": "Testes das rotas de proxy da API, cobrindo autenticação por bearer e por chave de dispositivo, política de autorização por rota e limites de tamanho de corpo.",
+      "tags": [
+        "test",
+        "proxy",
+        "authorization",
+        "http"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/auth/src/server/proxy.routes.test.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/proxy.routes.ts",
+      "type": "file",
+      "name": "proxy.routes.ts",
+      "summary": "Rotas de proxy que autenticam a requisição por bearer token ou chave de dispositivo, aplicam a política de autorização e encaminham para a API.",
+      "tags": [
+        "proxy",
+        "authorization",
+        "http",
+        "api-gateway"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/server/proxy.routes.ts"
+    },
+    {
+      "id": "file:apps/auth/src/server/routes.ts",
+      "type": "file",
+      "name": "routes.ts",
+      "summary": "Adaptador genérico que traduz definições AuthRoute em rotas Fastify, resolvendo preHandlers de guard e enviando o resultado do handler.",
+      "tags": [
+        "http-route",
+        "routing",
+        "fastify",
+        "adapter"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/auth/src/server/routes.ts"
+    },
+    {
+      "id": "function:apps/auth/src/server/documentation.routes.ts:documentationRoutes",
+      "type": "function",
+      "name": "documentationRoutes",
+      "summary": "Registra a rota de documentação que renderiza o OpenAPI com Scalar e devolve o HTML da referência da API.",
+      "tags": [
+        "http-route",
+        "documentation",
+        "openapi"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        25,
+        38
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/feature-routes.test.ts:fakeDependencies",
+      "type": "function",
+      "name": "fakeDependencies",
+      "summary": "Monta dependências falsas completas do servidor para os testes de rotas de feature, com banco em memória e serviços de token controláveis.",
+      "tags": [
+        "test-helper",
+        "fixtures",
+        "dependencies"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        65,
+        96
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/feature.routes.ts:authFeatureRoutes",
+      "type": "function",
+      "name": "authFeatureRoutes",
+      "summary": "Plugin Fastify que registra, em ordem, as rotas de login, refresh, logout, logout-all, usuário atual e convites.",
+      "tags": [
+        "http-route",
+        "registrar",
+        "auth"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        34,
+        45
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/guards.ts:createAuthGuards",
+      "type": "function",
+      "name": "createAuthGuards",
+      "summary": "Cria os guards bearer e superAdmin a partir das dependências, autenticando o access token e gravando o ator na requisição.",
+      "tags": [
+        "authorization",
+        "middleware",
+        "jwt"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        41,
+        55
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/health.routes.ts:healthRoutes",
+      "type": "function",
+      "name": "healthRoutes",
+      "summary": "Registra as rotas de saúde e prontidão, consultando checkReadiness para reportar versão de schema e disponibilidade do banco.",
+      "tags": [
+        "http-route",
+        "health-check",
+        "readiness"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        10,
+        26
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/jwks.routes.ts:jwksRoutes",
+      "type": "function",
+      "name": "jwksRoutes",
+      "summary": "Registra a rota JWKS que serializa as chaves públicas, calcula o ETag e responde 304 quando o If-None-Match coincide.",
+      "tags": [
+        "http-route",
+        "jwks",
+        "caching"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        16,
+        33
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/proxy.routes.test.ts:startProxyServer",
+      "type": "function",
+      "name": "startProxyServer",
+      "summary": "Sobe o servidor de auth com dependências falsas e um gateway de proxy instrumentado que registra as autorizações executadas.",
+      "tags": [
+        "test-helper",
+        "proxy",
+        "server"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        89,
+        120
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/proxy.routes.ts:bearerForward",
+      "type": "function",
+      "name": "bearerForward",
+      "summary": "Autentica o bearer token, resolve a política da rota com policyFor, executa a autorização e encaminha a requisição para a API.",
+      "tags": [
+        "proxy",
+        "authorization",
+        "jwt"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        54,
+        74
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/proxy.routes.ts:apiProxyRoutes",
+      "type": "function",
+      "name": "apiProxyRoutes",
+      "summary": "Plugin Fastify que expõe os caminhos de proxy (API, dispositivo, leitura diária e entrega) usando autenticação por bearer ou chave de dispositivo.",
+      "tags": [
+        "proxy",
+        "http-route",
+        "api-gateway"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        91,
+        120
+      ]
+    },
+    {
+      "id": "function:apps/auth/src/server/routes.ts:registerAuthRoutes",
+      "type": "function",
+      "name": "registerAuthRoutes",
+      "summary": "Percorre as definições de rota, monta os preHandlers de guard e registra cada rota no Fastify, enviando 204 quando o handler não retorna corpo.",
+      "tags": [
+        "http-route",
+        "routing",
+        "adapter"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        57,
+        79
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/auth/src/server/documentation.routes.ts",
+      "target": "function:apps/auth/src/server/documentation.routes.ts:documentationRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/documentation.routes.ts",
+      "target": "function:apps/auth/src/server/documentation.routes.ts:documentationRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "function:apps/auth/src/server/feature-routes.test.ts:fakeDependencies",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "function:apps/auth/src/server/feature.routes.ts:authFeatureRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "function:apps/auth/src/server/feature.routes.ts:authFeatureRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "function:apps/auth/src/server/guards.ts:createAuthGuards",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "function:apps/auth/src/server/guards.ts:createAuthGuards",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/health.routes.ts",
+      "target": "function:apps/auth/src/server/health.routes.ts:healthRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/health.routes.ts",
+      "target": "function:apps/auth/src/server/health.routes.ts:healthRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/jwks.routes.ts",
+      "target": "function:apps/auth/src/server/jwks.routes.ts:jwksRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/jwks.routes.ts",
+      "target": "function:apps/auth/src/server/jwks.routes.ts:jwksRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "function:apps/auth/src/server/proxy.routes.test.ts:startProxyServer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "function:apps/auth/src/server/proxy.routes.ts:bearerForward",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "function:apps/auth/src/server/proxy.routes.ts:apiProxyRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "function:apps/auth/src/server/proxy.routes.ts:apiProxyRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/routes.ts",
+      "target": "function:apps/auth/src/server/routes.ts:registerAuthRoutes",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/routes.ts",
+      "target": "function:apps/auth/src/server/routes.ts:registerAuthRoutes",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/documentation.routes.ts",
+      "target": "file:apps/auth/src/http/openapi.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/documentation.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/auth-core/security/jwt.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/db/readiness.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/domain/crypto/jwk.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/domain/rbac/permissions.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/server/auth-server.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature-routes.test.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/accept-invite/http/accept-invite.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/create-invite/http/create-invite.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/current-user/http/current-user.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/inspect-invite/http/inspect-invite.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/login-with-password/http/login-with-password.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/logout-all/http/logout-all.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/logout/http/logout.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/features/refresh-token/http/refresh-token.routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/auth-core/security/authorization.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/auth-core/security/request-actor.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/auth-core/security/signing-key.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/auth-core/security/super-admin-authorization.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/guards.ts",
+      "target": "file:apps/auth/src/domain/users/user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/health.routes.ts",
+      "target": "file:apps/auth/src/db/client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/health.routes.ts",
+      "target": "file:apps/auth/src/db/readiness.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/health.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/jwks.routes.ts",
+      "target": "file:apps/auth/src/auth-core/security/signing-key.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/jwks.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/auth-core/security/authorization.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/auth-core/security/jwt.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/common/errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/common/logger.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/config/security-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/db/readiness.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/domain/crypto/signing-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/domain/device-keys/device-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/server/auth-server.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "target": "file:apps/auth/src/testing/fake-http-server.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/auth-core/security/access-token-authentication.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/auth-core/security/authorization.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/auth-core/security/device-key-authentication.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/auth-core/security/signing-key.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/config/security-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/domain/device-keys/device-key.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/http/api-proxy/api-gateway.forward.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/http/api-proxy/gateway-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/server/routes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/routes.ts",
+      "target": "file:apps/auth/src/server/guards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/routes.ts",
+      "target": "file:apps/auth/src/server/feature-routes.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/proxy.routes.ts",
+      "target": "file:apps/auth/src/server/proxy.routes.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/auth/src/server/feature.routes.ts",
+      "target": "file:apps/auth/src/server/feature-routes.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

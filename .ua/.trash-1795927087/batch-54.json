@@ -1,0 +1,167 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "type": "file",
+      "name": "project.errors.ts",
+      "summary": "Define as três classes de erro do domínio de projetos da API. Centraliza as falhas de validação de nome, nome já em uso e projeto inexistente, de modo que as camadas superiores possam mapeá-las para respostas HTTP.",
+      "tags": ["domain", "errors", "projects", "api", "error-types"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/projects/errors/project.errors.ts"
+    },
+    {
+      "id": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectValidationError",
+      "type": "class",
+      "name": "ProjectValidationError",
+      "summary": "Erro lançado quando o nome de projeto não serve: vazio ou acima do limite de caracteres depois de aparar os espaços das pontas.",
+      "tags": ["error", "validation", "projects", "domain"],
+      "complexity": "simple",
+      "lineRange": { "start": 2, "end": 2 }
+    },
+    {
+      "id": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectNameTakenError",
+      "type": "class",
+      "name": "ProjectNameTakenError",
+      "summary": "Erro que sinaliza que o usuário já possui um projeto com o mesmo nome, sem distinguir maiúsculas de minúsculas.",
+      "tags": ["error", "conflict", "projects", "domain"],
+      "complexity": "simple",
+      "lineRange": { "start": 5, "end": 5 }
+    },
+    {
+      "id": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectNotFoundError",
+      "type": "class",
+      "name": "ProjectNotFoundError",
+      "summary": "Erro usado quando o projeto não existe ou não pertence ao usuário; os dois casos respondem igual para não revelar projetos de terceiros. O construtor fixa a mensagem \"Project not found\".",
+      "tags": ["error", "not-found", "projects", "security", "domain"],
+      "complexity": "simple",
+      "lineRange": { "start": 8, "end": 12 }
+    },
+    {
+      "id": "file:apps/api/src/domain/projects/types/project-name.test.ts",
+      "type": "file",
+      "name": "project-name.test.ts",
+      "summary": "Testes Vitest da normalização de nome de projeto, cobrindo aparo de espaços, recusa de entradas vazias ou não textuais, o limite exato de 60 caracteres e a contagem por ponto de código (emoji vale um).",
+      "tags": ["test", "vitest", "validation", "projects", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/projects/types/project-name.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/domain/projects/types/project-name.ts",
+      "type": "file",
+      "name": "project-name.ts",
+      "summary": "Implementa a regra de nome de projeto da API: exporta o limite de 60 caracteres e a função que apara, valida e devolve o nome como fica guardado, contando por ponto de código igual ao banco.",
+      "tags": ["domain", "validation", "projects", "utility", "api"],
+      "complexity": "simple",
+      "filePath": "apps/api/src/domain/projects/types/project-name.ts"
+    },
+    {
+      "id": "function:apps/api/src/domain/projects/types/project-name.ts:normalizeProjectName",
+      "type": "function",
+      "name": "normalizeProjectName",
+      "summary": "Normaliza o nome de um projeto: exige string, apara os espaços das pontas e recusa nomes vazios ou com mais de MAX_PROJECT_NAME_LENGTH pontos de código, lançando ProjectValidationError em cada caso.",
+      "tags": ["validation", "normalization", "projects", "exported"],
+      "complexity": "simple",
+      "lineRange": { "start": 10, "end": 19 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectValidationError",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectNameTakenError",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectNotFoundError",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectValidationError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectNameTakenError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectNotFoundError",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/types/project-name.ts",
+      "target": "function:apps/api/src/domain/projects/types/project-name.ts:normalizeProjectName",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/types/project-name.ts",
+      "target": "function:apps/api/src/domain/projects/types/project-name.ts:normalizeProjectName",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/types/project-name.ts",
+      "target": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/types/project-name.test.ts",
+      "target": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/types/project-name.test.ts",
+      "target": "file:apps/api/src/domain/projects/types/project-name.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/domain/projects/types/project-name.ts:normalizeProjectName",
+      "target": "class:apps/api/src/domain/projects/errors/project.errors.ts:ProjectValidationError",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/types/project-name.ts",
+      "target": "file:apps/api/src/domain/projects/types/project-name.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/domain/projects/errors/project.errors.ts",
+      "target": "file:apps/api/src/domain/projects/types/project-name.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

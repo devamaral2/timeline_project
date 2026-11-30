@@ -1,0 +1,1063 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 11,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 11,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 11,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "scripts/worktree/find-free-port.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 31,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "isFree",
+          "startLine": 12,
+          "endLine": 21,
+          "params": [
+            "port"
+          ]
+        },
+        {
+          "name": "findFreePort",
+          "startLine": 23,
+          "endLine": 28,
+          "params": [
+            "from"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isFree",
+          "callee": "createServer",
+          "lineNumber": 14
+        },
+        {
+          "caller": "isFree",
+          "callee": "server.once",
+          "lineNumber": 15
+        },
+        {
+          "caller": "isFree",
+          "callee": "resolve",
+          "lineNumber": 15
+        },
+        {
+          "caller": "isFree",
+          "callee": "server.once",
+          "lineNumber": 16
+        },
+        {
+          "caller": "isFree",
+          "callee": "server.close",
+          "lineNumber": 17
+        },
+        {
+          "caller": "isFree",
+          "callee": "resolve",
+          "lineNumber": 17
+        },
+        {
+          "caller": "isFree",
+          "callee": "server.listen",
+          "lineNumber": 19
+        },
+        {
+          "caller": "findFreePort",
+          "callee": "isFree",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "scripts/worktree/login-link.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 64,
+      "functions": [
+        {
+          "name": "page",
+          "startLine": 36,
+          "endLine": 39,
+          "params": [
+            "res",
+            "status",
+            "message"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "page",
+          "callee": "res.writeHead",
+          "lineNumber": 37
+        },
+        {
+          "caller": "page",
+          "callee": "res.end",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/e2e/external-mocks.mjs",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 24,
+      "nonEmptyLines": 21,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/e2e/global-setup.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 129,
+      "nonEmptyLines": 117,
+      "functions": [
+        {
+          "name": "freePort",
+          "startLine": 13,
+          "endLine": 20,
+          "params": []
+        },
+        {
+          "name": "command",
+          "startLine": 22,
+          "endLine": 29,
+          "params": [
+            "args",
+            "env"
+          ]
+        },
+        {
+          "name": "start",
+          "startLine": 31,
+          "endLine": 38,
+          "params": [
+            "args",
+            "env"
+          ]
+        },
+        {
+          "name": "ready",
+          "startLine": 40,
+          "endLine": 50,
+          "params": [
+            "url",
+            "process"
+          ]
+        },
+        {
+          "name": "stop",
+          "startLine": 52,
+          "endLine": 60,
+          "params": [
+            "child"
+          ]
+        },
+        {
+          "name": "globalSetup",
+          "startLine": 62,
+          "endLine": 129,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "globalSetup",
+          "line": 62,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "freePort",
+          "callee": "createServer",
+          "lineNumber": 14
+        },
+        {
+          "caller": "freePort",
+          "callee": "server.listen",
+          "lineNumber": 15
+        },
+        {
+          "caller": "freePort",
+          "callee": "server.address",
+          "lineNumber": 16
+        },
+        {
+          "caller": "freePort",
+          "callee": "server.close",
+          "lineNumber": 18
+        },
+        {
+          "caller": "freePort",
+          "callee": "ok",
+          "lineNumber": 18
+        },
+        {
+          "caller": "command",
+          "callee": "exec",
+          "lineNumber": 24
+        },
+        {
+          "caller": "command",
+          "callee": "args.join",
+          "lineNumber": 27
+        },
+        {
+          "caller": "start",
+          "callee": "spawn",
+          "lineNumber": 32
+        },
+        {
+          "caller": "start",
+          "callee": "args.slice",
+          "lineNumber": 32
+        },
+        {
+          "caller": "start",
+          "callee": "stream?.on",
+          "lineNumber": 35
+        },
+        {
+          "caller": "start",
+          "callee": "(output + chunk.toString()).slice",
+          "lineNumber": 35
+        },
+        {
+          "caller": "start",
+          "callee": "chunk.toString",
+          "lineNumber": 35
+        },
+        {
+          "caller": "ready",
+          "callee": "process.logs",
+          "lineNumber": 42
+        },
+        {
+          "caller": "ready",
+          "callee": "fetch",
+          "lineNumber": 44
+        },
+        {
+          "caller": "ready",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 44
+        },
+        {
+          "caller": "ready",
+          "callee": "setTimeout",
+          "lineNumber": 47
+        },
+        {
+          "caller": "ready",
+          "callee": "process.logs",
+          "lineNumber": 49
+        },
+        {
+          "caller": "stop",
+          "callee": "child.kill",
+          "lineNumber": 54
+        },
+        {
+          "caller": "stop",
+          "callee": "Promise.race",
+          "lineNumber": 55
+        },
+        {
+          "caller": "stop",
+          "callee": "child.once",
+          "lineNumber": 56
+        },
+        {
+          "caller": "stop",
+          "callee": "ok",
+          "lineNumber": 56
+        },
+        {
+          "caller": "stop",
+          "callee": "setTimeout",
+          "lineNumber": 57
+        },
+        {
+          "caller": "stop",
+          "callee": "child.kill",
+          "lineNumber": 59
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "randomUUID().replaceAll",
+          "lineNumber": 63
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "randomUUID",
+          "lineNumber": 63
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "resolve",
+          "lineNumber": 64
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "mkdtemp",
+          "lineNumber": 67
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "join",
+          "lineNumber": 67
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "tmpdir",
+          "lineNumber": 67
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "join",
+          "lineNumber": 68
+        },
+        {
+          "caller": "cleanup",
+          "callee": "Promise.all",
+          "lineNumber": 70
+        },
+        {
+          "caller": "cleanup",
+          "callee": "processes.reverse().map",
+          "lineNumber": 70
+        },
+        {
+          "caller": "cleanup",
+          "callee": "processes.reverse",
+          "lineNumber": 70
+        },
+        {
+          "caller": "cleanup",
+          "callee": "rm",
+          "lineNumber": 71
+        },
+        {
+          "caller": "cleanup",
+          "callee": "rm",
+          "lineNumber": 72
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "Promise.all",
+          "lineNumber": 77
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "freePort",
+          "lineNumber": 77
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "freePort",
+          "lineNumber": 77
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "freePort",
+          "lineNumber": 77
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "randomBytes(32).toString",
+          "lineNumber": 81
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "randomBytes",
+          "lineNumber": 81
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "join",
+          "lineNumber": 85
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "randomBytes(32).toString",
+          "lineNumber": 87
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "randomBytes",
+          "lineNumber": 87
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "String",
+          "lineNumber": 96
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "String",
+          "lineNumber": 98
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "String",
+          "lineNumber": 100
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "command",
+          "lineNumber": 104
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "Promise.all",
+          "lineNumber": 105
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "command",
+          "lineNumber": 106
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "command",
+          "lineNumber": 107
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "resolve",
+          "lineNumber": 110
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "start",
+          "lineNumber": 111
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "resolve",
+          "lineNumber": 111
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "processes.push",
+          "lineNumber": 112
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "ready",
+          "lineNumber": 113
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "start",
+          "lineNumber": 114
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "resolve",
+          "lineNumber": 114
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "processes.push",
+          "lineNumber": 115
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "ready",
+          "lineNumber": 116
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "start",
+          "lineNumber": 117
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "processes.push",
+          "lineNumber": 118
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "ready",
+          "lineNumber": 119
+        },
+        {
+          "caller": "globalSetup",
+          "callee": "cleanup",
+          "lineNumber": 126
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/e2e/playwright.config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/e2e/quiet-reporter.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 22,
+      "classes": [
+        {
+          "name": "QuietReporter",
+          "startLine": 3,
+          "endLine": 26,
+          "methods": [
+            "onTestEnd",
+            "onError",
+            "onEnd"
+          ],
+          "properties": [
+            "failed",
+            "errors"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "default",
+          "line": 3,
+          "isDefault": true
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "onTestEnd",
+          "callee": "test.results.at",
+          "lineNumber": 8
+        },
+        {
+          "caller": "onTestEnd",
+          "callee": "result.errors.map((error) => error.message ?? String(error)).join",
+          "lineNumber": 10
+        },
+        {
+          "caller": "onTestEnd",
+          "callee": "result.errors.map",
+          "lineNumber": 10
+        },
+        {
+          "caller": "onTestEnd",
+          "callee": "String",
+          "lineNumber": 10
+        },
+        {
+          "caller": "onTestEnd",
+          "callee": "this.failed.push",
+          "lineNumber": 11
+        },
+        {
+          "caller": "onTestEnd",
+          "callee": "test.titlePath().join",
+          "lineNumber": 11
+        },
+        {
+          "caller": "onTestEnd",
+          "callee": "test.titlePath",
+          "lineNumber": 11
+        },
+        {
+          "caller": "onError",
+          "callee": "this.errors.push",
+          "lineNumber": 15
+        },
+        {
+          "caller": "onEnd",
+          "callee": "process.stdout.write",
+          "lineNumber": 20
+        },
+        {
+          "caller": "onEnd",
+          "callee": "process.stderr.write",
+          "lineNumber": 23
+        },
+        {
+          "caller": "onEnd",
+          "callee": "process.stderr.write",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "test/integration/network-guard.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 10,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/residuos/varredura-de-residuos.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 64,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/residuos/varredura.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 250,
+      "nonEmptyLines": 232,
+      "functions": [
+        {
+          "name": "palavrasComEvent",
+          "startLine": 166,
+          "endLine": 168,
+          "params": [
+            "texto"
+          ]
+        },
+        {
+          "name": "palavraExcetuada",
+          "startLine": 170,
+          "endLine": 172,
+          "params": [
+            "palavra"
+          ]
+        },
+        {
+          "name": "contextoDeEventoDeDom",
+          "startLine": 179,
+          "endLine": 181,
+          "params": [
+            "texto"
+          ]
+        },
+        {
+          "name": "linhaTemResiduo",
+          "startLine": 187,
+          "endLine": 196,
+          "params": [
+            "linha",
+            "contextoDeDom"
+          ]
+        },
+        {
+          "name": "arquivosDoRepositorio",
+          "startLine": 198,
+          "endLine": 205,
+          "params": [
+            "raiz"
+          ]
+        },
+        {
+          "name": "varrer",
+          "startLine": 208,
+          "endLine": 250,
+          "params": [
+            "raiz"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RAIZ_DO_REPOSITORIO",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "RAIZES",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "ARQUIVOS_COM_OUTRO_EVENTO",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "EXCECOES",
+          "line": 88,
+          "isDefault": false
+        },
+        {
+          "name": "EXCECOES_DE_LINHA",
+          "line": 120,
+          "isDefault": false
+        },
+        {
+          "name": "palavrasComEvent",
+          "line": 166,
+          "isDefault": false
+        },
+        {
+          "name": "palavraExcetuada",
+          "line": 170,
+          "isDefault": false
+        },
+        {
+          "name": "contextoDeEventoDeDom",
+          "line": 179,
+          "isDefault": false
+        },
+        {
+          "name": "linhaTemResiduo",
+          "line": 187,
+          "isDefault": false
+        },
+        {
+          "name": "varrer",
+          "line": 208,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "palavrasComEvent",
+          "callee": "(texto.match(/[A-Za-z0-9_-]+/g) ?? []).filter",
+          "lineNumber": 167
+        },
+        {
+          "caller": "palavrasComEvent",
+          "callee": "texto.match",
+          "lineNumber": 167
+        },
+        {
+          "caller": "palavrasComEvent",
+          "callee": "CONTEM_EVENT.test",
+          "lineNumber": 167
+        },
+        {
+          "caller": "palavraExcetuada",
+          "callee": "EXCECOES.some",
+          "lineNumber": 171
+        },
+        {
+          "caller": "palavraExcetuada",
+          "callee": "e.palavra.test",
+          "lineNumber": 171
+        },
+        {
+          "caller": "contextoDeEventoDeDom",
+          "callee": "/\\(\\s*event\\s*[:,)?]|\\bevent\\s*=>|\\(event as \\w*Event\\b|addEventListener|\\bon[A-Z]\\w*=\\{\\(?event\\b|\\.on[a-z]+\\s*=\\s*\\(event\\)|\\bevent\\??:\\s*(React\\.)?\\w*Event\\b/.test",
+          "lineNumber": 180
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "palavrasComEvent",
+          "lineNumber": 188
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "EXCECOES_DE_LINHA.filter",
+          "lineNumber": 190
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "e.linha.test",
+          "lineNumber": 190
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "palavras.some",
+          "lineNumber": 191
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "palavraExcetuada",
+          "lineNumber": 192
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "porLinha.some",
+          "lineNumber": 193
+        },
+        {
+          "caller": "linhaTemResiduo",
+          "callee": "e.palavras.test",
+          "lineNumber": 193
+        },
+        {
+          "caller": "arquivosDoRepositorio",
+          "callee": "execFileSync(\n    \"git\",\n    [\"ls-files\", \"-z\", \"--cached\", \"--others\", \"--exclude-standard\", \"--\", ...RAIZES],\n    { cwd: raiz, maxBuffer: 64 * 1024 * 1024 },\n  ).toString",
+          "lineNumber": 199
+        },
+        {
+          "caller": "arquivosDoRepositorio",
+          "callee": "execFileSync",
+          "lineNumber": 199
+        },
+        {
+          "caller": "arquivosDoRepositorio",
+          "callee": "[...new Set(saida.split(\"\\0\").filter(Boolean))].sort",
+          "lineNumber": 204
+        },
+        {
+          "caller": "arquivosDoRepositorio",
+          "callee": "saida.split(\"\\0\").filter",
+          "lineNumber": 204
+        },
+        {
+          "caller": "arquivosDoRepositorio",
+          "callee": "saida.split",
+          "lineNumber": 204
+        },
+        {
+          "caller": "varrer",
+          "callee": "arquivosDoRepositorio",
+          "lineNumber": 211
+        },
+        {
+          "caller": "varrer",
+          "callee": "CAMINHOS_IGNORADOS.some",
+          "lineNumber": 212
+        },
+        {
+          "caller": "varrer",
+          "callee": "r.test",
+          "lineNumber": 212
+        },
+        {
+          "caller": "varrer",
+          "callee": "ARQUIVOS_IGNORADOS.test",
+          "lineNumber": 213
+        },
+        {
+          "caller": "varrer",
+          "callee": "join",
+          "lineNumber": 214
+        },
+        {
+          "caller": "varrer",
+          "callee": "statSync",
+          "lineNumber": 217
+        },
+        {
+          "caller": "varrer",
+          "callee": "arquivo.split",
+          "lineNumber": 222
+        },
+        {
+          "caller": "varrer",
+          "callee": "partes.forEach",
+          "lineNumber": 223
+        },
+        {
+          "caller": "varrer",
+          "callee": "CONTEM_EVENT.test",
+          "lineNumber": 224
+        },
+        {
+          "caller": "varrer",
+          "callee": "palavrasComEvent(parte).every",
+          "lineNumber": 225
+        },
+        {
+          "caller": "varrer",
+          "callee": "palavrasComEvent",
+          "lineNumber": 225
+        },
+        {
+          "caller": "varrer",
+          "callee": "partes.slice(0, i + 1).join",
+          "lineNumber": 227
+        },
+        {
+          "caller": "varrer",
+          "callee": "partes.slice",
+          "lineNumber": 227
+        },
+        {
+          "caller": "varrer",
+          "callee": "pastasVistas.has",
+          "lineNumber": 229
+        },
+        {
+          "caller": "varrer",
+          "callee": "pastasVistas.add",
+          "lineNumber": 230
+        },
+        {
+          "caller": "varrer",
+          "callee": "residuos.push",
+          "lineNumber": 232
+        },
+        {
+          "caller": "varrer",
+          "callee": "EXTENSOES_DE_TEXTO.test",
+          "lineNumber": 239
+        },
+        {
+          "caller": "varrer",
+          "callee": "ARQUIVOS_COM_OUTRO_EVENTO.some",
+          "lineNumber": 240
+        },
+        {
+          "caller": "varrer",
+          "callee": "e.arquivo.test",
+          "lineNumber": 240
+        },
+        {
+          "caller": "varrer",
+          "callee": "readFileSync",
+          "lineNumber": 241
+        },
+        {
+          "caller": "varrer",
+          "callee": "contextoDeEventoDeDom",
+          "lineNumber": 242
+        },
+        {
+          "caller": "varrer",
+          "callee": "conteudo.split(\"\\n\").forEach",
+          "lineNumber": 243
+        },
+        {
+          "caller": "varrer",
+          "callee": "conteudo.split",
+          "lineNumber": 243
+        },
+        {
+          "caller": "varrer",
+          "callee": "linhaTemResiduo",
+          "lineNumber": 244
+        },
+        {
+          "caller": "varrer",
+          "callee": "residuos.push",
+          "lineNumber": 245
+        },
+        {
+          "caller": "varrer",
+          "callee": "linha.trim",
+          "lineNumber": 245
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 10,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "vitest.integration.workspace.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 50,
+      "nonEmptyLines": 47,
+      "functions": [
+        {
+          "name": "resolve",
+          "startLine": 4,
+          "endLine": 5,
+          "params": [
+            "relativePath"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "resolve",
+          "callee": "fileURLToPath",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "vitest.workspace.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 135,
+      "nonEmptyLines": 132,
+      "functions": [
+        {
+          "name": "resolve",
+          "startLine": 4,
+          "endLine": 5,
+          "params": [
+            "relativePath"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "resolve",
+          "callee": "fileURLToPath",
+          "lineNumber": 5
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

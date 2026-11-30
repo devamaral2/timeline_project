@@ -1,0 +1,24 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 0,
+  "filesSkipped": [
+    "apps/web/src/components/edit/edit.module.css",
+    "apps/web/src/components/edit/entity-picker.module.css",
+    "apps/web/src/components/edit/pickers.module.css",
+    "apps/web/src/components/edit/popover.module.css",
+    "apps/web/src/components/edit/task-create-actions.module.css"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 0,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": []
+}

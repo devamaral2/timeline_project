@@ -1,0 +1,1023 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "file",
+      "name": "in-memory-request-store.ts",
+      "summary": "Implementação em memória do RequestStore usada nos testes do fluxo de requests: guarda requests, passos, jobs e turnos, simulando as transições de status do agente e registrando as entidades tocadas. Substitui o store SQLite nos testes de workers e rotas.",
+      "tags": [
+        "test-double",
+        "in-memory",
+        "request-store",
+        "state-machine",
+        "testing"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/testing/in-memory-request-store.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "file",
+      "name": "request-test-kit.ts",
+      "summary": "Kit de testes que monta o pipeline completo de requests com dublês scripted: gateway estruturado, parsing de comida, resolução de lugares e arquivos de agente. Centraliza a criação de requests, passos e respostas para os testes da api-core.",
+      "tags": [
+        "test-kit",
+        "test-double",
+        "factory",
+        "agent-pipeline",
+        "testing"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "type": "file",
+      "name": "voice-task-worker.test.ts",
+      "summary": "Testes do VoiceTaskWorker: cobrem a conversão de um comando falado em tarefa criada, com e sem resolução de lugar, usando o kit de tarefas em memória.",
+      "tags": [
+        "test",
+        "voice",
+        "worker",
+        "task-creation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/voice-task-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "type": "file",
+      "name": "voice-task-worker.ts",
+      "summary": "Worker que transforma um comando de voz em tarefa: parseia o texto, opcionalmente resolve o lugar, calcula a agenda, prepara a criação da tarefa e confirma no store. Aplica MAX_TRANSCRIPT_LENGTH ao texto recebido.",
+      "tags": [
+        "worker",
+        "voice",
+        "task-creation",
+        "llm-parsing",
+        "job"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/voice-task-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "type": "file",
+      "name": "food-parsing.gateway.ts",
+      "summary": "Contrato (porta) para parsing de refeições: define ParsedFoodItem e a interface FoodParsingGateway, que devolve itens nutricionais e a receita do prato. Serve de tipo de injeção para as implementações OpenRouter.",
+      "tags": [
+        "gateway",
+        "interface",
+        "contract",
+        "food",
+        "nutrition"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.test.ts",
+      "type": "file",
+      "name": "openrouter-food-parsing.gateway.test.ts",
+      "summary": "Testes do OpenRouterFoodParsingGateway: verificam o prompt enviado, o parsing da resposta JSON do modelo e a normalização dos itens e da receita, com fetch mockado.",
+      "tags": [
+        "test",
+        "openrouter",
+        "food-parsing",
+        "json",
+        "mock"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "type": "file",
+      "name": "openrouter-food-parsing.gateway.ts",
+      "summary": "Gateway que chama o OpenRouter para estimar calorias, macronutrientes e receita a partir da descrição de uma refeição. Monta o prompt com FoodPromptBuilderService, valida o JSON retornado e converte o resultado em itens de comida e receita de domínio.",
+      "tags": [
+        "gateway",
+        "openrouter",
+        "llm",
+        "food-parsing",
+        "http-client"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.test.ts",
+      "type": "file",
+      "name": "openrouter-task-command-parsing.gateway.test.ts",
+      "summary": "Testes do gateway de parsing de comando via OpenRouter: cobrem o mapeamento do JSON cru para CreateTaskInput, agenda, treinos e os casos de resposta inválida.",
+      "tags": [
+        "test",
+        "openrouter",
+        "task-parsing",
+        "json",
+        "edge-cases"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "type": "file",
+      "name": "openrouter-task-command-parsing.gateway.ts",
+      "summary": "Traduz uma frase falada em comando de tarefa usando o OpenRouter: envia o prompt, valida o JSON e normaliza tipo, agenda, sono, treino e nome do lugar. Exporta os conversores toCreateTaskInput e toTaskSchedule.",
+      "tags": [
+        "gateway",
+        "openrouter",
+        "llm",
+        "task-parsing",
+        "normalization"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "type": "file",
+      "name": "task-command-parsing.gateway.ts",
+      "summary": "Contrato de parsing de comandos de tarefa: define ParsedTaskCommand e a interface TaskCommandParsingGateway consumida pelo worker de voz. Importa o tipo de agenda de task-schedule.service.",
+      "tags": [
+        "gateway",
+        "interface",
+        "contract",
+        "task-parsing"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/testing/in-memory-request-store.ts:InMemoryRequestStore",
+      "type": "class",
+      "name": "InMemoryRequestStore",
+      "summary": "Store de requests em memória que reproduz as transições de status do agente, turnos, passos, jobs e entidades tocadas para os testes da api-core.",
+      "tags": [
+        "in-memory",
+        "request-store",
+        "state-machine",
+        "test-double"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 19,
+        "end": 322
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/in-memory-request-store.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedStructuredGateway",
+      "type": "class",
+      "name": "ScriptedStructuredGateway",
+      "summary": "Gateway de completude estruturada scriptado: registra as chamadas e devolve respostas pré-definidas por etapa do pipeline.",
+      "tags": [
+        "test-double",
+        "gateway",
+        "scripted",
+        "structured-completion"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 31,
+        "end": 46
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedFoodParsing",
+      "type": "class",
+      "name": "ScriptedFoodParsing",
+      "summary": "Dublê de FoodParsingGateway que registra os textos recebidos e devolve uma resposta de comida fixa.",
+      "tags": [
+        "test-double",
+        "food-parsing",
+        "scripted"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 82,
+        "end": 90
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedPlaces",
+      "type": "class",
+      "name": "ScriptedPlaces",
+      "summary": "Dublê de busca de lugares que mapeia endereços para resultados Photon pré-configurados.",
+      "tags": [
+        "test-double",
+        "places",
+        "scripted"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 93,
+        "end": 101
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:FakeAgentFiles",
+      "type": "class",
+      "name": "FakeAgentFiles",
+      "summary": "Implementação em memória de leitura e escrita dos arquivos de agente, guardando o que foi escrito para asserções.",
+      "tags": [
+        "test-double",
+        "agent-files",
+        "in-memory"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 104,
+        "end": 117
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/testing/request-test-kit.ts:setupRequest",
+      "type": "function",
+      "name": "setupRequest",
+      "summary": "Monta um request de teste no store em memória, semeando o prompt, o outcome de SQL e o contexto do kit.",
+      "tags": [
+        "test-kit",
+        "factory",
+        "request"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 120,
+        "end": 152
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/testing/request-test-kit.ts:addStep",
+      "type": "function",
+      "name": "addStep",
+      "summary": "Insere passos no request de teste via store, com agente e entrada esperada.",
+      "tags": [
+        "test-kit",
+        "factory",
+        "step"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 154,
+        "end": 163
+      },
+      "filePath": "apps/api/src/api-core/requests/testing/request-test-kit.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/voice-task-worker.ts:VoiceTaskWorker",
+      "type": "class",
+      "name": "VoiceTaskWorker",
+      "summary": "Worker de comandos de voz que orquestra parsing, resolução de lugar, agenda e criação da tarefa a partir do texto do usuário.",
+      "tags": [
+        "worker",
+        "voice",
+        "orchestration"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 17,
+        "end": 52
+      },
+      "filePath": "apps/api/src/api-core/requests/voice-task-worker.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts:OpenRouterFoodParsingGateway",
+      "type": "class",
+      "name": "OpenRouterFoodParsingGateway",
+      "summary": "Implementação de FoodParsingGateway que conversa com o OpenRouter e converte a resposta do modelo em itens nutricionais e receita.",
+      "tags": [
+        "gateway",
+        "openrouter",
+        "llm"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 86,
+        "end": 172
+      },
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts:toFoodRecipe",
+      "type": "function",
+      "name": "toFoodRecipe",
+      "summary": "Normaliza a receita crua devolvida pelo modelo, limpando passos, ingredientes, porções e tempo de preparo.",
+      "tags": [
+        "normalization",
+        "food",
+        "recipe"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 182,
+        "end": 214
+      },
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:OpenRouterTaskCommandParsingGateway",
+      "type": "class",
+      "name": "OpenRouterTaskCommandParsingGateway",
+      "summary": "Implementação de TaskCommandParsingGateway que envia a frase ao OpenRouter e valida o JSON de comando de tarefa.",
+      "tags": [
+        "gateway",
+        "openrouter",
+        "task-parsing"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 86,
+        "end": 173
+      },
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toCreateTaskInput",
+      "type": "function",
+      "name": "toCreateTaskInput",
+      "summary": "Converte o JSON cru do modelo em CreateTaskInput, preenchendo texto, comida, sono, treinos e nome da rotina com defaults seguros.",
+      "tags": [
+        "normalization",
+        "task-creation",
+        "contracts"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 179,
+        "end": 219
+      },
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toTaskSchedule",
+      "type": "function",
+      "name": "toTaskSchedule",
+      "summary": "Extrai o horário de início e de fim do JSON cru para o formato de agenda esperado pelo resolvedor.",
+      "tags": [
+        "normalization",
+        "schedule"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 225,
+        "end": 232
+      },
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts"
+    },
+    {
+      "id": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toWorkouts",
+      "type": "function",
+      "name": "toWorkouts",
+      "summary": "Normaliza a lista de treinos do JSON do modelo, aplicando limites de duração, calorias e distância.",
+      "tags": [
+        "normalization",
+        "workout",
+        "bounds"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 251,
+        "end": 269
+      },
+      "filePath": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/in-memory-request-store.ts:InMemoryRequestStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/in-memory-request-store.ts:InMemoryRequestStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedStructuredGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedStructuredGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedFoodParsing",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedFoodParsing",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedPlaces",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:ScriptedPlaces",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:FakeAgentFiles",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "class:apps/api/src/api-core/requests/testing/request-test-kit.ts:FakeAgentFiles",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "function:apps/api/src/api-core/requests/testing/request-test-kit.ts:setupRequest",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "function:apps/api/src/api-core/requests/testing/request-test-kit.ts:setupRequest",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "function:apps/api/src/api-core/requests/testing/request-test-kit.ts:addStep",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "function:apps/api/src/api-core/requests/testing/request-test-kit.ts:addStep",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/voice-task-worker.ts:VoiceTaskWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/voice-task-worker.ts:VoiceTaskWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "class:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts:OpenRouterFoodParsingGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "class:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts:OpenRouterFoodParsingGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts:toFoodRecipe",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts:toFoodRecipe",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "class:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:OpenRouterTaskCommandParsingGateway",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "class:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:OpenRouterTaskCommandParsingGateway",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toCreateTaskInput",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toCreateTaskInput",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toTaskSchedule",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toTaskSchedule",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toWorkouts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/jev.client.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-query-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toCreateTaskInput",
+      "target": "function:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts:toWorkouts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/voice-task-worker.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

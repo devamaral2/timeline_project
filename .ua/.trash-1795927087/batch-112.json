@@ -1,0 +1,216 @@
+{
+  "nodes": [
+    {
+      "id": "document:docs/runbook/ai-jobs.md",
+      "type": "document",
+      "name": "ai-jobs.md",
+      "summary": "Runbook da fila única de jobs de IA no banco da API: lista as configurações da fila, o ciclo de vida de um job, o cancelamento, o comportamento em shutdown e quedas, além do roteiro de diagnóstico e do que fazer quando a fila trava.",
+      "tags": ["runbook", "documentation", "ai-jobs", "fila", "operacao"],
+      "complexity": "moderate",
+      "filePath": "docs/runbook/ai-jobs.md"
+    },
+    {
+      "id": "document:docs/runbook/ai-memory-vps.md",
+      "type": "document",
+      "name": "ai-memory-vps.md",
+      "summary": "Roteiro completo para instalar o servidor ai-memory na VPS em k3s, migrar a memória local para o volume remoto, repontar hooks e MCP da máquina do usuário, e depois operar backup cifrado, atualização de versão e ligação do LLM.",
+      "tags": ["runbook", "documentation", "ai-memory", "kubernetes", "vps"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/ai-memory-vps.md"
+    },
+    {
+      "id": "document:docs/runbook/auth-bootstrap.md",
+      "type": "document",
+      "name": "auth-bootstrap.md",
+      "summary": "Runbook curto para criar o primeiro administrador do gateway de autenticação, entregar o link de definição de senha ao usuário e provisionar o admin de desenvolvimento e a chave de dispositivo do serviço local de transcrição.",
+      "tags": ["runbook", "documentation", "auth", "bootstrap", "administrador"],
+      "complexity": "moderate",
+      "filePath": "docs/runbook/auth-bootstrap.md"
+    },
+    {
+      "id": "document:docs/runbook/auth-database.md",
+      "type": "document",
+      "name": "auth-database.md",
+      "summary": "Documenta o banco do serviço de autenticação: como rodar migrations, a virada de Postgres para SQLite, sinais de inconsistência, procedimento de backup e restauração e as armadilhas que não devem ser repetidas.",
+      "tags": ["runbook", "documentation", "auth", "database", "migrations"],
+      "complexity": "moderate",
+      "filePath": "docs/runbook/auth-database.md"
+    },
+    {
+      "id": "document:docs/runbook/configuracao-agente.md",
+      "type": "document",
+      "name": "configuracao-agente.md",
+      "summary": "Runbook operacional da configuração editável do agente: como checar a saúde, reverter uma publicação ruim, resolver pendência de sincronização, auditar uma alteração feita pelo Hermes e escalar problemas.",
+      "tags": ["runbook", "documentation", "agente", "configuracao", "operacao"],
+      "complexity": "simple",
+      "filePath": "docs/runbook/configuracao-agente.md"
+    },
+    {
+      "id": "document:docs/runbook/confirmar-roteamento-cloudflare-auth-api.md",
+      "type": "document",
+      "name": "confirmar-roteamento-cloudflare-auth-api.md",
+      "summary": "Roteiro de verificação exaustiva do caminho Cloudflare → Traefik → Auth → API: prova de Tunnel e DNS, remoção de regras que interferem, conferência de Ingress e Services internos, testes de portas fechadas e checklist de evidências.",
+      "tags": ["runbook", "documentation", "cloudflare", "roteamento", "verificacao"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/confirmar-roteamento-cloudflare-auth-api.md"
+    },
+    {
+      "id": "document:docs/runbook/deploy-inicial-cicd.md",
+      "type": "document",
+      "name": "deploy-inicial-cicd.md",
+      "summary": "Guia para integrar a aplicação em produção ao 1Password e ao GitHub Actions: inventário da instalação, Environment de produção, identidade de deploy na VPS, configuração do pipeline e do acesso SSH, primeiro deploy verificado e rotina de rotação.",
+      "tags": ["runbook", "documentation", "ci-cd", "deploy", "1password"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/deploy-inicial-cicd.md"
+    },
+    {
+      "id": "document:docs/runbook/deploy-k3s.md",
+      "type": "document",
+      "name": "deploy-k3s.md",
+      "summary": "Runbook mestre do deploy na VPS com k3s, Traefik e Cloudflare, desde o registro do domínio e UFW até Secrets, PostgreSQL persistente, imagens e migrations, rotas do Traefik, Tunnel, observabilidade, backup, atualização e rollback.",
+      "tags": ["runbook", "documentation", "deploy", "kubernetes", "cloudflare"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/deploy-k3s.md"
+    },
+    {
+      "id": "document:docs/runbook/hermes-vps.md",
+      "type": "document",
+      "name": "hermes-vps.md",
+      "summary": "Roteiro de instalação do Hermes na VPS em duas partes: subir o gateway isolado com Secret, volume, atualização diária e prova de rollback, e depois ligá-lo à aplicação via MCP, criação de entidade e rota na API.",
+      "tags": ["runbook", "documentation", "hermes", "vps", "mcp"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/hermes-vps.md"
+    },
+    {
+      "id": "document:docs/runbook/hermes.md",
+      "type": "document",
+      "name": "hermes.md",
+      "summary": "Guia de setup do Hermes em ambiente local e na VPS: segredos no 1Password, conexão ao MCP, conversa pela aplicação, instalação no k3s, operação do dia a dia e problemas comuns com pendências conhecidas.",
+      "tags": ["runbook", "documentation", "hermes", "mcp", "setup"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/hermes.md"
+    },
+    {
+      "id": "document:docs/runbook/mobile-local-development.md",
+      "type": "document",
+      "name": "mobile-local-development.md",
+      "summary": "Runbook detalhado para executar o app Android/Kotlin localmente: pré-requisitos de máquina, JDK, Android Studio e SDK, emulador ou aparelho físico, preparação do monorepo e do backend, migrations, URLs do app, build, testes e uma longa seção de problemas comuns.",
+      "tags": ["runbook", "documentation", "mobile", "android", "desenvolvimento-local"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/mobile-local-development.md"
+    },
+    {
+      "id": "document:docs/runbook/mobile-rewrite.md",
+      "type": "document",
+      "name": "mobile-rewrite.md",
+      "summary": "Plano de reescrita do app mobile em Kotlin nativo, dividido em fases que vão da remoção do app Expo e da regra de paridade no AGENTS.md até contratos, login, agenda, detalhe do evento, voz, lembretes, chat do agente e CI, com riscos e rollback.",
+      "tags": ["runbook", "documentation", "mobile", "kotlin", "plano"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/mobile-rewrite.md"
+    },
+    {
+      "id": "document:docs/runbook/onepassword.md",
+      "type": "document",
+      "name": "onepassword.md",
+      "summary": "Referência de como o 1Password fornece segredos nos ambientes local e de produção, incluindo os comandos de leitura e a relação entre o Environment local e o de deploy.",
+      "tags": ["runbook", "documentation", "1password", "segredos", "ambiente"],
+      "complexity": "moderate",
+      "filePath": "docs/runbook/onepassword.md"
+    },
+    {
+      "id": "document:docs/runbook/transcricao-youtube-producao.md",
+      "type": "document",
+      "name": "transcricao-youtube-producao.md",
+      "summary": "Roteiro para colocar a transcrição do YouTube em produção: como a extensão escolhe o destino, endereços por ambiente, mapa das variáveis necessárias, passos na VPS, no 1Password e no computador de casa, teste ponta a ponta, diagnóstico e reversão.",
+      "tags": ["runbook", "documentation", "transcricao", "youtube", "producao"],
+      "complexity": "complex",
+      "filePath": "docs/runbook/transcricao-youtube-producao.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:docs/runbook/auth-bootstrap.md",
+      "target": "document:docs/runbook/auth-database.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/auth-database.md",
+      "target": "document:docs/runbook/deploy-k3s.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/hermes-vps.md",
+      "target": "document:docs/runbook/hermes.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/hermes.md",
+      "target": "document:docs/runbook/configuracao-agente.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/deploy-inicial-cicd.md",
+      "target": "document:docs/runbook/onepassword.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/deploy-inicial-cicd.md",
+      "target": "document:docs/runbook/deploy-k3s.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/confirmar-roteamento-cloudflare-auth-api.md",
+      "target": "document:docs/runbook/deploy-k3s.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/ai-memory-vps.md",
+      "target": "document:docs/runbook/deploy-k3s.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/ai-memory-vps.md",
+      "target": "document:docs/runbook/onepassword.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/mobile-local-development.md",
+      "target": "document:docs/runbook/mobile-rewrite.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/transcricao-youtube-producao.md",
+      "target": "document:docs/runbook/onepassword.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:docs/runbook/transcricao-youtube-producao.md",
+      "target": "document:docs/runbook/ai-jobs.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

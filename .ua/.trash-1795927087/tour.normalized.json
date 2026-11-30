@@ -1,0 +1,126 @@
+[
+  {
+    "order": 1,
+    "title": "Visão geral do produto",
+    "description": "O README apresenta o Braid como um monorepo Turborepo + pnpm com web Next.js, app Android nativo, API e auth Fastify, além dos pacotes compartilhados. Repare na regra estrutural do projeto: o backend só escuta em loopback, o Next faz rewrite de `/api/*` e os frontends importam do backend apenas tipos.",
+    "nodeIds": [
+      "document:README.md"
+    ]
+  },
+  {
+    "order": 2,
+    "title": "A visão do monorepo e a linguagem do domínio",
+    "description": "O AGENTS.md funciona como mapa executável do repositório: lista cada app, os comandos pnpm obrigatórios, o fluxo de worktree isolada e a regra de paridade web ↔ mobile. Já o CONTEXT.md fixa a linguagem ubíqua (tarefa, artefato, pedido, configuração do agente), vocabulário que reaparece em todo o código.",
+    "nodeIds": [
+      "document:AGENTS.md",
+      "document:CONTEXT.md"
+    ]
+  },
+  {
+    "order": 3,
+    "title": "Pacotes compartilhados: contratos, tempo e tema",
+    "description": "`schemas.ts` é a fonte única dos contratos Zod do monorepo, do qual o barrel de `@repo/contracts` reexporta só tipos — daí a fronteira limpa entre web, mobile e API. Os pacotes `timeline` e `theme` completam a base compartilhada com janelas de data e tokens visuais/motion consumidos pelo web e pelo Compose.",
+    "nodeIds": [
+      "file:packages/contracts/src/index.ts",
+      "file:packages/contracts/src/schemas.ts",
+      "file:packages/timeline/src/index.ts",
+      "file:packages/theme/src/index.ts"
+    ]
+  },
+  {
+    "order": 4,
+    "title": "A casca do web: layout raiz e shell",
+    "description": "O `layout.tsx` da raiz cuida de fontes, metadata e do script que aplica o tema antes do primeiro paint; o layout de `[userId]` apenas embrulha as páginas no `AppShell`. Dentro do shell, a `execution-drawer` é a peça global que acompanha tarefas de agente em andamento em qualquer tela.",
+    "nodeIds": [
+      "file:apps/web/src/app/layout.tsx",
+      "file:apps/web/src/app/[userId]/layout.tsx",
+      "file:apps/web/src/components/shell/execution-drawer.tsx"
+    ]
+  },
+  {
+    "order": 5,
+    "title": "O hub de agentes",
+    "description": "O painel de chat não é uma rota: qualquer tela o abre publicando um pedido em `hub-open.ts` (por exemplo, a partir da agenda). O hook `use-agent-chat` agrega sessão, requests e montagem da conversa, o `agent-trace` desenha o rastro dos turnos e `lib/api/requests.ts` é o cliente HTTP que inicia pedidos de modelo, Hermes e voz.",
+    "nodeIds": [
+      "file:apps/web/src/components/hub/hub-open.ts",
+      "file:apps/web/src/lib/agent-chat/use-agent-chat.ts",
+      "file:apps/web/src/components/hub/agent-trace.tsx",
+      "file:apps/web/src/lib/api/requests.ts"
+    ]
+  },
+  {
+    "order": 6,
+    "title": "Agenda: o dia como tela inicial",
+    "description": "A rota `[userId]/page.tsx` é fina: ancora a `AgendaScreen` no dia atual. A tela cliente concentra o comportamento interessante, misturando `@repo/timeline` para janelas e meses com `listAgenda` da API, enquanto `agenda-data.ts` agrupa os cartões por dia.",
+    "nodeIds": [
+      "file:apps/web/src/app/[userId]/page.tsx",
+      "file:apps/web/src/components/agenda/agenda-screen.tsx",
+      "file:apps/web/src/components/agenda/agenda-data.ts"
+    ]
+  },
+  {
+    "order": 7,
+    "title": "Lista de tarefas e tela de detalhe",
+    "description": "As rotas de tarefas são cascas que delegam para telas e rotas de edição. O detalhe da tarefa decide entre a view de agente, de chat ou a padrão, e todo o tráfego HTTP passa por `lib/api/tasks.ts`, que monta as URLs a partir de `tasksRoutes`.",
+    "nodeIds": [
+      "file:apps/web/src/app/[userId]/tarefas/page.tsx",
+      "file:apps/web/src/app/[userId]/tarefas/[taskId]/page.tsx",
+      "file:apps/web/src/components/task-detail/TaskDetailView.tsx",
+      "file:apps/web/src/lib/api/tasks.ts"
+    ]
+  },
+  {
+    "order": 8,
+    "title": "A composição da API",
+    "description": "O `composition-root.ts` é o ponto em que ambiente, SQLite, repositórios, casos de uso, workers e rotas são amarrados num Fastify; o `main.ts` só sobe e desliga o processo. O `route-registrar` traduz o contrato `ApiRoute`, independente de framework, em rotas reais com CORS, autenticação e idempotência.",
+    "nodeIds": [
+      "file:apps/api/src/server/composition-root.ts",
+      "file:apps/api/src/main.ts",
+      "file:apps/api/src/server/route-registrar.ts",
+      "file:apps/api/src/http/api-route.ts"
+    ]
+  },
+  {
+    "order": 9,
+    "title": "Casos de uso, domínio e persistência",
+    "description": "`create-task.usecase.ts` mostra a orquestração típica: prepara artefatos, deriva nome e tipo, planeja subtarefas e persiste tudo numa transação. As enumerações vêm de `domain/sets.ts`, as tabelas são declaradas com drizzle em `tables.ts` e o repositório SQLite grava o agregado e hidrata os cartões de leitura.",
+    "nodeIds": [
+      "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "file:apps/api/src/domain/sets.ts",
+      "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts"
+    ]
+  },
+  {
+    "order": 10,
+    "title": "Identidade e acesso",
+    "description": "O `apps/auth` é um serviço Fastify separado, com seu próprio composition root e banco, responsável por login, sessão, convites e papéis. O adaptador `server/routes.ts` resolve guards como preHandlers, e o modelo `User` concentra a normalização de e-mail e a regra de quem pode entrar.",
+    "nodeIds": [
+      "file:apps/auth/src/composition-root.ts",
+      "file:apps/auth/src/server/routes.ts",
+      "file:apps/auth/src/domain/users/user.ts"
+    ]
+  },
+  {
+    "order": 11,
+    "title": "O app Android em Compose",
+    "description": "A `MainActivity` resolve o tema antes do primeiro quadro e monta o `AppNavHost`, que replica as rotas do web. A `AgendaScreen` e o `TaskCard` (com os enums do contrato) mostram como o app nativo reusa o mesmo vocabulário e os mesmos tokens, mantendo paridade com a interface web.",
+    "nodeIds": [
+      "file:apps/mobile/app/src/main/java/app/braid/mobile/MainActivity.kt",
+      "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/navigation/AppNavHost.kt",
+      "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaScreen.kt",
+      "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt"
+    ]
+  },
+  {
+    "order": 12,
+    "title": "Infraestrutura, CI e serviços satélites",
+    "description": "O Dockerfile da API usa `turbo prune` em múltiplos estágios para levar só o subgrafo de `@repo/api` à imagem final, e o `ci.yml` usa paths-filter para decidir quando rodar o job Android. Fora do `pnpm dev`, a extensão do Chrome captura a página em Markdown para a Leitura diária e o servidor MCP expõe um endpoint stateless protegido por Bearer.",
+    "nodeIds": [
+      "service:apps/api/Dockerfile",
+      "pipeline:.github/workflows/ci.yml",
+      "file:apps/extension/src/capture/page.ts",
+      "file:apps/mcp/src/server.ts"
+    ]
+  }
+]

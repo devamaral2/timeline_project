@@ -1,0 +1,154 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "scripts/typesafe/classify-task.ts",
+      "language": "typescript",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/worktree/braid-hosts",
+      "language": "unknown",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/worktree/find-free-port.mjs",
+      "language": "javascript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/worktree/login-link.mjs",
+      "language": "javascript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/corpos/corpos-enviados.test.ts",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/browser-network.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/create-file-user.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/external-mocks.mjs",
+      "language": "javascript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/global-setup.ts",
+      "language": "typescript",
+      "sizeLines": 129,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/login-failure.e2e.spec.ts",
+      "language": "typescript",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/login-flow.e2e.spec.ts",
+      "language": "typescript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/playwright.config.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/e2e/quiet-reporter.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/integration/network-guard.ts",
+      "language": "typescript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/quiet-reporter.ts",
+      "language": "typescript",
+      "sizeLines": 255,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/residuos/varredura-de-residuos.test.ts",
+      "language": "typescript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/residuos/varredura.ts",
+      "language": "typescript",
+      "sizeLines": 250,
+      "fileCategory": "code"
+    },
+    {
+      "path": "vitest.config.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "vitest.integration.workspace.ts",
+      "language": "typescript",
+      "sizeLines": 50,
+      "fileCategory": "code"
+    },
+    {
+      "path": "vitest.quiet.config.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "vitest.workspace.ts",
+      "language": "typescript",
+      "sizeLines": 135,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "scripts/typesafe/classify-task.ts": [],
+    "scripts/worktree/braid-hosts": [],
+    "scripts/worktree/find-free-port.mjs": [],
+    "scripts/worktree/login-link.mjs": [],
+    "test/corpos/corpos-enviados.test.ts": [],
+    "test/e2e/browser-network.ts": [],
+    "test/e2e/create-file-user.ts": [],
+    "test/e2e/external-mocks.mjs": [],
+    "test/e2e/global-setup.ts": [],
+    "test/e2e/login-failure.e2e.spec.ts": [],
+    "test/e2e/login-flow.e2e.spec.ts": [],
+    "test/e2e/playwright.config.ts": [],
+    "test/e2e/quiet-reporter.ts": [],
+    "test/integration/network-guard.ts": [],
+    "test/quiet-reporter.ts": [],
+    "test/residuos/varredura-de-residuos.test.ts": [],
+    "test/residuos/varredura.ts": [],
+    "vitest.config.ts": [],
+    "vitest.integration.workspace.ts": [],
+    "vitest.quiet.config.ts": [],
+    "vitest.workspace.ts": []
+  }
+}

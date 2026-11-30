@@ -1,0 +1,592 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/agenda/FreeTimeFixturesTest.kt",
+      "type": "file",
+      "name": "FreeTimeFixturesTest.kt",
+      "summary": "Compara o cálculo de janelas livres da agenda com as fixtures do TypeScript, incluindo janela mínima, dia de 23 horas e rampa de cor.",
+      "tags": [
+        "test",
+        "unit-test",
+        "agenda",
+        "free-time",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/agenda/FreeTimeFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/agentfile/AgentFileTextTest.kt",
+      "type": "file",
+      "name": "AgentFileTextTest.kt",
+      "summary": "Valida a formatação de arquivos de agente: cabeçalho --- virando resumo, tamanho de backup, data em São Paulo e versão curta do hash.",
+      "tags": [
+        "test",
+        "unit-test",
+        "agent-file",
+        "formatting",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/agentfile/AgentFileTextTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactDrawersFixturesTest.kt",
+      "type": "file",
+      "name": "ArtifactDrawersFixturesTest.kt",
+      "summary": "Verifica que os drawers de artefatos mantêm ordem, título e linhas do web e que só o drawer de texto abre por padrão.",
+      "tags": [
+        "test",
+        "unit-test",
+        "artifacts",
+        "drawers",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactDrawersFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/DocumentsModelFixturesTest.kt",
+      "type": "file",
+      "name": "DocumentsModelFixturesTest.kt",
+      "summary": "Cobre o modelo de documentos: ordem dos tipos, legendas de data, corpo markdown, sono, decimais e agrupamento de séries, sempre contra as fixtures do web.",
+      "tags": [
+        "test",
+        "unit-test",
+        "documents",
+        "formatting",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/DocumentsModelFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/assistant/AssistantRecordTest.kt",
+      "type": "file",
+      "name": "AssistantRecordTest.kt",
+      "summary": "Testa a linha de registro do assistente: horários de início e fim no mesmo dia, dia sem hora, tarefa sem data e prazo de tarefa longa.",
+      "tags": [
+        "test",
+        "unit-test",
+        "assistant",
+        "formatting",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/assistant/AssistantRecordTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ChatFixturesTest.kt",
+      "type": "file",
+      "name": "ChatFixturesTest.kt",
+      "summary": "Grande suíte de paridade do chat com o web: alternativas de resposta, comandos de modo, escolha de modelo, barra de slash, passos do Hermes, timeline e textos de falha.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "parity-web",
+        "android"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ChatFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelFavoritesFixturesTest.kt",
+      "type": "file",
+      "name": "ModelFavoritesFixturesTest.kt",
+      "summary": "Testa favoritos de modelo como par provedor+modelo, alternância na ordem salva, busca sem acentos e as linhas de cada aba.",
+      "tags": [
+        "test",
+        "unit-test",
+        "model-selection",
+        "favorites",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelFavoritesFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "type": "file",
+      "name": "ModelSelectorTest.kt",
+      "summary": "Testa o seletor de modelo: falha de leitura preservando estado, leituras concorrentes compartilhadas, modo desligado sem chave e favoritos persistidos.",
+      "tags": [
+        "test",
+        "integration-test",
+        "model-selection",
+        "chat",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/execution/ExecutionRunsTest.kt",
+      "type": "file",
+      "name": "ExecutionRunsTest.kt",
+      "summary": "Verifica a lista de execuções do drawer: ordem do web, filtro de em andamento, entrada de conteúdo salvo, alturas de linha e persistência do modo.",
+      "tags": [
+        "test",
+        "unit-test",
+        "execution",
+        "drawer",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/execution/ExecutionRunsTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/executor/ExecutorFixturesTest.kt",
+      "type": "file",
+      "name": "ExecutorFixturesTest.kt",
+      "summary": "Confere o envio do mesmo ator nos três modos de executor, o fallback de valor armazenado inválido e a atribuição de documentos a agente ou pessoa.",
+      "tags": [
+        "test",
+        "unit-test",
+        "executor",
+        "view-mode",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/executor/ExecutorFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/project/ProjectSearchTest.kt",
+      "type": "file",
+      "name": "ProjectSearchTest.kt",
+      "summary": "Testa a ordenação da lista de projetos (pessoal primeiro) e a busca por trecho ignorando acentos e caixa.",
+      "tags": [
+        "test",
+        "unit-test",
+        "project",
+        "search",
+        "android"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/project/ProjectSearchTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/NotificationFeedTest.kt",
+      "type": "file",
+      "name": "NotificationFeedTest.kt",
+      "summary": "Compara o feed de notificações com o web nas bordas das 24 horas e no limite de cinco itens, além dos rótulos relativos e de fuso.",
+      "tags": [
+        "test",
+        "unit-test",
+        "reminder",
+        "notifications",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/NotificationFeedTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderAlertTest.kt",
+      "type": "file",
+      "name": "ReminderAlertTest.kt",
+      "summary": "Testa o alerta de lembrete: tipo e âncora, tempo restante em minutos/horas/dias, rótulos por tipo de tarefa e contagem até o prazo.",
+      "tags": [
+        "test",
+        "unit-test",
+        "reminder",
+        "formatting",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderAlertTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderFixturesTest.kt",
+      "type": "file",
+      "name": "ReminderFixturesTest.kt",
+      "summary": "Valida as fixtures de lembrete: janela de catch-up, escolha da âncora, chave do lembrete, offsets e o que está devido ou liquidado na janela de uma hora.",
+      "tags": [
+        "test",
+        "unit-test",
+        "reminder",
+        "parity-web",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderFixturesTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "type": "file",
+      "name": "ReminderSyncTest.kt",
+      "summary": "Suíte extensa da sincronização de lembretes: agendamento de alarmes exatos, limites, catch-up, reagendamento, sessão, reinício e leitura em background.",
+      "tags": [
+        "test",
+        "integration-test",
+        "reminder",
+        "alarms",
+        "android"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/AgentRequestTextTest.kt",
+      "type": "file",
+      "name": "AgentRequestTextTest.kt",
+      "summary": "Testa os textos de request de agente: abertura por status, progresso dos passos, operações e tipos produzidos e mensagens de cada código de falha.",
+      "tags": [
+        "test",
+        "unit-test",
+        "agent-request",
+        "formatting",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/request/AgentRequestTextTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatConversationTest.kt",
+      "type": "file",
+      "name": "ChatConversationTest.kt",
+      "summary": "Confere a visão de conversa do request: hora apenas quando é hoje, ordem dos turnos e turno aberto sem fim exibindo o passo atual.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "conversation",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatConversationTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatTurnsTest.kt",
+      "type": "file",
+      "name": "ChatTurnsTest.kt",
+      "summary": "Testa a leitura de turnos de uma conversa: rota, status, resposta e trace, turnos abertos/falhos e a conversão de um turno em request.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "turns",
+        "android"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatTurnsTest.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/EntityEditModelTest.kt",
+      "type": "file",
+      "name": "EntityEditModelTest.kt",
+      "summary": "Verifica o modelo de edição de entidade: código por tipo, tipo de documento, textos com o alvo e abertura da escolha de modelo só quando o campo está isolado.",
+      "tags": [
+        "test",
+        "unit-test",
+        "entity-edit",
+        "model-selection",
+        "parity-web"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/java/app/braid/mobile/domain/request/EntityEditModelTest.kt"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/agenda/FreeTimeFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/agentfile/AgentFileTextTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/ArtifactDrawersFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/artifact/DocumentsModelFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/assistant/AssistantRecordTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ChatFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ChatFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ChatFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelFavoritesFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelFavoritesFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelFavoritesFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/chat/DefaultChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/requests/RequestsApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/InMemoryModelSelectionStore.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/chat/ModelSelectorTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/execution/ExecutionRunsTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/execution/ExecutionRunsTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/execution/ExecutionRunsTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/executor/ExecutorFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/project/ProjectSearchTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/project/ProjectSearchTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/NotificationFeedTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/NotificationFeedTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/NotificationFeedTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderAlertTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderFixturesTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/DefaultTaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/data/tasks/TasksApi.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskChanges.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestBackend.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestGraph.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/reminder/ReminderSyncTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/TestReminderStores.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/AgentRequestTextTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/AgentRequestTextTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatConversationTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatConversationTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatTurnsTest.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/network/BraidJson.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/ChatTurnsTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/test/java/app/braid/mobile/domain/request/EntityEditModelTest.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/support/Fixtures.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

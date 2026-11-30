@@ -1,0 +1,1689 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "type": "file",
+      "name": "ChatState.kt",
+      "summary": "Define o estado da tela de chat do Android: as linhas da conversa (pessoa, assistente, avisos e falhas), os turnos acompanhados, as pendências e o `ChatUiState` que a folha do chat lê.",
+      "tags": [
+        "state",
+        "chat",
+        "data-model",
+        "ui",
+        "chat-flow"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatMessage",
+      "type": "class",
+      "name": "ChatMessage",
+      "summary": "Interface selada de uma linha da conversa: mensagem da pessoa com horário, resposta da IA em markdown e avisos/falhas com o id reenviado.",
+      "tags": [
+        "data-model",
+        "chat",
+        "state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        19,
+        63
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatTurn",
+      "type": "class",
+      "name": "ChatTurn",
+      "summary": "Turno de um pedido em andamento, com o pedido, a rota escolhida, o trace de passos e a flag `running`.",
+      "tags": [
+        "data-model",
+        "chat",
+        "request"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        66,
+        73
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatUiState",
+      "type": "class",
+      "name": "ChatUiState",
+      "summary": "Estado completo da folha do chat: mensagens, turnos, modelo escolhido, painel aberto, voz, revisão, conversa fixada e o seletor de modelo.",
+      "tags": [
+        "state",
+        "chat",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        121,
+        184
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "type": "file",
+      "name": "ChatStore.kt",
+      "summary": "Guarda o estado compartilhado do chat fora do ViewModel: o `ChatUiState`, a conversa fixada, os turnos acompanhados, o usuário e o commit que avisa o robô.",
+      "tags": [
+        "state",
+        "chat",
+        "store",
+        "viewmodel-support"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:ChatStore",
+      "type": "class",
+      "name": "ChatStore",
+      "summary": "Store interno do chat com `commit`, conversa fixada por modo, rótulos de pendência e upsert de turnos.",
+      "tags": [
+        "state",
+        "chat",
+        "store"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        31,
+        112
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:commit",
+      "type": "function",
+      "name": "commit",
+      "summary": "Aplica uma mudança ao estado, acompanha o robô e dispara `onCommitted`.",
+      "tags": [
+        "state",
+        "chat",
+        "mutator"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        77,
+        83
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:rememberConversation",
+      "type": "function",
+      "name": "rememberConversation",
+      "summary": "Fixa a conversa aberta (id, rota e modelo) no estado do chat.",
+      "tags": [
+        "state",
+        "chat",
+        "conversation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        89,
+        97
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "type": "file",
+      "name": "ChatViewModel.kt",
+      "summary": "ViewModel Hilt da conversa com o agente: expõe a API da tela e liga o store, o acompanhamento do pedido, o envio, as conversas e a voz, mantendo a conversa viva acima da folha do chat.",
+      "tags": [
+        "viewmodel",
+        "chat",
+        "hilt",
+        "state",
+        "agent"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:ChatViewModel",
+      "type": "class",
+      "name": "ChatViewModel",
+      "summary": "ViewModel do chat: delega o estado ao `ChatStore` e a voz ao `ChatVoiceController` e expõe abrir, fechar, enviar e escolher modelo.",
+      "tags": [
+        "viewmodel",
+        "chat",
+        "hilt"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        42,
+        262
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:open",
+      "type": "function",
+      "name": "open",
+      "summary": "Abre o chat: atualiza o dia, arma a escuta automática, recupera a conversa e carrega os modelos.",
+      "tags": [
+        "chat",
+        "lifecycle",
+        "voice"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        98,
+        104
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:submit",
+      "type": "function",
+      "name": "submit",
+      "summary": "Envia o rascunho (com a janela livre quando há) e cancela a ditadura em andamento.",
+      "tags": [
+        "chat",
+        "send",
+        "voice"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        141,
+        146
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:sendWithWindow",
+      "type": "function",
+      "name": "sendWithWindow",
+      "summary": "Envia o texto com a janela livre anexada e limpa a janela depois.",
+      "tags": [
+        "chat",
+        "send",
+        "window"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        148,
+        153
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:chooseModel",
+      "type": "function",
+      "name": "chooseModel",
+      "summary": "Troca o modelo e o provedor do chat e persiste a escolha.",
+      "tags": [
+        "chat",
+        "model-picker",
+        "selection"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        171,
+        176
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:openConversation",
+      "type": "function",
+      "name": "openConversation",
+      "summary": "Abre uma conversa existente, marcando se ela pertence ao Hermes.",
+      "tags": [
+        "chat",
+        "conversation",
+        "navigation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        215,
+        218
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:startNewConversation",
+      "type": "function",
+      "name": "startNewConversation",
+      "summary": "Zera a conversa atual e recarrega os modelos disponíveis.",
+      "tags": [
+        "chat",
+        "conversation",
+        "reset"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        231,
+        235
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "type": "file",
+      "name": "ChatVoiceController.kt",
+      "summary": "Controla a voz do chat: microfone, permissão, transcrição que preenche o campo e envio automático do que foi dito depois de um silêncio.",
+      "tags": [
+        "chat",
+        "voice",
+        "speech",
+        "permission",
+        "controller"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:ChatVoiceController",
+      "type": "class",
+      "name": "ChatVoiceController",
+      "summary": "Controlador interno do microfone do chat, ligado ao `ChatStore`, ao reconhecedor de fala e à permissão do Android.",
+      "tags": [
+        "chat",
+        "voice",
+        "controller"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        24,
+        195
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:armAutoListen",
+      "type": "function",
+      "name": "armAutoListen",
+      "summary": "Arma a escuta automática ao abrir o chat, quando a permissão já foi dada.",
+      "tags": [
+        "voice",
+        "lifecycle",
+        "permission"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        71,
+        75
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:toggleVoice",
+      "type": "function",
+      "name": "toggleVoice",
+      "summary": "Liga ou desliga a escuta a partir do botão de voz do campo.",
+      "tags": [
+        "voice",
+        "toggle",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        103,
+        112
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:microphoneResult",
+      "type": "function",
+      "name": "microphoneResult",
+      "summary": "Trata a resposta da permissão do microfone e inicia a escuta quando concedida.",
+      "tags": [
+        "voice",
+        "permission",
+        "android"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        115,
+        132
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:beginListening",
+      "type": "function",
+      "name": "beginListening",
+      "summary": "Inicia a sessão de ditado, pedindo permissão quando ainda não há.",
+      "tags": [
+        "voice",
+        "dictation",
+        "permission"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        141,
+        154
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:sendSpoken",
+      "type": "function",
+      "name": "sendSpoken",
+      "summary": "Envia o que foi dito depois do silêncio, tratando comandos de parada e de envio.",
+      "tags": [
+        "voice",
+        "send",
+        "command"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        172,
+        181
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt",
+      "type": "file",
+      "name": "ConversationLink.kt",
+      "summary": "Desenha o link do topo do chat entre a conversa aberta e a tarefa de origem, com o atalho \"Ver tarefa\" que volta ao detalhe.",
+      "tags": [
+        "compose",
+        "chat",
+        "ui",
+        "navigation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt:ConversationLink",
+      "type": "function",
+      "name": "ConversationLink",
+      "summary": "Barra do topo do chat com o ícone de tarefas, o título da conversa e o atalho que volta à tarefa.",
+      "tags": [
+        "chat",
+        "ui",
+        "link"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        33,
+        81
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "type": "file",
+      "name": "HermesBot.kt",
+      "summary": "Desenha o robô do Hermes e suas poses animadas em Compose Canvas, com relógio de animação próprio, respeito à preferência de movimento reduzido e variantes de ícone e botão.",
+      "tags": [
+        "compose",
+        "animation",
+        "canvas",
+        "chat",
+        "mascot"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:HermesBot",
+      "type": "function",
+      "name": "HermesBot",
+      "summary": "Superfície do robô: recebe o estado do bot e desenha a mascote com as poses animadas.",
+      "tags": [
+        "chat",
+        "animation",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        483,
+        528
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:HermesBotIcon",
+      "type": "function",
+      "name": "HermesBotIcon",
+      "summary": "Ícone do robô desenhado em Canvas a partir da mesma geometria das peças.",
+      "tags": [
+        "chat",
+        "icon",
+        "canvas"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        353,
+        387
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:drawPiece",
+      "type": "function",
+      "name": "drawPiece",
+      "summary": "Desenha cada peça do robô na pose atual, com preenchimento ou contorno.",
+      "tags": [
+        "canvas",
+        "animation",
+        "drawing"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        408,
+        471
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:rememberStateClock",
+      "type": "function",
+      "name": "rememberStateClock",
+      "summary": "Relógio de frames que avança o tempo conforme o estado do bot e o movimento reduzido.",
+      "tags": [
+        "animation",
+        "clock",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        306,
+        333
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:pose",
+      "type": "function",
+      "name": "pose",
+      "summary": "Calcula a pose (alpha, translação e escala) de cada peça para um estado do bot.",
+      "tags": [
+        "animation",
+        "geometry",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        171,
+        205
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "type": "file",
+      "name": "HermesField.kt",
+      "summary": "Campo único do Hermes usado no chat, na edição por IA e no detalhe da entidade: a marca com o robô, a linha de status, o cartão de contexto e o compositor com botão de voz e seta de enviar.",
+      "tags": [
+        "compose",
+        "ui",
+        "chat",
+        "input",
+        "design-system"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesComposer",
+      "type": "function",
+      "name": "HermesComposer",
+      "summary": "Cartão do campo com o contexto acima, o texto, as ações e a seta de enviar/cancelar.",
+      "tags": [
+        "input",
+        "compose",
+        "chat"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        221,
+        280
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesMark",
+      "type": "function",
+      "name": "HermesMark",
+      "summary": "Marca do Hermes: o robô no círculo verde-água ou solto, com o estado do bot.",
+      "tags": [
+        "design-system",
+        "icon",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        89,
+        112
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesStatusLine",
+      "type": "function",
+      "name": "HermesStatusLine",
+      "summary": "Linha de status do campo com o robô, o texto do passo e um conteúdo final opcional.",
+      "tags": [
+        "status",
+        "ui",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        118,
+        150
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesContextCard",
+      "type": "function",
+      "name": "HermesContextCard",
+      "summary": "Cartão do registro aberto ou da janela livre mostrado acima do texto.",
+      "tags": [
+        "context",
+        "ui",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        153,
+        192
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:VoiceButton",
+      "type": "function",
+      "name": "VoiceButton",
+      "summary": "Botão da onda que liga e desliga a transcrição do campo.",
+      "tags": [
+        "voice",
+        "button",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        312,
+        351
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "type": "file",
+      "name": "HermesFlight.kt",
+      "summary": "Anima o voo do botão do Hermes entre a barra inferior e o campo do chat ou do detalhe, com amostras de caminho e desligamento quando o sistema pede menos animação.",
+      "tags": [
+        "compose",
+        "animation",
+        "chat",
+        "navigation",
+        "flight"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:HermesFlight",
+      "type": "class",
+      "name": "HermesFlight",
+      "summary": "Estado compartilhado do voo: o botão, a marca de destino, a abertura do chat e o pouso.",
+      "tags": [
+        "animation",
+        "state",
+        "chat"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        88,
+        188
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:HermesFlyer",
+      "type": "function",
+      "name": "HermesFlyer",
+      "summary": "Desenha o disco em voo a partir do estado do `HermesFlight`.",
+      "tags": [
+        "animation",
+        "compose",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        228,
+        268
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:rememberHermesRise",
+      "type": "function",
+      "name": "rememberHermesRise",
+      "summary": "Guarda o estado de subida do campo (Hermes local) por papel do campo.",
+      "tags": [
+        "animation",
+        "state",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        202,
+        214
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:flightSample",
+      "type": "function",
+      "name": "flightSample",
+      "summary": "Amostra o caminho do voo em nove pontos igualmente espaçados no tempo.",
+      "tags": [
+        "geometry",
+        "animation",
+        "flight"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        55,
+        62
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "type": "file",
+      "name": "ModelPicker.kt",
+      "summary": "Folha de escolha de provedor, modelo e esforço do chat, com busca, favoritos e o mesmo desenho do seletor de modelos do web.",
+      "tags": [
+        "compose",
+        "ui",
+        "chat",
+        "model-picker",
+        "sheet"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelSheet",
+      "type": "function",
+      "name": "ModelSheet",
+      "summary": "Entrada da folha de modelos: anima a entrada e monta o conteúdo do seletor.",
+      "tags": [
+        "model-picker",
+        "sheet",
+        "compose"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        169,
+        191
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ProviderBlock",
+      "type": "function",
+      "name": "ProviderBlock",
+      "summary": "Abas de provedor com os modelos e favoritos de cada um.",
+      "tags": [
+        "model-picker",
+        "tabs",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        392,
+        457
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelBlock",
+      "type": "function",
+      "name": "ModelBlock",
+      "summary": "Bloco de modelos do provedor com o campo de busca e as escolhas.",
+      "tags": [
+        "model-picker",
+        "search",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        483,
+        533
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelRowItem",
+      "type": "function",
+      "name": "ModelRowItem",
+      "summary": "Linha de um modelo, com favorito, provedor e seleção.",
+      "tags": [
+        "model-picker",
+        "list",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        551,
+        625
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:EffortBlock",
+      "type": "function",
+      "name": "EffortBlock",
+      "summary": "Bloco que escolhe o esforço do modelo em pontos.",
+      "tags": [
+        "model-picker",
+        "effort",
+        "ui"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        704,
+        761
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelFooter",
+      "type": "function",
+      "name": "ModelFooter",
+      "summary": "Rodapé que resume a escolha atual de provedor, modelo e esforço.",
+      "tags": [
+        "model-picker",
+        "summary",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        786,
+        799
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "type": "file",
+      "name": "OtherConversations.kt",
+      "summary": "Mostra a faixa \"Em andamento\" no topo do chat com as outras conversas que ainda têm turno rodando, espelhando `other-conversations.tsx` do web.",
+      "tags": [
+        "compose",
+        "chat",
+        "ui",
+        "status"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt:OtherConversations",
+      "type": "function",
+      "name": "OtherConversations",
+      "summary": "Faixa com as outras conversas em andamento, cada uma com título e status do turno.",
+      "tags": [
+        "chat",
+        "status",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        45,
+        86
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt:OtherConversationRow",
+      "type": "function",
+      "name": "OtherConversationRow",
+      "summary": "Linha de uma conversa paralela, com ícone de status, título e toque que a abre.",
+      "tags": [
+        "chat",
+        "list",
+        "ui"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        88,
+        132
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt",
+      "type": "file",
+      "name": "ReviewMarks.kt",
+      "summary": "Desenha as marcas de situação da conversa (\"Revisada\" e \"Guardar\") abaixo da última resposta do chat, com alternância exclusiva.",
+      "tags": [
+        "compose",
+        "chat",
+        "ui",
+        "status",
+        "a11y"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt:ReviewMarks",
+      "type": "function",
+      "name": "ReviewMarks",
+      "summary": "Par de marcas de revisão sob a última resposta, com uma situação só por conversa.",
+      "tags": [
+        "chat",
+        "status",
+        "a11y"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        26,
+        41
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatMessage",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatMessage",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatTurn",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatTurn",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatUiState",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt:ChatUiState",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:ChatStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:ChatStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:commit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:commit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:rememberConversation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt:rememberConversation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:ChatViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:ChatViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:open",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:open",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:submit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:submit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:sendWithWindow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:sendWithWindow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:chooseModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:chooseModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:openConversation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:openConversation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:startNewConversation",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:startNewConversation",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:ChatVoiceController",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:ChatVoiceController",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:armAutoListen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:armAutoListen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:toggleVoice",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:toggleVoice",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:microphoneResult",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:microphoneResult",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:beginListening",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:beginListening",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:sendSpoken",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:sendSpoken",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt:ConversationLink",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt:ConversationLink",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:HermesBot",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:HermesBot",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:HermesBotIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:HermesBotIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:drawPiece",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:drawPiece",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:rememberStateClock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:rememberStateClock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:pose",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt:pose",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesComposer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesComposer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesMark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesMark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesStatusLine",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesStatusLine",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesContextCard",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:HermesContextCard",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:VoiceButton",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt:VoiceButton",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:HermesFlight",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:HermesFlight",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:HermesFlyer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:HermesFlyer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:rememberHermesRise",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:rememberHermesRise",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:flightSample",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt:flightSample",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelSheet",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelSheet",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ProviderBlock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ProviderBlock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelBlock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelBlock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelRowItem",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelRowItem",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:EffortBlock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:EffortBlock",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelFooter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt:ModelFooter",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt:OtherConversations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt:OtherConversations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt:OtherConversationRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt:OtherConversationRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt:ReviewMarks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt:ReviewMarks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatState.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatStore.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ModelSelector.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechDictation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechRecognizer.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ConversationLink.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesField.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesFlight.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ModelPicker.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/OtherConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/tasks/AgentStatusIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ReviewMarks.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:open",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:armAutoListen",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt:submit",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatVoiceController.kt:toggleVoice",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

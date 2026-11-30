@@ -1,0 +1,72 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/edit/edit.module.css",
+      "type": "file",
+      "name": "edit.module.css",
+      "summary": "Folha de estilos das peças do modo de edição do quadro \"Detalhe · edição\": topo com rótulo em mono, título como campo, linhas de rótulo e controle, pílulas de 48 px, chips de 44 px, botão \"+\" redondo e rodapé com Descartar e Salvar. Usa só tokens de cor e tamanho, então tarefa e artefato compartilham os mesmos estilos e o tema troca junto.",
+      "tags": ["css-module", "estilos", "modo-edicao", "formulario", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/edit.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/edit/entity-picker.module.css",
+      "type": "file",
+      "name": "entity-picker.module.css",
+      "summary": "Estilos do modal de seleção de entidade (`EntityPickerDialog`), desenhado como folha que sobe do pé da tela na largura do app. Como é montado no `<body>` fora do shell, redefine localmente os apelidos de token (`--ink`, `--muted`, `--line`, `--soft`) e o anel de foco, além de trazer busca, lista de resultados e rodapé.",
+      "tags": ["css-module", "estilos", "modal", "bottom-sheet", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/entity-picker.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/edit/pickers.module.css",
+      "type": "file",
+      "name": "pickers.module.css",
+      "summary": "Estilos do calendário e das colunas de hora que abrem sob os campos de data e hora na edição. Projetado para viver dentro do painel flutuante de `popover.module.css`, reaproveitando os apelidos de token e o anel de foco definidos lá, com grade semanal de 7 colunas e indicador de \"hoje\" em aro.",
+      "tags": ["css-module", "estilos", "calendario", "seletor-de-hora", "design-tokens"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/edit/pickers.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/edit/popover.module.css",
+      "type": "file",
+      "name": "popover.module.css",
+      "summary": "Estilos do painel flutuante dos campos de edição (lista de escolha, calendário, hora), montado no `<body>` fora do shell e por isso com apelidos de token e anel de foco próprios. Define a camada com scrim, o painel medido que só aparece quando pronto (`data-ready`) e a variante de folha inferior (`data-sheet`) para telas pequenas.",
+      "tags": ["css-module", "estilos", "popover", "overlay", "design-tokens"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/popover.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/edit/task-create-actions.module.css",
+      "type": "file",
+      "name": "task-create-actions.module.css",
+      "summary": "Estilos do rodapé do modal de seleção de tarefas (`TaskCreateActions`), com as ações de criar a tarefa nova a partir do texto da busca, à mão ou pelo Hermes. Herda os apelidos de token do `.overlay` do modal e traz ícone, rótulo truncado, dica e spinner de carregamento.",
+      "tags": ["css-module", "estilos", "modal", "acoes", "design-tokens"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/edit/task-create-actions.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/edit/edit.module.css",
+      "target": "file:apps/web/src/components/edit/popover.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.module.css",
+      "target": "file:apps/web/src/components/edit/popover.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-create-actions.module.css",
+      "target": "file:apps/web/src/components/edit/entity-picker.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

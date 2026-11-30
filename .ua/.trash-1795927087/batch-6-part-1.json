@@ -1,0 +1,654 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "type": "file",
+      "name": "ExecutionDrawerModel.kt",
+      "summary": "Modelo puro que converte as execuções em andamento (TaskCard) nas linhas do drawer de execução, definindo tiers, passo exibido, contagem e rótulos de expandir/recolher, sem depender de Compose.",
+      "tags": [
+        "ui-model",
+        "drawer",
+        "presentation-logic",
+        "tasks",
+        "compose"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:executionDrawerModel",
+      "type": "function",
+      "name": "executionDrawerModel",
+      "summary": "Monta o modelo do drawer a partir das execuções, calculando total, linhas visíveis, tiers e rótulos de alternância.",
+      "tags": [
+        "ui-model",
+        "drawer",
+        "derivation"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 54,
+        "end": 73
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:executionDrawerShown",
+      "type": "function",
+      "name": "executionDrawerShown",
+      "summary": "Decide se o drawer de execução deve aparecer, considerando a aba atual, a existência de execuções, o chat aberto e o menu aberto.",
+      "tags": [
+        "drawer",
+        "visibility",
+        "derivation"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 88,
+        "end": 93
+      }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:ExecutionDrawerModel",
+      "type": "class",
+      "name": "ExecutionDrawerModel",
+      "summary": "Estrutura imutável com o estado pronto para render do drawer: modo, total, linhas, rótulos e alvo do toggle.",
+      "tags": [
+        "ui-model",
+        "drawer",
+        "immutable-state"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 51
+      }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:ExecutionRowModel",
+      "type": "class",
+      "name": "ExecutionRowModel",
+      "summary": "Representa uma linha do drawer de execução com o card da tarefa, o tier, o passo e a visibilidade.",
+      "tags": [
+        "ui-model",
+        "drawer",
+        "row"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 11,
+        "end": 20
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "type": "file",
+      "name": "ExecutionDrawerMotion.kt",
+      "summary": "Centraliza as transições animadas do drawer de execução (altura, fade e deslizamento das linhas, fade do cabeçalho), respeitando a preferência de movimento reduzido e os tempos compartilhados de Motion.",
+      "tags": [
+        "animation",
+        "motion",
+        "drawer",
+        "compose",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt:ExecutionDrawerMotion",
+      "type": "class",
+      "name": "ExecutionDrawerMotion",
+      "summary": "Agrupa durações, easings e stagger das animações do drawer, usados pelas linhas e pelo cabeçalho.",
+      "tags": [
+        "animation",
+        "motion",
+        "spec"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 16,
+        "end": 76
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt:rowSlide",
+      "type": "function",
+      "name": "rowSlide",
+      "summary": "Calcula a animação de deslizamento de uma linha, com atraso escalonado e snap quando o movimento está reduzido.",
+      "tags": [
+        "animation",
+        "row",
+        "motion"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 57,
+        "end": 68
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "type": "file",
+      "name": "ExecutionDrawerViewModel.kt",
+      "summary": "ViewModel do drawer de execução: mantém o estado das execuções do usuário, reage à entrada em primeiro plano e liga ou desliga o polling conforme existam tarefas em execução.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "polling",
+        "drawer",
+        "tasks"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt:ExecutionDrawerViewModel",
+      "type": "class",
+      "name": "ExecutionDrawerViewModel",
+      "summary": "Controla o estado do drawer, o modo selecionado e a sincronização do polling de execuções.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "polling"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 46,
+        "end": 111
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt:refresh",
+      "type": "function",
+      "name": "refresh",
+      "summary": "Busca as tarefas em execução do usuário, atualiza o estado do drawer e reajusta o polling.",
+      "tags": [
+        "data-loading",
+        "polling",
+        "state-update"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 98,
+        "end": 110
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "type": "file",
+      "name": "SectionMenu.kt",
+      "summary": "Implementa o menu de opções da barra inferior no Android: cabeçalho com contagem, listas de filtros, campo de busca, painel de configurações e os componentes visuais reutilizados pelo menu.",
+      "tags": [
+        "component",
+        "compose",
+        "bottom-bar",
+        "menu",
+        "search"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:SectionMenuBody",
+      "type": "function",
+      "name": "SectionMenuBody",
+      "summary": "Corpo do menu de seção: cabeçalho, alternância entre listas e configurações, busca com debounce e fechamento após escolher um item.",
+      "tags": [
+        "component",
+        "menu",
+        "search"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 114,
+        "end": 179
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:ListsPane",
+      "type": "function",
+      "name": "ListsPane",
+      "summary": "Renderiza o painel de listas e modos do menu, incluindo a busca e a ação de limpar filtros.",
+      "tags": [
+        "component",
+        "menu",
+        "filters"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 280,
+        "end": 326
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:MenuItem",
+      "type": "function",
+      "name": "MenuItem",
+      "summary": "Item de menu com ícone, nome, descrição, contagem, ponto de modo e estado selecionado.",
+      "tags": [
+        "component",
+        "menu-item",
+        "accessibility"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 353,
+        "end": 416
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:SearchField",
+      "type": "function",
+      "name": "SearchField",
+      "summary": "Campo de busca do menu, com submit pelo teclado e placeholder quando vazio.",
+      "tags": [
+        "component",
+        "search",
+        "input"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 418,
+        "end": 466
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:ChoiceSetting",
+      "type": "function",
+      "name": "ChoiceSetting",
+      "summary": "Renderiza uma configuração de escolha segmentada no painel de ajustes do menu.",
+      "tags": [
+        "component",
+        "settings",
+        "segmented"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 522,
+        "end": 558
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "type": "file",
+      "name": "SectionMenuModel.kt",
+      "summary": "Define o contrato que cada tela publica para o menu de seção (contagem, listas, busca e configurações) e o registro em memória que liga a aba ao modelo, com o efeito Compose de publicação.",
+      "tags": [
+        "ui-model",
+        "contract",
+        "registry",
+        "compose",
+        "bottom-bar"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:SectionMenuModel",
+      "type": "class",
+      "name": "SectionMenuModel",
+      "summary": "Contrato publicado pela tela com contagem, listas, busca, configurações e ação de limpar filtros.",
+      "tags": [
+        "ui-model",
+        "contract",
+        "menu"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 16,
+        "end": 26
+      }
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:SectionMenus",
+      "type": "class",
+      "name": "SectionMenus",
+      "summary": "Registro em memória que guarda o modelo do menu por aba e permite publicar, consultar e retirar.",
+      "tags": [
+        "registry",
+        "state-management",
+        "menu"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 75,
+        "end": 90
+      }
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:PublishSectionMenu",
+      "type": "function",
+      "name": "PublishSectionMenu",
+      "summary": "Efeito Compose que publica o modelo da tela no registro enquanto ela está em composição.",
+      "tags": [
+        "compose",
+        "effect",
+        "registry"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 95,
+        "end": 103
+      }
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "type": "file",
+      "name": "SectionMenuViewModel.kt",
+      "summary": "ViewModel mínimo que expõe e altera o modo de visualização da seção atual, alimentando o menu quando não há modelo da tela.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "view-mode",
+        "compose"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt:SectionMenuViewModel",
+      "type": "class",
+      "name": "SectionMenuViewModel",
+      "summary": "Guarda o modo de visualização corrente e aplica a troca escolhida no menu.",
+      "tags": [
+        "viewmodel",
+        "state-management",
+        "view-mode"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 15,
+        "end": 26
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:executionDrawerModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:executionDrawerShown",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:ExecutionDrawerModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:ExecutionRowModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt:ExecutionDrawerMotion",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt:rowSlide",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt:ExecutionDrawerViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt:refresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:SectionMenuBody",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:ListsPane",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:MenuItem",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:SearchField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:ChoiceSetting",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:SectionMenuModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:SectionMenus",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:PublishSectionMenu",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt:SectionMenuViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:executionDrawerModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:executionDrawerShown",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:ExecutionDrawerModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt:ExecutionRowModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt:ExecutionDrawerMotion",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt:rowSlide",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt:ExecutionDrawerViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt:SectionMenuBody",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:SectionMenuModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:SectionMenus",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt:PublishSectionMenu",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt:SectionMenuViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerMotion.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/polling/PollingLoop.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/RequestStarted.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/ExecutionDrawerViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/Motion.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/executor/ViewMode.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenu.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/shell/SectionMenuModel.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

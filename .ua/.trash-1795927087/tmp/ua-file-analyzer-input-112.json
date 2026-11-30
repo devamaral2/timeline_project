@@ -1,0 +1,105 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "docs/runbook/ai-jobs.md",
+      "language": "markdown",
+      "sizeLines": 209,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/ai-memory-vps.md",
+      "language": "markdown",
+      "sizeLines": 614,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/auth-bootstrap.md",
+      "language": "markdown",
+      "sizeLines": 76,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/auth-database.md",
+      "language": "markdown",
+      "sizeLines": 75,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/configuracao-agente.md",
+      "language": "markdown",
+      "sizeLines": 54,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/confirmar-roteamento-cloudflare-auth-api.md",
+      "language": "markdown",
+      "sizeLines": 977,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/deploy-inicial-cicd.md",
+      "language": "markdown",
+      "sizeLines": 388,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/deploy-k3s.md",
+      "language": "markdown",
+      "sizeLines": 1440,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/hermes-vps.md",
+      "language": "markdown",
+      "sizeLines": 533,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/hermes.md",
+      "language": "markdown",
+      "sizeLines": 512,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/mobile-local-development.md",
+      "language": "markdown",
+      "sizeLines": 1075,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/mobile-rewrite.md",
+      "language": "markdown",
+      "sizeLines": 548,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/onepassword.md",
+      "language": "markdown",
+      "sizeLines": 80,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/runbook/transcricao-youtube-producao.md",
+      "language": "markdown",
+      "sizeLines": 672,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "docs/runbook/ai-jobs.md": [],
+    "docs/runbook/ai-memory-vps.md": [],
+    "docs/runbook/auth-bootstrap.md": [],
+    "docs/runbook/auth-database.md": [],
+    "docs/runbook/configuracao-agente.md": [],
+    "docs/runbook/confirmar-roteamento-cloudflare-auth-api.md": [],
+    "docs/runbook/deploy-inicial-cicd.md": [],
+    "docs/runbook/deploy-k3s.md": [],
+    "docs/runbook/hermes-vps.md": [],
+    "docs/runbook/hermes.md": [],
+    "docs/runbook/mobile-local-development.md": [],
+    "docs/runbook/mobile-rewrite.md": [],
+    "docs/runbook/onepassword.md": [],
+    "docs/runbook/transcricao-youtube-producao.md": []
+  }
+}

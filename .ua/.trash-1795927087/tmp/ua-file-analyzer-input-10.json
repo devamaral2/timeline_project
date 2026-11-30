@@ -1,0 +1,395 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 85,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "language": "typescript",
+      "sizeLines": 116,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/request-actor.test.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/request-actor.ts",
+      "language": "typescript",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/secret-token.ts",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "language": "typescript",
+      "sizeLines": 100,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/super-admin-authorization.test.ts",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/auth-core/security/super-admin-authorization.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/bootstrap/signing-key-startup.test.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/bootstrap/signing-key-startup.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cleanup/cleanup-auth-data.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 155,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cleanup/cleanup-auth-data.ts",
+      "language": "typescript",
+      "sizeLines": 84,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/bootstrap-admin.cli.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/cleanup-auth-data.cli.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/create-admin.cli.ts",
+      "language": "typescript",
+      "sizeLines": 97,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/device-key.cli.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/device-key.test.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/device-key.ts",
+      "language": "typescript",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/rotate-signing-key.cli.ts",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/update-password.cli.ts",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/update-password.test.ts",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/cli/update-password.ts",
+      "language": "typescript",
+      "sizeLines": 49,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/common/clock.ts",
+      "language": "typescript",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/common/errors.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/common/logger.ts",
+      "language": "typescript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/common/request-context.test.ts",
+      "language": "typescript",
+      "sizeLines": 42,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/common/request-context.ts",
+      "language": "typescript",
+      "sizeLines": 42,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/common/secret-generator.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/composition-root.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/composition-root.ts",
+      "language": "typescript",
+      "sizeLines": 237,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/config/env.test.ts",
+      "language": "typescript",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/auth/src/config/env.ts",
+      "language": "typescript",
+      "sizeLines": 130,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/auth/src/auth-core/security/postgres-signing-key.repository.integration.test.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/config/security-policy.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/crypto/jwk.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/request-actor.test.ts": [
+      "apps/auth/src/auth-core/security/request-actor.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/request-actor.ts": [
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/secret-token.ts": [],
+    "apps/auth/src/auth-core/security/signing-key.service.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/auth-core/security/jwt.ts",
+      "apps/auth/src/auth-core/security/key-encryption.ts",
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/domain/crypto/jwk.ts",
+      "apps/auth/src/domain/crypto/signing-key.ts"
+    ],
+    "apps/auth/src/auth-core/security/super-admin-authorization.test.ts": [
+      "apps/auth/src/auth-core/security/super-admin-authorization.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/domain/rbac/permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/auth-core/security/super-admin-authorization.ts": [
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/common/errors.ts",
+      "apps/auth/src/domain/rbac/resolve-user-permissions.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/bootstrap/signing-key-startup.test.ts": [
+      "apps/auth/src/bootstrap/signing-key-startup.ts",
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/bootstrap/signing-key-startup.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/cleanup/cleanup-auth-data.integration.test.ts": [
+      "apps/auth/src/cleanup/cleanup-auth-data.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/cleanup/cleanup-auth-data.ts": [
+      "apps/auth/src/audit/audit-event.ts",
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/cli/bootstrap-admin.cli.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/invites/invite.ts",
+      "apps/auth/src/features/bootstrap-admin/bootstrap-admin.usecase.ts"
+    ],
+    "apps/auth/src/cli/cleanup-auth-data.cli.ts": [
+      "apps/auth/src/cleanup/cleanup-auth-data.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/cli/create-admin.cli.ts": [
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "apps/auth/src/auth-core/password/prepare-password.ts",
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/cli/device-key.cli.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/cli/device-key.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/features/device-keys/usecases/issue-device-key.usecase.ts",
+      "apps/auth/src/features/device-keys/usecases/revoke-device-key.usecase.ts"
+    ],
+    "apps/auth/src/cli/device-key.test.ts": [
+      "apps/auth/src/cli/device-key.ts"
+    ],
+    "apps/auth/src/cli/device-key.ts": [],
+    "apps/auth/src/cli/rotate-signing-key.cli.ts": [
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/cli/update-password.cli.ts": [
+      "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "apps/auth/src/auth-core/password/prepare-password.ts",
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/cli/update-password.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/cli/update-password.test.ts": [
+      "apps/auth/src/cli/update-password.ts",
+      "apps/auth/src/db/client.ts"
+    ],
+    "apps/auth/src/cli/update-password.ts": [
+      "apps/auth/src/audit/postgres-audit-log.ts",
+      "apps/auth/src/common/request-context.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/domain/users/user.ts"
+    ],
+    "apps/auth/src/common/clock.ts": [],
+    "apps/auth/src/common/errors.ts": [],
+    "apps/auth/src/common/logger.ts": [],
+    "apps/auth/src/common/request-context.test.ts": [
+      "apps/auth/src/common/request-context.ts"
+    ],
+    "apps/auth/src/common/request-context.ts": [],
+    "apps/auth/src/common/secret-generator.ts": [],
+    "apps/auth/src/composition-root.integration.test.ts": [
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/composition-root.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/testing/sqlite-test-database.ts"
+    ],
+    "apps/auth/src/composition-root.ts": [
+      "apps/auth/src/auth-core/password/http-pwned-passwords.gateway.ts",
+      "apps/auth/src/auth-core/password/prepare-password.ts",
+      "apps/auth/src/auth-core/password/pwned-passwords.gateway.ts",
+      "apps/auth/src/auth-core/password/scrypt-password-hasher.ts",
+      "apps/auth/src/auth-core/persistence/postgres-device-key.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-invite.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-rbac.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-session.repository.ts",
+      "apps/auth/src/auth-core/persistence/postgres-user.repository.ts",
+      "apps/auth/src/auth-core/security/authorization.service.ts",
+      "apps/auth/src/auth-core/security/postgres-signing-key.repository.ts",
+      "apps/auth/src/auth-core/security/signing-key.service.ts",
+      "apps/auth/src/bootstrap/signing-key-startup.ts",
+      "apps/auth/src/common/clock.ts",
+      "apps/auth/src/common/logger.ts",
+      "apps/auth/src/common/secret-generator.ts",
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/db/client.ts",
+      "apps/auth/src/features/accept-invite/usecases/accept-invite.usecase.ts",
+      "apps/auth/src/features/create-invite/usecases/create-invite.usecase.ts",
+      "apps/auth/src/features/current-user/usecases/current-user.usecase.ts",
+      "apps/auth/src/features/device-keys/usecases/authenticate-device-key.usecase.ts",
+      "apps/auth/src/features/inspect-invite/usecases/inspect-invite.usecase.ts",
+      "apps/auth/src/features/login-with-password/postgres-login.repository.ts",
+      "apps/auth/src/features/login-with-password/services/login-credential-checker.ts",
+      "apps/auth/src/features/login-with-password/services/rate-limit/postgres-rate-limiter.ts",
+      "apps/auth/src/features/login-with-password/usecases/login-with-password.usecase.ts",
+      "apps/auth/src/features/logout-all/usecases/logout-all.usecase.ts",
+      "apps/auth/src/features/logout/usecases/logout.usecase.ts",
+      "apps/auth/src/features/refresh-token/usecases/refresh-token.usecase.ts",
+      "apps/auth/src/http/api-proxy/api-upgrade-proxy.ts",
+      "apps/auth/src/server/auth-server.ts",
+      "apps/auth/src/server/routes.ts"
+    ],
+    "apps/auth/src/config/env.test.ts": [
+      "apps/auth/src/config/env.ts",
+      "apps/auth/src/config/load-env.ts"
+    ],
+    "apps/auth/src/config/env.ts": []
+  }
+}

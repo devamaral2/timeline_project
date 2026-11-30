@@ -1,0 +1,73 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "packages/sqlite/src/columns.ts",
+      "language": "typescript",
+      "sizeLines": 205,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/database.ts",
+      "language": "typescript",
+      "sizeLines": 263,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/migrate.ts",
+      "language": "typescript",
+      "sizeLines": 123,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/node-sqlite.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/open.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/sql.ts",
+      "language": "typescript",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/sqlite/src/sqlite.test.ts",
+      "language": "typescript",
+      "sizeLines": 203,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "packages/sqlite/src/columns.ts": [
+      "packages/sqlite/src/sql.ts"
+    ],
+    "packages/sqlite/src/database.ts": [
+      "packages/sqlite/src/columns.ts",
+      "packages/sqlite/src/node-sqlite.ts",
+      "packages/sqlite/src/sql.ts"
+    ],
+    "packages/sqlite/src/migrate.ts": [
+      "packages/sqlite/src/node-sqlite.ts"
+    ],
+    "packages/sqlite/src/node-sqlite.ts": [],
+    "packages/sqlite/src/open.ts": [
+      "packages/sqlite/src/database.ts",
+      "packages/sqlite/src/migrate.ts"
+    ],
+    "packages/sqlite/src/sql.ts": [],
+    "packages/sqlite/src/sqlite.test.ts": [
+      "packages/sqlite/src/columns.ts",
+      "packages/sqlite/src/database.ts",
+      "packages/sqlite/src/migrate.ts",
+      "packages/sqlite/src/node-sqlite.ts",
+      "packages/sqlite/src/sql.ts"
+    ]
+  }
+}

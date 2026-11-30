@@ -1,0 +1,70 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": ".agents/docs/ai-dialog/adr-001-routing.md",
+      "language": "markdown",
+      "sizeLines": 27,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/adr-002-pipeline-rapido.md",
+      "language": "markdown",
+      "sizeLines": 70,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/adr-003-rota-por-processo.md",
+      "language": "markdown",
+      "sizeLines": 74,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/adr-004-hermes-automacoes.md",
+      "language": "markdown",
+      "sizeLines": 51,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/day-context.sql",
+      "language": "sql",
+      "sizeLines": 114,
+      "fileCategory": "data"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/glossary.md",
+      "language": "markdown",
+      "sizeLines": 30,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/implementation-status.md",
+      "language": "markdown",
+      "sizeLines": 94,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/refactor-plan.md",
+      "language": "markdown",
+      "sizeLines": 82,
+      "fileCategory": "docs"
+    },
+    {
+      "path": ".agents/docs/ai-dialog/turn-trace-queries.sql",
+      "language": "sql",
+      "sizeLines": 49,
+      "fileCategory": "data"
+    }
+  ],
+  "batchImportData": {
+    ".agents/docs/ai-dialog/adr-001-routing.md": [],
+    ".agents/docs/ai-dialog/adr-002-pipeline-rapido.md": [],
+    ".agents/docs/ai-dialog/adr-003-rota-por-processo.md": [],
+    ".agents/docs/ai-dialog/adr-004-hermes-automacoes.md": [],
+    ".agents/docs/ai-dialog/day-context.sql": [],
+    ".agents/docs/ai-dialog/glossary.md": [],
+    ".agents/docs/ai-dialog/implementation-status.md": [],
+    ".agents/docs/ai-dialog/refactor-plan.md": [],
+    ".agents/docs/ai-dialog/turn-trace-queries.sql": []
+  }
+}

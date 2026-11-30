@@ -1,0 +1,382 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "language": "typescript",
+      "sizeLines": 189,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "language": "typescript",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 445,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 568,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 627,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 515,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 456,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 800,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/task-cards.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 399,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/task-situation.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 95,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/integration/tasks.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 539,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "language": "typescript",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "language": "typescript",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts",
+      "language": "typescript",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/projects/sqlite-project.repository.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/recurrences/mappers/occurrence-columns.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/recurrences/mappers/recurrence-row.mapper.ts",
+      "language": "typescript",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "language": "typescript",
+      "sizeLines": 232,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts",
+      "language": "typescript",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "language": "typescript",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts",
+      "language": "typescript",
+      "sizeLines": 133,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts",
+      "language": "typescript",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "language": "typescript",
+      "sizeLines": 104,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts",
+      "language": "typescript",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/infrastructure/persistence/database/schema/sets.ts": [],
+    "apps/api/src/infrastructure/persistence/database/tables.ts": [
+      "apps/api/src/domain/sets.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts": [
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts": [
+      "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/jobs/job-context.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/jobs/job-context.ts",
+      "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts": [
+      "apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts",
+      "apps/api/src/infrastructure/persistence/projects/sqlite-project.repository.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/task-cards.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/task-situation.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/features/set-task-situation/set-task-situation.usecase.ts",
+      "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/integration/tasks.integration.test.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts": [
+      "apps/api/src/infrastructure/jobs/job-context.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/projects/resolve-project.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/shared/tx.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "apps/api/src/infrastructure/persistence/shared/tx.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/projects/sqlite-project.repository.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "apps/api/src/infrastructure/persistence/shared/tx.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/recurrences/mappers/occurrence-columns.ts": [
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/recurrences/mappers/recurrence-row.mapper.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/domain/ports.ts",
+      "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "apps/api/src/infrastructure/persistence/recurrences/mappers/recurrence-row.mapper.ts",
+      "apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/agent-status-sql.integration.test.ts": [
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts": [
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/infrastructure/persistence/database/schema/sets.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/request-rows.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "apps/api/src/infrastructure/persistence/shared/tx.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/request-store/request-close.ts": [
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/infrastructure/jobs/job-context.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-titles.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/request-store/request-dispatch.ts": [
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/sets.ts",
+      "apps/api/src/infrastructure/jobs/job-context.ts",
+      "apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/requests/agent-status-sql.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts": [
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/database/tables.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts"
+    ],
+    "apps/api/src/infrastructure/persistence/requests/request-store/request-reads.ts": [
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-entities.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-entries.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-records.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts"
+    ]
+  }
+}

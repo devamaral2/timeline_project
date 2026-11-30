@@ -1,0 +1,906 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "type": "file",
+      "name": "AssistantPanel.kt",
+      "summary": "Painel do assistente no celular (canvas \"Painel do assistente — opções\", modelo B): folha na base da tela com robô e estado do pedido, o que a pessoa disse, a resposta, um cartão por registro criado ou alterado e o campo em pílula que envia no silêncio.",
+      "tags": [
+        "compose-ui",
+        "assistant",
+        "bottom-sheet",
+        "voice"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanel",
+      "type": "function",
+      "name": "AssistantPanel",
+      "summary": "Monta o painel a partir do chat, ligando a escuta ao abrir, o envio no silêncio, os registros e a navegação.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "assistant"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        121,
+        175
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:panelAnswer",
+      "type": "function",
+      "name": "panelAnswer",
+      "summary": "Extrai do último turno o que o painel mostra: fala do assistente ou, num pedido por passos já terminado, o texto e os registros.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "assistant"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        99,
+        113
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanelActions",
+      "type": "class",
+      "name": "AssistantPanelActions",
+      "summary": "Ações que o painel pede a quem o hospeda: texto, pedido, voz e destino.",
+      "tags": [
+        "data-model",
+        "compose-ui",
+        "assistant"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        178,
+        187
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanelContent",
+      "type": "function",
+      "name": "AssistantPanelContent",
+      "summary": "Desenho do painel só com o estado: sombra, folha, topo, miolo e campo.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "assistant"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        190,
+        274
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "type": "file",
+      "name": "AssistantRecordsViewModel.kt",
+      "summary": "ViewModel que lê as tarefas criadas ou alteradas pela resposta do assistente para o cartão do painel: o tipo e o horário vêm da própria tarefa, e a que não dá para ler fica de fora com só o nome no cartão.",
+      "tags": [
+        "viewmodel",
+        "assistant",
+        "records",
+        "resilience"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt:AssistantRecordsViewModel",
+      "type": "class",
+      "name": "AssistantRecordsViewModel",
+      "summary": "Lê cada registro citado na resposta e expõe os cartões prontos, ignorando o que falhou na leitura.",
+      "tags": [
+        "data-model",
+        "viewmodel",
+        "assistant"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        22,
+        46
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "type": "file",
+      "name": "LoginScreen.kt",
+      "summary": "Tela de entrar do celular, espelho da do web: assinatura em serifa, rótulo mono em maiúsculas, campo de 56dp com borda que ganha o verde da marca no foco e botão de envio.",
+      "tags": [
+        "compose-ui",
+        "auth",
+        "login",
+        "form"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt:LoginScreen",
+      "type": "function",
+      "name": "LoginScreen",
+      "summary": "Entrada da tela de login: pega o LoginViewModel do Hilt e repassa estado e ações ao conteúdo.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "auth"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        50,
+        59
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt:LoginContent",
+      "type": "function",
+      "name": "LoginContent",
+      "summary": "Formulário de entrar com assinatura, campos e botão, reagindo ao estado do ViewModel.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "auth"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        62,
+        128
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt",
+      "type": "file",
+      "name": "AgentTraceView.kt",
+      "summary": "Aba 'Processo' do chat: por pedido, a linha do tempo em raias e a lista do que a IA pensou, que agentes e ferramentas usou e quanto levou, ao vivo e depois como registro. Todo texto vem do servidor e é mostrado como texto.",
+      "tags": [
+        "compose-ui",
+        "chat",
+        "trace",
+        "timeline"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt:AgentTraceView",
+      "type": "function",
+      "name": "AgentTraceView",
+      "summary": "Lista os turnos do pedido com linha do tempo e passos expansíveis, ou o aviso de processo vazio.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        85,
+        116
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt",
+      "type": "file",
+      "name": "ChatCommandHandlers.kt",
+      "summary": "Registro dos comandos '/' do chat que têm tela: cada ticket que entrega uma tela acrescenta a sua entrada no AppNavHost e o chat passa a mostrá-la sem outra mudança; o texto depois do comando chega como argumento.",
+      "tags": [
+        "chat",
+        "commands",
+        "navigation",
+        "registry"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt:ChatCommandHandlers",
+      "type": "class",
+      "name": "ChatCommandHandlers",
+      "summary": "Mapa dos comandos com tela, usado pelo chat para listar atalhos e executar o comando escolhido.",
+      "tags": [
+        "data-model",
+        "chat",
+        "commands"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        11,
+        24
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "type": "file",
+      "name": "ChatConversations.kt",
+      "summary": "Dono da conversa que o chat mostra: abrir uma que já existe (o detalhe da tarefa, a faixa \"Em andamento\"), começar outra (o \"+\"), dizer qual é o modelo dela e recuperar ao abrir o chat as conversas que ainda rodam, deixando a anterior seguir por trás.",
+      "tags": [
+        "chat",
+        "conversation",
+        "state-holder",
+        "recovery"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt:ChatConversations",
+      "type": "class",
+      "name": "ChatConversations",
+      "summary": "Orquestra a conversa exibida: abrir conversa existente, iniciar outra, corrigir o modelo e retomar pelo polling as que continuam rodando.",
+      "tags": [
+        "data-model",
+        "chat",
+        "conversation"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        31,
+        302
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "type": "file",
+      "name": "ChatFollower.kt",
+      "summary": "Acompanha um pedido até o fim: relê a cada intervalo de ChatPolling, mostra o estado na caixa de processo e no rastro e fecha com resposta ou erro; também vigia por trás as conversas que a tela deixou.",
+      "tags": [
+        "chat",
+        "polling",
+        "follow-up",
+        "background"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt:ChatFollower",
+      "type": "class",
+      "name": "ChatFollower",
+      "summary": "Segue o pedido pelo polling, aplica cada leitura no estado, fecha com resposta ou falha, cancela e observa em segundo plano o que a tela abandonou.",
+      "tags": [
+        "data-model",
+        "chat",
+        "polling"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        26,
+        297
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt",
+      "type": "file",
+      "name": "ChatIcons.kt",
+      "summary": "Ícones do chat, os mesmos SVG lucide do web na grade de 24: tentar de novo, seta, copiar, sino, ajustes e os do rastro (roteamento, pensamento, mensagem, resposta).",
+      "tags": [
+        "icons",
+        "chat",
+        "design-system"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt:ChatIcons",
+      "type": "class",
+      "name": "ChatIcons",
+      "summary": "Objeto com os traçados dos ícones do chat, copiados do lucide na grade de 24.",
+      "tags": [
+        "data-model",
+        "icons",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        7,
+        41
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "type": "file",
+      "name": "ChatMessages.kt",
+      "summary": "Peças da conversa: bolha da pessoa com a linha da hora, círculo do passo em andamento, bolha de erro com 'Tentar de novo', prévia de cada registro tocado pela resposta e o texto do pedido por passos.",
+      "tags": [
+        "compose-ui",
+        "chat",
+        "message-bubble",
+        "error-state"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:ChatEntityLinks",
+      "type": "class",
+      "name": "ChatEntityLinks",
+      "summary": "Destino de cada tipo de registro tocado pela resposta; null quando a tela ainda não existe e a linha vira texto.",
+      "tags": [
+        "data-model",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:UserBubble",
+      "type": "function",
+      "name": "UserBubble",
+      "summary": "Bolha de quem escreve: faixa de largura inteira sobre o fundo secundário, com a hora acima do texto quando há meta.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        93,
+        121
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:ErrorBubble",
+      "type": "function",
+      "name": "ErrorBubble",
+      "summary": "Bolha do pedido que não deu certo: o motivo e, se houver texto, 'Tentar de novo' sem perdê-lo.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        136,
+        168
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "type": "file",
+      "name": "ChatScreen.kt",
+      "summary": "Chat com o agente ocupando a tela toda acima da barra inferior: topo com o '+' e o nome de quem responde, as abas 'Conversa' e 'Processo', a tela inicial com atalhos e comandos '/', a conversa e o campo com microfone e envio.",
+      "tags": [
+        "compose-ui",
+        "chat",
+        "screen",
+        "navigation"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt"
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatOverlay",
+      "type": "function",
+      "name": "ChatOverlay",
+      "summary": "Chat em tela cheia acima da barra inferior, ligando comandos, atalhos da tela inicial e o lugar da voz ao lado do campo.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        98,
+        147
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatScreen",
+      "type": "function",
+      "name": "ChatScreen",
+      "summary": "Corpo do chat: topo, abas Conversa e Processo com a contagem de passos, tela inicial e a conversa em si.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        149,
+        281
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatField",
+      "type": "function",
+      "name": "ChatField",
+      "summary": "Campo de escrita do chat em pílula, com o microfone, o envio e o respiro do teclado aberto.",
+      "tags": [
+        "function",
+        "compose-ui",
+        "chat"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        565,
+        629
+      ]
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "type": "file",
+      "name": "ChatSender.kt",
+      "summary": "Envio de uma mensagem no chat: decide se ela é comando, link de vídeo ou pedido (rota por passos, Hermes ou modelo), abre o pedido na API, conduz transcrição e agente e faz 'Tentar de novo' do que falhou; /model troca o modo do campo.",
+      "tags": [
+        "chat",
+        "sending",
+        "request-routing",
+        "transcription"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt:ChatSender",
+      "type": "class",
+      "name": "ChatSender",
+      "summary": "Interpreta e envia a mensagem: comando, link de vídeo ou pedido, com transcrição, acompanhamento do agente, escolha de modelo e retry.",
+      "tags": [
+        "data-model",
+        "chat",
+        "sending"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        36,
+        335
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt:runAgent",
+      "type": "function",
+      "name": "runAgent",
+      "summary": "Abre o pedido de agente, acompanha os passos e fecha a mensagem com resposta, erro ou cancelamento.",
+      "tags": [
+        "function",
+        "chat",
+        "sending"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        188,
+        253
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:panelAnswer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanelActions",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanelActions",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanelContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt:AssistantPanelContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt:AssistantRecordsViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt:AssistantRecordsViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt:LoginScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt:LoginScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt:LoginContent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginScreen.kt:LoginContent",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt:AgentTraceView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt:ChatCommandHandlers",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatCommandHandlers.kt:ChatCommandHandlers",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt:ChatConversations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt:ChatFollower",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt:ChatIcons",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt:ChatIcons",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:ChatEntityLinks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:ChatEntityLinks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:UserBubble",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt:ErrorBubble",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatOverlay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatOverlay",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatScreen",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatScreen",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt:ChatField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt:ChatSender",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt:runAgent",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatViewModel.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantPanel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/HermesBot.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskCard.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/AgentTraceView.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDetailRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatPolling.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatMessages.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/AgentRequest.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/BraidIcons.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/core/designsystem/SvgIcon.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatScreen.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskSituation.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/chat/ChatRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/ModelSelection.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/AppClock.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionRepository.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatSender.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/transcription/TranscriptionText.kt",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatConversations.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatFollower.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModel.kt",
+      "target": "file:apps/mobile/app/src/test/java/app/braid/mobile/ui/assistant/AssistantRecordsViewModelTest.kt",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -42,7 +42,7 @@ type ViewMode = "list" | "day";
 /** Onde a escolha "mostrar o tempo livre" fica guardada, por navegador. */
 const FREE_TIME_STORAGE_KEY = "braid-agenda-free-time";
 
-/** Aviso quando a troca de status de uma tarefa de referência não é gravada. A revisão velha recarrega a agenda. */
+/** Aviso quando a troca de status de uma tarefa não é gravada. A revisão velha recarrega a agenda. */
 const STALE_STATUS_MESSAGE = "Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira e tente de novo.";
 const FAILED_STATUS_MESSAGE = "Não foi possível trocar o status. Tente novamente.";
 
@@ -85,7 +85,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   // Quem puxou a tela para recarregar espera aqui o fim da leitura que pediu.
   const pullDone = useRef<(() => void) | null>(null);
   const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
-  // A tarefa de referência cujo ponto azul foi tocado, e o aviso da última troca que falhou.
+  // A tarefa de pessoa cujo glifo foi tocado, e o aviso da última troca que falhou.
   const [statusCard, setStatusCard] = useState<TaskCardDto | null>(null);
   const [statusAnchor, setStatusAnchor] = useState<HTMLElement | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -126,17 +126,19 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     } catch {}
   }, []);
 
-  /** Só tarefa de referência (sem status) abre a escolha; o de pessoa com status segue sem ação aqui. */
+  /** O glifo de qualquer tarefa de pessoa abre a escolha de status, com ou sem status; a de agente não muda status. */
   function openStatusPicker(card: TaskCardDto, anchor: HTMLElement) {
-    if (card.status !== undefined) return;
+    if (card.actor !== "human") return;
     setStatusAnchor(anchor);
     setStatusCard(card);
   }
 
   /** Grava o status com a revisão que a agenda leu. Revisão velha avisa e recarrega; o recarregamento traz a linha nova. */
-  async function changeReferenceStatus(card: TaskCardDto, status: HumanTaskStatus) {
+  async function changeStatus(card: TaskCardDto, status: HumanTaskStatus) {
     setStatusCard(null);
     setStatusNote(null);
+    // Escolher o status que a tarefa já tem só fecha a escolha.
+    if (status === card.status) return;
     try {
       await updateTask(card.id, statusPatch(card, status, new Date()));
       window.dispatchEvent(new Event(agendaRefreshEvent));
@@ -485,7 +487,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
         <TaskStatusPicker
           card={statusCard}
           anchor={statusAnchor}
-          onPick={(status) => void changeReferenceStatus(statusCard, status)}
+          onPick={(status) => void changeStatus(statusCard, status)}
           onClose={() => setStatusCard(null)}
         />
       ) : null}

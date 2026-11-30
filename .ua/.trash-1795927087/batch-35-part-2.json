@@ -1,0 +1,817 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "type": "file",
+      "name": "request-edit-worker.ts",
+      "summary": "Executa a etapa de edição de várias entidades de uma vez, aplicando as alterações do agente e gravando o lote.",
+      "tags": [
+        "worker",
+        "entity-edits",
+        "batch-writer",
+        "agent"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-edit-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "type": "file",
+      "name": "request-entity-changes.ts",
+      "summary": "Traduz a saída do agente de escrita em operações de domínio: cria tarefas, artefatos e séries e aplica edições em entidades existentes.",
+      "tags": [
+        "domain-operations",
+        "staging",
+        "artifact",
+        "recurrence"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "type": "file",
+      "name": "request-entity-worker.test.ts",
+      "summary": "Cobertura ampla do agente de escrita: criação e edição de entidades, vínculos, filtro por candidatos e finalização de jobs.",
+      "tags": [
+        "test",
+        "agent",
+        "entity-changes",
+        "vitest"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/api-core/requests/request-entity-worker.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "type": "file",
+      "name": "request-entity-worker.ts",
+      "summary": "Worker do agente de escrita: consulta o modelo com o esquema de mudanças, restringe as entidades aos candidatos permitidos e encena as alterações.",
+      "tags": [
+        "worker",
+        "agent",
+        "entity-changes",
+        "filtering"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-entity-worker.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-errors.ts",
+      "type": "file",
+      "name": "request-errors.ts",
+      "summary": "Normaliza códigos de erro de pedido para o conjunto conhecido, evitando códigos inventados nos registros.",
+      "tags": [
+        "utility",
+        "error-handling",
+        "validation"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-errors.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-finalizer.test.ts",
+      "type": "file",
+      "name": "request-finalizer.test.ts",
+      "summary": "Testes do fechamento de pedidos, incluindo a explicação pedida ao agente quando passos falham.",
+      "tags": [
+        "test",
+        "finalizer",
+        "agent",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-finalizer.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "type": "file",
+      "name": "request-finalizer.ts",
+      "summary": "Encerra o pedido quando todos os passos terminaram, grava a situação final e pede ao agente uma explicação das falhas.",
+      "tags": [
+        "finalizer",
+        "agent-status",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-finalizer.ts"
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-edit-worker.ts:RequestEditWorker",
+      "type": "class",
+      "name": "RequestEditWorker",
+      "summary": "Executa a etapa de edição de entidades do agente de escrita e confirma o lote gravado.",
+      "tags": [
+        "worker",
+        "entity-edits",
+        "batch-writer"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-edit-worker.ts",
+      "lineRange": {
+        "start": 19,
+        "end": 60
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:linkOf",
+      "type": "function",
+      "name": "linkOf",
+      "summary": "Monta o registro de vínculo entre um artefato e a tarefa que o contém.",
+      "tags": [
+        "link",
+        "artifact",
+        "task"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 20,
+        "end": 22
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewTasks",
+      "type": "function",
+      "name": "stageNewTasks",
+      "summary": "Cria as tarefas novas pedidas pelo agente, resolvendo locais e ligando artefatos já criados.",
+      "tags": [
+        "staging",
+        "task",
+        "place-resolution"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 43,
+        "end": 91
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewArtifacts",
+      "type": "function",
+      "name": "stageNewArtifacts",
+      "summary": "Cria artefatos novos, dispara transcrição de vídeos e os liga apenas às tarefas permitidas.",
+      "tags": [
+        "staging",
+        "artifact",
+        "transcription"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 97,
+        "end": 127
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewSeries",
+      "type": "function",
+      "name": "stageNewSeries",
+      "summary": "Cria séries de recorrência novas a partir da saída do agente de escrita.",
+      "tags": [
+        "staging",
+        "recurrence",
+        "series"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 134,
+        "end": 149
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applyTaskEdits",
+      "type": "function",
+      "name": "applyTaskEdits",
+      "summary": "Aplica edições em tarefas existentes e cria subtarefas quando a alteração muda o alvo da edição.",
+      "tags": [
+        "edit",
+        "task",
+        "subtask"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 155,
+        "end": 184
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applyArtifactEdits",
+      "type": "function",
+      "name": "applyArtifactEdits",
+      "summary": "Aplica as edições propostas a artefatos já existentes.",
+      "tags": [
+        "edit",
+        "artifact"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 186,
+        "end": 193
+      }
+    },
+    {
+      "id": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applySeriesEdits",
+      "type": "function",
+      "name": "applySeriesEdits",
+      "summary": "Aplica edições em séries e decide entre atualizar a série inteira ou planejar a mudança de ocorrências.",
+      "tags": [
+        "edit",
+        "recurrence",
+        "series"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "lineRange": {
+        "start": 200,
+        "end": 219
+      }
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-entity-worker.ts:RequestEntityWorker",
+      "type": "class",
+      "name": "RequestEntityWorker",
+      "summary": "Worker do agente de escrita: monta o contexto com candidatos, consulta o modelo e encena as mudanças de entidades no lote.",
+      "tags": [
+        "worker",
+        "agent",
+        "entity-changes"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "lineRange": {
+        "start": 55,
+        "end": 176
+      }
+    },
+    {
+      "id": "class:apps/api/src/api-core/requests/request-finalizer.ts:RequestFinalizer",
+      "type": "class",
+      "name": "RequestFinalizer",
+      "summary": "Fecha o pedido quando não há mais passo em andamento e produz a explicação das falhas para o usuário.",
+      "tags": [
+        "finalizer",
+        "agent-status",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/api-core/requests/request-finalizer.ts",
+      "lineRange": {
+        "start": 13,
+        "end": 75
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-edit-worker.ts:RequestEditWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-edit-worker.ts:RequestEditWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:linkOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:linkOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewTasks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewTasks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewArtifacts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewArtifacts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewSeries",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:stageNewSeries",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applyTaskEdits",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applyTaskEdits",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applyArtifactEdits",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applyArtifactEdits",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applySeriesEdits",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "function:apps/api/src/api-core/requests/request-entity-changes.ts:applySeriesEdits",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/agent/time.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/requests/request-recurrence.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-entity-worker.ts:RequestEntityWorker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "class:apps/api/src/api-core/requests/request-entity-worker.ts:RequestEntityWorker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-steps.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-view.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.test.ts",
+      "target": "file:apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "class:apps/api/src/api-core/requests/request-finalizer.ts:RequestFinalizer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "class:apps/api/src/api-core/requests/request-finalizer.ts:RequestFinalizer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-config.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-target-edit.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-edit-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/agent/services/agent-change-session.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "target": "file:apps/api/src/api-core/transcription/youtube-save.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-changes.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-step-common.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-agent-runner.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-store.ts",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-candidates.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-entity-worker.ts",
+      "target": "file:apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/api-core/requests/request-finalizer.ts",
+      "target": "file:apps/api/src/api-core/requests/request-finalizer.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,713 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/projects/project-mark.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/projects/project-mark.ts",
+      "summary": "Deriva o estilo visual da marca de um projeto (hue/acento) para uso inline nos componentes da web, reaproveitando a paleta de tags.",
+      "tags": [
+        "ui-helper",
+        "project",
+        "style",
+        "accent-color"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/projects/project-mark.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/projects/project-mark.ts:projectMarkStyle",
+      "type": "function",
+      "name": "projectMarkStyle",
+      "summary": "Gera o estilo inline (hue e acento) da marca do projeto a partir do nome, reaproveitando hueForTag.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 10,
+        "end": 13
+      },
+      "filePath": "apps/web/src/lib/projects/project-mark.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tags/tag-color.ts",
+      "summary": "Concentra os estilos de cor e acento das tags na interface web, garantindo cor estável por nome via hueForTag.",
+      "tags": [
+        "tag",
+        "color",
+        "style",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tags/tag-color.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tags/tag-color.ts:tagAccentStyle",
+      "type": "function",
+      "name": "tagAccentStyle",
+      "summary": "Deriva o estilo de acento da tag a partir do hue calculado para o nome.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 19,
+        "end": 24
+      },
+      "filePath": "apps/web/src/lib/tags/tag-color.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tags/tag-color.ts:tagColorStyle",
+      "type": "function",
+      "name": "tagColorStyle",
+      "summary": "Deriva o estilo de cor de fundo/texto da tag a partir do hue do nome.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 27,
+        "end": 33
+      },
+      "filePath": "apps/web/src/lib/tags/tag-color.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/agenda-search.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/agenda-search.ts",
+      "summary": "Normaliza texto para a busca da agenda (minúsculas e sem acentos), permitindo comparações tolerantes a grafia.",
+      "tags": [
+        "search",
+        "normalization",
+        "text",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/agenda-search.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/agenda-search.ts:plainText",
+      "type": "function",
+      "name": "plainText",
+      "summary": "Normaliza o texto para busca: minúsculas em pt-BR e remoção de diacríticos.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 2,
+        "end": 4
+      },
+      "filePath": "apps/web/src/lib/tasks/agenda-search.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/agent-request-model.ts",
+      "summary": "Modelo de leitura das solicitações do agente: identifica status abertos, calcula progresso das etapas, monta rótulos e o link da entidade afetada.",
+      "tags": [
+        "agent",
+        "read-model",
+        "status",
+        "labels",
+        "polling"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/agent-request-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/agent-request-model.ts:isOpenRequest",
+      "type": "function",
+      "name": "isOpenRequest",
+      "summary": "Indica se o status da solicitação de agente conta como aberta.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 14,
+        "end": 16
+      },
+      "filePath": "apps/web/src/lib/tasks/agent-request-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/agent-request-model.ts:hasOpenAgentTask",
+      "type": "function",
+      "name": "hasOpenAgentTask",
+      "summary": "Verifica se algum card da lista representa uma solicitação de agente ainda aberta.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 22,
+        "end": 24
+      },
+      "filePath": "apps/web/src/lib/tasks/agent-request-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/agent-request-model.ts:stepProgress",
+      "type": "function",
+      "name": "stepProgress",
+      "summary": "Conta quantas etapas da solicitação terminaram com sucesso sobre o total.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 27,
+        "end": 29
+      },
+      "filePath": "apps/web/src/lib/tasks/agent-request-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/agent-request-model.ts:entityHref",
+      "type": "function",
+      "name": "entityHref",
+      "summary": "Monta o link para a entidade criada ou alterada pela solicitação do agente.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 60,
+        "end": 62
+      },
+      "filePath": "apps/web/src/lib/tasks/agent-request-model.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/card-text.test.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/card-text.test.ts",
+      "summary": "Testes unitários do módulo card-text, cobrindo rótulos de quando, atraso, duração e regras de recorrência dos cards.",
+      "tags": [
+        "test",
+        "unit-test",
+        "card",
+        "labels"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/card-text.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/card-text.ts",
+      "summary": "Compõe os textos exibidos nos cards de tarefa: quando acontece, atraso, duração, regra de recorrência e tempo decorrido de execuções do agente.",
+      "tags": [
+        "formatting",
+        "labels",
+        "card",
+        "date-time",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/card-text.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/card-text.ts:cardWhenLabel",
+      "type": "function",
+      "name": "cardWhenLabel",
+      "summary": "Escolhe e monta o rótulo de \"quando\" do card conforme o tipo (recorrente, agente, dia inteiro ou horário).",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 31,
+        "end": 41
+      },
+      "filePath": "apps/web/src/lib/tasks/card-text.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/card-text.ts:cardIsOverdue",
+      "type": "function",
+      "name": "cardIsOverdue",
+      "summary": "Determina se o card está atrasado comparando o dia/horário previsto com o instante atual e o status.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 47,
+        "end": 59
+      },
+      "filePath": "apps/web/src/lib/tasks/card-text.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/card-text.ts:cardDurationLabel",
+      "type": "function",
+      "name": "cardDurationLabel",
+      "summary": "Formata a duração do card em minutos ou horas a partir de início e fim estimado.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 65,
+        "end": 74
+      },
+      "filePath": "apps/web/src/lib/tasks/card-text.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/card-text.ts:recurrenceRuleLabel",
+      "type": "function",
+      "name": "recurrenceRuleLabel",
+      "summary": "Traduz a regra de recorrência em texto legível, capitalizando o rótulo dos dias.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 77,
+        "end": 79
+      },
+      "filePath": "apps/web/src/lib/tasks/card-text.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/card-text.ts:elapsedLabel",
+      "type": "function",
+      "name": "elapsedLabel",
+      "summary": "Formata o tempo decorrido desde um instante em minutos ou horas.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 128,
+        "end": 136
+      },
+      "filePath": "apps/web/src/lib/tasks/card-text.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/chat-conversation.test.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/chat-conversation.test.ts",
+      "summary": "Testes da conversão de uma solicitação do agente em conversa de chat, com turnos e agrupamento por momento do dia.",
+      "tags": [
+        "test",
+        "unit-test",
+        "chat",
+        "conversation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/tasks/chat-conversation.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/chat-conversation.ts",
+      "summary": "Transforma solicitações do agente em turnos de conversa e calcula o rótulo do momento do dia em que cada turno ocorreu.",
+      "tags": [
+        "chat",
+        "conversation",
+        "read-model",
+        "agent"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/chat-conversation.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/chat-conversation.ts:chatConversationOf",
+      "type": "function",
+      "name": "chatConversationOf",
+      "summary": "Converte a solicitação do agente em turnos de conversa, respeitando o status aberto e a ordem temporal.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 22,
+        "end": 34
+      },
+      "filePath": "apps/web/src/lib/tasks/chat-conversation.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/chat-conversation.ts:momentOfDay",
+      "type": "function",
+      "name": "momentOfDay",
+      "summary": "Descreve o momento de um turno (hoje/ontem/data) junto do horário formatado.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 39
+      },
+      "filePath": "apps/web/src/lib/tasks/chat-conversation.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/daily-reading.test.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/daily-reading.test.ts",
+      "summary": "Testes que verificam o reconhecimento da tarefa fixa de leitura diária.",
+      "tags": [
+        "test",
+        "unit-test",
+        "daily-reading"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/daily-reading.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "type": "file",
+      "name": "apps/web/src/lib/tasks/daily-reading.ts",
+      "summary": "Identifica a tarefa fixa de \"Leitura diária\" comparando títulos sem acentos, sem caixa e com espaços normalizados.",
+      "tags": [
+        "task",
+        "detection",
+        "normalization",
+        "daily"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/tasks/daily-reading.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/tasks/daily-reading.ts:isDailyReading",
+      "type": "function",
+      "name": "isDailyReading",
+      "summary": "Compara o título da tarefa com o nome fixo de leitura diária após normalização.",
+      "tags": [
+        "function",
+        "typescript",
+        "web"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 9,
+        "end": 11
+      },
+      "filePath": "apps/web/src/lib/tasks/daily-reading.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/lib/projects/project-mark.ts",
+      "target": "function:apps/web/src/lib/projects/project-mark.ts:projectMarkStyle",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/projects/project-mark.ts",
+      "target": "function:apps/web/src/lib/projects/project-mark.ts:projectMarkStyle",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tags/tag-color.ts",
+      "target": "function:apps/web/src/lib/tags/tag-color.ts:tagAccentStyle",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tags/tag-color.ts",
+      "target": "function:apps/web/src/lib/tags/tag-color.ts:tagAccentStyle",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tags/tag-color.ts",
+      "target": "function:apps/web/src/lib/tags/tag-color.ts:tagColorStyle",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tags/tag-color.ts",
+      "target": "function:apps/web/src/lib/tags/tag-color.ts:tagColorStyle",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agenda-search.ts",
+      "target": "function:apps/web/src/lib/tasks/agenda-search.ts:plainText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agenda-search.ts",
+      "target": "function:apps/web/src/lib/tasks/agenda-search.ts:plainText",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:isOpenRequest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:isOpenRequest",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:hasOpenAgentTask",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:hasOpenAgentTask",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:stepProgress",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:stepProgress",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:entityHref",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:entityHref",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.test.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:cardWhenLabel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:cardWhenLabel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:cardIsOverdue",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:cardIsOverdue",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:cardDurationLabel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:cardDurationLabel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:recurrenceRuleLabel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:recurrenceRuleLabel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:elapsedLabel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "function:apps/web/src/lib/tasks/card-text.ts:elapsedLabel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.test.ts",
+      "target": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "function:apps/web/src/lib/tasks/chat-conversation.ts:chatConversationOf",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "function:apps/web/src/lib/tasks/chat-conversation.ts:chatConversationOf",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "function:apps/web/src/lib/tasks/chat-conversation.ts:momentOfDay",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "function:apps/web/src/lib/tasks/chat-conversation.ts:momentOfDay",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "file:apps/web/src/lib/tasks/agent-request-model.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/daily-reading.test.ts",
+      "target": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "target": "function:apps/web/src/lib/tasks/daily-reading.ts:isDailyReading",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "target": "function:apps/web/src/lib/tasks/daily-reading.ts:isDailyReading",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:apps/web/src/lib/tasks/chat-conversation.ts:chatConversationOf",
+      "target": "function:apps/web/src/lib/tasks/agent-request-model.ts:isOpenRequest",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/card-text.ts",
+      "target": "file:apps/web/src/lib/tasks/card-text.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/chat-conversation.ts",
+      "target": "file:apps/web/src/lib/tasks/chat-conversation.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:apps/web/src/lib/tasks/daily-reading.ts",
+      "target": "file:apps/web/src/lib/tasks/daily-reading.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

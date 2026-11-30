@@ -1,0 +1,1229 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "type": "file",
+      "name": "TaskEditArtifactsSection.tsx",
+      "summary": "Seção de edição dos artefatos ligados à tarefa (alimentos, exercícios e cópias), com diálogo de busca por tipo e botões de reordenação.",
+      "tags": [
+        "component",
+        "editing",
+        "artifacts",
+        "dialog",
+        "form"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:TaskEditArtifactsSection",
+      "type": "function",
+      "name": "TaskEditArtifactsSection",
+      "summary": "Percorre os artefatos do rascunho e delega cada item ao LinkPicker, ajustando quantidade, remoção e posições.",
+      "tags": [
+        "component",
+        "editing",
+        "artifacts",
+        "dialog",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 35,
+        "end": 75
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:LinkPicker",
+      "type": "function",
+      "name": "LinkPicker",
+      "summary": "Mostra um artefato já vinculado e abre o seletor de busca ou remove o vínculo.",
+      "tags": [
+        "component",
+        "editing",
+        "artifacts",
+        "dialog",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 112,
+        "end": 132
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:ArtifactPickerDialog",
+      "type": "function",
+      "name": "ArtifactPickerDialog",
+      "summary": "Diálogo de seleção que busca artefatos por tipo e ignora os já vinculados.",
+      "tags": [
+        "component",
+        "editing",
+        "artifacts",
+        "dialog",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 151,
+        "end": 167
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:StepButton",
+      "type": "function",
+      "name": "StepButton",
+      "summary": "Botão de reordenação que move o artefato uma posição para cima ou para baixo.",
+      "tags": [
+        "component",
+        "editing",
+        "artifacts",
+        "dialog",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 226,
+        "end": 240
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "type": "file",
+      "name": "TaskEditHeaderFields.tsx",
+      "summary": "Cabeçalho do formulário de edição da tarefa: nome, tipo, status e prioridade.",
+      "tags": [
+        "component",
+        "form",
+        "header",
+        "task-status"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditHeaderFields.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx:TaskEditHeaderFields",
+      "type": "function",
+      "name": "TaskEditHeaderFields",
+      "summary": "Monta os controles do cabeçalho, derivando as opções de status e prioridade das listas do read model.",
+      "tags": [
+        "component",
+        "form",
+        "header",
+        "task-status"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 32,
+        "end": 104
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "type": "file",
+      "name": "TaskEditHierarchySection.tsx",
+      "summary": "Seção de hierarquia no formulário: define tarefa-mãe e subtarefas e carrega os cartões das tarefas referenciadas.",
+      "tags": [
+        "component",
+        "hierarchy",
+        "subtasks",
+        "picker"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditHierarchySection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx:TaskEditHierarchySection",
+      "type": "function",
+      "name": "TaskEditHierarchySection",
+      "summary": "Coordena tarefa-mãe e subtarefas do rascunho, buscando com getTask os cartões que faltam e memorizando-os.",
+      "tags": [
+        "component",
+        "hierarchy",
+        "subtasks",
+        "picker"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 36,
+        "end": 127
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx:LinkedTasksPicker",
+      "type": "function",
+      "name": "LinkedTasksPicker",
+      "summary": "Lista as tarefas vinculadas com rótulo de quando, botão de remoção e abertura do seletor.",
+      "tags": [
+        "component",
+        "hierarchy",
+        "subtasks",
+        "picker"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 154,
+        "end": 201
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "type": "file",
+      "name": "TaskEditInfoSection.tsx",
+      "summary": "Bloco de informações gerais do formulário de edição, com campos de texto e mensagens de erro por campo.",
+      "tags": [
+        "component",
+        "form",
+        "details"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditInfoSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditInfoSection.tsx:TaskEditInfoSection",
+      "type": "function",
+      "name": "TaskEditInfoSection",
+      "summary": "Renderiza os campos informativos do rascunho e propaga as alterações com validação visual.",
+      "tags": [
+        "component",
+        "form",
+        "details"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 24,
+        "end": 82
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditLocationSection.test.tsx",
+      "type": "file",
+      "name": "TaskEditLocationSection.test.tsx",
+      "summary": "Testes do campo de local da tarefa, cobrindo busca de lugares, escolha por teclado e digitação livre.",
+      "tags": [
+        "test",
+        "component-test",
+        "location"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditLocationSection.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "type": "file",
+      "name": "TaskEditLocationSection.tsx",
+      "summary": "Campo de local com busca incremental de lugares (debounce), navegação por teclado e link para o mapa.",
+      "tags": [
+        "component",
+        "form",
+        "location",
+        "autocomplete"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditLocationSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditLocationSection.tsx:TaskEditLocationSection",
+      "type": "function",
+      "name": "TaskEditLocationSection",
+      "summary": "Busca sugestões de lugar a partir do texto digitado, permite escolher por teclado ou mouse e mantém o valor livre.",
+      "tags": [
+        "component",
+        "form",
+        "location",
+        "autocomplete"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 26,
+        "end": 137
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "type": "file",
+      "name": "TaskEditPersistentSection.tsx",
+      "summary": "Escolha de persistência da tarefa, indicando se ela continua existindo após ser concluída.",
+      "tags": [
+        "component",
+        "form",
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/task-detail/TaskEditPersistentSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx:TaskEditPersistentSection",
+      "type": "function",
+      "name": "TaskEditPersistentSection",
+      "summary": "Renderiza as opções fixas de persistência e emite a escolha.",
+      "tags": [
+        "component",
+        "form",
+        "persistence"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 22,
+        "end": 43
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "type": "file",
+      "name": "TaskEditProjectField.tsx",
+      "summary": "Campo que associa a tarefa a um projeto, mostrando o projeto atual e abrindo o diálogo de seleção.",
+      "tags": [
+        "component",
+        "form",
+        "project"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditProjectField.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditProjectField.tsx:TaskEditProjectField",
+      "type": "function",
+      "name": "TaskEditProjectField",
+      "summary": "Exibe o projeto do rascunho e aplica a escolha feita no diálogo de seleção.",
+      "tags": [
+        "component",
+        "form",
+        "project"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 24,
+        "end": 56
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "type": "file",
+      "name": "TaskEditRecurrenceSection.tsx",
+      "summary": "Seção de recorrência: mostra a regra vigente, permite criar ou editar a série e confirmar a exclusão da recorrência.",
+      "tags": [
+        "component",
+        "recurrence",
+        "series",
+        "editing"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:TaskEditRecurrenceSection",
+      "type": "function",
+      "name": "TaskEditRecurrenceSection",
+      "summary": "Orquestra os estados de regra existente e de criação, além do fluxo de confirmação e exclusão da série.",
+      "tags": [
+        "component",
+        "recurrence",
+        "series",
+        "editing"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 67,
+        "end": 221
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:RuleBlock",
+      "type": "function",
+      "name": "RuleBlock",
+      "summary": "Bloco recolhível que exibe resumo e metadados de uma regra.",
+      "tags": [
+        "component",
+        "recurrence",
+        "series",
+        "editing"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 224,
+        "end": 249
+      }
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:RuleEditor",
+      "type": "function",
+      "name": "RuleEditor",
+      "summary": "Editor dos campos da regra: frequência, intervalo, dias da semana, meses e término.",
+      "tags": [
+        "component",
+        "recurrence",
+        "series",
+        "editing"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 252,
+        "end": 354
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "type": "file",
+      "name": "TaskEditReminderSection.tsx",
+      "summary": "Gerencia os lembretes da tarefa em minutos antes do prazo, com formulário inline de adição.",
+      "tags": [
+        "component",
+        "reminders",
+        "form"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditReminderSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditReminderSection.tsx:TaskEditReminderSection",
+      "type": "function",
+      "name": "TaskEditReminderSection",
+      "summary": "Lista os lembretes existentes e permite adicionar ou remover, validando a faixa permitida.",
+      "tags": [
+        "component",
+        "reminders",
+        "form"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 30,
+        "end": 123
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "type": "file",
+      "name": "TaskEditRoute.tsx",
+      "summary": "Rota de edição: carrega a tarefa pelo id, trata 404 redirecionando e monta a moldura animada do formulário.",
+      "tags": [
+        "route",
+        "data-loading",
+        "navigation",
+        "error-handling"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditRoute.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditRoute.tsx:TaskEditRoute",
+      "type": "function",
+      "name": "TaskEditRoute",
+      "summary": "Busca a tarefa, decide entre carregando, erro e formulário, e recarrega após salvar antes de sair.",
+      "tags": [
+        "route",
+        "data-loading",
+        "navigation",
+        "error-handling"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 18,
+        "end": 75
+      }
+    },
+    {
+      "id": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "type": "file",
+      "name": "TaskEditView.tsx",
+      "summary": "Formulário completo de criação e edição de tarefa: valida o rascunho, monta patch/entrada de API e salva tarefa ou série.",
+      "tags": [
+        "component",
+        "form",
+        "save",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/task-detail/TaskEditView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/task-detail/TaskEditView.tsx:TaskEditView",
+      "type": "function",
+      "name": "TaskEditView",
+      "summary": "Valida rascunho e recorrência, escolhe entre criar tarefa, atualizar tarefa ou criar/editar série e trata falhas de envio.",
+      "tags": [
+        "component",
+        "form",
+        "save",
+        "orchestration"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 61,
+        "end": 193
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:TaskEditArtifactsSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:TaskEditArtifactsSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:LinkPicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:ArtifactPickerDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:ArtifactPickerDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:StepButton",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-artifact-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-edit-artifacts.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "target": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx:TaskEditHeaderFields",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx:TaskEditHeaderFields",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/components/tasks/task-priority-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx:TaskEditHierarchySection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx:TaskEditHierarchySection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx:LinkedTasksPicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/components/tasks/task-status-glyph.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditInfoSection.tsx:TaskEditInfoSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditInfoSection.tsx:TaskEditInfoSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "target": "file:apps/web/src/components/edit/pickers.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.test.tsx",
+      "target": "file:apps/web/src/lib/tasks/maps-link.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditLocationSection.tsx:TaskEditLocationSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditLocationSection.tsx:TaskEditLocationSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "target": "file:apps/web/src/lib/api/places.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/maps-link.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx:TaskEditPersistentSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx:TaskEditPersistentSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditProjectField.tsx:TaskEditProjectField",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditProjectField.tsx:TaskEditProjectField",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "target": "file:apps/web/src/components/projects/ProjectPickerDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "target": "file:apps/web/src/components/projects/project-line.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:TaskEditRecurrenceSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:TaskEditRecurrenceSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:RuleBlock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx:RuleEditor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/edit/pickers.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/EditField.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-edit-recurrence.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/lib/api/recurrences.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "target": "file:apps/web/src/lib/tasks/task-read-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditReminderSection.tsx:TaskEditReminderSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditReminderSection.tsx:TaskEditReminderSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditRoute.tsx:TaskEditRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditRoute.tsx:TaskEditRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "file:apps/web/src/components/shell/navigation-motion.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditRoute.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditView.tsx:TaskEditView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "function:apps/web/src/components/task-detail/TaskEditView.tsx:TaskEditView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditHeaderFields.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditHierarchySection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditInfoSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditPersistentSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditProjectField.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditRecurrenceSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditReminderSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-recurrence-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/use-recurrence-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/components/task-detail/use-task-draft.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/lib/api/recurrences.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditView.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/task-detail/TaskEditLocationSection.test.tsx",
+      "target": "file:apps/web/src/components/task-detail/TaskEditLocationSection.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/task-detail/TaskEditArtifactsSection.tsx:StepButton",
+      "target": "function:apps/web/src/components/task-detail/task-artifact-draft.ts:moveDraftArtifact",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/task-detail/TaskEditView.tsx:TaskEditView",
+      "target": "function:apps/web/src/components/task-detail/task-draft.ts:buildTaskPatch",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/task-detail/TaskEditView.tsx:TaskEditView",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:planSeriesEdit",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/components/task-detail/TaskEditView.tsx:TaskEditView",
+      "target": "function:apps/web/src/components/task-detail/task-recurrence-draft.ts:buildCreateRecurrenceInput",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

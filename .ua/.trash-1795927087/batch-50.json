@@ -1,0 +1,192 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mcp/src/api-client.ts",
+      "type": "file",
+      "name": "api-client.ts",
+      "filePath": "apps/mcp/src/api-client.ts",
+      "summary": "Cliente HTTP do servidor MCP que fala com a API do projeto como o gateway de autenticação, enviando a identidade do dono nos cabeçalhos `x-auth-*`. Oferece `get`, `post`, `patch` e `put` sobre um único `request` privado, com timeout de 30s e tradução de falhas em `ApiError`.",
+      "tags": ["http-client", "mcp", "api-integration", "error-handling", "authentication"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mcp/src/config.ts",
+      "type": "file",
+      "name": "config.ts",
+      "filePath": "apps/mcp/src/config.ts",
+      "summary": "Valida e normaliza as variáveis de ambiente do servidor MCP com Zod: porta, host, Bearer token, URL da API, chave interna do gateway e o usuário dono. Falha rápido listando os campos inválidos.",
+      "tags": ["configuration", "validation", "environment", "mcp", "zod"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mcp/src/main.ts",
+      "type": "file",
+      "name": "main.ts",
+      "filePath": "apps/mcp/src/main.ts",
+      "summary": "Ponto de entrada do processo do MCP: lê a configuração, monta o servidor HTTP e o coloca para escutar na porta e host configurados. Não exporta símbolos; existe apenas para subir o serviço.",
+      "tags": ["entry-point", "bootstrap", "mcp", "server"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/mcp/src/mcp.test.ts",
+      "type": "file",
+      "name": "mcp.test.ts",
+      "filePath": "apps/mcp/src/mcp.test.ts",
+      "summary": "Suíte de testes de integração do servidor MCP: conecta um cliente ao transporte HTTP e exercita as ferramentas registradas contra uma API falsa. Cobre autenticação, listagem, criação e edição de tarefas e artefatos.",
+      "tags": ["test", "integration-test", "mcp", "protocol", "coverage"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/mcp/src/server.ts",
+      "type": "file",
+      "name": "server.ts",
+      "filePath": "apps/mcp/src/server.ts",
+      "summary": "Servidor MCP sobre HTTP sem estado: aceita apenas `POST /mcp` com Bearer validado por comparação de tempo constante, monta um `McpServer` por requisição e descarta tudo no fim. `/health` é o único caminho aberto, com limite de corpo de 256 KB.",
+      "tags": ["mcp", "http-server", "entry-point", "authentication", "transport"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/mcp/src/tools.ts",
+      "type": "file",
+      "name": "tools.ts",
+      "filePath": "apps/mcp/src/tools.ts",
+      "summary": "Define e registra todas as ferramentas MCP expostas ao agente, com schemas Zod para tarefas, recorrências e artefatos. Inclui a validação do formato de fichas de notícias e resumo de e-mail e devolve erros da API como resultado da ferramenta.",
+      "tags": ["mcp-tools", "validation", "schema", "api-integration", "agent-interface"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:test/corpos/corpos-enviados.test.ts",
+      "type": "file",
+      "name": "corpos-enviados.test.ts",
+      "filePath": "test/corpos/corpos-enviados.test.ts",
+      "summary": "Teste de contrato dos corpos enviados pelas ferramentas MCP: registra as ferramentas em um servidor falso e captura o payload que chegaria à API. Garante que os campos validados batem com a validação de entrada da API.",
+      "tags": ["test", "contract-test", "mcp-tools", "payload", "validation"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/mcp/src/api-client.ts:ApiError",
+      "type": "class",
+      "name": "ApiError",
+      "summary": "Erro tipado que carrega o status HTTP da API junto da mensagem legível, permitindo que as ferramentas distingam falhas de contrato de falhas genéricas.",
+      "tags": ["error", "exception", "http-status"],
+      "complexity": "simple",
+      "lineRange": { "start": 3, "end": 11 }
+    },
+    {
+      "id": "class:apps/mcp/src/api-client.ts:ApiClient",
+      "type": "class",
+      "name": "ApiClient",
+      "summary": "Envelope fino sobre `fetch` que injeta a identidade do dono, serializa o corpo JSON e a chave de idempotência, e converte respostas não-2xx em `ApiError`. Aceita um `fetch` injetável para testes.",
+      "tags": ["http-client", "api-integration", "idempotency", "class"],
+      "complexity": "moderate",
+      "lineRange": { "start": 17, "end": 70 }
+    },
+    {
+      "id": "function:apps/mcp/src/api-client.ts:describeFailure",
+      "type": "function",
+      "name": "describeFailure",
+      "summary": "Monta a mensagem de erro a partir do corpo da resposta da API, juntando mensagens em array e caindo numa mensagem genérica quando o corpo não é JSON. Nunca expõe cabeçalhos ou chaves ao modelo.",
+      "tags": ["error-handling", "message-formatting", "utility"],
+      "complexity": "simple",
+      "lineRange": { "start": 73, "end": 82 }
+    },
+    {
+      "id": "function:apps/mcp/src/config.ts:readConfig",
+      "type": "function",
+      "name": "readConfig",
+      "summary": "Lê o ambiente com `safeParse`, lança erro nomeando os campos inválidos e remove barras finais da URL da API, devolvendo um `McpConfig` já normalizado.",
+      "tags": ["configuration", "validation", "environment"],
+      "complexity": "simple",
+      "lineRange": { "start": 19, "end": 26 }
+    },
+    {
+      "id": "function:apps/mcp/src/server.ts:readJson",
+      "type": "function",
+      "name": "readJson",
+      "summary": "Acumula o corpo da requisição em buffers respeitando o limite de 256 KB e devolve o JSON parseado, ou `undefined` quando o corpo está vazio.",
+      "tags": ["http-server", "parsing", "body-limit"],
+      "complexity": "simple",
+      "lineRange": { "start": 23, "end": 32 }
+    },
+    {
+      "id": "function:apps/mcp/src/server.ts:createMcpHttpServer",
+      "type": "function",
+      "name": "createMcpHttpServer",
+      "summary": "Cria o servidor HTTP que roteia `/health` e `POST /mcp`, valida o Bearer, registra as ferramentas num `McpServer` recém-criado e entrega a requisição ao transporte streamable. Fecha servidor e transporte quando a resposta termina.",
+      "tags": ["http-server", "mcp", "routing", "authentication", "transport"],
+      "complexity": "moderate",
+      "lineRange": { "start": 38, "end": 65 }
+    },
+    {
+      "id": "function:apps/mcp/src/tools.ts:registerTools",
+      "type": "function",
+      "name": "registerTools",
+      "summary": "Ponto único de registro das ferramentas MCP: declara os schemas Zod de tarefas, recorrências e artefatos e liga cada ferramenta às chamadas correspondentes do `ApiClient`, delegando leitura e edição para `registerReadAndEditTools`.",
+      "tags": ["mcp-tools", "schema", "registration", "api-integration"],
+      "complexity": "complex",
+      "lineRange": { "start": 158, "end": 342 }
+    },
+    {
+      "id": "function:apps/mcp/src/tools.ts:registerReadAndEditTools",
+      "type": "function",
+      "name": "registerReadAndEditTools",
+      "summary": "Registra as ferramentas de leitura e edição de entidades já existentes, exigindo `revision` nas edições para evitar sobrescrita concorrente. Também valida se o novo corpo de um artefato de texto livre continua no formato aceito.",
+      "tags": ["mcp-tools", "editing", "concurrency", "validation"],
+      "complexity": "complex",
+      "lineRange": { "start": 347, "end": 427 }
+    },
+    {
+      "id": "function:test/corpos/corpos-enviados.test.ts:mcp",
+      "type": "function",
+      "name": "mcp",
+      "summary": "Helper do teste que monta um servidor MCP falso com `registerTools`, intercepta `post` e `patch` para guardar os corpos enviados e expõe uma função para invocar ferramentas com argumentos já validados pelo schema.",
+      "tags": ["test-helper", "mcp-tools", "mock", "payload-capture"],
+      "complexity": "moderate",
+      "lineRange": { "start": 22, "end": 47 }
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "class:apps/mcp/src/api-client.ts:ApiError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "class:apps/mcp/src/api-client.ts:ApiClient", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "function:apps/mcp/src/api-client.ts:describeFailure", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "class:apps/mcp/src/api-client.ts:ApiError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "class:apps/mcp/src/api-client.ts:ApiClient", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mcp/src/config.ts", "target": "function:apps/mcp/src/config.ts:readConfig", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/config.ts", "target": "function:apps/mcp/src/config.ts:readConfig", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mcp/src/server.ts", "target": "function:apps/mcp/src/server.ts:readJson", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/server.ts", "target": "function:apps/mcp/src/server.ts:createMcpHttpServer", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/server.ts", "target": "function:apps/mcp/src/server.ts:createMcpHttpServer", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mcp/src/tools.ts", "target": "function:apps/mcp/src/tools.ts:registerTools", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/tools.ts", "target": "function:apps/mcp/src/tools.ts:registerReadAndEditTools", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/mcp/src/tools.ts", "target": "function:apps/mcp/src/tools.ts:registerTools", "type": "exports", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:test/corpos/corpos-enviados.test.ts", "target": "function:test/corpos/corpos-enviados.test.ts:mcp", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "file:apps/mcp/src/config.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/main.ts", "target": "file:apps/mcp/src/config.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/main.ts", "target": "file:apps/mcp/src/server.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/mcp.test.ts", "target": "file:apps/mcp/src/api-client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/mcp.test.ts", "target": "file:apps/mcp/src/config.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/mcp.test.ts", "target": "file:apps/mcp/src/server.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/server.ts", "target": "file:apps/mcp/src/api-client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/server.ts", "target": "file:apps/mcp/src/config.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/server.ts", "target": "file:apps/mcp/src/tools.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/mcp/src/tools.ts", "target": "file:apps/mcp/src/api-client.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:test/corpos/corpos-enviados.test.ts", "target": "file:apps/api/src/api-core/http-input-validation.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:test/corpos/corpos-enviados.test.ts", "target": "file:apps/mcp/src/tools.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "function:apps/mcp/src/server.ts:createMcpHttpServer", "target": "function:apps/mcp/src/tools.ts:registerTools", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:test/corpos/corpos-enviados.test.ts:mcp", "target": "function:apps/mcp/src/tools.ts:registerTools", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/mcp/src/server.ts", "target": "file:apps/mcp/src/tools.ts", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "file:apps/mcp/src/config.ts", "type": "depends_on", "weight": 0.6, "direction": "forward" },
+
+    { "source": "file:apps/mcp/src/server.ts", "target": "file:apps/mcp/src/mcp.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mcp/src/api-client.ts", "target": "file:apps/mcp/src/mcp.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mcp/src/config.ts", "target": "file:apps/mcp/src/mcp.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/mcp/src/tools.ts", "target": "file:test/corpos/corpos-enviados.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

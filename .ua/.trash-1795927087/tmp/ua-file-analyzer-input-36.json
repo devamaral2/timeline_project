@@ -1,0 +1,302 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "language": "typescript",
+      "sizeLines": 322,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/testing/request-test-kit.ts",
+      "language": "typescript",
+      "sizeLines": 173,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/voice-task-worker.test.ts",
+      "language": "typescript",
+      "sizeLines": 91,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/requests/voice-task-worker.ts",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.test.ts",
+      "language": "typescript",
+      "sizeLines": 145,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 214,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.test.ts",
+      "language": "typescript",
+      "sizeLines": 247,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 269,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "language": "typescript",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/food-prompt-builder.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/food-totals.service.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/place-resolver.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "language": "typescript",
+      "sizeLines": 125,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-schedule.service.test.ts",
+      "language": "typescript",
+      "sizeLines": 108,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "language": "typescript",
+      "sizeLines": 188,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/youtube-save.test.ts",
+      "language": "typescript",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/api-core/transcription/youtube-save.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/common/logger.test.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/common/logger.ts",
+      "language": "typescript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/config/env.test.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/config/env.ts",
+      "language": "typescript",
+      "sizeLines": 120,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/config/load-env.ts",
+      "language": "typescript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/features/start-voice-request/start-voice-request.route.test.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts",
+      "language": "typescript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/api/src/api-core/requests/testing/in-memory-request-store.ts": [
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/api-core/projects/testing/in-memory-project.query.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts"
+    ],
+    "apps/api/src/api-core/requests/testing/request-test-kit.ts": [
+      "apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "apps/api/src/api-core/agent/gateways/structured-completion.gateway.ts",
+      "apps/api/src/api-core/agent/testing/stub-scoped-sql-query.ts",
+      "apps/api/src/api-core/artifacts/services/artifact-builder.service.ts",
+      "apps/api/src/api-core/artifacts/testing/in-memory-artifact.repository.ts",
+      "apps/api/src/api-core/recurrences/testing/in-memory-recurrence.repository.ts",
+      "apps/api/src/api-core/requests/jev.client.ts",
+      "apps/api/src/api-core/requests/request-agent-runner.ts",
+      "apps/api/src/api-core/requests/request-config.ts",
+      "apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "apps/api/src/api-core/requests/request-edit-worker.ts",
+      "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "apps/api/src/api-core/requests/request-finalizer.ts",
+      "apps/api/src/api-core/requests/request-query-worker.ts",
+      "apps/api/src/api-core/requests/request-steps.ts",
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-entity-batch-writer.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-task.repository.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-workout.catalog.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/requests/voice-task-worker.test.ts": [
+      "apps/api/src/api-core/requests/testing/in-memory-request-store.ts",
+      "apps/api/src/api-core/requests/voice-task-worker.ts",
+      "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts"
+    ],
+    "apps/api/src/api-core/requests/voice-task-worker.ts": [
+      "apps/api/src/api-core/requests/request-store.ts",
+      "apps/api/src/api-core/tasks/create-task.usecase.ts",
+      "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "apps/api/src/domain/agent-status.ts",
+      "apps/api/src/domain/ports.ts"
+    ],
+    "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts": [
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.test.ts": [
+      "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts"
+    ],
+    "apps/api/src/api-core/tasks/gateways/openrouter-food-parsing.gateway.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts",
+      "apps/api/src/config/env.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.test.ts": [
+      "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts"
+    ],
+    "apps/api/src/api-core/tasks/gateways/openrouter-task-command-parsing.gateway.ts": [
+      "apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts",
+      "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts",
+      "apps/api/src/api-core/tasks/services/task-schedule.service.ts",
+      "apps/api/src/config/env.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/tasks/gateways/task-command-parsing.gateway.ts": [
+      "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/food-prompt-builder.service.test.ts": [
+      "apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/food-prompt-builder.service.ts": [],
+    "apps/api/src/api-core/tasks/services/food-totals.service.ts": [
+      "apps/api/src/api-core/tasks/gateways/food-parsing.gateway.ts",
+      "apps/api/src/domain/index.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/place-resolver.service.test.ts": [
+      "apps/api/src/api-core/tasks/services/place-resolver.service.ts",
+      "apps/api/src/infrastructure/places/photon-place-search.gateway.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/place-resolver.service.ts": [
+      "apps/api/src/domain/index.ts",
+      "apps/api/src/infrastructure/places/photon-place-search.gateway.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.test.ts": [
+      "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/task-command-prompt-builder.service.ts": [],
+    "apps/api/src/api-core/tasks/services/task-schedule.service.test.ts": [
+      "apps/api/src/api-core/tasks/services/task-schedule.service.ts"
+    ],
+    "apps/api/src/api-core/tasks/services/task-schedule.service.ts": [],
+    "apps/api/src/api-core/transcription/youtube-save.test.ts": [
+      "apps/api/src/api-core/transcription/youtube-save.ts"
+    ],
+    "apps/api/src/api-core/transcription/youtube-save.ts": [],
+    "apps/api/src/common/logger.test.ts": [
+      "apps/api/src/common/logger.ts"
+    ],
+    "apps/api/src/common/logger.ts": [],
+    "apps/api/src/config/env.test.ts": [
+      "apps/api/src/config/env.ts"
+    ],
+    "apps/api/src/config/env.ts": [],
+    "apps/api/src/config/load-env.ts": [],
+    "apps/api/src/features/start-voice-request/start-voice-request.route.test.ts": [
+      "apps/api/src/api-core/requests/request-operations.ts",
+      "apps/api/src/api-core/requests/voice-task-worker.ts",
+      "apps/api/src/features/start-voice-request/start-voice-request.route.ts",
+      "apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "apps/api/src/server/route-registrar.ts"
+    ],
+    "apps/api/src/infrastructure/agent-files/agent-files.bootstrap.test.ts": [
+      "apps/api/src/api-core/agent/config/agent-file-artifacts.reconciler.ts",
+      "apps/api/src/infrastructure/agent-files/agent-files.bootstrap.ts"
+    ]
+  }
+}

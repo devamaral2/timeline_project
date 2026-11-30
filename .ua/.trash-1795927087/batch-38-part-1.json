@@ -1,0 +1,610 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "type": "file",
+      "name": "sets.ts",
+      "summary": "Expõe `sqlList`, utilitário que converte um array em lista literal de SQL usada nas cláusulas `IN` das queries Drizzle.",
+      "tags": [
+        "sql",
+        "database",
+        "utility",
+        "drizzle",
+        "query-helper"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/infrastructure/persistence/database/schema/sets.ts"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/database/schema/sets.ts:sqlList",
+      "type": "function",
+      "name": "sqlList",
+      "summary": "Monta a lista de valores como fragmento SQL (`sql.list`) para reutilizar em filtros por conjunto de ids.",
+      "tags": [
+        "sql",
+        "helper",
+        "query-builder"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        6,
+        8
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/database/schema/sets.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "file",
+      "name": "tables.ts",
+      "summary": "Declara, com o `drizzle-orm`, todas as tabelas SQLite do domínio da API (projects, tasks, artifacts, recurrences, jobs, chaves de idempotência e relações), sendo a fonte única do schema físico.",
+      "tags": [
+        "database",
+        "schema",
+        "drizzle",
+        "data-model",
+        "tables"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/database/tables.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "type": "file",
+      "name": "sqlite-idempotency.store.ts",
+      "summary": "Implementa o `IdempotencyStore` sobre SQLite, reservando, concluindo e liberando chaves de idempotência com expiração para bloquear requisições duplicadas.",
+      "tags": [
+        "idempotency",
+        "repository",
+        "sqlite",
+        "concurrency",
+        "port-adapter"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts:SqliteIdempotencyStore",
+      "type": "class",
+      "name": "SqliteIdempotencyStore",
+      "summary": "Adaptador SQLite do port de idempotência: `claim` tenta reservar a chave (inclusive reaproveitando registros expirados), `complete` grava o resultado e `release` libera a reserva.",
+      "tags": [
+        "idempotency",
+        "repository",
+        "sqlite",
+        "adapter"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        19,
+        66
+      ],
+      "filePath": "apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts",
+      "type": "file",
+      "name": "agent-sql.integration.test.ts",
+      "summary": "Teste de integração do SQL escopado por usuário do módulo de agentes: popula o banco real e confere que as consultas lógicas não vazam dados entre usuários.",
+      "tags": [
+        "test",
+        "integration-test",
+        "sql",
+        "agent",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "type": "file",
+      "name": "artifacts.integration.test.ts",
+      "summary": "Teste de integração do repositório de artefatos: cobre save/findById, filtros por tipo, vínculos com tarefas e artefatos pendentes produzidos por jobs.",
+      "tags": [
+        "test",
+        "integration-test",
+        "artifacts",
+        "repository",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "type": "file",
+      "name": "entity-batch.integration.test.ts",
+      "summary": "Teste de integração do writer de lotes de entidades, validando tarefas, subtarefas, vínculos, materialização de recorrências e jobs gravados numa mesma transação.",
+      "tags": [
+        "test",
+        "integration-test",
+        "entity-batch",
+        "transaction",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts",
+      "type": "file",
+      "name": "idempotency-keys.integration.test.ts",
+      "summary": "Teste de integração do store de idempotência: verifica claim, conclusão, liberação e o comportamento de chaves duplicadas e expiradas.",
+      "tags": [
+        "test",
+        "integration-test",
+        "idempotency",
+        "sqlite"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "type": "file",
+      "name": "projects.integration.test.ts",
+      "summary": "Teste de integração do contexto de projetos: garante a criação do projeto pessoal, a resolução do projeto por tarefa e o isolamento entre usuários.",
+      "tags": [
+        "test",
+        "integration-test",
+        "projects",
+        "multi-tenant",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "type": "file",
+      "name": "recurrences.integration.test.ts",
+      "summary": "Teste de integração do repositório de recorrências: cobre save, materialização de ocorrências em tarefas, exceções e edição da série.",
+      "tags": [
+        "test",
+        "integration-test",
+        "recurrences",
+        "materialization",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts",
+      "type": "file",
+      "name": "schema.integration.test.ts",
+      "summary": "Teste de integração do schema SQLite: valida constraints, cascatas, índices e invariantes de todas as tabelas por meio de inserts diretos.",
+      "tags": [
+        "test",
+        "integration-test",
+        "schema",
+        "constraints",
+        "sqlite"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/database/schema/sets.ts:sqlList",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/database/schema/sets.ts:sqlList",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts:SqliteIdempotencyStore",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts:SqliteIdempotencyStore",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/agent-sql.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/artifacts.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/entity-batch.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/idempotency/sqlite-idempotency.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/idempotency-keys.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/resolve-project.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/sqlite-project.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/projects/sqlite-project.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/projects.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/recurrences.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/integration/schema.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    }
+  ]
+}

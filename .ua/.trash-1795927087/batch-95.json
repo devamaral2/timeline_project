@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-agents.json",
+      "type": "config",
+      "name": "task-list-subtasks-agents.json",
+      "summary": "Fixture enxuta com tarefas hierárquicas atribuídas a agentes, usada pelos testes JVM do app Android para validar o agrupamento de subtarefas quando o pai também é um agente.",
+      "tags": ["test-fixture", "json", "android-test", "task-hierarchy", "agents"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-agents.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-no-parent.json",
+      "type": "config",
+      "name": "task-list-subtasks-no-parent.json",
+      "summary": "Conjunto extenso de tarefas em que subtarefas aparecem cujo pai não está presente na página, exercitando o tratamento de órfãs na montagem da árvore de tarefas.",
+      "tags": ["test-fixture", "json", "android-test", "task-hierarchy", "edge-case"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-no-parent.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-subtasks.json",
+      "type": "config",
+      "name": "task-list-subtasks.json",
+      "summary": "Fixture completa de tarefas com hierarquia pai/filho, usada como entrada determinística para validar a ordenação e a construção da árvore de subtarefas no app.",
+      "tags": ["test-fixture", "json", "android-test", "task-hierarchy", "data-model"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-trabalho.json",
+      "type": "config",
+      "name": "task-list-trabalho.json",
+      "summary": "Lista curta de tarefas do projeto \"Trabalho\", usada para conferir a listagem e o filtro por projeto no app Android.",
+      "tags": ["test-fixture", "json", "android-test", "task-list", "filtering"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-trabalho.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-situation-bookmarked.json",
+      "type": "config",
+      "name": "task-situation-bookmarked.json",
+      "summary": "Objeto de tarefa serializado com situation de bookmark, usado para verificar a leitura do campo e a exibição do estado \"bookmarked\" nas telas de detalhe.",
+      "tags": ["test-fixture", "json", "android-test", "task-situation", "data-model"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-situation-bookmarked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-situation-names.json",
+      "type": "config",
+      "name": "task-situation-names.json",
+      "summary": "Mapa de nomes de situações de tarefa que serve de referência para os rótulos esperados nos testes de exibição de situação.",
+      "tags": ["test-fixture", "json", "android-test", "task-situation", "labels"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-situation-names.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-situation-reviewed.json",
+      "type": "config",
+      "name": "task-situation-reviewed.json",
+      "summary": "Tarefa de exemplo com situation \"reviewed\", usada para conferir o tratamento textual e visual do estado de revisão.",
+      "tags": ["test-fixture", "json", "android-test", "task-situation", "data-model"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-situation-reviewed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-agents-finished.json",
+      "type": "config",
+      "name": "tasks-agenda-agents-finished.json",
+      "summary": "Página de agenda contendo tarefas de agentes já finalizadas, usada para validar o filtro de concluídas na agenda do app Android.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "agents"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-agents-finished.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-empty.json",
+      "type": "config",
+      "name": "tasks-agenda-empty.json",
+      "summary": "Resposta de agenda sem itens, usada para cobrir o estado vazio da tela de agenda e evitar quebras de layout.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "empty-state"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-grouping.json",
+      "type": "config",
+      "name": "tasks-agenda-grouping.json",
+      "summary": "Fixture extensa com cartões de agenda, a ordem esperada de ids e o mapa de ids por dia, usada para validar o agrupamento diário e a ordenação da agenda.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "grouping"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-grouping.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-1.json",
+      "type": "config",
+      "name": "tasks-agenda-page-1.json",
+      "summary": "Primeira página paginada da agenda, com nextCursor preenchido, usada nos testes de carregamento incremental.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "pagination"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-1.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-2.json",
+      "type": "config",
+      "name": "tasks-agenda-page-2.json",
+      "summary": "Segunda página da agenda, usada em par com a página 1 para validar a mesclagem das páginas e o fim da paginação.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "pagination"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-page-2.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-doing.json",
+      "type": "config",
+      "name": "tasks-agenda-reference-doing.json",
+      "summary": "Página de agenda de referência com tarefas em andamento, usada como saída esperada nos testes de filtragem e de seleção por status.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "reference-output"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-doing.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-done.json",
+      "type": "config",
+      "name": "tasks-agenda-reference-done.json",
+      "summary": "Página de agenda de referência com tarefas concluídas, contraponto da fixture de tarefas em andamento nos testes de filtro por status.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "reference-output"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-reference-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agenda-window.json",
+      "type": "config",
+      "name": "tasks-agenda-window.json",
+      "summary": "Fixture com a janela temporal da agenda (agora, chave do dia, dias da semana, limites from/to) e os ids esperados por página, usada nos testes de janela e fuso horário.",
+      "tags": ["test-fixture", "json", "android-test", "agenda", "time-window"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agenda-window.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-agent-model.json",
+      "type": "config",
+      "name": "tasks-agent-model.json",
+      "summary": "Lista de tarefas no formato do modelo de agente, usada para conferir o mapeamento entre o contrato da API e os tipos Kotlin do app.",
+      "tags": ["test-fixture", "json", "android-test", "contract-parity", "data-model"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-agent-model.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-card-text.json",
+      "type": "config",
+      "name": "tasks-card-text.json",
+      "summary": "Pares de cartões de tarefa com o texto esperado e o tempo decorrido calculado, usados nos testes de formatação do texto do card da agenda.",
+      "tags": ["test-fixture", "json", "android-test", "card-formatting", "snapshot"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-card-text.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/tasks-status-change.json",
+      "type": "config",
+      "name": "tasks-status-change.json",
+      "summary": "Fixture com patches de mudança de status, opções disponíveis e a configuração de openAgent, usada para validar a lógica de transição de status e a abertura do agente.",
+      "tags": ["test-fixture", "json", "android-test", "status-transition", "options"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/tasks-status-change.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/theme-tokens.json",
+      "type": "config",
+      "name": "theme-tokens.json",
+      "summary": "Tokens de tema claro e escuro que servem de referência para comparar as cores geradas a partir de packages/theme com as consumidas pelo app Android.",
+      "tags": ["test-fixture", "json", "android-test", "theme-tokens", "contract-parity"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/theme-tokens.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/timeline-cases.json",
+      "type": "config",
+      "name": "timeline-cases.json",
+      "summary": "Grande tabela de casos de data e hora cobrindo dayKeyOf, zonedDayStart, monthGridOf, formatTime e outras rotinas de packages/timeline, usada para garantir paridade de cálculo entre web e Android.",
+      "tags": ["test-fixture", "json", "android-test", "date-time", "contract-parity"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/timeline-cases.json"
+    }
+  ],
+  "edges": []
+}

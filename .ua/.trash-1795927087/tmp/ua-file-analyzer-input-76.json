@@ -1,0 +1,35 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md",
+      "language": "markdown",
+      "sizeLines": 92,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json",
+      "language": "json",
+      "sizeLines": 185,
+      "fileCategory": "config"
+    },
+    {
+      "path": "Mockup-tarefas-e-notas (1)/index.html",
+      "language": "html",
+      "sizeLines": 995,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "Mockup-tarefas-e-notas (1)/mobile.html",
+      "language": "html",
+      "sizeLines": 1086,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "Mockup-tarefas-e-notas (1)/DESIGN-HANDOFF.md": [],
+    "Mockup-tarefas-e-notas (1)/DESIGN-MANIFEST.json": [],
+    "Mockup-tarefas-e-notas (1)/index.html": [],
+    "Mockup-tarefas-e-notas (1)/mobile.html": []
+  }
+}

@@ -1,0 +1,1548 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 7,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 7,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 7,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/mcp/src/api-client.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 82,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "describeFailure",
+          "startLine": 73,
+          "endLine": 82,
+          "params": [
+            "status",
+            "text"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ApiError",
+          "startLine": 3,
+          "endLine": 11,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        },
+        {
+          "name": "ApiClient",
+          "startLine": 17,
+          "endLine": 70,
+          "methods": [
+            "constructor",
+            "post",
+            "patch",
+            "put",
+            "get",
+            "request"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "ApiError",
+          "line": 3,
+          "isDefault": false
+        },
+        {
+          "name": "ApiClient",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 8
+        },
+        {
+          "caller": "post",
+          "callee": "this.request",
+          "lineNumber": 24
+        },
+        {
+          "caller": "patch",
+          "callee": "await this.request",
+          "lineNumber": 29
+        },
+        {
+          "caller": "put",
+          "callee": "this.request",
+          "lineNumber": 35
+        },
+        {
+          "caller": "get",
+          "callee": "Object.entries",
+          "lineNumber": 40
+        },
+        {
+          "caller": "get",
+          "callee": "search.set",
+          "lineNumber": 41
+        },
+        {
+          "caller": "get",
+          "callee": "String",
+          "lineNumber": 41
+        },
+        {
+          "caller": "get",
+          "callee": "search.toString",
+          "lineNumber": 43
+        },
+        {
+          "caller": "get",
+          "callee": "this.request",
+          "lineNumber": 44
+        },
+        {
+          "caller": "request",
+          "callee": "this.fetchImpl",
+          "lineNumber": 60
+        },
+        {
+          "caller": "request",
+          "callee": "JSON.stringify",
+          "lineNumber": 63
+        },
+        {
+          "caller": "request",
+          "callee": "AbortSignal.timeout",
+          "lineNumber": 64
+        },
+        {
+          "caller": "request",
+          "callee": "response.text",
+          "lineNumber": 66
+        },
+        {
+          "caller": "request",
+          "callee": "describeFailure",
+          "lineNumber": 67
+        },
+        {
+          "caller": "request",
+          "callee": "JSON.parse",
+          "lineNumber": 68
+        },
+        {
+          "caller": "describeFailure",
+          "callee": "JSON.parse",
+          "lineNumber": 75
+        },
+        {
+          "caller": "describeFailure",
+          "callee": "Array.isArray",
+          "lineNumber": 76
+        },
+        {
+          "caller": "describeFailure",
+          "callee": "parsed.message.join",
+          "lineNumber": 76
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "apps/mcp/src/config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "readConfig",
+          "startLine": 19,
+          "endLine": 26,
+          "params": [
+            "source"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "readConfig",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "readConfig",
+          "callee": "schema.safeParse",
+          "lineNumber": 20
+        },
+        {
+          "caller": "readConfig",
+          "callee": "parsed.error.issues.map((issue) => issue.path.join(\".\")).join",
+          "lineNumber": 22
+        },
+        {
+          "caller": "readConfig",
+          "callee": "parsed.error.issues.map",
+          "lineNumber": 22
+        },
+        {
+          "caller": "readConfig",
+          "callee": "issue.path.join",
+          "lineNumber": 22
+        },
+        {
+          "caller": "readConfig",
+          "callee": "parsed.data.API_SERVICE_URL.replace",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mcp/src/main.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 10,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mcp/src/mcp.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 548,
+      "nonEmptyLines": 456,
+      "callGraph": [
+        {
+          "caller": "connect",
+          "callee": "client.connect",
+          "lineNumber": 53
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mcp/src/server.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 65,
+      "nonEmptyLines": 59,
+      "functions": [
+        {
+          "name": "tokenMatches",
+          "startLine": 12,
+          "endLine": 17,
+          "params": [
+            "presented",
+            "expected"
+          ]
+        },
+        {
+          "name": "reply",
+          "startLine": 19,
+          "endLine": 21,
+          "params": [
+            "res",
+            "status",
+            "body"
+          ]
+        },
+        {
+          "name": "readJson",
+          "startLine": 23,
+          "endLine": 32,
+          "params": [
+            "req"
+          ]
+        },
+        {
+          "name": "createMcpHttpServer",
+          "startLine": 38,
+          "endLine": 65,
+          "params": [
+            "config",
+            "api"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MCP_PATH",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "createMcpHttpServer",
+          "line": 38,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tokenMatches",
+          "callee": "presented?.startsWith",
+          "lineNumber": 13
+        },
+        {
+          "caller": "tokenMatches",
+          "callee": "Buffer.from",
+          "lineNumber": 14
+        },
+        {
+          "caller": "tokenMatches",
+          "callee": "presented.slice",
+          "lineNumber": 14
+        },
+        {
+          "caller": "tokenMatches",
+          "callee": "Buffer.from",
+          "lineNumber": 15
+        },
+        {
+          "caller": "tokenMatches",
+          "callee": "timingSafeEqual",
+          "lineNumber": 16
+        },
+        {
+          "caller": "reply",
+          "callee": "res.writeHead(status, { \"content-type\": \"application/json\" }).end",
+          "lineNumber": 20
+        },
+        {
+          "caller": "reply",
+          "callee": "res.writeHead",
+          "lineNumber": 20
+        },
+        {
+          "caller": "reply",
+          "callee": "JSON.stringify",
+          "lineNumber": 20
+        },
+        {
+          "caller": "readJson",
+          "callee": "chunks.push",
+          "lineNumber": 29
+        },
+        {
+          "caller": "readJson",
+          "callee": "JSON.parse",
+          "lineNumber": 31
+        },
+        {
+          "caller": "readJson",
+          "callee": "Buffer.concat(chunks).toString",
+          "lineNumber": 31
+        },
+        {
+          "caller": "readJson",
+          "callee": "Buffer.concat",
+          "lineNumber": 31
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "createServer",
+          "lineNumber": 39
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "(req.url ?? \"\").split",
+          "lineNumber": 41
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "reply",
+          "lineNumber": 42
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "reply",
+          "lineNumber": 43
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "tokenMatches",
+          "lineNumber": 44
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "reply",
+          "lineNumber": 44
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "res.setHeader",
+          "lineNumber": 46
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "reply",
+          "lineNumber": 47
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "readJson",
+          "lineNumber": 50
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "registerTools",
+          "lineNumber": 52
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "res.on",
+          "lineNumber": 54
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "transport.close",
+          "lineNumber": 55
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "server.close",
+          "lineNumber": 56
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "server.connect",
+          "lineNumber": 58
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "transport.handleRequest",
+          "lineNumber": 59
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "reply",
+          "lineNumber": 61
+        },
+        {
+          "caller": "createMcpHttpServer",
+          "callee": "res.end",
+          "lineNumber": 62
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/mcp/src/tools.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 434,
+      "nonEmptyLines": 401,
+      "functions": [
+        {
+          "name": "assertCardBody",
+          "startLine": 44,
+          "endLine": 51,
+          "params": [
+            "type",
+            "body"
+          ]
+        },
+        {
+          "name": "ok",
+          "startLine": 140,
+          "endLine": 142,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "guarded",
+          "startLine": 145,
+          "endLine": 152,
+          "params": [
+            "run"
+          ]
+        },
+        {
+          "name": "weekdayMask",
+          "startLine": 154,
+          "endLine": 156,
+          "params": [
+            "weekdays"
+          ]
+        },
+        {
+          "name": "registerTools",
+          "startLine": 158,
+          "endLine": 342,
+          "params": [
+            "server",
+            "api"
+          ]
+        },
+        {
+          "name": "id",
+          "startLine": 344,
+          "endLine": 344,
+          "params": [
+            "what"
+          ]
+        },
+        {
+          "name": "registerReadAndEditTools",
+          "startLine": 347,
+          "endLine": 427,
+          "params": [
+            "server",
+            "api"
+          ]
+        },
+        {
+          "name": "partial",
+          "startLine": 430,
+          "endLine": 434,
+          "params": [
+            "shape"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "registerTools",
+          "line": 158,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "assertCardBody",
+          "callee": "CARD_ONLY_TYPES.has",
+          "lineNumber": 45
+        },
+        {
+          "caller": "assertCardBody",
+          "callee": "GROUP_HEADING.test",
+          "lineNumber": 45
+        },
+        {
+          "caller": "ok",
+          "callee": "JSON.stringify",
+          "lineNumber": 141
+        },
+        {
+          "caller": "guarded",
+          "callee": "ok",
+          "lineNumber": 147
+        },
+        {
+          "caller": "guarded",
+          "callee": "run",
+          "lineNumber": 147
+        },
+        {
+          "caller": "weekdayMask",
+          "callee": "weekdays.reduce",
+          "lineNumber": 155
+        },
+        {
+          "caller": "weekdayMask",
+          "callee": "WEEKDAY_CODES.indexOf",
+          "lineNumber": 155
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 159
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 167
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.post",
+          "lineNumber": 167
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 170
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(1).optional",
+          "lineNumber": 176
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min",
+          "lineNumber": 176
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 176
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z\n          .enum(FREE_TEXT_ARTIFACT_TYPES)\n          .optional()\n          .describe",
+          "lineNumber": 177
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z\n          .enum(FREE_TEXT_ARTIFACT_TYPES)\n          .optional",
+          "lineNumber": 177
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z\n          .enum",
+          "lineNumber": 177
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(1).describe",
+          "lineNumber": 183
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min",
+          "lineNumber": 183
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 183
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.string()).optional().describe",
+          "lineNumber": 185
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.string()).optional",
+          "lineNumber": 185
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array",
+          "lineNumber": 185
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 185
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 191
+        },
+        {
+          "caller": "registerTools",
+          "callee": "assertCardBody",
+          "lineNumber": 192
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.post",
+          "lineNumber": 194
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 198
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 207
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.post",
+          "lineNumber": 208
+        },
+        {
+          "caller": "registerTools",
+          "callee": "weekdayMask",
+          "lineNumber": 213
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 223
+        },
+        {
+          "caller": "registerTools",
+          "callee": "instant.optional",
+          "lineNumber": 229
+        },
+        {
+          "caller": "registerTools",
+          "callee": "instant.optional",
+          "lineNumber": 230
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum([...HUMAN_KINDS, ...REQUEST_KINDS]).optional().describe",
+          "lineNumber": 232
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum([...HUMAN_KINDS, ...REQUEST_KINDS]).optional",
+          "lineNumber": 232
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum",
+          "lineNumber": 232
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional",
+          "lineNumber": 233
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 233
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional().describe",
+          "lineNumber": 234
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional",
+          "lineNumber": 234
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 234
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max(100).default",
+          "lineNumber": 235
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max",
+          "lineNumber": 235
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min",
+          "lineNumber": 235
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int",
+          "lineNumber": 235
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number",
+          "lineNumber": 235
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 239
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.get",
+          "lineNumber": 239
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 242
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(3).max(200).describe",
+          "lineNumber": 248
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(3).max",
+          "lineNumber": 248
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min",
+          "lineNumber": 248
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 248
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max(10).default",
+          "lineNumber": 249
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max",
+          "lineNumber": 249
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min",
+          "lineNumber": 249
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int",
+          "lineNumber": 249
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number",
+          "lineNumber": 249
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 253
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.get",
+          "lineNumber": 253
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 256
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min(1).optional().describe",
+          "lineNumber": 262
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min(1).optional",
+          "lineNumber": 262
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min",
+          "lineNumber": 262
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array",
+          "lineNumber": 262
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum",
+          "lineNumber": 262
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.enum(PRIORITIES)).min(1).optional().describe",
+          "lineNumber": 263
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.enum(PRIORITIES)).min(1).optional",
+          "lineNumber": 263
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array(z.enum(PRIORITIES)).min",
+          "lineNumber": 263
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.array",
+          "lineNumber": 263
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum",
+          "lineNumber": 263
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional().describe",
+          "lineNumber": 265
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional",
+          "lineNumber": 265
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 265
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional().describe",
+          "lineNumber": 266
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional",
+          "lineNumber": 266
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 266
+        },
+        {
+          "caller": "registerTools",
+          "callee": "instant.optional",
+          "lineNumber": 267
+        },
+        {
+          "caller": "registerTools",
+          "callee": "instant.optional",
+          "lineNumber": 268
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.boolean().optional().describe",
+          "lineNumber": 269
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.boolean().optional",
+          "lineNumber": 269
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.boolean",
+          "lineNumber": 269
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max(100).optional",
+          "lineNumber": 270
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max",
+          "lineNumber": 270
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min",
+          "lineNumber": 270
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int",
+          "lineNumber": 270
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number",
+          "lineNumber": 270
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 275
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.get",
+          "lineNumber": 276
+        },
+        {
+          "caller": "registerTools",
+          "callee": "status?.join",
+          "lineNumber": 278
+        },
+        {
+          "caller": "registerTools",
+          "callee": "priorities?.join",
+          "lineNumber": 279
+        },
+        {
+          "caller": "registerTools",
+          "callee": "String",
+          "lineNumber": 280
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 285
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum(ARTIFACT_TYPES).optional().describe",
+          "lineNumber": 291
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum(ARTIFACT_TYPES).optional",
+          "lineNumber": 291
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.enum",
+          "lineNumber": 291
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional().describe",
+          "lineNumber": 292
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional",
+          "lineNumber": 292
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 292
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional().describe",
+          "lineNumber": 293
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().optional",
+          "lineNumber": 293
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 293
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(1).optional().describe",
+          "lineNumber": 294
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(1).optional",
+          "lineNumber": 294
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min",
+          "lineNumber": 294
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 294
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max(100).optional",
+          "lineNumber": 295
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min(1).max",
+          "lineNumber": 295
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int().min",
+          "lineNumber": 295
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number().int",
+          "lineNumber": 295
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.number",
+          "lineNumber": 295
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 299
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.get",
+          "lineNumber": 299
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 302
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 309
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.get",
+          "lineNumber": 309
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 312
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(1).describe",
+          "lineNumber": 318
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min",
+          "lineNumber": 318
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 318
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().trim().min(1).max(200).describe",
+          "lineNumber": 319
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().trim().min(1).max",
+          "lineNumber": 319
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().trim().min",
+          "lineNumber": 319
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().trim",
+          "lineNumber": 319
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 319
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 324
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.put",
+          "lineNumber": 324
+        },
+        {
+          "caller": "registerTools",
+          "callee": "encodeURIComponent",
+          "lineNumber": 324
+        },
+        {
+          "caller": "registerTools",
+          "callee": "server.registerTool",
+          "lineNumber": 327
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min(1).describe",
+          "lineNumber": 333
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string().min",
+          "lineNumber": 333
+        },
+        {
+          "caller": "registerTools",
+          "callee": "z.string",
+          "lineNumber": 333
+        },
+        {
+          "caller": "registerTools",
+          "callee": "guarded",
+          "lineNumber": 338
+        },
+        {
+          "caller": "registerTools",
+          "callee": "api.put",
+          "lineNumber": 338
+        },
+        {
+          "caller": "registerTools",
+          "callee": "encodeURIComponent",
+          "lineNumber": 338
+        },
+        {
+          "caller": "registerTools",
+          "callee": "registerReadAndEditTools",
+          "lineNumber": 341
+        },
+        {
+          "caller": "id",
+          "callee": "z.string().min(1).describe",
+          "lineNumber": 344
+        },
+        {
+          "caller": "id",
+          "callee": "z.string().min",
+          "lineNumber": 344
+        },
+        {
+          "caller": "id",
+          "callee": "z.string",
+          "lineNumber": 344
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "server.registerTool",
+          "lineNumber": 354
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "id",
+          "lineNumber": 358
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "guarded",
+          "lineNumber": 361
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "api.get",
+          "lineNumber": 361
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "encodeURIComponent",
+          "lineNumber": 361
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "server.registerTool",
+          "lineNumber": 365
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "id",
+          "lineNumber": 370
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "guarded",
+          "lineNumber": 373
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "api.patch",
+          "lineNumber": 373
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "encodeURIComponent",
+          "lineNumber": 373
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "server.registerTool",
+          "lineNumber": 376
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "id",
+          "lineNumber": 382
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string().min(1).optional",
+          "lineNumber": 384
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string().min",
+          "lineNumber": 384
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string",
+          "lineNumber": 384
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string().min(1).optional().describe",
+          "lineNumber": 385
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string().min(1).optional",
+          "lineNumber": 385
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string().min",
+          "lineNumber": 385
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.string",
+          "lineNumber": 385
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "guarded",
+          "lineNumber": 391
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "encodeURIComponent",
+          "lineNumber": 392
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "api.patch",
+          "lineNumber": 393
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "await api.get",
+          "lineNumber": 395
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "(FREE_TEXT_ARTIFACT_TYPES as readonly string[]).includes",
+          "lineNumber": 396
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "FREE_TEXT_ARTIFACT_TYPES.join",
+          "lineNumber": 397
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "assertCardBody",
+          "lineNumber": 399
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "api.patch",
+          "lineNumber": 400
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "server.registerTool",
+          "lineNumber": 404
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "id",
+          "lineNumber": 410
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "partial",
+          "lineNumber": 412
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.object(partial(templateShape)).optional",
+          "lineNumber": 413
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "z.object",
+          "lineNumber": 413
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "partial",
+          "lineNumber": 413
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "guarded",
+          "lineNumber": 418
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "api.patch",
+          "lineNumber": 419
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "encodeURIComponent",
+          "lineNumber": 419
+        },
+        {
+          "caller": "registerReadAndEditTools",
+          "callee": "weekdayMask",
+          "lineNumber": 421
+        },
+        {
+          "caller": "partial",
+          "callee": "Object.fromEntries",
+          "lineNumber": 431
+        },
+        {
+          "caller": "partial",
+          "callee": "Object.entries(shape).map",
+          "lineNumber": 431
+        },
+        {
+          "caller": "partial",
+          "callee": "Object.entries",
+          "lineNumber": 431
+        },
+        {
+          "caller": "partial",
+          "callee": "z.optional",
+          "lineNumber": 431
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "test/corpos/corpos-enviados.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 99,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "mcp",
+          "startLine": 22,
+          "endLine": 47,
+          "params": [
+            "artifactType"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "registerTool",
+          "callee": "handlers.set",
+          "lineNumber": 27
+        },
+        {
+          "caller": "post",
+          "callee": "sent.push",
+          "lineNumber": 31
+        },
+        {
+          "caller": "patch",
+          "callee": "sent.push",
+          "lineNumber": 32
+        },
+        {
+          "caller": "mcp",
+          "callee": "registerTools",
+          "lineNumber": 35
+        },
+        {
+          "caller": "call",
+          "callee": "handlers.get",
+          "lineNumber": 38
+        },
+        {
+          "caller": "call",
+          "callee": "Object.fromEntries",
+          "lineNumber": 40
+        },
+        {
+          "caller": "call",
+          "callee": "Object.entries(args).map",
+          "lineNumber": 40
+        },
+        {
+          "caller": "call",
+          "callee": "Object.entries",
+          "lineNumber": 40
+        },
+        {
+          "caller": "call",
+          "callee": "tool.schema[key].parse",
+          "lineNumber": 40
+        },
+        {
+          "caller": "call",
+          "callee": "tool.run",
+          "lineNumber": 41
+        },
+        {
+          "caller": "call",
+          "callee": "sent.at",
+          "lineNumber": 42
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

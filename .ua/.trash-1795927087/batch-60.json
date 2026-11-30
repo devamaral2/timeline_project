@@ -1,0 +1,135 @@
+{
+  "nodes": [
+    {
+      "id": "service:apps/mcp/Dockerfile",
+      "type": "service",
+      "name": "Dockerfile",
+      "filePath": "apps/mcp/Dockerfile",
+      "summary": "Imagem Docker do servidor MCP (@repo/mcp), construída a partir da raiz do monorepo com multi-stage: poda via turbo prune, instala dependências com pnpm, compila o pacote e publica um runtime enxuto em node:24-bookworm-slim escutando na porta 3003. Nenhum segredo é embutido na imagem; o loader do 1Password (scope mcp-runtime) injeta os valores em runtime no processo final.",
+      "tags": ["containerization", "deploy", "multi-stage", "mcp-server", "runtime"],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:apps/mcp/Dockerfile:base",
+      "type": "service",
+      "name": "base",
+      "filePath": "apps/mcp/Dockerfile",
+      "summary": "Estágio base compartilhado por todos os demais: parte de node:24-bookworm-slim, habilita o corepack, configura PNPM_HOME no PATH e fixa o WORKDIR em /app para servir de molde ao build do monorepo.",
+      "tags": ["containerization", "base-image", "pnpm"],
+      "complexity": "simple",
+      "lineRange": {"start": 9, "end": 15}
+    },
+    {
+      "id": "service:apps/mcp/Dockerfile:pruner",
+      "type": "service",
+      "name": "pruner",
+      "filePath": "apps/mcp/Dockerfile",
+      "summary": "Estágio que copia o monorepo inteiro e roda turbo prune para @repo/mcp, gerando em /app/out as porções json e full do workspace reduzido — evita reinstalar dependências de apps que não fazem parte da imagem.",
+      "tags": ["containerization", "turbo", "monorepo-pruning"],
+      "complexity": "simple",
+      "lineRange": {"start": 16, "end": 20}
+    },
+    {
+      "id": "service:apps/mcp/Dockerfile:deps",
+      "type": "service",
+      "name": "deps",
+      "filePath": "apps/mcp/Dockerfile",
+      "summary": "Estágio de instalação de dependências: recebe apenas os manifests podados e executa pnpm install --frozen-lockfile com cache de store montado, otimizando a camada de dependências do build.",
+      "tags": ["containerization", "dependencies", "pnpm", "cache"],
+      "complexity": "simple",
+      "lineRange": {"start": 21, "end": 25}
+    },
+    {
+      "id": "service:apps/mcp/Dockerfile:builder",
+      "type": "service",
+      "name": "builder",
+      "filePath": "apps/mcp/Dockerfile",
+      "summary": "Estágio de compilação: combina node_modules instalados com o código podado e o tsconfig.base.json, então roda turbo run build --filter=@repo/mcp para produzir apps/mcp/dist.",
+      "tags": ["containerization", "build", "typescript", "turbo"],
+      "complexity": "simple",
+      "lineRange": {"start": 26, "end": 31}
+    },
+    {
+      "id": "service:apps/mcp/Dockerfile:runner",
+      "type": "service",
+      "name": "runner",
+      "filePath": "apps/mcp/Dockerfile",
+      "summary": "Estágio final de runtime: instala somente dependências de produção, copia o dist compilado, o loader do 1Password e o .env.example, roda como usuário não-root `node` e inicia o servidor MCP em 0.0.0.0:3003 via exec.mjs.",
+      "tags": ["containerization", "runtime", "entry-point", "onepassword", "non-root"],
+      "complexity": "simple",
+      "lineRange": {"start": 32, "end": 51}
+    }
+  ],
+  "edges": [
+    {
+      "source": "service:apps/mcp/Dockerfile",
+      "target": "service:apps/mcp/Dockerfile:base",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile",
+      "target": "service:apps/mcp/Dockerfile:pruner",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile",
+      "target": "service:apps/mcp/Dockerfile:deps",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile",
+      "target": "service:apps/mcp/Dockerfile:builder",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile",
+      "target": "service:apps/mcp/Dockerfile:runner",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile:pruner",
+      "target": "service:apps/mcp/Dockerfile:base",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile:deps",
+      "target": "service:apps/mcp/Dockerfile:base",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile:builder",
+      "target": "service:apps/mcp/Dockerfile:deps",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile:runner",
+      "target": "service:apps/mcp/Dockerfile:builder",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/mcp/Dockerfile:runner",
+      "target": "file:scripts/onepassword/exec.mjs",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

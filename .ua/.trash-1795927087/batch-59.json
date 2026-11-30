@@ -1,0 +1,100 @@
+{
+  "nodes": [
+    {
+      "id": "service:apps/auth/Dockerfile",
+      "type": "service",
+      "name": "Dockerfile (apps/auth)",
+      "summary": "Imagem Docker multi-stage do serviço de autenticação Fastify, construída na raiz do monorepo e podada com `turbo prune @repo/auth`. O estágio final roda como usuário `node`, expõe a porta 3002, monta o arquivo SQLite em `/data` e inicia o processo via `scripts/onepassword/exec.mjs` para injetar segredos em runtime.",
+      "tags": ["containerization", "infra", "auth-service", "multi-stage-build", "deployment"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/Dockerfile"
+    },
+    {
+      "id": "service:apps/auth/Dockerfile:base",
+      "type": "service",
+      "name": "estágio base",
+      "summary": "Estágio base comum a todos os demais: parte de `node:24-bookworm-slim`, habilita o corepack/pnpm, define `PNPM_HOME` no PATH e fixa o `WORKDIR` em `/app`.",
+      "tags": ["containerization", "build-stage", "nodejs", "pnpm"],
+      "complexity": "simple",
+      "filePath": "apps/auth/Dockerfile",
+      "lineRange": { "start": 21, "end": 28 }
+    },
+    {
+      "id": "service:apps/auth/Dockerfile:pruner",
+      "type": "service",
+      "name": "estágio pruner",
+      "summary": "Instala o turbo globalmente e executa `turbo prune @repo/auth --docker`, gerando os diretórios `out/json` e `out/full` com apenas o workspace do auth e suas dependências (`@repo/contracts`, `@repo/sqlite`).",
+      "tags": ["containerization", "build-stage", "monorepo-pruning", "turbo"],
+      "complexity": "simple",
+      "filePath": "apps/auth/Dockerfile",
+      "lineRange": { "start": 29, "end": 34 }
+    },
+    {
+      "id": "service:apps/auth/Dockerfile:deps",
+      "type": "service",
+      "name": "estágio deps",
+      "summary": "Copia apenas os manifestos podados e roda `pnpm install --frozen-lockfile` com cache de store, isolando a camada de dependências para reaproveitamento de build.",
+      "tags": ["containerization", "build-stage", "dependencies", "pnpm", "layer-cache"],
+      "complexity": "simple",
+      "filePath": "apps/auth/Dockerfile",
+      "lineRange": { "start": 35, "end": 40 }
+    },
+    {
+      "id": "service:apps/auth/Dockerfile:builder",
+      "type": "service",
+      "name": "estágio builder",
+      "summary": "Compila o auth com `pnpm turbo run build --filter=@repo/auth`; copia explicitamente o `tsconfig.base.json` porque o `turbo prune` não inclui `globalDependencies`, e sem ele o `extends` de tsconfig quebraria o build.",
+      "tags": ["containerization", "build-stage", "typescript-build", "turbo"],
+      "complexity": "simple",
+      "filePath": "apps/auth/Dockerfile",
+      "lineRange": { "start": 41, "end": 53 }
+    },
+    {
+      "id": "service:apps/auth/Dockerfile:runner",
+      "type": "service",
+      "name": "estágio runner",
+      "summary": "Estágio de produção: instala somente dependências de produção, copia os `dist` de contracts, sqlite e auth mais as migrations (aplicadas no bootstrap conforme ADR 0025), define `AUTH_HOST=0.0.0.0`/`AUTH_PORT=3002`, adiciona healthcheck em `/health/live` via `fetch` do Node e sobe como usuário não-root.",
+      "tags": ["containerization", "runtime", "production-image", "healthcheck", "sqlite"],
+      "complexity": "moderate",
+      "filePath": "apps/auth/Dockerfile",
+      "lineRange": { "start": 54, "end": 84 }
+    }
+  ],
+  "edges": [
+    {
+      "source": "service:apps/auth/Dockerfile",
+      "target": "service:apps/auth/Dockerfile:base",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/auth/Dockerfile",
+      "target": "service:apps/auth/Dockerfile:pruner",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/auth/Dockerfile",
+      "target": "service:apps/auth/Dockerfile:deps",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/auth/Dockerfile",
+      "target": "service:apps/auth/Dockerfile:builder",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "service:apps/auth/Dockerfile",
+      "target": "service:apps/auth/Dockerfile:runner",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    }
+  ]
+}

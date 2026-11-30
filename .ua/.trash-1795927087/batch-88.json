@@ -1,0 +1,228 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-chat.json",
+      "type": "config",
+      "name": "execution-list-chat.json",
+      "summary": "Fixture de teste com uma lista de execuções do tipo chat (agente), misturando uma execução em andamento e outra na fila, além de execuções comuns. Serve de entrada para as regras de agrupamento e ordem da lista de execuções em andamento.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "execucao", "chat", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-list-chat.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-empty.json",
+      "type": "config",
+      "name": "execution-list-empty.json",
+      "summary": "Fixture mínimo que representa a ausência de execuções (lista vazia), usado para validar o estado vazio da lista de execuções em andamento.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "estado-vazio", "execucao", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-list-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-finished.json",
+      "type": "config",
+      "name": "execution-list-finished.json",
+      "summary": "Fixture com execuções já finalizadas ou em preparação, cobrindo o recorte de execuções que não devem aparecer como ativas na lista. Alimenta os casos de regra de ordenação por data de início.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "execucao", "finalizadas", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-list-finished.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-mixed.json",
+      "type": "config",
+      "name": "execution-list-mixed.json",
+      "summary": "Fixture com execuções de tipos e status variados, incluindo uma sem data de início válida, para validar a ordem e o limite de itens exibidos na lista de execuções.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "execucao", "casos-mistos", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-list-mixed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-saved.json",
+      "type": "config",
+      "name": "execution-list-saved.json",
+      "summary": "Fixture com execuções salvas de outro dispositivo (uma em execução e uma em espera), usada para validar como a lista trata itens retomados de fontes externas.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "execucao", "salvas", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-list-saved.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-single.json",
+      "type": "config",
+      "name": "execution-list-single.json",
+      "summary": "Fixture com uma única execução em andamento, caso base para validar a listagem de execuções sem agrupamento.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "execucao", "caso-unico", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-list-single.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "type": "config",
+      "name": "execution-rules.json",
+      "summary": "Fixture de regras que orquestra os demais fixtures de execução: define quantos itens espiar, quais listas alimentam cada caso de teste e as expectativas de itens exibidos por modo (um, três, etc.). É o contrato de dados dos testes de execução.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "execucao", "regras", "orquestracao"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/execution-rules.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/executor-agenda-search.json",
+      "type": "config",
+      "name": "executor-agenda-search.json",
+      "summary": "Fixture com casos de busca na agenda do executor: nomes esperados e pares de consulta/resultado usados para validar o filtro de busca da tela de agenda.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "agenda", "busca", "json"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/executor-agenda-search.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/executor-artifact-actor.json",
+      "type": "config",
+      "name": "executor-artifact-actor.json",
+      "summary": "Fixture com casos que associam artefatos ao seu ator (humano ou agente), usada para validar a exibição do executor na lista de artefatos.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "artefatos", "ator", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/executor-artifact-actor.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/executor-view-modes.json",
+      "type": "config",
+      "name": "executor-view-modes.json",
+      "summary": "Fixture que descreve os modos de visualização do executor (humano, agente, todos), a chave de armazenamento `braid-view-mode`, o modo padrão e as resoluções esperadas para cada id.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "modos-de-visualizacao", "executor", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/executor-view-modes.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/model-favorites.json",
+      "type": "config",
+      "name": "model-favorites.json",
+      "summary": "Fixture extensa de casos de teste para favoritos de modelos de IA: opções de modelos por provedor, verificação e alternância de favoritos, filtragem, montagem das linhas de modelo e leitura dos favoritos persistidos.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "modelos-de-ia", "favoritos", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/model-favorites.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/notifications-agenda-empty.json",
+      "type": "config",
+      "name": "notifications-agenda-empty.json",
+      "summary": "Fixture mínimo com lista de itens da agenda vazia, usado para validar que nenhuma notificação de agenda é agendada quando não há compromissos.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "notificacoes", "agenda", "estado-vazio"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/notifications-agenda-page.json",
+      "type": "config",
+      "name": "notifications-agenda-page.json",
+      "summary": "Fixture com uma página de itens da agenda, usada para validar o cálculo de notificações devidas a partir de compromissos paginados.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "notificacoes", "agenda", "paginacao"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-page.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/notifications-agenda-rescheduled.json",
+      "type": "config",
+      "name": "notifications-agenda-rescheduled.json",
+      "summary": "Fixture com itens da agenda remarcados, cobrindo a reconciliação de notificações quando o horário de um compromisso muda.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "notificacoes", "agenda", "remarcacao"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/notifications-agenda-rescheduled.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/notifications-cases.json",
+      "type": "config",
+      "name": "notifications-cases.json",
+      "summary": "Fixture de referência dos testes de notificação: janela de recuperação (catch-up), cartões, âncoras, chaves, tipos, notificações devidas, feed resultante e rótulos de deslocamento. Define o comportamento esperado do agendamento de notificações no mobile.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "notificacoes", "agendamento", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/notifications-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/notifications-tracked-empty.json",
+      "type": "config",
+      "name": "notifications-tracked-empty.json",
+      "summary": "Fixture mínimo que representa nenhuma tarefa rastreada para notificação, servindo de caso base para o cálculo de notificações pendentes.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "notificacoes", "estado-vazio", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/notifications-tracked-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/notifications-tracked.json",
+      "type": "config",
+      "name": "notifications-tracked.json",
+      "summary": "Fixture com tarefas rastreadas e seus deslocamentos de notificação em minutos (5, 30, 60, 1440), usada para validar os lembretes gerados por tarefa.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "notificacoes", "lembretes", "tarefas"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/notifications-tracked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/project-marks.json",
+      "type": "config",
+      "name": "project-marks.json",
+      "summary": "Fixture de testes das marcas de projeto: iniciais derivadas do nome do projeto e as cores/marcas esperadas nos temas claro e escuro.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "projetos", "marcas-visuais", "json"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/project-marks.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/projects-create-input.json",
+      "type": "config",
+      "name": "projects-create-input.json",
+      "summary": "Fixture mínimo com o corpo de entrada para criação de projeto (apenas o nome), usado nos testes de criação de projeto no mobile.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "projetos", "entrada", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/projects-create-input.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/projects-created.json",
+      "type": "config",
+      "name": "projects-created.json",
+      "summary": "Fixture com a resposta esperada da criação de projeto (id, nome e flag de projeto pessoal), usada para validar o retorno da API no app Android.",
+      "tags": ["fixture-de-teste", "dados-de-teste", "projetos", "resposta", "json"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/projects-created.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-mixed.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-finished.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-single.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-empty.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-saved.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mobile/app/src/test/resources/fixtures/execution-rules.json",
+      "target": "config:apps/mobile/app/src/test/resources/fixtures/execution-list-chat.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

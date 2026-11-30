@@ -1,0 +1,260 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": "apps/auth/Dockerfile",
+      "language": "dockerfile",
+      "fileCategory": "infra",
+      "totalLines": 84,
+      "nonEmptyLines": 73,
+      "services": [
+        {
+          "name": "base",
+          "image": "node:24-bookworm-slim",
+          "ports": [],
+          "startLine": 21,
+          "endLine": 28
+        },
+        {
+          "name": "pruner",
+          "image": "base",
+          "ports": [],
+          "startLine": 29,
+          "endLine": 34
+        },
+        {
+          "name": "deps",
+          "image": "base",
+          "ports": [],
+          "startLine": 35,
+          "endLine": 40
+        },
+        {
+          "name": "builder",
+          "image": "base",
+          "ports": [],
+          "startLine": 41,
+          "endLine": 53
+        },
+        {
+          "name": "runner",
+          "image": "base",
+          "ports": [
+            3002
+          ],
+          "startLine": 54,
+          "endLine": 85
+        }
+      ],
+      "steps": [
+        {
+          "name": "FROM node:24-bookworm-slim AS base",
+          "startLine": 21,
+          "endLine": 21
+        },
+        {
+          "name": "ENV PNPM_HOME=\"/pnpm\"",
+          "startLine": 22,
+          "endLine": 22
+        },
+        {
+          "name": "ENV PATH=\"/pnpm:$PATH\"",
+          "startLine": 23,
+          "endLine": 23
+        },
+        {
+          "name": "ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0",
+          "startLine": 24,
+          "endLine": 24
+        },
+        {
+          "name": "RUN corepack enable",
+          "startLine": 25,
+          "endLine": 25
+        },
+        {
+          "name": "WORKDIR /app",
+          "startLine": 26,
+          "endLine": 26
+        },
+        {
+          "name": "FROM base AS pruner",
+          "startLine": 29,
+          "endLine": 29
+        },
+        {
+          "name": "RUN npm install --global turbo@^2.5.0",
+          "startLine": 30,
+          "endLine": 30
+        },
+        {
+          "name": "COPY . .",
+          "startLine": 31,
+          "endLine": 31
+        },
+        {
+          "name": "RUN turbo prune @repo/auth --docker",
+          "startLine": 32,
+          "endLine": 32
+        },
+        {
+          "name": "FROM base AS deps",
+          "startLine": 35,
+          "endLine": 35
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 36,
+          "endLine": 36
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 37,
+          "endLine": 37
+        },
+        {
+          "name": "FROM base AS builder",
+          "startLine": 41,
+          "endLine": 41
+        },
+        {
+          "name": "COPY --from=deps /app/ ./",
+          "startLine": 42,
+          "endLine": 42
+        },
+        {
+          "name": "COPY --from=pruner /app/out/full/ ./",
+          "startLine": 43,
+          "endLine": 43
+        },
+        {
+          "name": "COPY --from=pruner /app/tsconfig.base.json ./",
+          "startLine": 50,
+          "endLine": 50
+        },
+        {
+          "name": "RUN pnpm turbo run build --filter=@repo/auth",
+          "startLine": 51,
+          "endLine": 51
+        },
+        {
+          "name": "FROM base AS runner",
+          "startLine": 54,
+          "endLine": 54
+        },
+        {
+          "name": "ENV NODE_ENV=production",
+          "startLine": 55,
+          "endLine": 55
+        },
+        {
+          "name": "ENV ONEPASSWORD_SCOPE=auth-runtime",
+          "startLine": 56,
+          "endLine": 56
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 57,
+          "endLine": 57
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 58,
+          "endLine": 58
+        },
+        {
+          "name": "COPY --from=builder /app/packages/contracts/dist ./packages/contr",
+          "startLine": 61,
+          "endLine": 61
+        },
+        {
+          "name": "COPY --from=builder /app/packages/sqlite/dist ./packages/sqlite/d",
+          "startLine": 62,
+          "endLine": 62
+        },
+        {
+          "name": "COPY --from=builder /app/apps/auth/dist ./apps/auth/dist",
+          "startLine": 63,
+          "endLine": 63
+        },
+        {
+          "name": "COPY --from=pruner /app/apps/auth/migrations ./apps/auth/migratio",
+          "startLine": 65,
+          "endLine": 65
+        },
+        {
+          "name": "COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword",
+          "startLine": 66,
+          "endLine": 66
+        },
+        {
+          "name": "COPY --from=pruner /app/.env.example ./.env.example",
+          "startLine": 67,
+          "endLine": 67
+        },
+        {
+          "name": "ENV AUTH_HOST=0.0.0.0",
+          "startLine": 70,
+          "endLine": 70
+        },
+        {
+          "name": "ENV AUTH_PORT=3002",
+          "startLine": 71,
+          "endLine": 71
+        },
+        {
+          "name": "EXPOSE 3002",
+          "startLine": 72,
+          "endLine": 72
+        },
+        {
+          "name": "HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \\",
+          "startLine": 77,
+          "endLine": 77
+        },
+        {
+          "name": "RUN mkdir -p /data && chown node:node /data",
+          "startLine": 81,
+          "endLine": 81
+        },
+        {
+          "name": "ENV AUTH_DATABASE_PATH=/data/auth.sqlite",
+          "startLine": 82,
+          "endLine": 82
+        },
+        {
+          "name": "USER node",
+          "startLine": 83,
+          "endLine": 83
+        },
+        {
+          "name": "CMD [\"node\", \"scripts/onepassword/exec.mjs\", \"node\", \"apps/auth/",
+          "startLine": 84,
+          "endLine": 84
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "serviceCount": 5,
+        "stepCount": 37
+      }
+    }
+  ]
+}

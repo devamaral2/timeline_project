@@ -1,0 +1,270 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/lib/projects/project-mark.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tags/tag-color.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/agenda-search.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/agent-request-model.ts",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/card-text.test.ts",
+      "language": "typescript",
+      "sizeLines": 208,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/card-text.ts",
+      "language": "typescript",
+      "sizeLines": 149,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/chat-conversation.test.ts",
+      "language": "typescript",
+      "sizeLines": 80,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/chat-conversation.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/daily-reading.test.ts",
+      "language": "typescript",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/daily-reading.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-clearance.test.ts",
+      "language": "typescript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-clearance.ts",
+      "language": "typescript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-drawer-mode.ts",
+      "language": "typescript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-runs.test.ts",
+      "language": "typescript",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/execution-runs.ts",
+      "language": "typescript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/maps-link.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-detail-format.test.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-detail-format.ts",
+      "language": "typescript",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-drawers.test.ts",
+      "language": "typescript",
+      "sizeLines": 165,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-drawers.ts",
+      "language": "typescript",
+      "sizeLines": 92,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-filters.ts",
+      "language": "typescript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-groups.test.ts",
+      "language": "typescript",
+      "sizeLines": 117,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-groups.ts",
+      "language": "typescript",
+      "sizeLines": 83,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-read-model.test.ts",
+      "language": "typescript",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-read-model.ts",
+      "language": "typescript",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/task-window.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/use-now.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx",
+      "language": "typescript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/tasks/use-open-agent-refresh.ts",
+      "language": "typescript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/transcription/texts.ts",
+      "language": "typescript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "apps/web/src/lib/utils.ts",
+      "language": "typescript",
+      "sizeLines": 6,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/schemas.test.ts",
+      "language": "typescript",
+      "sizeLines": 248,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/lib/projects/project-mark.ts": [],
+    "apps/web/src/lib/tags/tag-color.ts": [],
+    "apps/web/src/lib/tasks/agenda-search.ts": [],
+    "apps/web/src/lib/tasks/agent-request-model.ts": [
+      "apps/web/src/lib/artifacts/artifact-model.ts"
+    ],
+    "apps/web/src/lib/tasks/card-text.test.ts": [
+      "apps/web/src/lib/tasks/card-text.ts"
+    ],
+    "apps/web/src/lib/tasks/card-text.ts": [],
+    "apps/web/src/lib/tasks/chat-conversation.test.ts": [
+      "apps/web/src/lib/tasks/chat-conversation.ts"
+    ],
+    "apps/web/src/lib/tasks/chat-conversation.ts": [
+      "apps/web/src/lib/notes/notes-model.ts",
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/lib/tasks/daily-reading.test.ts": [
+      "apps/web/src/lib/tasks/daily-reading.ts"
+    ],
+    "apps/web/src/lib/tasks/daily-reading.ts": [],
+    "apps/web/src/lib/tasks/execution-clearance.test.ts": [
+      "apps/web/src/lib/tasks/execution-clearance.ts"
+    ],
+    "apps/web/src/lib/tasks/execution-clearance.ts": [],
+    "apps/web/src/lib/tasks/execution-drawer-mode.ts": [
+      "apps/web/src/lib/tasks/execution-runs.ts"
+    ],
+    "apps/web/src/lib/tasks/execution-runs.test.ts": [
+      "apps/web/src/lib/tasks/execution-runs.ts",
+      "apps/web/src/test/fake-api/tasks.ts"
+    ],
+    "apps/web/src/lib/tasks/execution-runs.ts": [],
+    "apps/web/src/lib/tasks/maps-link.ts": [],
+    "apps/web/src/lib/tasks/task-detail-format.test.ts": [
+      "apps/web/src/lib/tasks/task-detail-format.ts"
+    ],
+    "apps/web/src/lib/tasks/task-detail-format.ts": [],
+    "apps/web/src/lib/tasks/task-drawers.test.ts": [
+      "apps/web/src/lib/tasks/task-drawers.ts",
+      "apps/web/src/lib/tasks/task-groups.ts"
+    ],
+    "apps/web/src/lib/tasks/task-drawers.ts": [],
+    "apps/web/src/lib/tasks/task-filters.ts": [
+      "apps/web/src/lib/api/tasks.ts"
+    ],
+    "apps/web/src/lib/tasks/task-groups.test.ts": [
+      "apps/web/src/lib/tasks/task-groups.ts"
+    ],
+    "apps/web/src/lib/tasks/task-groups.ts": [],
+    "apps/web/src/lib/tasks/task-read-model.test.ts": [
+      "apps/web/src/lib/tasks/task-read-model.ts"
+    ],
+    "apps/web/src/lib/tasks/task-read-model.ts": [
+      "apps/web/src/lib/api/tasks.ts",
+      "apps/web/src/lib/tasks/card-text.ts"
+    ],
+    "apps/web/src/lib/tasks/task-window.ts": [],
+    "apps/web/src/lib/tasks/use-now.ts": [],
+    "apps/web/src/lib/tasks/use-open-agent-refresh.test.tsx": [
+      "apps/web/src/lib/tasks/agent-request-model.ts",
+      "apps/web/src/lib/tasks/use-open-agent-refresh.ts"
+    ],
+    "apps/web/src/lib/tasks/use-open-agent-refresh.ts": [
+      "apps/web/src/lib/tasks/agent-request-model.ts"
+    ],
+    "apps/web/src/lib/transcription/texts.ts": [],
+    "apps/web/src/lib/utils.ts": [],
+    "packages/contracts/src/schemas.test.ts": [
+      "packages/contracts/src/schemas.ts"
+    ]
+  }
+}

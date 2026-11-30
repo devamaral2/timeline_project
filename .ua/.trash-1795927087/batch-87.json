@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown.json",
+      "type": "config",
+      "name": "documents-detail-unknown.json",
+      "summary": "Fixture JSON de teste do app Android que simula o detalhe de um documento de tipo desconhecido, com metadados de revisão, tags e a lista de tarefas vinculadas. Serve para validar que o renderizador de detalhe lida com tipos de documento não reconhecidos sem quebrar.",
+      "tags": ["test-fixture", "json", "android", "documents", "fallback-rendering"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-workout.json",
+      "type": "config",
+      "name": "documents-detail-workout.json",
+      "summary": "Fixture JSON de teste que representa o detalhe de um documento do tipo treino (workout), com payload em `data` e campos comuns de documento (schemaVersion, revisão, timestamps). Usada nos testes de contrato da tela de detalhe de documentos no app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "workout"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-workout.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-detail-youtube-transcript.json",
+      "type": "config",
+      "name": "documents-detail-youtube-transcript.json",
+      "summary": "Fixture JSON de teste que descreve o detalhe de um documento do tipo transcrição de YouTube, com o payload em `data` e os metadados padrão de documento. Exercita a renderização do detalhe de transcrições no app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "transcript"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-detail-youtube-transcript.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-drawers.json",
+      "type": "config",
+      "name": "documents-drawers.json",
+      "summary": "Fixture extensa de teste que reúne a lista de artifacts, os drawers (gavetas) de filtros/agrupamentos, as linhas de resultado e o estado inicial aberto do painel. Alimenta os testes da tela de documentos com muitos dados agregados no app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "drawers"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-drawers.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-global-foods.json",
+      "type": "config",
+      "name": "documents-global-foods.json",
+      "summary": "Fixture JSON de teste com um documento global do tipo `food` (Banana) contendo itens e totais nutricionais estimados por modelo. Verifica como documentos globais de alimentos aparecem na lista de documentos do app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "nutrition"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-global-foods.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-list-empty.json",
+      "type": "config",
+      "name": "documents-list-empty.json",
+      "summary": "Fixture mínima de teste que representa a lista de documentos vazia (`[]`), usada para validar o empty state da tela de documentos no app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "empty-state"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-list-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-list-filtered.json",
+      "type": "config",
+      "name": "documents-list-filtered.json",
+      "summary": "Fixture JSON de teste com um único documento de texto (markdown rico com listas, checklist, citação e bloco de código) marcado com tags. Usada para validar o resultado de uma listagem filtrada por tag no app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "markdown"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-list-filtered.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-list-unknown.json",
+      "type": "config",
+      "name": "documents-list-unknown.json",
+      "summary": "Fixture JSON de teste com uma listagem de documentos que inclui tipos desconhecidos, servindo para checar o comportamento defensivo da lista de documentos do app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "fallback-rendering"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-list-unknown.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-list.json",
+      "type": "config",
+      "name": "documents-list.json",
+      "summary": "Fixture JSON de teste com uma listagem ampla de documentos de vários tipos e estados, usada como base principal dos testes da lista de documentos no app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "list"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-list.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/documents-model.json",
+      "type": "config",
+      "name": "documents-model.json",
+      "summary": "Fixture de referência que fixa a saída esperada da camada de modelo/presenter de documentos: ordem de tipos, rótulos, contagens, markdown, agenda de sono, linhas de data, minutos decimais, paces, plurais, macros, agrupamentos de séries e mensagens. Funciona como golden file dos testes de contrato do app Android.",
+      "tags": ["test-fixture", "json", "android", "documents", "golden-file"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/documents-model.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-accepted.json",
+      "type": "config",
+      "name": "entity-edit-accepted.json",
+      "summary": "Fixture mínima de teste com apenas o `requestId` aceito, usada para representar a confirmação imediata de que um pedido de edição de entidade foi enfileirado com sucesso.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "request-id"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-cancelled.json",
+      "type": "config",
+      "name": "entity-edit-cancelled.json",
+      "summary": "Fixture JSON de teste do ciclo de um pedido de edição de tarefa no estado `cancelled`, incluindo rota `steps`, projeto pessoal, timestamps e listas vazias de steps e entities. Valida a renderização do estado cancelado no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "state-machine"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-cancelled.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-done-bare.json",
+      "type": "config",
+      "name": "entity-edit-done-bare.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa concluído (`done`) sem steps nem entities, apenas com uma mensagem final. Cobre o caminho mínimo de sucesso do fluxo de edição no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "success-path"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-done-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-done.json",
+      "type": "config",
+      "name": "entity-edit-done.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa concluído (`done`) com steps executados, entities resultantes e mensagem final. É o caso completo de sucesso validado no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "success-path"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-failed-bare.json",
+      "type": "config",
+      "name": "entity-edit-failed-bare.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa que falhou, sem steps nem entities e sem código de erro explícito. Cobre o caminho de falha mínima do fluxo de edição no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "error-path"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-failed.json",
+      "type": "config",
+      "name": "entity-edit-failed.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa no estado `failed` com `errorCode`, steps e entities vazios. Valida a exposição de erros do fluxo de edição no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "error-path"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-model.json",
+      "type": "config",
+      "name": "entity-edit-model.json",
+      "summary": "Fixture de referência do modelo de edição de entidades, com targets disponíveis, artifacts, a mensagem de refeição pendente e os comandos aceitos pelo modelo. Serve de golden file para os testes de contrato da edição de entidades no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "golden-file"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-model.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-queued.json",
+      "type": "config",
+      "name": "entity-edit-queued.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa no estado `queued`, ainda sem steps executados nem entities. Representa o instante logo após o enfileiramento do pedido no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "queue"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-queued.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-running-steps.json",
+      "type": "config",
+      "name": "entity-edit-running-steps.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa em execução, com a lista de steps preenchida (inclusive o passo corrente) e entities ainda vazias. Exercita a renderização do progresso por step no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "progress"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-running-steps.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/entity-edit-running.json",
+      "type": "config",
+      "name": "entity-edit-running.json",
+      "summary": "Fixture JSON de teste de um pedido de edição de tarefa no estado `running` com objeto de `progress`, representando a execução genérica em andamento no app Android.",
+      "tags": ["test-fixture", "json", "android", "entity-edit", "progress"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/entity-edit-running.json"
+    }
+  ],
+  "edges": []
+}

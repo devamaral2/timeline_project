@@ -1,0 +1,197 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "packages/contracts/src/agent/agent-trace.dto.ts",
+      "language": "typescript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/agent/model.dto.ts",
+      "language": "typescript",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/agent/request.dto.ts",
+      "language": "typescript",
+      "sizeLines": 214,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifact-types.test.ts",
+      "language": "typescript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifact-types.ts",
+      "language": "typescript",
+      "sizeLines": 39,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/artifact.dto.ts",
+      "language": "typescript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/artifact.input.ts",
+      "language": "typescript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/agent-file-data.ts",
+      "language": "typescript",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/food-data.ts",
+      "language": "typescript",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/sleep-data.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/text-data.ts",
+      "language": "typescript",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/training-data.ts",
+      "language": "typescript",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/artifacts/types/workout-data.ts",
+      "language": "typescript",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/recurrences/recurrence-rule.ts",
+      "language": "typescript",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/recurrences/recurrence.dto.ts",
+      "language": "typescript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/agent-status-groups.test.ts",
+      "language": "typescript",
+      "sizeLines": 104,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/agent-status-groups.ts",
+      "language": "typescript",
+      "sizeLines": 113,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "language": "typescript",
+      "sizeLines": 1,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/task-types.ts",
+      "language": "typescript",
+      "sizeLines": 65,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/task.dto.ts",
+      "language": "typescript",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/contracts/src/tasks/task.input.ts",
+      "language": "typescript",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "packages/contracts/src/agent/agent-trace.dto.ts": [],
+    "packages/contracts/src/agent/model.dto.ts": [],
+    "packages/contracts/src/agent/request.dto.ts": [
+      "packages/contracts/src/agent/agent-trace.dto.ts",
+      "packages/contracts/src/agent/model.dto.ts",
+      "packages/contracts/src/artifacts/artifact.dto.ts",
+      "packages/contracts/src/tasks/task-types.ts",
+      "packages/contracts/src/tasks/task.dto.ts"
+    ],
+    "packages/contracts/src/artifact-types.test.ts": [
+      "packages/contracts/src/artifact-types.ts"
+    ],
+    "packages/contracts/src/artifact-types.ts": [
+      "packages/contracts/src/artifacts/artifact.dto.ts"
+    ],
+    "packages/contracts/src/artifacts/artifact.dto.ts": [
+      "packages/contracts/src/artifacts/types/agent-file-data.ts",
+      "packages/contracts/src/artifacts/types/food-data.ts",
+      "packages/contracts/src/artifacts/types/sleep-data.ts",
+      "packages/contracts/src/artifacts/types/text-data.ts",
+      "packages/contracts/src/artifacts/types/training-data.ts",
+      "packages/contracts/src/artifacts/types/workout-data.ts",
+      "packages/contracts/src/tasks/task-types.ts"
+    ],
+    "packages/contracts/src/artifacts/artifact.input.ts": [
+      "packages/contracts/src/artifacts/types/food-data.ts",
+      "packages/contracts/src/artifacts/types/sleep-data.ts",
+      "packages/contracts/src/artifacts/types/text-data.ts",
+      "packages/contracts/src/artifacts/types/training-data.ts"
+    ],
+    "packages/contracts/src/artifacts/types/agent-file-data.ts": [],
+    "packages/contracts/src/artifacts/types/food-data.ts": [],
+    "packages/contracts/src/artifacts/types/sleep-data.ts": [],
+    "packages/contracts/src/artifacts/types/text-data.ts": [],
+    "packages/contracts/src/artifacts/types/training-data.ts": [],
+    "packages/contracts/src/artifacts/types/workout-data.ts": [
+      "packages/contracts/src/artifacts/types/training-data.ts"
+    ],
+    "packages/contracts/src/recurrences/recurrence-rule.ts": [],
+    "packages/contracts/src/recurrences/recurrence.dto.ts": [
+      "packages/contracts/src/recurrences/recurrence-rule.ts",
+      "packages/contracts/src/tasks/task.input.ts"
+    ],
+    "packages/contracts/src/tasks/agent-status-groups.test.ts": [
+      "packages/contracts/src/tasks/agent-status-groups.ts",
+      "packages/contracts/src/tasks/task-types.ts"
+    ],
+    "packages/contracts/src/tasks/agent-status-groups.ts": [
+      "packages/contracts/src/tasks/task-types.ts"
+    ],
+    "packages/contracts/src/tasks/notification-offset-minutes.ts": [],
+    "packages/contracts/src/tasks/task-types.ts": [],
+    "packages/contracts/src/tasks/task.dto.ts": [
+      "packages/contracts/src/agent/model.dto.ts",
+      "packages/contracts/src/artifacts/artifact.dto.ts",
+      "packages/contracts/src/recurrences/recurrence-rule.ts",
+      "packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "packages/contracts/src/tasks/task-types.ts"
+    ],
+    "packages/contracts/src/tasks/task.input.ts": [
+      "packages/contracts/src/artifacts/artifact.input.ts",
+      "packages/contracts/src/tasks/notification-offset-minutes.ts",
+      "packages/contracts/src/tasks/task-types.ts"
+    ]
+  }
+}

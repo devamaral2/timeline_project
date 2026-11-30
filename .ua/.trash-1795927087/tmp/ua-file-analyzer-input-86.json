@@ -1,0 +1,147 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-after-stale-request.json",
+      "language": "json",
+      "sizeLines": 12,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-news-after-stale-request.json",
+      "language": "json",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json",
+      "language": "json",
+      "sizeLines": 12,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/document-edit-update-unnamed-request.json",
+      "language": "json",
+      "sizeLines": 11,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-agent.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-email-summary.json",
+      "language": "json",
+      "sizeLines": 15,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-done.json",
+      "language": "json",
+      "sizeLines": 77,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-failed.json",
+      "language": "json",
+      "sizeLines": 28,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-pending.json",
+      "language": "json",
+      "sizeLines": 28,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json",
+      "language": "json",
+      "sizeLines": 87,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-news-global.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-news.json",
+      "language": "json",
+      "sizeLines": 17,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-router.json",
+      "language": "json",
+      "sizeLines": 15,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-skill.json",
+      "language": "json",
+      "sizeLines": 18,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-sleep.json",
+      "language": "json",
+      "sizeLines": 29,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-global.json",
+      "language": "json",
+      "sizeLines": 36,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-single-task.json",
+      "language": "json",
+      "sizeLines": 28,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json",
+      "language": "json",
+      "sizeLines": 36,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-training.json",
+      "language": "json",
+      "sizeLines": 60,
+      "fileCategory": "config"
+    },
+    {
+      "path": "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown-no-body.json",
+      "language": "json",
+      "sizeLines": 15,
+      "fileCategory": "config"
+    }
+  ],
+  "batchImportData": {
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-update-after-stale-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-update-news-after-stale-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-update-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/document-edit-update-unnamed-request.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-agent.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-email-summary.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-done.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-failed.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-food-pending.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-food.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-news-global.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-news.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-router.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-skill.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-sleep.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-global.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-text-single-task.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-text.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-training.json": [],
+    "apps/mobile/app/src/test/resources/fixtures/documents-detail-unknown-no-body.json": []
+  }
+}

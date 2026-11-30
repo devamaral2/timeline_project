@@ -1,0 +1,4187 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 32,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 32,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 32,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/lib/api/tasks.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 256,
+      "nonEmptyLines": 203,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 26,
+          "endLine": 29,
+          "params": [
+            "seed",
+            "pageSize"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 27
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 28
+        },
+        {
+          "caller": "finished",
+          "callee": "taskFixture",
+          "lineNumber": 237
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/tasks.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 111,
+      "nonEmptyLines": 98,
+      "functions": [
+        {
+          "name": "listAgenda",
+          "startLine": 49,
+          "endLine": 60,
+          "params": [
+            "window"
+          ]
+        },
+        {
+          "name": "listTrackedTasks",
+          "startLine": 62,
+          "endLine": 76,
+          "params": [
+            "filters"
+          ]
+        },
+        {
+          "name": "createTask",
+          "startLine": 79,
+          "endLine": 88,
+          "params": [
+            "input",
+            "options"
+          ]
+        },
+        {
+          "name": "getTask",
+          "startLine": 90,
+          "endLine": 92,
+          "params": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "updateTask",
+          "startLine": 94,
+          "endLine": 96,
+          "params": [
+            "taskId",
+            "input"
+          ]
+        },
+        {
+          "name": "deleteTask",
+          "startLine": 98,
+          "endLine": 100,
+          "params": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "setTaskSituation",
+          "startLine": 103,
+          "endLine": 105,
+          "params": [
+            "taskId",
+            "situation"
+          ]
+        },
+        {
+          "name": "suggestTags",
+          "startLine": 107,
+          "endLine": 109,
+          "params": [
+            "query",
+            "limit"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "tasksRoutes",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "listAgenda",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "listTrackedTasks",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "createTask",
+          "line": 79,
+          "isDefault": false
+        },
+        {
+          "name": "getTask",
+          "line": 90,
+          "isDefault": false
+        },
+        {
+          "name": "updateTask",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "deleteTask",
+          "line": 98,
+          "isDefault": false
+        },
+        {
+          "name": "setTaskSituation",
+          "line": 103,
+          "isDefault": false
+        },
+        {
+          "name": "suggestTags",
+          "line": 107,
+          "isDefault": false
+        },
+        {
+          "name": "newIdempotencyKey",
+          "line": 111,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "listAgenda",
+          "callee": "await apiRequest",
+          "lineNumber": 53
+        },
+        {
+          "caller": "listAgenda",
+          "callee": "items.push",
+          "lineNumber": 56
+        },
+        {
+          "caller": "listTrackedTasks",
+          "callee": "apiRequest",
+          "lineNumber": 63
+        },
+        {
+          "caller": "createTask",
+          "callee": "await apiRequest",
+          "lineNumber": 83
+        },
+        {
+          "caller": "getTask",
+          "callee": "apiRequest",
+          "lineNumber": 91
+        },
+        {
+          "caller": "getTask",
+          "callee": "encodeURIComponent",
+          "lineNumber": 91
+        },
+        {
+          "caller": "updateTask",
+          "callee": "apiRequest",
+          "lineNumber": 95
+        },
+        {
+          "caller": "updateTask",
+          "callee": "encodeURIComponent",
+          "lineNumber": 95
+        },
+        {
+          "caller": "deleteTask",
+          "callee": "apiRequest",
+          "lineNumber": 99
+        },
+        {
+          "caller": "deleteTask",
+          "callee": "encodeURIComponent",
+          "lineNumber": 99
+        },
+        {
+          "caller": "setTaskSituation",
+          "callee": "apiRequest",
+          "lineNumber": 104
+        },
+        {
+          "caller": "setTaskSituation",
+          "callee": "encodeURIComponent",
+          "lineNumber": 104
+        },
+        {
+          "caller": "suggestTags",
+          "callee": "apiRequest",
+          "lineNumber": 108
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 10,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/api/transcription.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 14,
+      "functions": [
+        {
+          "name": "requestTranscription",
+          "startLine": 14,
+          "endLine": 16,
+          "params": [
+            "url"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "transcriptionRoutes",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "requestTranscription",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requestTranscription",
+          "callee": "apiRequest",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/artifacts/artifact-actor.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 13,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/artifacts/artifact-drawers.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "artifact",
+          "startLine": 8,
+          "endLine": 23,
+          "params": [
+            "type",
+            "data",
+            "extra"
+          ]
+        },
+        {
+          "name": "totals",
+          "startLine": 25,
+          "endLine": 25,
+          "params": [
+            "kcal"
+          ]
+        },
+        {
+          "name": "food",
+          "startLine": 26,
+          "endLine": 27,
+          "params": [
+            "kcal",
+            "generation"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "food",
+          "callee": "artifact",
+          "lineNumber": 27
+        },
+        {
+          "caller": "food",
+          "callee": "totals",
+          "lineNumber": 27
+        },
+        {
+          "caller": "file",
+          "callee": "artifact",
+          "lineNumber": 91
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/artifacts/artifact-drawers.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 116,
+      "nonEmptyLines": 104,
+      "functions": [
+        {
+          "name": "drawerKeyOf",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "artifactDrawersOf",
+          "startLine": 41,
+          "endLine": 46,
+          "params": [
+            "artifacts"
+          ]
+        },
+        {
+          "name": "artifactDrawerStartsOpen",
+          "startLine": 52,
+          "endLine": 54,
+          "params": [
+            "key",
+            "drawerCount",
+            "narrowed"
+          ]
+        },
+        {
+          "name": "updatedLabel",
+          "startLine": 74,
+          "endLine": 77,
+          "params": [
+            "artifact",
+            "now"
+          ]
+        },
+        {
+          "name": "artifactRowFacts",
+          "startLine": 80,
+          "endLine": 116,
+          "params": [
+            "artifact",
+            "now"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "artifactDrawersOf",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "artifactDrawerStartsOpen",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "MISSING_AGENT_FILE_LINE",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "artifactRowFacts",
+          "line": 80,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "drawerKeyOf",
+          "callee": "ARTIFACT_TYPE_ORDER.includes",
+          "lineNumber": 37
+        },
+        {
+          "caller": "artifactDrawersOf",
+          "callee": "keys\n    .map((key) => ({ key, title: DRAWER_TITLES[key], artifacts: artifacts.filter((artifact) => drawerKeyOf(artifact.type) === key) }))\n    .filter",
+          "lineNumber": 43
+        },
+        {
+          "caller": "artifactDrawersOf",
+          "callee": "keys\n    .map",
+          "lineNumber": 43
+        },
+        {
+          "caller": "artifactDrawersOf",
+          "callee": "artifacts.filter",
+          "lineNumber": 44
+        },
+        {
+          "caller": "artifactDrawersOf",
+          "callee": "drawerKeyOf",
+          "lineNumber": 44
+        },
+        {
+          "caller": "updatedLabel",
+          "callee": "whenLabel",
+          "lineNumber": 75
+        },
+        {
+          "caller": "updatedLabel",
+          "callee": "label.charAt(0).toLocaleUpperCase",
+          "lineNumber": 76
+        },
+        {
+          "caller": "updatedLabel",
+          "callee": "label.charAt",
+          "lineNumber": 76
+        },
+        {
+          "caller": "updatedLabel",
+          "callee": "label.slice",
+          "lineNumber": 76
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "updatedLabel",
+          "lineNumber": 81
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "Math.round",
+          "lineNumber": 88
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "formatDecimal",
+          "lineNumber": 89
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "formatMinutes",
+          "lineNumber": 93
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "formatDecimal",
+          "lineNumber": 94
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "[...new Set(artifact.data.workouts.map((workout) => workout.workoutName))].join",
+          "lineNumber": 97
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "artifact.data.workouts.map",
+          "lineNumber": 97
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "artifact.data.workouts.reduce",
+          "lineNumber": 98
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "formatMinutes",
+          "lineNumber": 102
+        },
+        {
+          "caller": "artifactRowFacts",
+          "callee": "artifact.data.description?.trim",
+          "lineNumber": 110
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 4,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/artifacts/artifact-model.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 76,
+      "nonEmptyLines": 67,
+      "functions": [
+        {
+          "name": "artifactTypeLabel",
+          "startLine": 38,
+          "endLine": 40,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "artifactVisualType",
+          "startLine": 46,
+          "endLine": 49,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "artifactActor",
+          "startLine": 55,
+          "endLine": 57,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "sleepAgendaOfArtifact",
+          "startLine": 63,
+          "endLine": 70,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "artifactCountLabel",
+          "startLine": 73,
+          "endLine": 76,
+          "params": [
+            "count"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ARTIFACT_TYPE_ORDER",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "artifactTypeLabel",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "artifactVisualType",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "artifactActor",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "sleepAgendaOfArtifact",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "artifactCountLabel",
+          "line": 73,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "artifactActor",
+          "callee": "AGENT_TYPES.has",
+          "lineNumber": 56
+        },
+        {
+          "caller": "sleepAgendaOfArtifact",
+          "callee": "tasks.find",
+          "lineNumber": 64
+        },
+        {
+          "caller": "sleepAgendaOfArtifact",
+          "callee": "dateLineOf",
+          "lineNumber": 67
+        },
+        {
+          "caller": "sleepAgendaOfArtifact",
+          "callee": "minutesBetween",
+          "lineNumber": 68
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 6,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/dates/day-labels.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 12,
+      "functions": [
+        {
+          "name": "atNoon",
+          "startLine": 2,
+          "endLine": 4,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "weekdayDate",
+          "startLine": 7,
+          "endLine": 9,
+          "params": [
+            "dayKey"
+          ]
+        },
+        {
+          "name": "briefDate",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "dayKey"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "weekdayDate",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "briefDate",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "weekdayDate",
+          "callee": "new Intl.DateTimeFormat(\"pt-BR\", { weekday: \"long\", day: \"numeric\", month: \"long\", timeZone: \"UTC\" }).format",
+          "lineNumber": 8
+        },
+        {
+          "caller": "weekdayDate",
+          "callee": "atNoon",
+          "lineNumber": 8
+        },
+        {
+          "caller": "briefDate",
+          "callee": "new Intl.DateTimeFormat(\"pt-BR\", { weekday: \"short\", day: \"numeric\", month: \"short\", timeZone: \"UTC\" }).format(atNoon(dayKey)).replaceAll",
+          "lineNumber": 13
+        },
+        {
+          "caller": "briefDate",
+          "callee": "new Intl.DateTimeFormat(\"pt-BR\", { weekday: \"short\", day: \"numeric\", month: \"short\", timeZone: \"UTC\" }).format",
+          "lineNumber": 13
+        },
+        {
+          "caller": "briefDate",
+          "callee": "atNoon",
+          "lineNumber": 13
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/entity-edit/entity-edit-target.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 45,
+      "nonEmptyLines": 39,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/entity-edit/entity-edit-target.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 44,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "isModelCommand",
+          "startLine": 22,
+          "endLine": 24,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "editEntityTypeOfArtifact",
+          "startLine": 30,
+          "endLine": 44,
+          "params": [
+            "artifact"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "EDIT_TARGET_LABELS",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "isModelCommand",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "editEntityTypeOfArtifact",
+          "line": 30,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isModelCommand",
+          "callee": "/^\\/model$/i.test",
+          "lineNumber": 23
+        },
+        {
+          "caller": "isModelCommand",
+          "callee": "text.trim",
+          "lineNumber": 23
+        },
+        {
+          "caller": "editEntityTypeOfArtifact",
+          "callee": "isFreeTextArtifactType",
+          "lineNumber": 33
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/motion/change-flash.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 49,
+      "nonEmptyLines": 42,
+      "functions": [
+        {
+          "name": "armChangeFlash",
+          "startLine": 18,
+          "endLine": 20,
+          "params": []
+        },
+        {
+          "name": "useChangeFlash",
+          "startLine": 27,
+          "endLine": 49,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "armChangeFlash",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "useChangeFlash",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "armChangeFlash",
+          "callee": "Date.now",
+          "lineNumber": 19
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "useRef",
+          "lineNumber": 28
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "useRef",
+          "lineNumber": 29
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "useRef",
+          "lineNumber": 30
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "useEffect",
+          "lineNumber": 32
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "window.clearTimeout",
+          "lineNumber": 32
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "useEffect",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "Date.now",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "riseIn",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "window.clearTimeout",
+          "lineNumber": 44
+        },
+        {
+          "caller": "useChangeFlash",
+          "callee": "window.setTimeout",
+          "lineNumber": 45
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/motion/enter.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 26,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "slideIn",
+          "startLine": 11,
+          "endLine": 17,
+          "params": [
+            "element",
+            "direction",
+            "distance"
+          ]
+        },
+        {
+          "name": "riseIn",
+          "startLine": 20,
+          "endLine": 26,
+          "params": [
+            "element",
+            "distance"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "slideIn",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "riseIn",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "slideIn",
+          "callee": "motionAllowed",
+          "lineNumber": 12
+        },
+        {
+          "caller": "slideIn",
+          "callee": "element.animate",
+          "lineNumber": 13
+        },
+        {
+          "caller": "slideIn",
+          "callee": "motionMs",
+          "lineNumber": 15
+        },
+        {
+          "caller": "riseIn",
+          "callee": "motionAllowed",
+          "lineNumber": 21
+        },
+        {
+          "caller": "riseIn",
+          "callee": "element.animate",
+          "lineNumber": 22
+        },
+        {
+          "caller": "riseIn",
+          "callee": "motionMs",
+          "lineNumber": 24
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/motion/view-transition.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 91,
+      "nonEmptyLines": 81,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/motion/view-transition.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 172,
+      "nonEmptyLines": 157,
+      "functions": [
+        {
+          "name": "canTransition",
+          "startLine": 30,
+          "endLine": 33,
+          "params": []
+        },
+        {
+          "name": "motionAllowed",
+          "startLine": 36,
+          "endLine": 39,
+          "params": []
+        },
+        {
+          "name": "startViewTransition",
+          "startLine": 41,
+          "endLine": 48,
+          "params": [
+            "update"
+          ]
+        },
+        {
+          "name": "placeOf",
+          "startLine": 51,
+          "endLine": 59,
+          "params": [
+            "pathname"
+          ]
+        },
+        {
+          "name": "navKind",
+          "startLine": 68,
+          "endLine": 75,
+          "params": [
+            "from",
+            "to"
+          ]
+        },
+        {
+          "name": "pathOf",
+          "startLine": 78,
+          "endLine": 80,
+          "params": [
+            "href"
+          ]
+        },
+        {
+          "name": "navigationSettled",
+          "startLine": 86,
+          "endLine": 88,
+          "params": []
+        },
+        {
+          "name": "startNavigationTransition",
+          "startLine": 94,
+          "endLine": 141,
+          "params": [
+            "kind",
+            "navigate",
+            "origin"
+          ]
+        },
+        {
+          "name": "reflow",
+          "startLine": 148,
+          "endLine": 167,
+          "params": [
+            "scope",
+            "update"
+          ]
+        },
+        {
+          "name": "vtName",
+          "startLine": 170,
+          "endLine": 172,
+          "params": [
+            "prefix",
+            "id"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "canTransition",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "motionAllowed",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "navKind",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "pathOf",
+          "line": 78,
+          "isDefault": false
+        },
+        {
+          "name": "navigationSettled",
+          "line": 86,
+          "isDefault": false
+        },
+        {
+          "name": "startNavigationTransition",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "reflow",
+          "line": 148,
+          "isDefault": false
+        },
+        {
+          "name": "vtName",
+          "line": 170,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "motionAllowed",
+          "callee": "window.matchMedia",
+          "lineNumber": 38
+        },
+        {
+          "caller": "startViewTransition",
+          "callee": "(document as TransitionDocument).startViewTransition!",
+          "lineNumber": 43
+        },
+        {
+          "caller": "startViewTransition",
+          "callee": "transition.ready?.catch",
+          "lineNumber": 46
+        },
+        {
+          "caller": "placeOf",
+          "callee": "pathname.split(\"/\").filter",
+          "lineNumber": 52
+        },
+        {
+          "caller": "placeOf",
+          "callee": "pathname.split",
+          "lineNumber": 52
+        },
+        {
+          "caller": "placeOf",
+          "callee": "parts.slice",
+          "lineNumber": 54
+        },
+        {
+          "caller": "placeOf",
+          "callee": "parts.slice",
+          "lineNumber": 54
+        },
+        {
+          "caller": "navKind",
+          "callee": "placeOf",
+          "lineNumber": 69
+        },
+        {
+          "caller": "navKind",
+          "callee": "placeOf",
+          "lineNumber": 70
+        },
+        {
+          "caller": "navKind",
+          "callee": "order.indexOf",
+          "lineNumber": 74
+        },
+        {
+          "caller": "navKind",
+          "callee": "order.indexOf",
+          "lineNumber": 74
+        },
+        {
+          "caller": "pathOf",
+          "callee": "href.split",
+          "lineNumber": 79
+        },
+        {
+          "caller": "navigationSettled",
+          "callee": "settle",
+          "lineNumber": 87
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "canTransition",
+          "lineNumber": 95
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "navigate",
+          "lineNumber": 96
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "motionAllowed",
+          "lineNumber": 101
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "origin?.getBoundingClientRect",
+          "lineNumber": 103
+        },
+        {
+          "caller": "inset",
+          "callee": "Math.max",
+          "lineNumber": 105
+        },
+        {
+          "caller": "inset",
+          "callee": "Math.round",
+          "lineNumber": 105
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "root.style.setProperty",
+          "lineNumber": 106
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "inset",
+          "lineNumber": 106
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "root.style.setProperty",
+          "lineNumber": 107
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "inset",
+          "lineNumber": 107
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "root.style.setProperty",
+          "lineNumber": 108
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "inset",
+          "lineNumber": 108
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "root.style.setProperty",
+          "lineNumber": 109
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "inset",
+          "lineNumber": 109
+        },
+        {
+          "caller": "go",
+          "callee": "navigate",
+          "lineNumber": 116
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "window.setTimeout",
+          "lineNumber": 119
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "startViewTransition",
+          "lineNumber": 120
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "window.clearTimeout",
+          "lineNumber": 121
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "go",
+          "lineNumber": 123
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "resolve",
+          "lineNumber": 124
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "window.setTimeout",
+          "lineNumber": 127
+        },
+        {
+          "caller": "done",
+          "callee": "window.clearTimeout",
+          "lineNumber": 129
+        },
+        {
+          "caller": "done",
+          "callee": "resolve",
+          "lineNumber": 131
+        },
+        {
+          "caller": "clear",
+          "callee": "root.style.removeProperty",
+          "lineNumber": 138
+        },
+        {
+          "caller": "startNavigationTransition",
+          "callee": "transition.finished.then",
+          "lineNumber": 140
+        },
+        {
+          "caller": "reflow",
+          "callee": "canTransition",
+          "lineNumber": 149
+        },
+        {
+          "caller": "reflow",
+          "callee": "motionAllowed",
+          "lineNumber": 149
+        },
+        {
+          "caller": "reflow",
+          "callee": "update",
+          "lineNumber": 150
+        },
+        {
+          "caller": "apply",
+          "callee": "flushSync",
+          "lineNumber": 158
+        },
+        {
+          "caller": "reflow",
+          "callee": "window.setTimeout",
+          "lineNumber": 160
+        },
+        {
+          "caller": "reflow",
+          "callee": "startViewTransition",
+          "lineNumber": 161
+        },
+        {
+          "caller": "reflow",
+          "callee": "window.clearTimeout",
+          "lineNumber": 162
+        },
+        {
+          "caller": "reflow",
+          "callee": "apply",
+          "lineNumber": 163
+        },
+        {
+          "caller": "reflow",
+          "callee": "transition.finished.then",
+          "lineNumber": 166
+        },
+        {
+          "caller": "vtName",
+          "callee": "id.replace",
+          "lineNumber": 171
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/navigation/pull-refresh.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 51,
+      "nonEmptyLines": 44,
+      "functions": [
+        {
+          "name": "pullTravel",
+          "startLine": 23,
+          "endLine": 25,
+          "params": [
+            "fingerTravel"
+          ]
+        },
+        {
+          "name": "usePullRefresh",
+          "startLine": 33,
+          "endLine": 46,
+          "params": [
+            "refresh",
+            "enabled"
+          ]
+        },
+        {
+          "name": "currentPullRefresh",
+          "startLine": 49,
+          "endLine": 51,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "PULL_THRESHOLD",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "PULL_LIMIT",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "PULL_REST",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "pullTravel",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "usePullRefresh",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "currentPullRefresh",
+          "line": 49,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "pullTravel",
+          "callee": "Math.min",
+          "lineNumber": 24
+        },
+        {
+          "caller": "pullTravel",
+          "callee": "Math.max",
+          "lineNumber": 24
+        },
+        {
+          "caller": "usePullRefresh",
+          "callee": "useRef",
+          "lineNumber": 34
+        },
+        {
+          "caller": "usePullRefresh",
+          "callee": "useEffect",
+          "lineNumber": 37
+        },
+        {
+          "caller": "handler",
+          "callee": "latest.current",
+          "lineNumber": 39
+        },
+        {
+          "caller": "usePullRefresh",
+          "callee": "handlers.push",
+          "lineNumber": 40
+        },
+        {
+          "caller": "usePullRefresh",
+          "callee": "handlers.indexOf",
+          "lineNumber": 42
+        },
+        {
+          "caller": "usePullRefresh",
+          "callee": "handlers.splice",
+          "lineNumber": 43
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/anchors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "anchorId",
+          "startLine": 17,
+          "endLine": 19,
+          "params": [
+            "candidate"
+          ]
+        },
+        {
+          "name": "splitAnchorMark",
+          "startLine": 22,
+          "endLine": 25,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "internalAnchorOf",
+          "startLine": 28,
+          "endLine": 30,
+          "params": [
+            "href"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "anchorId",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "splitAnchorMark",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "internalAnchorOf",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "anchorId",
+          "callee": "ANCHOR_ID.test",
+          "lineNumber": 18
+        },
+        {
+          "caller": "splitAnchorMark",
+          "callee": "MARK.exec",
+          "lineNumber": 23
+        },
+        {
+          "caller": "splitAnchorMark",
+          "callee": "text.slice",
+          "lineNumber": 24
+        },
+        {
+          "caller": "internalAnchorOf",
+          "callee": "href?.startsWith",
+          "lineNumber": 29
+        },
+        {
+          "caller": "internalAnchorOf",
+          "callee": "anchorId",
+          "lineNumber": 29
+        },
+        {
+          "caller": "internalAnchorOf",
+          "callee": "href.slice",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/markdown-editing.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "atEnd",
+          "startLine": 4,
+          "endLine": 4,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "atEnd",
+          "callee": "continueMarkdownList",
+          "lineNumber": 4
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/markdown-editing.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 76,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "lineBounds",
+          "startLine": 16,
+          "endLine": 20,
+          "params": [
+            "value",
+            "position"
+          ]
+        },
+        {
+          "name": "continueMarkdownList",
+          "startLine": 27,
+          "endLine": 56,
+          "params": [
+            "value",
+            "selectionStart",
+            "selectionEnd"
+          ]
+        },
+        {
+          "name": "toggleWrap",
+          "startLine": 59,
+          "endLine": 76,
+          "params": [
+            "value",
+            "selectionStart",
+            "selectionEnd",
+            "mark"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "continueMarkdownList",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "toggleWrap",
+          "line": 59,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "lineBounds",
+          "callee": "value.lastIndexOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "lineBounds",
+          "callee": "value.indexOf",
+          "lineNumber": 18
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "lineBounds",
+          "lineNumber": 29
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "value.slice",
+          "lineNumber": 30
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "LIST_LINE.exec",
+          "lineNumber": 31
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "rest.trim",
+          "lineNumber": 39
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "value.slice",
+          "lineNumber": 40
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "value.slice",
+          "lineNumber": 40
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "Number",
+          "lineNumber": 46
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "value.slice",
+          "lineNumber": 52
+        },
+        {
+          "caller": "continueMarkdownList",
+          "callee": "value.slice",
+          "lineNumber": 52
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "value.slice",
+          "lineNumber": 60
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "value.slice",
+          "lineNumber": 61
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "value.slice",
+          "lineNumber": 62
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "before.endsWith",
+          "lineNumber": 64
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "after.startsWith",
+          "lineNumber": 64
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "before.slice",
+          "lineNumber": 66
+        },
+        {
+          "caller": "toggleWrap",
+          "callee": "after.slice",
+          "lineNumber": 66
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/meal-generation.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 3,
+      "nonEmptyLines": 3,
+      "exports": [
+        {
+          "name": "pendingMealMessage",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "pendingMealEditMessage",
+          "line": 2,
+          "isDefault": false
+        },
+        {
+          "name": "failedMealMessage",
+          "line": 3,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/notes-model.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 53,
+      "functions": [
+        {
+          "name": "daysBetween",
+          "startLine": 11,
+          "endLine": 15,
+          "params": [
+            "fromKey",
+            "toKey"
+          ]
+        },
+        {
+          "name": "partsOf",
+          "startLine": 17,
+          "endLine": 27,
+          "params": [
+            "instant",
+            "timeZone"
+          ]
+        },
+        {
+          "name": "shortDay",
+          "startLine": 30,
+          "endLine": 34,
+          "params": [
+            "instant",
+            "now"
+          ]
+        },
+        {
+          "name": "whenLabel",
+          "startLine": 37,
+          "endLine": 44,
+          "params": [
+            "instant",
+            "now"
+          ]
+        },
+        {
+          "name": "noteMarkdownOf",
+          "startLine": 52,
+          "endLine": 60,
+          "params": [
+            "artifact"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "whenLabel",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "noteMarkdownOf",
+          "line": 52,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "daysBetween",
+          "callee": "fromKey.split(\"-\").map",
+          "lineNumber": 12
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "fromKey.split",
+          "lineNumber": 12
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "toKey.split(\"-\").map",
+          "lineNumber": 13
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "toKey.split",
+          "lineNumber": 13
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "Math.round",
+          "lineNumber": 14
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "Date.UTC",
+          "lineNumber": 14
+        },
+        {
+          "caller": "daysBetween",
+          "callee": "Date.UTC",
+          "lineNumber": 14
+        },
+        {
+          "caller": "partsOf",
+          "callee": "new Intl.DateTimeFormat(\"pt-BR\", {\n    timeZone,\n    weekday: \"short\",\n    day: \"numeric\",\n    month: \"short\",\n    year: \"numeric\",\n  }).formatToParts",
+          "lineNumber": 18
+        },
+        {
+          "caller": "pick",
+          "callee": "parts.find",
+          "lineNumber": 25
+        },
+        {
+          "caller": "partsOf",
+          "callee": "pick",
+          "lineNumber": 26
+        },
+        {
+          "caller": "partsOf",
+          "callee": "pick",
+          "lineNumber": 26
+        },
+        {
+          "caller": "partsOf",
+          "callee": "pick",
+          "lineNumber": 26
+        },
+        {
+          "caller": "partsOf",
+          "callee": "pick",
+          "lineNumber": 26
+        },
+        {
+          "caller": "shortDay",
+          "callee": "partsOf",
+          "lineNumber": 31
+        },
+        {
+          "caller": "shortDay",
+          "callee": "dayKeyOf(instant).slice",
+          "lineNumber": 32
+        },
+        {
+          "caller": "shortDay",
+          "callee": "dayKeyOf",
+          "lineNumber": 32
+        },
+        {
+          "caller": "shortDay",
+          "callee": "dayKeyOf(now).slice",
+          "lineNumber": 32
+        },
+        {
+          "caller": "shortDay",
+          "callee": "dayKeyOf",
+          "lineNumber": 32
+        },
+        {
+          "caller": "whenLabel",
+          "callee": "daysBetween",
+          "lineNumber": 38
+        },
+        {
+          "caller": "whenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 38
+        },
+        {
+          "caller": "whenLabel",
+          "callee": "dayKeyOf",
+          "lineNumber": 38
+        },
+        {
+          "caller": "whenLabel",
+          "callee": "formatTime",
+          "lineNumber": 39
+        },
+        {
+          "caller": "whenLabel",
+          "callee": "shortDay",
+          "lineNumber": 43
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "hasTextBody",
+          "lineNumber": 53
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "artifact.data.body.split",
+          "lineNumber": 54
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "lines.findIndex",
+          "lineNumber": 55
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "line.trim",
+          "lineNumber": 55
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "lines[firstIndex]?.trim().replace",
+          "lineNumber": 56
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "lines[firstIndex]?.trim",
+          "lineNumber": 56
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "lines.splice",
+          "lineNumber": 57
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "lines.join(\"\\n\").trim",
+          "lineNumber": 59
+        },
+        {
+          "caller": "noteMarkdownOf",
+          "callee": "lines.join",
+          "lineNumber": 59
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/summary-cards.samples.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 100,
+      "nonEmptyLines": 67,
+      "exports": [
+        {
+          "name": "EMAIL_SUMMARY_SAMPLE",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "NEWS_SAMPLE",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "YOUTUBE_TRANSCRIPT_SAMPLE",
+          "line": 72,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/summary-cards.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 200,
+      "nonEmptyLines": 185,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/summary-cards.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 425,
+      "nonEmptyLines": 386,
+      "functions": [
+        {
+          "name": "isSummaryCardsType",
+          "startLine": 14,
+          "endLine": 16,
+          "params": [
+            "type"
+          ]
+        },
+        {
+          "name": "summaryCardsTypeOf",
+          "startLine": 110,
+          "endLine": 118,
+          "params": [
+            "type",
+            "markdown"
+          ]
+        },
+        {
+          "name": "summaryCardsFor",
+          "startLine": 121,
+          "endLine": 124,
+          "params": [
+            "type",
+            "markdown"
+          ]
+        },
+        {
+          "name": "summaryCardsOf",
+          "startLine": 127,
+          "endLine": 169,
+          "params": [
+            "type",
+            "markdown"
+          ]
+        },
+        {
+          "name": "headingsOf",
+          "startLine": 171,
+          "endLine": 185,
+          "params": [
+            "lines"
+          ]
+        },
+        {
+          "name": "sectionOf",
+          "startLine": 187,
+          "endLine": 205,
+          "params": [
+            "type",
+            "title",
+            "lines",
+            "from",
+            "to",
+            "inner"
+          ]
+        },
+        {
+          "name": "cardOf",
+          "startLine": 208,
+          "endLine": 257,
+          "params": [
+            "title",
+            "content"
+          ]
+        },
+        {
+          "name": "senderOf",
+          "startLine": 259,
+          "endLine": 264,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "initialsOf",
+          "startLine": 267,
+          "endLine": 273,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "firstLetter",
+          "startLine": 275,
+          "endLine": 277,
+          "params": [
+            "word"
+          ]
+        },
+        {
+          "name": "dueToneOf",
+          "startLine": 280,
+          "endLine": 285,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "sourcesOf",
+          "startLine": 287,
+          "endLine": 295,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "actionsOf",
+          "startLine": 297,
+          "endLine": 302,
+          "params": [
+            "paragraph"
+          ]
+        },
+        {
+          "name": "linksOf",
+          "startLine": 304,
+          "endLine": 311,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "rowsOf",
+          "startLine": 314,
+          "endLine": 328,
+          "params": [
+            "content"
+          ]
+        },
+        {
+          "name": "rowOf",
+          "startLine": 330,
+          "endLine": 346,
+          "params": [
+            "item"
+          ]
+        },
+        {
+          "name": "secondsOf",
+          "startLine": 349,
+          "endLine": 351,
+          "params": [
+            "time"
+          ]
+        },
+        {
+          "name": "durationOf",
+          "startLine": 353,
+          "endLine": 364,
+          "params": [
+            "lines",
+            "sections"
+          ]
+        },
+        {
+          "name": "scoreOf",
+          "startLine": 366,
+          "endLine": 406,
+          "params": [
+            "type",
+            "lead",
+            "sections",
+            "lines",
+            "durationSeconds"
+          ]
+        },
+        {
+          "name": "isRemote",
+          "startLine": 408,
+          "endLine": 410,
+          "params": [
+            "href"
+          ]
+        },
+        {
+          "name": "plainInline",
+          "startLine": 413,
+          "endLine": 421,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "joined",
+          "startLine": 423,
+          "endLine": 425,
+          "params": [
+            "lines"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "SUMMARY_CARDS_TYPES",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "isSummaryCardsType",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "SUMMARY_ROWS_SHOWN",
+          "line": 77,
+          "isDefault": false
+        },
+        {
+          "name": "SUMMARY_TEXT_FOLD",
+          "line": 79,
+          "isDefault": false
+        },
+        {
+          "name": "summaryCardsTypeOf",
+          "line": 110,
+          "isDefault": false
+        },
+        {
+          "name": "summaryCardsFor",
+          "line": 121,
+          "isDefault": false
+        },
+        {
+          "name": "summaryCardsOf",
+          "line": 127,
+          "isDefault": false
+        },
+        {
+          "name": "initialsOf",
+          "line": 267,
+          "isDefault": false
+        },
+        {
+          "name": "dueToneOf",
+          "line": 280,
+          "isDefault": false
+        },
+        {
+          "name": "secondsOf",
+          "line": 349,
+          "isDefault": false
+        },
+        {
+          "name": "plainInline",
+          "line": 413,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isSummaryCardsType",
+          "callee": "(SUMMARY_CARDS_TYPES as readonly string[]).includes",
+          "lineNumber": 15
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "isSummaryCardsType",
+          "lineNumber": 111
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "markdown.replace(/\\r\\n?/g, \"\\n\").split",
+          "lineNumber": 113
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "markdown.replace",
+          "lineNumber": 113
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "lines.find",
+          "lineNumber": 114
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "line.trim",
+          "lineNumber": 114
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "SOURCE_LINE.exec",
+          "lineNumber": 115
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "first.trim",
+          "lineNumber": 115
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "youtubeVideoOf",
+          "lineNumber": 116
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "lines.some",
+          "lineNumber": 117
+        },
+        {
+          "caller": "summaryCardsTypeOf",
+          "callee": "ANCHOR_MARK.test",
+          "lineNumber": 117
+        },
+        {
+          "caller": "summaryCardsFor",
+          "callee": "summaryCardsTypeOf",
+          "lineNumber": 122
+        },
+        {
+          "caller": "summaryCardsFor",
+          "callee": "summaryCardsOf",
+          "lineNumber": 123
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "markdown.replace(/\\r\\n?/g, \"\\n\").split",
+          "lineNumber": 128
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "markdown.replace",
+          "lineNumber": 128
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "lines.findIndex",
+          "lineNumber": 131
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "line.trim",
+          "lineNumber": 131
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "SOURCE_LINE.exec",
+          "lineNumber": 132
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "lines[first]?.trim",
+          "lineNumber": 132
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "isRemote",
+          "lineNumber": 133
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "plainInline",
+          "lineNumber": 134
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "plainInline",
+          "lineNumber": 134
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "lines.splice",
+          "lineNumber": 135
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "headingsOf",
+          "lineNumber": 138
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "Math.min",
+          "lineNumber": 140
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "marks.map",
+          "lineNumber": 140
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "marks.filter",
+          "lineNumber": 142
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "lines.findIndex",
+          "lineNumber": 143
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "line.trim",
+          "lineNumber": 143
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "lines.splice",
+          "lineNumber": 145
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "headingsOf",
+          "lineNumber": 146
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "Math.min",
+          "lineNumber": 147
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "marks.map",
+          "lineNumber": 147
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "marks.filter",
+          "lineNumber": 150
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "joined",
+          "lineNumber": 151
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "lines.slice",
+          "lineNumber": 151
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "starts.forEach",
+          "lineNumber": 153
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "marks.filter",
+          "lineNumber": 155
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "sectionOf",
+          "lineNumber": 156
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "previous.cards.push",
+          "lineNumber": 160
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "sections.push",
+          "lineNumber": 163
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "durationOf",
+          "lineNumber": 167
+        },
+        {
+          "caller": "summaryCardsOf",
+          "callee": "scoreOf",
+          "lineNumber": 168
+        },
+        {
+          "caller": "headingsOf",
+          "callee": "lines.forEach",
+          "lineNumber": 174
+        },
+        {
+          "caller": "headingsOf",
+          "callee": "FENCE.test",
+          "lineNumber": 175
+        },
+        {
+          "caller": "headingsOf",
+          "callee": "HEADING.exec",
+          "lineNumber": 180
+        },
+        {
+          "caller": "headingsOf",
+          "callee": "plainInline",
+          "lineNumber": 181
+        },
+        {
+          "caller": "headingsOf",
+          "callee": "marks.push",
+          "lineNumber": 182
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "Math.min",
+          "lineNumber": 189
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "inner.map",
+          "lineNumber": 189
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "inner.filter",
+          "lineNumber": 190
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "starts.map",
+          "lineNumber": 191
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "cardOf",
+          "lineNumber": 191
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "lines.slice",
+          "lineNumber": 191
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "joined",
+          "lineNumber": 192
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "lines.slice",
+          "lineNumber": 192
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "cards.map",
+          "lineNumber": 194
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "lines.slice",
+          "lineNumber": 197
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "joined",
+          "lineNumber": 198
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "content.some",
+          "lineNumber": 200
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "ANCHOR_MARK.test",
+          "lineNumber": 200
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "rowsOf",
+          "lineNumber": 201
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "rows.every",
+          "lineNumber": 202
+        },
+        {
+          "caller": "sectionOf",
+          "callee": "cardOf",
+          "lineNumber": 204
+        },
+        {
+          "caller": "cardOf",
+          "callee": "FENCE.test",
+          "lineNumber": 213
+        },
+        {
+          "caller": "cardOf",
+          "callee": "FIELD.exec",
+          "lineNumber": 214
+        },
+        {
+          "caller": "cardOf",
+          "callee": "line.trim",
+          "lineNumber": 214
+        },
+        {
+          "caller": "cardOf",
+          "callee": "field?.[1]?.toLowerCase",
+          "lineNumber": 215
+        },
+        {
+          "caller": "cardOf",
+          "callee": "field?.[2]?.trim",
+          "lineNumber": 216
+        },
+        {
+          "caller": "cardOf",
+          "callee": "senderOf",
+          "lineNumber": 218
+        },
+        {
+          "caller": "cardOf",
+          "callee": "plainInline",
+          "lineNumber": 220
+        },
+        {
+          "caller": "cardOf",
+          "callee": "dueToneOf",
+          "lineNumber": 221
+        },
+        {
+          "caller": "cardOf",
+          "callee": "name.startsWith",
+          "lineNumber": 222
+        },
+        {
+          "caller": "cardOf",
+          "callee": "card.sources.push",
+          "lineNumber": 223
+        },
+        {
+          "caller": "cardOf",
+          "callee": "sourcesOf",
+          "lineNumber": 223
+        },
+        {
+          "caller": "cardOf",
+          "callee": "kept.push",
+          "lineNumber": 225
+        },
+        {
+          "caller": "flush",
+          "callee": "actionsOf",
+          "lineNumber": 234
+        },
+        {
+          "caller": "flush",
+          "callee": "paragraph.join",
+          "lineNumber": 234
+        },
+        {
+          "caller": "flush",
+          "callee": "card.actions.push",
+          "lineNumber": 235
+        },
+        {
+          "caller": "flush",
+          "callee": "body.push",
+          "lineNumber": 236
+        },
+        {
+          "caller": "cardOf",
+          "callee": "FENCE.test",
+          "lineNumber": 241
+        },
+        {
+          "caller": "cardOf",
+          "callee": "flush",
+          "lineNumber": 242
+        },
+        {
+          "caller": "cardOf",
+          "callee": "body.push",
+          "lineNumber": 244
+        },
+        {
+          "caller": "cardOf",
+          "callee": "body.push",
+          "lineNumber": 246
+        },
+        {
+          "caller": "cardOf",
+          "callee": "line.trim",
+          "lineNumber": 247
+        },
+        {
+          "caller": "cardOf",
+          "callee": "flush",
+          "lineNumber": 248
+        },
+        {
+          "caller": "cardOf",
+          "callee": "body.push",
+          "lineNumber": 249
+        },
+        {
+          "caller": "cardOf",
+          "callee": "paragraph.push",
+          "lineNumber": 251
+        },
+        {
+          "caller": "cardOf",
+          "callee": "flush",
+          "lineNumber": 254
+        },
+        {
+          "caller": "cardOf",
+          "callee": "joined",
+          "lineNumber": 255
+        },
+        {
+          "caller": "senderOf",
+          "callee": "value.indexOf",
+          "lineNumber": 260
+        },
+        {
+          "caller": "senderOf",
+          "callee": "plainInline",
+          "lineNumber": 261
+        },
+        {
+          "caller": "senderOf",
+          "callee": "(cut < 0 ? value : value.slice(0, cut)).replace",
+          "lineNumber": 261
+        },
+        {
+          "caller": "senderOf",
+          "callee": "value.slice",
+          "lineNumber": 261
+        },
+        {
+          "caller": "senderOf",
+          "callee": "plainInline",
+          "lineNumber": 262
+        },
+        {
+          "caller": "senderOf",
+          "callee": "value.slice",
+          "lineNumber": 262
+        },
+        {
+          "caller": "senderOf",
+          "callee": "initialsOf",
+          "lineNumber": 263
+        },
+        {
+          "caller": "initialsOf",
+          "callee": "name.match",
+          "lineNumber": 268
+        },
+        {
+          "caller": "initialsOf",
+          "callee": "(firstLetter(firstWord) + (lastWord ? firstLetter(lastWord) : \"\")).toUpperCase",
+          "lineNumber": 272
+        },
+        {
+          "caller": "initialsOf",
+          "callee": "firstLetter",
+          "lineNumber": 272
+        },
+        {
+          "caller": "initialsOf",
+          "callee": "firstLetter",
+          "lineNumber": 272
+        },
+        {
+          "caller": "firstLetter",
+          "callee": "Array.from",
+          "lineNumber": 276
+        },
+        {
+          "caller": "dueToneOf",
+          "callee": "text.normalize(\"NFD\").replace(/\\p{M}/gu, \"\").toLowerCase",
+          "lineNumber": 281
+        },
+        {
+          "caller": "dueToneOf",
+          "callee": "text.normalize(\"NFD\").replace",
+          "lineNumber": 281
+        },
+        {
+          "caller": "dueToneOf",
+          "callee": "text.normalize",
+          "lineNumber": 281
+        },
+        {
+          "caller": "dueToneOf",
+          "callee": "/atrasad|vencid|ontem/.test",
+          "lineNumber": 282
+        },
+        {
+          "caller": "dueToneOf",
+          "callee": "/hoje|agora/.test",
+          "lineNumber": 283
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "linksOf",
+          "lineNumber": 288
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "links.map",
+          "lineNumber": 289
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "isRemote",
+          "lineNumber": 289
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "value\n    .split(/[ \\t]*[·,;|][ \\t]*/)\n    .map((label) => plainInline(label))\n    .filter(Boolean)\n    .map",
+          "lineNumber": 290
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "value\n    .split(/[ \\t]*[·,;|][ \\t]*/)\n    .map((label) => plainInline(label))\n    .filter",
+          "lineNumber": 290
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "value\n    .split(/[ \\t]*[·,;|][ \\t]*/)\n    .map",
+          "lineNumber": 290
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "value\n    .split",
+          "lineNumber": 290
+        },
+        {
+          "caller": "sourcesOf",
+          "callee": "plainInline",
+          "lineNumber": 292
+        },
+        {
+          "caller": "actionsOf",
+          "callee": "paragraph.replace",
+          "lineNumber": 298
+        },
+        {
+          "caller": "actionsOf",
+          "callee": "/^[\\s·|]*$/.test",
+          "lineNumber": 299
+        },
+        {
+          "caller": "actionsOf",
+          "callee": "linksOf(paragraph).filter",
+          "lineNumber": 300
+        },
+        {
+          "caller": "actionsOf",
+          "callee": "linksOf",
+          "lineNumber": 300
+        },
+        {
+          "caller": "actionsOf",
+          "callee": "isRemote",
+          "lineNumber": 300
+        },
+        {
+          "caller": "actionsOf",
+          "callee": "/^mailto:/i.test",
+          "lineNumber": 300
+        },
+        {
+          "caller": "linksOf",
+          "callee": "text.matchAll",
+          "lineNumber": 306
+        },
+        {
+          "caller": "linksOf",
+          "callee": "plainInline",
+          "lineNumber": 307
+        },
+        {
+          "caller": "linksOf",
+          "callee": "links.push",
+          "lineNumber": 308
+        },
+        {
+          "caller": "rowsOf",
+          "callee": "line.trim",
+          "lineNumber": 317
+        },
+        {
+          "caller": "rowsOf",
+          "callee": "LIST_ITEM.exec",
+          "lineNumber": 318
+        },
+        {
+          "caller": "rowsOf",
+          "callee": "items.push",
+          "lineNumber": 320
+        },
+        {
+          "caller": "rowsOf",
+          "callee": "CONTINUATION.test",
+          "lineNumber": 321
+        },
+        {
+          "caller": "rowsOf",
+          "callee": "line.trim",
+          "lineNumber": 322
+        },
+        {
+          "caller": "rowsOf",
+          "callee": "items.map",
+          "lineNumber": 327
+        },
+        {
+          "caller": "rowOf",
+          "callee": "item.replace(ROW_CHECK, \"\").trim",
+          "lineNumber": 331
+        },
+        {
+          "caller": "rowOf",
+          "callee": "item.replace",
+          "lineNumber": 331
+        },
+        {
+          "caller": "rowOf",
+          "callee": "ROW_LINK.exec",
+          "lineNumber": 332
+        },
+        {
+          "caller": "rowOf",
+          "callee": "plainInline",
+          "lineNumber": 334
+        },
+        {
+          "caller": "rowOf",
+          "callee": "isRemote",
+          "lineNumber": 336
+        },
+        {
+          "caller": "rowOf",
+          "callee": "/^#t-\\d+$/.test",
+          "lineNumber": 336
+        },
+        {
+          "caller": "rowOf",
+          "callee": "plainInline",
+          "lineNumber": 337
+        },
+        {
+          "caller": "rowOf",
+          "callee": "TIME_RANGE.exec",
+          "lineNumber": 338
+        },
+        {
+          "caller": "rowOf",
+          "callee": "secondsOf",
+          "lineNumber": 339
+        },
+        {
+          "caller": "rowOf",
+          "callee": "secondsOf",
+          "lineNumber": 339
+        },
+        {
+          "caller": "rowOf",
+          "callee": "TIME_ONLY.test",
+          "lineNumber": 340
+        },
+        {
+          "caller": "rowOf",
+          "callee": "ROW_STRONG.exec",
+          "lineNumber": 343
+        },
+        {
+          "caller": "rowOf",
+          "callee": "plainInline(strong[1] ?? \"\").replace",
+          "lineNumber": 344
+        },
+        {
+          "caller": "rowOf",
+          "callee": "plainInline",
+          "lineNumber": 344
+        },
+        {
+          "caller": "rowOf",
+          "callee": "plainInline",
+          "lineNumber": 344
+        },
+        {
+          "caller": "rowOf",
+          "callee": "plainInline",
+          "lineNumber": 345
+        },
+        {
+          "caller": "secondsOf",
+          "callee": "time.split(\":\").reduce",
+          "lineNumber": 350
+        },
+        {
+          "caller": "secondsOf",
+          "callee": "time.split",
+          "lineNumber": 350
+        },
+        {
+          "caller": "secondsOf",
+          "callee": "Number",
+          "lineNumber": 350
+        },
+        {
+          "caller": "durationOf",
+          "callee": "ANCHOR_MARK.exec",
+          "lineNumber": 356
+        },
+        {
+          "caller": "durationOf",
+          "callee": "Math.max",
+          "lineNumber": 357
+        },
+        {
+          "caller": "durationOf",
+          "callee": "Number",
+          "lineNumber": 357
+        },
+        {
+          "caller": "durationOf",
+          "callee": "Math.max",
+          "lineNumber": 361
+        },
+        {
+          "caller": "add",
+          "callee": "score.push",
+          "lineNumber": 369
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "sections.flatMap",
+          "lineNumber": 371
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "sections.flatMap",
+          "lineNumber": 374
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 378
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "counted.reduce",
+          "lineNumber": 378
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "counted.filter",
+          "lineNumber": 379
+        },
+        {
+          "caller": "lower",
+          "callee": "(group?.title ?? \"\").toLowerCase",
+          "lineNumber": 380
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 382
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "lower",
+          "lineNumber": 382
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "lower",
+          "lineNumber": 382
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "cards.filter",
+          "lineNumber": 383
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "/hoje/i.test",
+          "lineNumber": 383
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "cards.filter",
+          "lineNumber": 384
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 385
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 386
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 387
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "lower",
+          "lineNumber": 387
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "lower",
+          "lineNumber": 387
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 389
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "cards.flatMap",
+          "lineNumber": 390
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "card.sources.map",
+          "lineNumber": 390
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "link.label.toLowerCase",
+          "lineNumber": 390
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 391
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "[lead, ...cards.flatMap((card) => [card.title, card.body])].join(\" \").match",
+          "lineNumber": 392
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "[lead, ...cards.flatMap((card) => [card.title, card.body])].join",
+          "lineNumber": 392
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "cards.flatMap",
+          "lineNumber": 392
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 393
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "Math.max",
+          "lineNumber": 393
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "Math.ceil",
+          "lineNumber": 393
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 395
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "Math.max",
+          "lineNumber": 395
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "Math.ceil",
+          "lineNumber": 395
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "ANCHOR_MARK.test",
+          "lineNumber": 398
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "SPEAKER.exec(line)?.[1]?.trim().toLowerCase",
+          "lineNumber": 398
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "SPEAKER.exec(line)?.[1]?.trim",
+          "lineNumber": 398
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "SPEAKER.exec",
+          "lineNumber": 398
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "speakers.add",
+          "lineNumber": 399
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 401
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "sections.find",
+          "lineNumber": 402
+        },
+        {
+          "caller": "scoreOf",
+          "callee": "add",
+          "lineNumber": 403
+        },
+        {
+          "caller": "isRemote",
+          "callee": "/^https?:\\/\\//i.test",
+          "lineNumber": 409
+        },
+        {
+          "caller": "plainInline",
+          "callee": "text\n    .replace(/!?\\[((?:\\\\.|[^\\]\\\\])*)\\]\\([^()\\s]*\\)/g, \"$1\")\n    .replace(/\\*\\*|__|~~|`/g, \"\")\n    .replace(/\\*/g, \"\")\n    .replace(/\\\\(.)/g, \"$1\")\n    .replace(/\\s+/g, \" \")\n    .trim",
+          "lineNumber": 414
+        },
+        {
+          "caller": "plainInline",
+          "callee": "text\n    .replace(/!?\\[((?:\\\\.|[^\\]\\\\])*)\\]\\([^()\\s]*\\)/g, \"$1\")\n    .replace(/\\*\\*|__|~~|`/g, \"\")\n    .replace(/\\*/g, \"\")\n    .replace(/\\\\(.)/g, \"$1\")\n    .replace",
+          "lineNumber": 414
+        },
+        {
+          "caller": "plainInline",
+          "callee": "text\n    .replace(/!?\\[((?:\\\\.|[^\\]\\\\])*)\\]\\([^()\\s]*\\)/g, \"$1\")\n    .replace(/\\*\\*|__|~~|`/g, \"\")\n    .replace(/\\*/g, \"\")\n    .replace",
+          "lineNumber": 414
+        },
+        {
+          "caller": "plainInline",
+          "callee": "text\n    .replace(/!?\\[((?:\\\\.|[^\\]\\\\])*)\\]\\([^()\\s]*\\)/g, \"$1\")\n    .replace(/\\*\\*|__|~~|`/g, \"\")\n    .replace",
+          "lineNumber": 414
+        },
+        {
+          "caller": "plainInline",
+          "callee": "text\n    .replace(/!?\\[((?:\\\\.|[^\\]\\\\])*)\\]\\([^()\\s]*\\)/g, \"$1\")\n    .replace",
+          "lineNumber": 414
+        },
+        {
+          "caller": "plainInline",
+          "callee": "text\n    .replace",
+          "lineNumber": 414
+        },
+        {
+          "caller": "joined",
+          "callee": "lines.join(\"\\n\").replace(/\\n{3,}/g, \"\\n\\n\").trim",
+          "lineNumber": 424
+        },
+        {
+          "caller": "joined",
+          "callee": "lines.join(\"\\n\").replace",
+          "lineNumber": 424
+        },
+        {
+          "caller": "joined",
+          "callee": "lines.join",
+          "lineNumber": 424
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 11,
+        "functionCount": 22,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/use-pending-meal-refresh.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 16,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 18,
+      "functions": [
+        {
+          "name": "usePendingMealRefresh",
+          "startLine": 6,
+          "endLine": 20,
+          "params": [
+            "pending",
+            "refresh"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "usePendingMealRefresh",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "usePendingMealRefresh",
+          "callee": "useRef",
+          "lineNumber": 7
+        },
+        {
+          "caller": "usePendingMealRefresh",
+          "callee": "useEffect",
+          "lineNumber": 9
+        },
+        {
+          "caller": "tick",
+          "callee": "refreshRef.current",
+          "lineNumber": 14
+        },
+        {
+          "caller": "tick",
+          "callee": "setTimeout",
+          "lineNumber": 15
+        },
+        {
+          "caller": "tick",
+          "callee": "tick",
+          "lineNumber": 15
+        },
+        {
+          "caller": "usePendingMealRefresh",
+          "callee": "setTimeout",
+          "lineNumber": 17
+        },
+        {
+          "caller": "usePendingMealRefresh",
+          "callee": "tick",
+          "lineNumber": 17
+        },
+        {
+          "caller": "usePendingMealRefresh",
+          "callee": "clearTimeout",
+          "lineNumber": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/youtube.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 64,
+      "nonEmptyLines": 59,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notes/youtube.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 43,
+      "functions": [
+        {
+          "name": "youtubeVideoOf",
+          "startLine": 16,
+          "endLine": 21,
+          "params": [
+            "href"
+          ]
+        },
+        {
+          "name": "parseStart",
+          "startLine": 24,
+          "endLine": 31,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "youtubeEmbedUrl",
+          "startLine": 34,
+          "endLine": 37,
+          "params": [
+            "video"
+          ]
+        },
+        {
+          "name": "soleYouTubeVideoLink",
+          "startLine": 44,
+          "endLine": 48,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "youtubeVideoOf",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "youtubeEmbedUrl",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "soleYouTubeVideoLink",
+          "line": 44,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "youtubeVideoOf",
+          "callee": "youtubeVideoLinkOf",
+          "lineNumber": 17
+        },
+        {
+          "caller": "youtubeVideoOf",
+          "callee": "parseStart",
+          "lineNumber": 19
+        },
+        {
+          "caller": "parseStart",
+          "callee": "/^\\d+s?$/.test",
+          "lineNumber": 26
+        },
+        {
+          "caller": "parseStart",
+          "callee": "Number.parseInt",
+          "lineNumber": 26
+        },
+        {
+          "caller": "parseStart",
+          "callee": "/^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$/.exec",
+          "lineNumber": 27
+        },
+        {
+          "caller": "parseStart",
+          "callee": "Number",
+          "lineNumber": 30
+        },
+        {
+          "caller": "parseStart",
+          "callee": "Number",
+          "lineNumber": 30
+        },
+        {
+          "caller": "parseStart",
+          "callee": "Number",
+          "lineNumber": 30
+        },
+        {
+          "caller": "soleYouTubeVideoLink",
+          "callee": "text.trim",
+          "lineNumber": 45
+        },
+        {
+          "caller": "soleYouTubeVideoLink",
+          "callee": "/\\s/.test",
+          "lineNumber": 46
+        },
+        {
+          "caller": "soleYouTubeVideoLink",
+          "callee": "youtubeVideoOf",
+          "lineNumber": 47
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notifications/due-notifications.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 117,
+      "nonEmptyLines": 96,
+      "functions": [
+        {
+          "name": "minutes",
+          "startLine": 11,
+          "endLine": 11,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "source",
+          "startLine": 13,
+          "endLine": 23,
+          "params": [
+            "startsInMinutes",
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "source",
+          "callee": "new Date(NOW + minutes(startsInMinutes)).toISOString",
+          "lineNumber": 19
+        },
+        {
+          "caller": "source",
+          "callee": "minutes",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notifications/due-notifications.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 208,
+      "nonEmptyLines": 178,
+      "functions": [
+        {
+          "name": "notificationHrefOf",
+          "startLine": 32,
+          "endLine": 34,
+          "params": [
+            "userId",
+            "item"
+          ]
+        },
+        {
+          "name": "kindOf",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "source"
+          ]
+        },
+        {
+          "name": "notificationAnchorOf",
+          "startLine": 44,
+          "endLine": 47,
+          "params": [
+            "source"
+          ]
+        },
+        {
+          "name": "anchorTimingOf",
+          "startLine": 49,
+          "endLine": 54,
+          "params": [
+            "source"
+          ]
+        },
+        {
+          "name": "notificationKeyOf",
+          "startLine": 56,
+          "endLine": 59,
+          "params": [
+            "source",
+            "offsetMinutes"
+          ]
+        },
+        {
+          "name": "dueNotificationsOf",
+          "startLine": 68,
+          "endLine": 96,
+          "params": [
+            "sources",
+            "nowMs",
+            "firedKeys"
+          ]
+        },
+        {
+          "name": "readFiredRecord",
+          "startLine": 103,
+          "endLine": 112,
+          "params": []
+        },
+        {
+          "name": "readFiredKeys",
+          "startLine": 114,
+          "endLine": 116,
+          "params": []
+        },
+        {
+          "name": "recordFiredKeys",
+          "startLine": 119,
+          "endLine": 129,
+          "params": [
+            "entries",
+            "nowMs"
+          ]
+        },
+        {
+          "name": "notificationFeedOf",
+          "startLine": 154,
+          "endLine": 184,
+          "params": [
+            "sources",
+            "nowMs"
+          ]
+        },
+        {
+          "name": "readReadKeys",
+          "startLine": 189,
+          "endLine": 198,
+          "params": []
+        },
+        {
+          "name": "writeReadKeys",
+          "startLine": 200,
+          "endLine": 208,
+          "params": [
+            "record",
+            "nowMs"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "CATCH_UP_WINDOW_MS",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "notificationHrefOf",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "kindOf",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "notificationAnchorOf",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "notificationKeyOf",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "dueNotificationsOf",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "readFiredKeys",
+          "line": 114,
+          "isDefault": false
+        },
+        {
+          "name": "recordFiredKeys",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "FEED_HISTORY_MS",
+          "line": 132,
+          "isDefault": false
+        },
+        {
+          "name": "FEED_UPCOMING_LIMIT",
+          "line": 134,
+          "isDefault": false
+        },
+        {
+          "name": "notificationFeedOf",
+          "line": 154,
+          "isDefault": false
+        },
+        {
+          "name": "readReadKeys",
+          "line": 189,
+          "isDefault": false
+        },
+        {
+          "name": "writeReadKeys",
+          "line": 200,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "notificationAnchorOf",
+          "callee": "endsReminders",
+          "lineNumber": 45
+        },
+        {
+          "caller": "anchorTimingOf",
+          "callee": "notificationAnchorOf",
+          "lineNumber": 50
+        },
+        {
+          "caller": "anchorTimingOf",
+          "callee": "new Date(anchor).getTime",
+          "lineNumber": 52
+        },
+        {
+          "caller": "anchorTimingOf",
+          "callee": "Number.isNaN",
+          "lineNumber": 53
+        },
+        {
+          "caller": "notificationKeyOf",
+          "callee": "notificationAnchorOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "dueNotificationsOf",
+          "callee": "anchorTimingOf",
+          "lineNumber": 77
+        },
+        {
+          "caller": "dueNotificationsOf",
+          "callee": "notificationKeyOf",
+          "lineNumber": 81
+        },
+        {
+          "caller": "dueNotificationsOf",
+          "callee": "firedKeys.has",
+          "lineNumber": 82
+        },
+        {
+          "caller": "dueNotificationsOf",
+          "callee": "settled.push",
+          "lineNumber": 87
+        },
+        {
+          "caller": "dueNotificationsOf",
+          "callee": "due.push",
+          "lineNumber": 90
+        },
+        {
+          "caller": "dueNotificationsOf",
+          "callee": "kindOf",
+          "lineNumber": 90
+        },
+        {
+          "caller": "readFiredRecord",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 105
+        },
+        {
+          "caller": "readFiredRecord",
+          "callee": "JSON.parse",
+          "lineNumber": 106
+        },
+        {
+          "caller": "readFiredRecord",
+          "callee": "Array.isArray",
+          "lineNumber": 107
+        },
+        {
+          "caller": "readFiredKeys",
+          "callee": "Object.keys",
+          "lineNumber": 115
+        },
+        {
+          "caller": "readFiredKeys",
+          "callee": "readFiredRecord",
+          "lineNumber": 115
+        },
+        {
+          "caller": "recordFiredKeys",
+          "callee": "readFiredRecord",
+          "lineNumber": 121
+        },
+        {
+          "caller": "recordFiredKeys",
+          "callee": "Object.entries",
+          "lineNumber": 123
+        },
+        {
+          "caller": "recordFiredKeys",
+          "callee": "Number.isFinite",
+          "lineNumber": 124
+        },
+        {
+          "caller": "recordFiredKeys",
+          "callee": "window.localStorage.setItem",
+          "lineNumber": 127
+        },
+        {
+          "caller": "recordFiredKeys",
+          "callee": "JSON.stringify",
+          "lineNumber": 127
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "anchorTimingOf",
+          "lineNumber": 162
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "notificationKeyOf",
+          "lineNumber": 168
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "kindOf",
+          "lineNumber": 169
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "upcoming.push",
+          "lineNumber": 176
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "recent.push",
+          "lineNumber": 177
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "recent.sort",
+          "lineNumber": 181
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "upcoming.sort",
+          "lineNumber": 182
+        },
+        {
+          "caller": "notificationFeedOf",
+          "callee": "upcoming.slice",
+          "lineNumber": 183
+        },
+        {
+          "caller": "readReadKeys",
+          "callee": "window.localStorage.getItem",
+          "lineNumber": 191
+        },
+        {
+          "caller": "readReadKeys",
+          "callee": "JSON.parse",
+          "lineNumber": 192
+        },
+        {
+          "caller": "readReadKeys",
+          "callee": "Array.isArray",
+          "lineNumber": 193
+        },
+        {
+          "caller": "writeReadKeys",
+          "callee": "Object.entries",
+          "lineNumber": 202
+        },
+        {
+          "caller": "writeReadKeys",
+          "callee": "Number.isFinite",
+          "lineNumber": 203
+        },
+        {
+          "caller": "writeReadKeys",
+          "callee": "window.localStorage.setItem",
+          "lineNumber": 206
+        },
+        {
+          "caller": "writeReadKeys",
+          "callee": "JSON.stringify",
+          "lineNumber": 206
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 13,
+        "functionCount": 12,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notifications/load-notification-sources.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 29,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "loadNotificationSources",
+          "startLine": 14,
+          "endLine": 29,
+          "params": [
+            "nowMs"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "loadNotificationSources",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "loadNotificationSources",
+          "callee": "new Date(nowMs - FEED_HISTORY_MS).toISOString",
+          "lineNumber": 16
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "new Date(nowMs + LOOK_AHEAD_MS).toISOString",
+          "lineNumber": 17
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "Promise.all",
+          "lineNumber": 19
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "listAgenda(range).catch",
+          "lineNumber": 20
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "listAgenda",
+          "lineNumber": 20
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "listTrackedTasks().catch",
+          "lineNumber": 21
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "listTrackedTasks",
+          "lineNumber": 21
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "byId.has",
+          "lineNumber": 26
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "byId.set",
+          "lineNumber": 26
+        },
+        {
+          "caller": "loadNotificationSources",
+          "callee": "byId.values",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/notifications/use-due-notifications.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 55,
+      "nonEmptyLines": 46,
+      "functions": [
+        {
+          "name": "useDueNotifications",
+          "startLine": 20,
+          "endLine": 55,
+          "params": [
+            "sources",
+            "now",
+            "onDue"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "useDueNotifications",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "useDueNotifications",
+          "callee": "useRef",
+          "lineNumber": 25
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "useRef",
+          "lineNumber": 26
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "useState",
+          "lineNumber": 27
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "useEffect",
+          "lineNumber": 29
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "useEffect",
+          "lineNumber": 33
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "now.getTime",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "readFiredKeys",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "dueNotificationsOf",
+          "lineNumber": 38
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "firedRef.current.add",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "recordFiredKeys",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "setDue",
+          "lineNumber": 45
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "onDueRef.current",
+          "lineNumber": 46
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "useCallback",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "setDue",
+          "lineNumber": 51
+        },
+        {
+          "caller": "useDueNotifications",
+          "callee": "current.filter",
+          "lineNumber": 51
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/projects/project-mark.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 15,
+      "functions": [
+        {
+          "name": "hueOf",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "style"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

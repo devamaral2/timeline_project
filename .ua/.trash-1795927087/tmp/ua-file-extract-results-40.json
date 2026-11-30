@@ -1,0 +1,4183 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 27,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 27,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 27,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-records.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 193,
+      "nonEmptyLines": 184,
+      "functions": [
+        {
+          "name": "toRequestRecord",
+          "startLine": 82,
+          "endLine": 160,
+          "params": [
+            "row",
+            "allEntries",
+            "wanted"
+          ]
+        },
+        {
+          "name": "toStepRecord",
+          "startLine": 162,
+          "endLine": 193,
+          "params": [
+            "requestId",
+            "row",
+            "entries"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "requestRow",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "stepRow",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "REQUEST_FILTER",
+          "line": 59,
+          "isDefault": false
+        },
+        {
+          "name": "REQUEST_SELECT",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "toRequestRecord",
+          "line": 82,
+          "isDefault": false
+        },
+        {
+          "name": "toStepRecord",
+          "line": 162,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "toRequestRecord",
+          "callee": "isChatKind",
+          "lineNumber": 92
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "turnsOf",
+          "lineNumber": 93
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "turns.find",
+          "lineNumber": 94
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "turns.find",
+          "lineNumber": 95
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "turns.at",
+          "lineNumber": 95
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "turns.at",
+          "lineNumber": 110
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "entries.filter",
+          "lineNumber": 115
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "entries.filter",
+          "lineNumber": 116
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "entries.filter",
+          "lineNumber": 117
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "traces.find",
+          "lineNumber": 118
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "traces.filter((entry) => entry.data.stage === \"turn\").at",
+          "lineNumber": 119
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "traces.filter",
+          "lineNumber": 119
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "messages.filter((entry) => entry.role === \"agent\").at",
+          "lineNumber": 120
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "messages.filter",
+          "lineNumber": 120
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "thoughts.filter((entry) => entry.data.trace === undefined).at",
+          "lineNumber": 121
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "thoughts.filter",
+          "lineNumber": 121
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "thoughts.flatMap",
+          "lineNumber": 128
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "isChatKind",
+          "lineNumber": 140
+        },
+        {
+          "caller": "toRequestRecord",
+          "callee": "messages.find",
+          "lineNumber": 141
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.find",
+          "lineNumber": 164
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.filter((entry) => entry.kind === \"thought\").map",
+          "lineNumber": 166
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.filter",
+          "lineNumber": 166
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "String",
+          "lineNumber": 167
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "String",
+          "lineNumber": 167
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.filter",
+          "lineNumber": 169
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "usages.reduce",
+          "lineNumber": 171
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "Number",
+          "lineNumber": 171
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "usages.reduce",
+          "lineNumber": 171
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "Number",
+          "lineNumber": 171
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.filter((entry) => entry.kind === \"trace\" && entry.data.timings).at",
+          "lineNumber": 173
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.filter",
+          "lineNumber": 173
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "entries.find",
+          "lineNumber": 174
+        },
+        {
+          "caller": "toStepRecord",
+          "callee": "Object.keys",
+          "lineNumber": 185
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 6,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-settings.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 42,
+      "nonEmptyLines": 38,
+      "functions": [
+        {
+          "name": "setProject",
+          "startLine": 9,
+          "endLine": 17,
+          "params": [
+            "database",
+            "requestId",
+            "userId",
+            "project"
+          ]
+        },
+        {
+          "name": "setReviewChoice",
+          "startLine": 19,
+          "endLine": 33,
+          "params": [
+            "database",
+            "requestId",
+            "userId",
+            "choice"
+          ]
+        },
+        {
+          "name": "retitle",
+          "startLine": 36,
+          "endLine": 42,
+          "params": [
+            "database",
+            "requestId",
+            "from",
+            "to"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "setProject",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "setReviewChoice",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "retitle",
+          "line": 36,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setProject",
+          "callee": "database.execute",
+          "lineNumber": 11
+        },
+        {
+          "caller": "setProject",
+          "callee": "sql",
+          "lineNumber": 11
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "reviewFlagsOf",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "database.execute",
+          "lineNumber": 25
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "sql",
+          "lineNumber": 25
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "sqlList",
+          "lineNumber": 26
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "jsonMerge",
+          "lineNumber": 27
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "sql.raw",
+          "lineNumber": 27
+        },
+        {
+          "caller": "retitle",
+          "callee": "database.execute",
+          "lineNumber": 37
+        },
+        {
+          "caller": "retitle",
+          "callee": "sql",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-sql.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 15,
+      "functions": [
+        {
+          "name": "inTransaction",
+          "startLine": 10,
+          "endLine": 13,
+          "params": [
+            "database",
+            "tx",
+            "run"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "inTransaction",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "ownerRow",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "idRow",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "kindRow",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "closedRow",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "inTransaction",
+          "callee": "run",
+          "lineNumber": 11
+        },
+        {
+          "caller": "inTransaction",
+          "callee": "database.transaction",
+          "lineNumber": 12
+        },
+        {
+          "caller": "inTransaction",
+          "callee": "run",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 5,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-start.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 153,
+      "nonEmptyLines": 145,
+      "functions": [
+        {
+          "name": "startRequest",
+          "startLine": 20,
+          "endLine": 117,
+          "params": [
+            "database",
+            "input"
+          ]
+        },
+        {
+          "name": "enqueueTurn",
+          "startLine": 123,
+          "endLine": 128,
+          "params": [
+            "tx",
+            "requestId",
+            "userId",
+            "turnId",
+            "kind",
+            "dedupeKey"
+          ]
+        },
+        {
+          "name": "startNextTurn",
+          "startLine": 130,
+          "endLine": 132,
+          "params": [
+            "database",
+            "requestId"
+          ]
+        },
+        {
+          "name": "startNextTurnIn",
+          "startLine": 139,
+          "endLine": 153,
+          "params": [
+            "tx",
+            "requestId"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "REQUEST_IDEMPOTENCY_SCOPE",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "startRequest",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "enqueueTurn",
+          "line": 123,
+          "isDefault": false
+        },
+        {
+          "name": "startNextTurn",
+          "line": 130,
+          "isDefault": false
+        },
+        {
+          "name": "startNextTurnIn",
+          "line": 139,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "startRequest",
+          "callee": "inTransaction",
+          "lineNumber": 21
+        },
+        {
+          "caller": "startRequest",
+          "callee": "isChatKind",
+          "lineNumber": 22
+        },
+        {
+          "caller": "startRequest",
+          "callee": "tx.get",
+          "lineNumber": 27
+        },
+        {
+          "caller": "startRequest",
+          "callee": "sql",
+          "lineNumber": 27
+        },
+        {
+          "caller": "startRequest",
+          "callee": "newOrderedId",
+          "lineNumber": 32
+        },
+        {
+          "caller": "startRequest",
+          "callee": "createHash(\"sha256\").update(`${input.route}\\n${input.text}`).digest",
+          "lineNumber": 35
+        },
+        {
+          "caller": "startRequest",
+          "callee": "createHash(\"sha256\").update",
+          "lineNumber": 35
+        },
+        {
+          "caller": "startRequest",
+          "callee": "createHash",
+          "lineNumber": 35
+        },
+        {
+          "caller": "startRequest",
+          "callee": "tx.execute",
+          "lineNumber": 36
+        },
+        {
+          "caller": "startRequest",
+          "callee": "sql",
+          "lineNumber": 36
+        },
+        {
+          "caller": "startRequest",
+          "callee": "sql.json",
+          "lineNumber": 38
+        },
+        {
+          "caller": "startRequest",
+          "callee": "tx.get",
+          "lineNumber": 42
+        },
+        {
+          "caller": "startRequest",
+          "callee": "sql",
+          "lineNumber": 42
+        },
+        {
+          "caller": "startRequest",
+          "callee": "insertAgentTask",
+          "lineNumber": 52
+        },
+        {
+          "caller": "startRequest",
+          "callee": "startStatusOf",
+          "lineNumber": 57
+        },
+        {
+          "caller": "startRequest",
+          "callee": "requestTitleOf",
+          "lineNumber": 58
+        },
+        {
+          "caller": "startRequest",
+          "callee": "appendEntry",
+          "lineNumber": 74
+        },
+        {
+          "caller": "startRequest",
+          "callee": "tx.execute",
+          "lineNumber": 76
+        },
+        {
+          "caller": "startRequest",
+          "callee": "taskTaskRelation.insert",
+          "lineNumber": 76
+        },
+        {
+          "caller": "startRequest",
+          "callee": "enqueueJobInTransaction",
+          "lineNumber": 78
+        },
+        {
+          "caller": "startRequest",
+          "callee": "newOrderedId",
+          "lineNumber": 88
+        },
+        {
+          "caller": "startRequest",
+          "callee": "insertAgentTask",
+          "lineNumber": 90
+        },
+        {
+          "caller": "startRequest",
+          "callee": "startStatusOf",
+          "lineNumber": 94
+        },
+        {
+          "caller": "startRequest",
+          "callee": "chatRequestTitleOf",
+          "lineNumber": 95
+        },
+        {
+          "caller": "startRequest",
+          "callee": "appendEntry",
+          "lineNumber": 105
+        },
+        {
+          "caller": "startRequest",
+          "callee": "startNextTurnIn",
+          "lineNumber": 113
+        },
+        {
+          "caller": "startRequest",
+          "callee": "enqueueTurn",
+          "lineNumber": 114
+        },
+        {
+          "caller": "enqueueTurn",
+          "callee": "enqueueJobInTransaction",
+          "lineNumber": 124
+        },
+        {
+          "caller": "startNextTurn",
+          "callee": "inTransaction",
+          "lineNumber": 131
+        },
+        {
+          "caller": "startNextTurn",
+          "callee": "startNextTurnIn",
+          "lineNumber": 131
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "tx.get",
+          "lineNumber": 140
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "sql",
+          "lineNumber": 140
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "isFinalAgentStatus",
+          "lineNumber": 142
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "(await turnMarks(tx, requestId)).find",
+          "lineNumber": 143
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "turnMarks",
+          "lineNumber": 143
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "tx.execute",
+          "lineNumber": 146
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "sql",
+          "lineNumber": 146
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "startStatusOf",
+          "lineNumber": 147
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "jsonMerge",
+          "lineNumber": 148
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "sql.raw",
+          "lineNumber": 148
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "sqlList",
+          "lineNumber": 149
+        },
+        {
+          "caller": "startNextTurnIn",
+          "callee": "enqueueTurn",
+          "lineNumber": 152
+        }
+      ],
+      "metrics": {
+        "importCount": 10,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-step-results.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 124,
+      "nonEmptyLines": 114,
+      "functions": [
+        {
+          "name": "markStepRunning",
+          "startLine": 15,
+          "endLine": 20,
+          "params": [
+            "database",
+            "stepId"
+          ]
+        },
+        {
+          "name": "recordThought",
+          "startLine": 22,
+          "endLine": 26,
+          "params": [
+            "database",
+            "stepId",
+            "thought"
+          ]
+        },
+        {
+          "name": "recordUsage",
+          "startLine": 28,
+          "endLine": 30,
+          "params": [
+            "database",
+            "stepId",
+            "usage"
+          ]
+        },
+        {
+          "name": "recordStepSuccess",
+          "startLine": 32,
+          "endLine": 61,
+          "params": [
+            "database",
+            "tx",
+            "input"
+          ]
+        },
+        {
+          "name": "recordQueryResult",
+          "startLine": 63,
+          "endLine": 75,
+          "params": [
+            "database",
+            "input"
+          ]
+        },
+        {
+          "name": "failStep",
+          "startLine": 77,
+          "endLine": 83,
+          "params": [
+            "database",
+            "input"
+          ]
+        },
+        {
+          "name": "closeStep",
+          "startLine": 86,
+          "endLine": 105,
+          "params": [
+            "tx",
+            "stepId",
+            "status",
+            "detail"
+          ]
+        },
+        {
+          "name": "enqueueFinalize",
+          "startLine": 107,
+          "endLine": 113,
+          "params": [
+            "tx",
+            "requestId",
+            "stepId",
+            "userId"
+          ]
+        },
+        {
+          "name": "markFinalized",
+          "startLine": 115,
+          "endLine": 124,
+          "params": [
+            "database",
+            "tx",
+            "entity",
+            "links"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "markStepRunning",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "recordThought",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "recordUsage",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "recordStepSuccess",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "recordQueryResult",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "failStep",
+          "line": 77,
+          "isDefault": false
+        },
+        {
+          "name": "markFinalized",
+          "line": 115,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "markStepRunning",
+          "callee": "database.execute",
+          "lineNumber": 16
+        },
+        {
+          "caller": "markStepRunning",
+          "callee": "sql",
+          "lineNumber": 16
+        },
+        {
+          "caller": "recordThought",
+          "callee": "appendEntry",
+          "lineNumber": 23
+        },
+        {
+          "caller": "recordUsage",
+          "callee": "appendEntry",
+          "lineNumber": 29
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "inTransaction",
+          "lineNumber": 38
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "closeStep",
+          "lineNumber": 39
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "run.execute",
+          "lineNumber": 47
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "sql",
+          "lineNumber": 47
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "taskTaskRelation.insert",
+          "lineNumber": 48
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "run.execute",
+          "lineNumber": 54
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "sql",
+          "lineNumber": 54
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "taskArtifactRelation.insert",
+          "lineNumber": 55
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "enqueueFinalize",
+          "lineNumber": 59
+        },
+        {
+          "caller": "recordQueryResult",
+          "callee": "inTransaction",
+          "lineNumber": 69
+        },
+        {
+          "caller": "recordQueryResult",
+          "callee": "closeStep",
+          "lineNumber": 70
+        },
+        {
+          "caller": "recordQueryResult",
+          "callee": "appendEntry",
+          "lineNumber": 72
+        },
+        {
+          "caller": "recordQueryResult",
+          "callee": "enqueueFinalize",
+          "lineNumber": 73
+        },
+        {
+          "caller": "failStep",
+          "callee": "inTransaction",
+          "lineNumber": 78
+        },
+        {
+          "caller": "failStep",
+          "callee": "closeStep",
+          "lineNumber": 79
+        },
+        {
+          "caller": "failStep",
+          "callee": "enqueueFinalize",
+          "lineNumber": 81
+        },
+        {
+          "caller": "closeStep",
+          "callee": "tx.execute",
+          "lineNumber": 92
+        },
+        {
+          "caller": "closeStep",
+          "callee": "sql",
+          "lineNumber": 92
+        },
+        {
+          "caller": "closeStep",
+          "callee": "jsonMerge",
+          "lineNumber": 94
+        },
+        {
+          "caller": "closeStep",
+          "callee": "sql.raw",
+          "lineNumber": 94
+        },
+        {
+          "caller": "closeStep",
+          "callee": "before",
+          "lineNumber": 95
+        },
+        {
+          "caller": "closeStep",
+          "callee": "appendEntry",
+          "lineNumber": 99
+        },
+        {
+          "caller": "enqueueFinalize",
+          "callee": "enqueueJobInTransaction",
+          "lineNumber": 108
+        },
+        {
+          "caller": "enqueueFinalize",
+          "callee": "finalizeConcurrencyKey",
+          "lineNumber": 111
+        },
+        {
+          "caller": "markFinalized",
+          "callee": "appendEntry",
+          "lineNumber": 121
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 7,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-titles.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 14,
+      "functions": [
+        {
+          "name": "requestTitleOf",
+          "startLine": 6,
+          "endLine": 9,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "chatRequestTitleOf",
+          "startLine": 15,
+          "endLine": 17,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "requestTitleOf",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "chatRequestTitleOf",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requestTitleOf",
+          "callee": "text.trim().replace",
+          "lineNumber": 7
+        },
+        {
+          "caller": "requestTitleOf",
+          "callee": "text.trim",
+          "lineNumber": 7
+        },
+        {
+          "caller": "requestTitleOf",
+          "callee": "line.slice",
+          "lineNumber": 8
+        },
+        {
+          "caller": "chatRequestTitleOf",
+          "callee": "chatTitleOf",
+          "lineNumber": 16
+        },
+        {
+          "caller": "chatRequestTitleOf",
+          "callee": "requestTitleOf",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/request-store/request-turns.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 58,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "turnMarks",
+          "startLine": 8,
+          "endLine": 18,
+          "params": [
+            "executor",
+            "requestId"
+          ]
+        },
+        {
+          "name": "currentTurnId",
+          "startLine": 21,
+          "endLine": 24,
+          "params": [
+            "executor",
+            "requestId"
+          ]
+        },
+        {
+          "name": "isTurnOf",
+          "startLine": 30,
+          "endLine": 33,
+          "params": [
+            "executor",
+            "requestId",
+            "turnId"
+          ]
+        },
+        {
+          "name": "turnsOf",
+          "startLine": 44,
+          "endLine": 58,
+          "params": [
+            "entries"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "turnMarks",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "currentTurnId",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "isTurnOf",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "turnsOf",
+          "line": 44,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "turnMarks",
+          "callee": "executor.all",
+          "lineNumber": 9
+        },
+        {
+          "caller": "turnMarks",
+          "callee": "sql",
+          "lineNumber": 9
+        },
+        {
+          "caller": "currentTurnId",
+          "callee": "turnMarks",
+          "lineNumber": 22
+        },
+        {
+          "caller": "currentTurnId",
+          "callee": "marks.find",
+          "lineNumber": 23
+        },
+        {
+          "caller": "currentTurnId",
+          "callee": "marks.at",
+          "lineNumber": 23
+        },
+        {
+          "caller": "isTurnOf",
+          "callee": "(await turnMarks(executor, requestId)).find",
+          "lineNumber": 32
+        },
+        {
+          "caller": "isTurnOf",
+          "callee": "turnMarks",
+          "lineNumber": 32
+        },
+        {
+          "caller": "turnsOf",
+          "callee": "turns.get",
+          "lineNumber": 49
+        },
+        {
+          "caller": "turnsOf",
+          "callee": "turns.set",
+          "lineNumber": 51
+        },
+        {
+          "caller": "turnsOf",
+          "callee": "turn.entries.push",
+          "lineNumber": 54
+        },
+        {
+          "caller": "turnsOf",
+          "callee": "turns.values",
+          "lineNumber": 57
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 605,
+      "nonEmptyLines": 531,
+      "callGraph": [
+        {
+          "caller": "start",
+          "callee": "store.start",
+          "lineNumber": 36
+        },
+        {
+          "caller": "rows",
+          "callee": "(await selectRows(ctx.db, sql, params)).map",
+          "lineNumber": 40
+        },
+        {
+          "caller": "rows",
+          "callee": "selectRows",
+          "lineNumber": 40
+        },
+        {
+          "caller": "rows",
+          "callee": "Object.fromEntries",
+          "lineNumber": 40
+        },
+        {
+          "caller": "rows",
+          "callee": "Object.entries(row).map",
+          "lineNumber": 41
+        },
+        {
+          "caller": "rows",
+          "callee": "Object.entries",
+          "lineNumber": 41
+        },
+        {
+          "caller": "rows",
+          "callee": "JSON_COLUMNS.includes",
+          "lineNumber": 41
+        },
+        {
+          "caller": "rows",
+          "callee": "JSON.parse",
+          "lineNumber": 41
+        },
+        {
+          "caller": "jobs",
+          "callee": "rows",
+          "lineNumber": 43
+        },
+        {
+          "caller": "titleJobs",
+          "callee": "rows",
+          "lineNumber": 523
+        },
+        {
+          "caller": "say",
+          "callee": "start",
+          "lineNumber": 526
+        }
+      ],
+      "metrics": {
+        "importCount": 10,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/requests/sqlite-request.store.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 136,
+      "classes": [
+        {
+          "name": "SqliteRequestStore",
+          "startLine": 41,
+          "endLine": 165,
+          "methods": [
+            "constructor",
+            "start",
+            "startNextTurn",
+            "setProject",
+            "setReviewChoice",
+            "retitle",
+            "find",
+            "list",
+            "sessionTurns",
+            "turns",
+            "priorTurns",
+            "steps",
+            "entities",
+            "markStarting",
+            "markRunning",
+            "beginSteps",
+            "handToHermes",
+            "handToModel",
+            "markStepRunning",
+            "recordThought",
+            "recordUsage",
+            "recordStepSuccess",
+            "recordQueryResult",
+            "failStep",
+            "markFinalized",
+            "finish",
+            "completeVoice",
+            "cancel"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "REQUEST_IDEMPOTENCY_SCOPE",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "chatRequestTitleOf",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "requestTitleOf",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "SqliteRequestStore",
+          "line": 41,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "start",
+          "callee": "startRequest",
+          "lineNumber": 45
+        },
+        {
+          "caller": "startNextTurn",
+          "callee": "startNextTurn",
+          "lineNumber": 49
+        },
+        {
+          "caller": "setProject",
+          "callee": "setProject",
+          "lineNumber": 53
+        },
+        {
+          "caller": "setReviewChoice",
+          "callee": "setReviewChoice",
+          "lineNumber": 57
+        },
+        {
+          "caller": "retitle",
+          "callee": "retitle",
+          "lineNumber": 61
+        },
+        {
+          "caller": "find",
+          "callee": "findRequest",
+          "lineNumber": 65
+        },
+        {
+          "caller": "list",
+          "callee": "listRequests",
+          "lineNumber": 69
+        },
+        {
+          "caller": "sessionTurns",
+          "callee": "sessionTurnsOf",
+          "lineNumber": 73
+        },
+        {
+          "caller": "turns",
+          "callee": "turnsOfRequest",
+          "lineNumber": 77
+        },
+        {
+          "caller": "priorTurns",
+          "callee": "priorTurnsOf",
+          "lineNumber": 81
+        },
+        {
+          "caller": "steps",
+          "callee": "readSteps",
+          "lineNumber": 85
+        },
+        {
+          "caller": "entities",
+          "callee": "readEntities",
+          "lineNumber": 89
+        },
+        {
+          "caller": "markStarting",
+          "callee": "markStarting",
+          "lineNumber": 93
+        },
+        {
+          "caller": "markRunning",
+          "callee": "markRunning",
+          "lineNumber": 97
+        },
+        {
+          "caller": "beginSteps",
+          "callee": "beginSteps",
+          "lineNumber": 101
+        },
+        {
+          "caller": "handToHermes",
+          "callee": "handToHermes",
+          "lineNumber": 105
+        },
+        {
+          "caller": "handToModel",
+          "callee": "handToModel",
+          "lineNumber": 109
+        },
+        {
+          "caller": "markStepRunning",
+          "callee": "markStepRunning",
+          "lineNumber": 113
+        },
+        {
+          "caller": "recordThought",
+          "callee": "recordThought",
+          "lineNumber": 117
+        },
+        {
+          "caller": "recordUsage",
+          "callee": "recordUsage",
+          "lineNumber": 121
+        },
+        {
+          "caller": "recordStepSuccess",
+          "callee": "recordStepSuccess",
+          "lineNumber": 130
+        },
+        {
+          "caller": "recordQueryResult",
+          "callee": "recordQueryResult",
+          "lineNumber": 139
+        },
+        {
+          "caller": "failStep",
+          "callee": "failStep",
+          "lineNumber": 143
+        },
+        {
+          "caller": "markFinalized",
+          "callee": "markFinalized",
+          "lineNumber": 151
+        },
+        {
+          "caller": "finish",
+          "callee": "inTransaction",
+          "lineNumber": 155
+        },
+        {
+          "caller": "finish",
+          "callee": "closeRequest",
+          "lineNumber": 155
+        },
+        {
+          "caller": "completeVoice",
+          "callee": "completeVoice",
+          "lineNumber": 159
+        },
+        {
+          "caller": "cancel",
+          "callee": "cancelRequest",
+          "lineNumber": 163
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 4,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 27,
+      "nonEmptyLines": 26,
+      "functions": [
+        {
+          "name": "classifyUpdateFailure",
+          "startLine": 14,
+          "endLine": 27,
+          "params": [
+            "existing",
+            "actorUserId",
+            "expectedRevision",
+            "errors"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "classifyUpdateFailure",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "classifyUpdateFailure",
+          "callee": "errors.notFound",
+          "lineNumber": 21
+        },
+        {
+          "caller": "classifyUpdateFailure",
+          "callee": "errors.ownership",
+          "lineNumber": 24
+        },
+        {
+          "caller": "classifyUpdateFailure",
+          "callee": "errors.conflict",
+          "lineNumber": 26
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "exports": [
+        {
+          "name": "Db",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "Tx",
+          "line": 1,
+          "isDefault": false
+        },
+        {
+          "name": "SqlExecutor",
+          "line": 1,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 17,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "upsertTagIds",
+          "startLine": 7,
+          "endLine": 17,
+          "params": [
+            "tx",
+            "userId",
+            "names"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "upsertTagIds",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "upsertTagIds",
+          "callee": "await tx.get",
+          "lineNumber": 10
+        },
+        {
+          "caller": "upsertTagIds",
+          "callee": "sql",
+          "lineNumber": 10
+        },
+        {
+          "caller": "upsertTagIds",
+          "callee": "tags.insert",
+          "lineNumber": 11
+        },
+        {
+          "caller": "upsertTagIds",
+          "callee": "ulid",
+          "lineNumber": 11
+        },
+        {
+          "caller": "upsertTagIds",
+          "callee": "tagIds.push",
+          "lineNumber": 14
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/mappers/task-row.mapper.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 43,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "mapTaskRow",
+          "startLine": 15,
+          "endLine": 43,
+          "params": [
+            "row",
+            "parts"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "TaskRow",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "mapTaskRow",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "mapTaskRow",
+          "callee": "Task.rehydrate",
+          "lineNumber": 16
+        },
+        {
+          "caller": "mapTaskRow",
+          "callee": "occurrenceLinkOf",
+          "lineNumber": 37
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-card.query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 172,
+      "nonEmptyLines": 156,
+      "functions": [
+        {
+          "name": "hasTag",
+          "startLine": 28,
+          "endLine": 34,
+          "params": [
+            "userId",
+            "tag"
+          ]
+        },
+        {
+          "name": "escapeLike",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteTaskCardQuery",
+          "startLine": 40,
+          "endLine": 172,
+          "methods": [
+            "constructor",
+            "agenda",
+            "tracked",
+            "cardsOf",
+            "recurrencesOf"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteTaskCardQuery",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "hasTag",
+          "callee": "sql",
+          "lineNumber": 29
+        },
+        {
+          "caller": "escapeLike",
+          "callee": "value.replace",
+          "lineNumber": 37
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 47
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 48
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 49
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 50
+        },
+        {
+          "caller": "agenda",
+          "callee": "sqlList",
+          "lineNumber": 50
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 51
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 53
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 53
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agenda",
+          "callee": "params.from.getTime",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 57
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 57
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 59
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 59
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 60
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 60
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 61
+        },
+        {
+          "caller": "agenda",
+          "callee": "hasTag",
+          "lineNumber": 61
+        },
+        {
+          "caller": "agenda",
+          "callee": "decodeAgendaCursor",
+          "lineNumber": 63
+        },
+        {
+          "caller": "agenda",
+          "callee": "conditions.push",
+          "lineNumber": 64
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 64
+        },
+        {
+          "caller": "agenda",
+          "callee": "this.db.all",
+          "lineNumber": 67
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 68
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql.join",
+          "lineNumber": 71
+        },
+        {
+          "caller": "agenda",
+          "callee": "sql",
+          "lineNumber": 71
+        },
+        {
+          "caller": "agenda",
+          "callee": "page.slice",
+          "lineNumber": 77
+        },
+        {
+          "caller": "agenda",
+          "callee": "rows.at",
+          "lineNumber": 78
+        },
+        {
+          "caller": "agenda",
+          "callee": "this.cardsOf",
+          "lineNumber": 81
+        },
+        {
+          "caller": "agenda",
+          "callee": "rows.map",
+          "lineNumber": 81
+        },
+        {
+          "caller": "agenda",
+          "callee": "encodeAgendaCursor",
+          "lineNumber": 83
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 90
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 91
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 92
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 93
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 96
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql.in",
+          "lineNumber": 99
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 104
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 104
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 105
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 105
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql.in",
+          "lineNumber": 105
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 106
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 106
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql.in",
+          "lineNumber": 106
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 107
+        },
+        {
+          "caller": "tracked",
+          "callee": "hasTag",
+          "lineNumber": 107
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 108
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 108
+        },
+        {
+          "caller": "tracked",
+          "callee": "escapeLike",
+          "lineNumber": 108
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 109
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 109
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 110
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 110
+        },
+        {
+          "caller": "tracked",
+          "callee": "conditions.push",
+          "lineNumber": 112
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 112
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 112
+        },
+        {
+          "caller": "tracked",
+          "callee": "await this.db.all",
+          "lineNumber": 115
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 115
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql.join",
+          "lineNumber": 118
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 118
+        },
+        {
+          "caller": "tracked",
+          "callee": "sql",
+          "lineNumber": 120
+        },
+        {
+          "caller": "tracked",
+          "callee": "this.cardsOf",
+          "lineNumber": 122
+        },
+        {
+          "caller": "tracked",
+          "callee": "result.map",
+          "lineNumber": 122
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.db.all",
+          "lineNumber": 129
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "sql",
+          "lineNumber": 130
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "tasksTable.select",
+          "lineNumber": 130
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "sql.in",
+          "lineNumber": 130
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "hydrateTasks",
+          "lineNumber": 133
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "Promise.all",
+          "lineNumber": 135
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.db.all",
+          "lineNumber": 136
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "sql",
+          "lineNumber": 137
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "sql.in",
+          "lineNumber": 140
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "this.recurrencesOf",
+          "lineNumber": 144
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "projectsByIds",
+          "lineNumber": 145
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "rows.map",
+          "lineNumber": 145
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "typesByTask.set",
+          "lineNumber": 149
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "typesByTask.get",
+          "lineNumber": 149
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "tasks.map",
+          "lineNumber": 152
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "rows.map",
+          "lineNumber": 153
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "projects.get",
+          "lineNumber": 153
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "ids.flatMap",
+          "lineNumber": 154
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "byId.get",
+          "lineNumber": 155
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "projectOf.get",
+          "lineNumber": 156
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "recurrences.get",
+          "lineNumber": 158
+        },
+        {
+          "caller": "cardsOf",
+          "callee": "typesByTask.get",
+          "lineNumber": 159
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "rows.flatMap",
+          "lineNumber": 164
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "this.db.all",
+          "lineNumber": 166
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "sql",
+          "lineNumber": 167
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "recurrencesTable.select",
+          "lineNumber": 167
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "sql.in",
+          "lineNumber": 167
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "found.map",
+          "lineNumber": 170
+        },
+        {
+          "caller": "recurrencesOf",
+          "callee": "mapRecurrenceRow",
+          "lineNumber": 170
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/queries/sqlite-task-request-link.query.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 31,
+      "classes": [
+        {
+          "name": "SqliteTaskRequestLinkQuery",
+          "startLine": 12,
+          "endLine": 34,
+          "methods": [
+            "constructor",
+            "linksOf"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteTaskRequestLinkQuery",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "linksOf",
+          "callee": "this.db.all",
+          "lineNumber": 16
+        },
+        {
+          "caller": "linksOf",
+          "callee": "sql",
+          "lineNumber": 17
+        },
+        {
+          "caller": "linksOf",
+          "callee": "rows.map",
+          "lineNumber": 27
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 63,
+      "nonEmptyLines": 54,
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/relations/sqlite-task-relations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 13,
+      "nonEmptyLines": 12,
+      "classes": [
+        {
+          "name": "SqliteTaskRelations",
+          "startLine": 6,
+          "endLine": 13,
+          "methods": [
+            "record"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteTaskRelations",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "record",
+          "callee": "(tx as Tx).execute",
+          "lineNumber": 8
+        },
+        {
+          "caller": "record",
+          "callee": "sql",
+          "lineNumber": 8
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-tag.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 24,
+      "nonEmptyLines": 20,
+      "functions": [
+        {
+          "name": "escapeLikePrefix",
+          "startLine": 5,
+          "endLine": 7,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteTagRepository",
+          "startLine": 9,
+          "endLine": 24,
+          "methods": [
+            "constructor",
+            "suggest"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteTagRepository",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "escapeLikePrefix",
+          "callee": "value.replace",
+          "lineNumber": 6
+        },
+        {
+          "caller": "suggest",
+          "callee": "escapeLikePrefix",
+          "lineNumber": 13
+        },
+        {
+          "caller": "suggest",
+          "callee": "params.query.trim().toLowerCase",
+          "lineNumber": 13
+        },
+        {
+          "caller": "suggest",
+          "callee": "params.query.trim",
+          "lineNumber": 13
+        },
+        {
+          "caller": "suggest",
+          "callee": "this.db.all",
+          "lineNumber": 15
+        },
+        {
+          "caller": "suggest",
+          "callee": "sql",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 294,
+      "nonEmptyLines": 267,
+      "functions": [
+        {
+          "name": "insertChildren",
+          "startLine": 33,
+          "endLine": 41,
+          "params": [
+            "tx",
+            "task"
+          ]
+        },
+        {
+          "name": "insertTaskAggregate",
+          "startLine": 48,
+          "endLine": 91,
+          "params": [
+            "tx",
+            "task",
+            "artifacts",
+            "scope"
+          ]
+        },
+        {
+          "name": "updateTaskAggregate",
+          "startLine": 98,
+          "endLine": 150,
+          "params": [
+            "tx",
+            "task",
+            "actorUserId",
+            "expectedRevision",
+            "artifacts"
+          ]
+        },
+        {
+          "name": "softDeleteTask",
+          "startLine": 153,
+          "endLine": 174,
+          "params": [
+            "tx",
+            "taskId",
+            "actorUserId"
+          ]
+        },
+        {
+          "name": "loadTaskParts",
+          "startLine": 191,
+          "endLine": 240,
+          "params": [
+            "db",
+            "taskIds"
+          ]
+        },
+        {
+          "name": "hydrateTasks",
+          "startLine": 242,
+          "endLine": 245,
+          "params": [
+            "db",
+            "rows"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteTaskRepository",
+          "startLine": 247,
+          "endLine": 294,
+          "methods": [
+            "constructor",
+            "save",
+            "update",
+            "delete",
+            "setSituation",
+            "findById",
+            "findByIds"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "Tx",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "insertTaskAggregate",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "updateTaskAggregate",
+          "line": 98,
+          "isDefault": false
+        },
+        {
+          "name": "softDeleteTask",
+          "line": 153,
+          "isDefault": false
+        },
+        {
+          "name": "loadTaskParts",
+          "line": 191,
+          "isDefault": false
+        },
+        {
+          "name": "hydrateTasks",
+          "line": 242,
+          "isDefault": false
+        },
+        {
+          "name": "SqliteTaskRepository",
+          "line": 247,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "insertChildren",
+          "callee": "assertTaskReferences",
+          "lineNumber": 34
+        },
+        {
+          "caller": "insertChildren",
+          "callee": "insertTaskRelations",
+          "lineNumber": 35
+        },
+        {
+          "caller": "insertChildren",
+          "callee": "upsertTagIds",
+          "lineNumber": 38
+        },
+        {
+          "caller": "insertChildren",
+          "callee": "tx.execute",
+          "lineNumber": 39
+        },
+        {
+          "caller": "insertChildren",
+          "callee": "taskTags.insert",
+          "lineNumber": 39
+        },
+        {
+          "caller": "insertChildren",
+          "callee": "tagIds.map",
+          "lineNumber": 39
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "resolveProjectId",
+          "lineNumber": 54
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "tx.execute",
+          "lineNumber": 60
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "sql",
+          "lineNumber": 60
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "tasks.insert",
+          "lineNumber": 61
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "occurrenceColumnsOf",
+          "lineNumber": 82
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "writeArtifacts",
+          "lineNumber": 88
+        },
+        {
+          "caller": "insertTaskAggregate",
+          "callee": "insertChildren",
+          "lineNumber": 89
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "resolveProjectId",
+          "lineNumber": 108
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "tx.execute",
+          "lineNumber": 109
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "sql",
+          "lineNumber": 109
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "sql",
+          "lineNumber": 111
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "sql.json",
+          "lineNumber": 121
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "await tx.get",
+          "lineNumber": 135
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "sql",
+          "lineNumber": 135
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "classifyUpdateFailure",
+          "lineNumber": 138
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "writeArtifacts",
+          "lineNumber": 145
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "deleteTaskRelations",
+          "lineNumber": 146
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "tx.execute",
+          "lineNumber": 147
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "sql",
+          "lineNumber": 147
+        },
+        {
+          "caller": "updateTaskAggregate",
+          "callee": "insertChildren",
+          "lineNumber": 149
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "await tx.get",
+          "lineNumber": 154
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "sql",
+          "lineNumber": 154
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "tx.execute",
+          "lineNumber": 168
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "sql",
+          "lineNumber": 168
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "recurrenceExceptions.insert",
+          "lineNumber": 169
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "tx.execute",
+          "lineNumber": 173
+        },
+        {
+          "caller": "softDeleteTask",
+          "callee": "sql",
+          "lineNumber": 173
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.set",
+          "lineNumber": 194
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "Promise.all",
+          "lineNumber": 199
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "db.all",
+          "lineNumber": 200
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql",
+          "lineNumber": 200
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql.in",
+          "lineNumber": 203
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "db.all",
+          "lineNumber": 205
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql",
+          "lineNumber": 206
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql.in",
+          "lineNumber": 210
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "db.all",
+          "lineNumber": 214
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql",
+          "lineNumber": 214
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql.in",
+          "lineNumber": 217
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "db.all",
+          "lineNumber": 219
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql",
+          "lineNumber": 219
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "sql.in",
+          "lineNumber": 222
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get(row.taskId)?.tags.push",
+          "lineNumber": 226
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get",
+          "lineNumber": 226
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get(row.taskId)?.artifactLinks.push",
+          "lineNumber": 229
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get",
+          "lineNumber": 229
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get(row.taskId)?.subtaskIds.push",
+          "lineNumber": 232
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get",
+          "lineNumber": 232
+        },
+        {
+          "caller": "loadTaskParts",
+          "callee": "parts.get",
+          "lineNumber": 236
+        },
+        {
+          "caller": "hydrateTasks",
+          "callee": "loadTaskParts",
+          "lineNumber": 243
+        },
+        {
+          "caller": "hydrateTasks",
+          "callee": "rows.map",
+          "lineNumber": 243
+        },
+        {
+          "caller": "hydrateTasks",
+          "callee": "rows.map",
+          "lineNumber": 244
+        },
+        {
+          "caller": "hydrateTasks",
+          "callee": "mapTaskRow",
+          "lineNumber": 244
+        },
+        {
+          "caller": "hydrateTasks",
+          "callee": "parts.get",
+          "lineNumber": 244
+        },
+        {
+          "caller": "save",
+          "callee": "this.db.transaction",
+          "lineNumber": 251
+        },
+        {
+          "caller": "save",
+          "callee": "insertTaskAggregate",
+          "lineNumber": 252
+        },
+        {
+          "caller": "update",
+          "callee": "this.db.transaction",
+          "lineNumber": 257
+        },
+        {
+          "caller": "update",
+          "callee": "updateTaskAggregate",
+          "lineNumber": 258
+        },
+        {
+          "caller": "delete",
+          "callee": "this.db.transaction",
+          "lineNumber": 263
+        },
+        {
+          "caller": "delete",
+          "callee": "softDeleteTask",
+          "lineNumber": 264
+        },
+        {
+          "caller": "setSituation",
+          "callee": "this.db.execute",
+          "lineNumber": 271
+        },
+        {
+          "caller": "setSituation",
+          "callee": "sql",
+          "lineNumber": 271
+        },
+        {
+          "caller": "setSituation",
+          "callee": "jsonMerge",
+          "lineNumber": 273
+        },
+        {
+          "caller": "setSituation",
+          "callee": "sql.raw",
+          "lineNumber": 273
+        },
+        {
+          "caller": "setSituation",
+          "callee": "reviewFlagsOf",
+          "lineNumber": 273
+        },
+        {
+          "caller": "setSituation",
+          "callee": "sqlList",
+          "lineNumber": 275
+        },
+        {
+          "caller": "setSituation",
+          "callee": "sqlList",
+          "lineNumber": 276
+        },
+        {
+          "caller": "findById",
+          "callee": "this.findByIds",
+          "lineNumber": 282
+        },
+        {
+          "caller": "findByIds",
+          "callee": "this.db.all",
+          "lineNumber": 288
+        },
+        {
+          "caller": "findByIds",
+          "callee": "sql",
+          "lineNumber": 289
+        },
+        {
+          "caller": "findByIds",
+          "callee": "tasks.select",
+          "lineNumber": 289
+        },
+        {
+          "caller": "findByIds",
+          "callee": "sql.in",
+          "lineNumber": 289
+        },
+        {
+          "caller": "findByIds",
+          "callee": "hydrateTasks",
+          "lineNumber": 292
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 7,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "assertTaskReferences",
+          "startLine": 11,
+          "endLine": 23,
+          "params": [
+            "tx",
+            "task"
+          ]
+        },
+        {
+          "name": "insertTaskRelations",
+          "startLine": 26,
+          "endLine": 39,
+          "params": [
+            "tx",
+            "task"
+          ]
+        },
+        {
+          "name": "deleteTaskRelations",
+          "startLine": 41,
+          "endLine": 43,
+          "params": [
+            "tx",
+            "taskId"
+          ]
+        },
+        {
+          "name": "applySubtaskChanges",
+          "startLine": 53,
+          "endLine": 81,
+          "params": [
+            "tx",
+            "userId",
+            "changes"
+          ]
+        },
+        {
+          "name": "assertAcyclic",
+          "startLine": 84,
+          "endLine": 96,
+          "params": [
+            "tx",
+            "taskId"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "assertTaskReferences",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "insertTaskRelations",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "deleteTaskRelations",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "applySubtaskChanges",
+          "line": 53,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "assertTaskReferences",
+          "callee": "task.artifactLinks.map",
+          "lineNumber": 12
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "await tx.all",
+          "lineNumber": 14
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "sql",
+          "lineNumber": 14
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "sql.in",
+          "lineNumber": 16
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "found.map",
+          "lineNumber": 17
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "artifactIds.filter",
+          "lineNumber": 18
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "known.has",
+          "lineNumber": 18
+        },
+        {
+          "caller": "assertTaskReferences",
+          "callee": "missing.join",
+          "lineNumber": 20
+        },
+        {
+          "caller": "insertTaskRelations",
+          "callee": "tx.execute",
+          "lineNumber": 28
+        },
+        {
+          "caller": "insertTaskRelations",
+          "callee": "taskArtifactRelation.insert",
+          "lineNumber": 29
+        },
+        {
+          "caller": "insertTaskRelations",
+          "callee": "task.artifactLinks.map",
+          "lineNumber": 30
+        },
+        {
+          "caller": "deleteTaskRelations",
+          "callee": "tx.execute",
+          "lineNumber": 42
+        },
+        {
+          "caller": "deleteTaskRelations",
+          "callee": "sql",
+          "lineNumber": 42
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "changes.filter",
+          "lineNumber": 56
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "[...new Set(added.flatMap((change) => [change.parentId, change.subtaskId]))].sort",
+          "lineNumber": 57
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "added.flatMap",
+          "lineNumber": 57
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "await tx.all",
+          "lineNumber": 59
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "sql",
+          "lineNumber": 59
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "sql.in",
+          "lineNumber": 60
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "found.map",
+          "lineNumber": 61
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "ids.filter",
+          "lineNumber": 62
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "known.has",
+          "lineNumber": 62
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "missing.join",
+          "lineNumber": 63
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "tx.execute",
+          "lineNumber": 68
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "sql",
+          "lineNumber": 68
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "tx.execute",
+          "lineNumber": 74
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "sql",
+          "lineNumber": 74
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "tx.execute",
+          "lineNumber": 76
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "taskTaskRelation.insert",
+          "lineNumber": 77
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "added.map",
+          "lineNumber": 80
+        },
+        {
+          "caller": "applySubtaskChanges",
+          "callee": "assertAcyclic",
+          "lineNumber": 80
+        },
+        {
+          "caller": "assertAcyclic",
+          "callee": "tx.get",
+          "lineNumber": 85
+        },
+        {
+          "caller": "assertAcyclic",
+          "callee": "sql",
+          "lineNumber": 85
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 4,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 98,
+      "nonEmptyLines": 83,
+      "functions": [
+        {
+          "name": "at",
+          "startLine": 12,
+          "endLine": 14,
+          "params": [
+            "iso"
+          ]
+        },
+        {
+          "name": "foodData",
+          "startLine": 16,
+          "endLine": 29,
+          "params": [
+            "kcal",
+            "overrides"
+          ]
+        },
+        {
+          "name": "pendingFoodData",
+          "startLine": 32,
+          "endLine": 34,
+          "params": [
+            "description"
+          ]
+        },
+        {
+          "name": "textArtifact",
+          "startLine": 36,
+          "endLine": 38,
+          "params": [
+            "userId",
+            "body",
+            "tags"
+          ]
+        },
+        {
+          "name": "foodArtifact",
+          "startLine": 40,
+          "endLine": 42,
+          "params": [
+            "userId",
+            "name",
+            "kcal"
+          ]
+        },
+        {
+          "name": "referenceTask",
+          "startLine": 45,
+          "endLine": 47,
+          "params": [
+            "userId",
+            "name",
+            "startedAt",
+            "props"
+          ]
+        },
+        {
+          "name": "trackedTask",
+          "startLine": 50,
+          "endLine": 52,
+          "params": [
+            "userId",
+            "name",
+            "props"
+          ]
+        },
+        {
+          "name": "agentTask",
+          "startLine": 55,
+          "endLine": 65,
+          "params": [
+            "userId",
+            "name",
+            "props"
+          ]
+        },
+        {
+          "name": "dailyRule",
+          "startLine": 67,
+          "endLine": 69,
+          "params": [
+            "startsOn",
+            "overrides"
+          ]
+        },
+        {
+          "name": "dailyRecurrence",
+          "startLine": 71,
+          "endLine": 73,
+          "params": [
+            "userId",
+            "startsOn",
+            "template"
+          ]
+        },
+        {
+          "name": "occurrenceOf",
+          "startLine": 76,
+          "endLine": 84,
+          "params": [
+            "recurrence",
+            "day",
+            "props"
+          ]
+        },
+        {
+          "name": "selectRows",
+          "startLine": 87,
+          "endLine": 93,
+          "params": [
+            "db",
+            "text",
+            "params"
+          ]
+        },
+        {
+          "name": "countRows",
+          "startLine": 95,
+          "endLine": 98,
+          "params": [
+            "db",
+            "table",
+            "where",
+            "params"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "USER",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "OTHER_USER",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "GLOBAL_WORKOUT_ID",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "at",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "foodData",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "pendingFoodData",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "textArtifact",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "foodArtifact",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "referenceTask",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "trackedTask",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "agentTask",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "dailyRule",
+          "line": 67,
+          "isDefault": false
+        },
+        {
+          "name": "dailyRecurrence",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "occurrenceOf",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "selectRows",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "countRows",
+          "line": 95,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "pendingFoodData",
+          "callee": "foodData",
+          "lineNumber": 33
+        },
+        {
+          "caller": "textArtifact",
+          "callee": "Artifact.create",
+          "lineNumber": 37
+        },
+        {
+          "caller": "foodArtifact",
+          "callee": "Artifact.create",
+          "lineNumber": 41
+        },
+        {
+          "caller": "foodArtifact",
+          "callee": "foodData",
+          "lineNumber": 41
+        },
+        {
+          "caller": "referenceTask",
+          "callee": "Task.create",
+          "lineNumber": 46
+        },
+        {
+          "caller": "referenceTask",
+          "callee": "at",
+          "lineNumber": 46
+        },
+        {
+          "caller": "trackedTask",
+          "callee": "Task.create",
+          "lineNumber": 51
+        },
+        {
+          "caller": "agentTask",
+          "callee": "Task.create",
+          "lineNumber": 56
+        },
+        {
+          "caller": "agentTask",
+          "callee": "at",
+          "lineNumber": 62
+        },
+        {
+          "caller": "dailyRecurrence",
+          "callee": "Recurrence.create",
+          "lineNumber": 72
+        },
+        {
+          "caller": "dailyRecurrence",
+          "callee": "dailyRule",
+          "lineNumber": 72
+        },
+        {
+          "caller": "occurrenceOf",
+          "callee": "Task.create",
+          "lineNumber": 77
+        },
+        {
+          "caller": "occurrenceOf",
+          "callee": "String",
+          "lineNumber": 79
+        },
+        {
+          "caller": "occurrenceOf",
+          "callee": "at",
+          "lineNumber": 80
+        },
+        {
+          "caller": "selectRows",
+          "callee": "db.all",
+          "lineNumber": 92
+        },
+        {
+          "caller": "selectRows",
+          "callee": "sql.unsafe",
+          "lineNumber": 92
+        },
+        {
+          "caller": "countRows",
+          "callee": "await selectRows",
+          "lineNumber": 96
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 16,
+        "functionCount": 13,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 68,
+      "nonEmptyLines": 61,
+      "functions": [
+        {
+          "name": "createSqliteTestContext",
+          "startLine": 41,
+          "endLine": 68,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "createSqliteTestContext",
+          "line": 41,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createSqliteTestContext",
+          "callee": "mkdtempSync",
+          "lineNumber": 42
+        },
+        {
+          "caller": "createSqliteTestContext",
+          "callee": "join",
+          "lineNumber": 42
+        },
+        {
+          "caller": "createSqliteTestContext",
+          "callee": "tmpdir",
+          "lineNumber": 42
+        },
+        {
+          "caller": "createSqliteTestContext",
+          "callee": "join",
+          "lineNumber": 43
+        },
+        {
+          "caller": "createSqliteTestContext",
+          "callee": "openApiDatabase",
+          "lineNumber": 44
+        },
+        {
+          "caller": "reset",
+          "callee": "handle.exec",
+          "lineNumber": 48
+        },
+        {
+          "caller": "reset",
+          "callee": "handle.exec",
+          "lineNumber": 50
+        },
+        {
+          "caller": "reset",
+          "callee": "handle.exec",
+          "lineNumber": 51
+        },
+        {
+          "caller": "reset",
+          "callee": "handle.exec",
+          "lineNumber": 52
+        },
+        {
+          "caller": "reset",
+          "callee": "handle.exec",
+          "lineNumber": 53
+        },
+        {
+          "caller": "reset",
+          "callee": "handle.exec",
+          "lineNumber": 55
+        },
+        {
+          "caller": "stop",
+          "callee": "database.close",
+          "lineNumber": 60
+        },
+        {
+          "caller": "stop",
+          "callee": "rmSync",
+          "lineNumber": 61
+        },
+        {
+          "caller": "query",
+          "callee": "database.execute",
+          "lineNumber": 65
+        },
+        {
+          "caller": "query",
+          "callee": "sql.unsafe",
+          "lineNumber": 65
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 108,
+      "nonEmptyLines": 93,
+      "callGraph": [
+        {
+          "caller": "exec",
+          "callee": "ctx.db.execute",
+          "lineNumber": 42
+        },
+        {
+          "caller": "exec",
+          "callee": "sql.unsafe",
+          "lineNumber": 42
+        }
+      ],
+      "metrics": {
+        "importCount": 15,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-requests.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 260,
+      "nonEmptyLines": 244,
+      "classes": [
+        {
+          "name": "SqliteTranscriptionRequests",
+          "startLine": 40,
+          "endLine": 260,
+          "methods": [
+            "constructor",
+            "findOpen",
+            "enqueue",
+            "reserve",
+            "abandoned",
+            "renew",
+            "holding",
+            "accept",
+            "reject",
+            "open",
+            "cancel",
+            "awaitingFormat",
+            "finish",
+            "close",
+            "setStatus"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SqliteTranscriptionRequests",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "findOpen",
+          "callee": "this.db.get",
+          "lineNumber": 44
+        },
+        {
+          "caller": "findOpen",
+          "callee": "sql",
+          "lineNumber": 44
+        },
+        {
+          "caller": "enqueue",
+          "callee": "enqueueJobInTransaction",
+          "lineNumber": 55
+        },
+        {
+          "caller": "reserve",
+          "callee": "this.db.transaction",
+          "lineNumber": 67
+        },
+        {
+          "caller": "reserve",
+          "callee": "tx.execute",
+          "lineNumber": 69
+        },
+        {
+          "caller": "reserve",
+          "callee": "sql",
+          "lineNumber": 69
+        },
+        {
+          "caller": "reserve",
+          "callee": "tx.get",
+          "lineNumber": 74
+        },
+        {
+          "caller": "reserve",
+          "callee": "sql",
+          "lineNumber": 75
+        },
+        {
+          "caller": "reserve",
+          "callee": "randomUUID",
+          "lineNumber": 76
+        },
+        {
+          "caller": "reserve",
+          "callee": "Date.now",
+          "lineNumber": 77
+        },
+        {
+          "caller": "reserve",
+          "callee": "tx.get",
+          "lineNumber": 90
+        },
+        {
+          "caller": "reserve",
+          "callee": "sql",
+          "lineNumber": 90
+        },
+        {
+          "caller": "reserve",
+          "callee": "String",
+          "lineNumber": 93
+        },
+        {
+          "caller": "abandoned",
+          "callee": "this.db.all",
+          "lineNumber": 101
+        },
+        {
+          "caller": "abandoned",
+          "callee": "sql",
+          "lineNumber": 101
+        },
+        {
+          "caller": "renew",
+          "callee": "this.db.execute",
+          "lineNumber": 115
+        },
+        {
+          "caller": "renew",
+          "callee": "sql",
+          "lineNumber": 116
+        },
+        {
+          "caller": "renew",
+          "callee": "now.getTime",
+          "lineNumber": 117
+        },
+        {
+          "caller": "renew",
+          "callee": "sql.json",
+          "lineNumber": 118
+        },
+        {
+          "caller": "renew",
+          "callee": "rowDecoder",
+          "lineNumber": 122
+        },
+        {
+          "caller": "holding",
+          "callee": "this.db.get",
+          "lineNumber": 130
+        },
+        {
+          "caller": "holding",
+          "callee": "sql",
+          "lineNumber": 130
+        },
+        {
+          "caller": "accept",
+          "callee": "this.close",
+          "lineNumber": 143
+        },
+        {
+          "caller": "accept",
+          "callee": "this.setStatus",
+          "lineNumber": 144
+        },
+        {
+          "caller": "accept",
+          "callee": "appendEntry",
+          "lineNumber": 145
+        },
+        {
+          "caller": "accept",
+          "callee": "enqueueJobInTransaction",
+          "lineNumber": 151
+        },
+        {
+          "caller": "reject",
+          "callee": "this.close",
+          "lineNumber": 166
+        },
+        {
+          "caller": "reject",
+          "callee": "this.setStatus",
+          "lineNumber": 167
+        },
+        {
+          "caller": "reject",
+          "callee": "placeData",
+          "lineNumber": 167
+        },
+        {
+          "caller": "open",
+          "callee": "this.db.get",
+          "lineNumber": 171
+        },
+        {
+          "caller": "open",
+          "callee": "sql",
+          "lineNumber": 171
+        },
+        {
+          "caller": "cancel",
+          "callee": "transaction.execute",
+          "lineNumber": 180
+        },
+        {
+          "caller": "cancel",
+          "callee": "sql",
+          "lineNumber": 180
+        },
+        {
+          "caller": "cancel",
+          "callee": "onCloseSituation",
+          "lineNumber": 181
+        },
+        {
+          "caller": "cancel",
+          "callee": "jsonMerge",
+          "lineNumber": 182
+        },
+        {
+          "caller": "cancel",
+          "callee": "sql.raw",
+          "lineNumber": 182
+        },
+        {
+          "caller": "cancel",
+          "callee": "placeData",
+          "lineNumber": 182
+        },
+        {
+          "caller": "cancel",
+          "callee": "transaction.execute",
+          "lineNumber": 187
+        },
+        {
+          "caller": "cancel",
+          "callee": "sql",
+          "lineNumber": 187
+        },
+        {
+          "caller": "awaitingFormat",
+          "callee": "this.db.get",
+          "lineNumber": 193
+        },
+        {
+          "caller": "awaitingFormat",
+          "callee": "sql",
+          "lineNumber": 193
+        },
+        {
+          "caller": "finish",
+          "callee": "placeData",
+          "lineNumber": 217
+        },
+        {
+          "caller": "finish",
+          "callee": "transaction.execute",
+          "lineNumber": 218
+        },
+        {
+          "caller": "finish",
+          "callee": "sql",
+          "lineNumber": 218
+        },
+        {
+          "caller": "finish",
+          "callee": "jsonMerge",
+          "lineNumber": 220
+        },
+        {
+          "caller": "finish",
+          "callee": "sql.raw",
+          "lineNumber": 220
+        },
+        {
+          "caller": "finish",
+          "callee": "appendEntry",
+          "lineNumber": 226
+        },
+        {
+          "caller": "close",
+          "callee": "tx.execute",
+          "lineNumber": 237
+        },
+        {
+          "caller": "close",
+          "callee": "sql",
+          "lineNumber": 237
+        },
+        {
+          "caller": "setStatus",
+          "callee": "tx.execute",
+          "lineNumber": 252
+        },
+        {
+          "caller": "setStatus",
+          "callee": "sql",
+          "lineNumber": 252
+        },
+        {
+          "caller": "setStatus",
+          "callee": "sql",
+          "lineNumber": 253
+        },
+        {
+          "caller": "setStatus",
+          "callee": "jsonMerge",
+          "lineNumber": 254
+        },
+        {
+          "caller": "setStatus",
+          "callee": "sql.raw",
+          "lineNumber": 254
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/infrastructure/persistence/transcription/sqlite-transcription-worker.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 312,
+      "nonEmptyLines": 262,
+      "callGraph": [
+        {
+          "caller": "exec",
+          "callee": "ctx.db.execute",
+          "lineNumber": 60
+        },
+        {
+          "caller": "exec",
+          "callee": "sql.unsafe",
+          "lineNumber": 60
+        },
+        {
+          "caller": "entriesOf",
+          "callee": "(await selectRows(ctx.db, text, params)).map",
+          "lineNumber": 72
+        },
+        {
+          "caller": "entriesOf",
+          "callee": "selectRows",
+          "lineNumber": 72
+        },
+        {
+          "caller": "entriesOf",
+          "callee": "JSON.parse",
+          "lineNumber": 72
+        },
+        {
+          "caller": "entriesOf",
+          "callee": "String",
+          "lineNumber": 72
+        },
+        {
+          "caller": "reserved",
+          "callee": "request.execute",
+          "lineNumber": 76
+        },
+        {
+          "caller": "reserved",
+          "callee": "worker.reserve",
+          "lineNumber": 77
+        },
+        {
+          "caller": "bodyOf",
+          "callee": "artifacts.findById",
+          "lineNumber": 224
+        },
+        {
+          "caller": "deliveredRequest",
+          "callee": "reserved",
+          "lineNumber": 237
+        },
+        {
+          "caller": "deliveredRequest",
+          "callee": "exec",
+          "lineNumber": 238
+        },
+        {
+          "caller": "deliveredRequest",
+          "callee": "worker.deliver",
+          "lineNumber": 239
+        }
+      ],
+      "metrics": {
+        "importCount": 18,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/server/composition-root.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 140,
+      "nonEmptyLines": 123,
+      "functions": [
+        {
+          "name": "statusOf",
+          "startLine": 27,
+          "endLine": 28,
+          "params": [
+            "jobId"
+          ]
+        },
+        {
+          "name": "waitForStatus",
+          "startLine": 30,
+          "endLine": 37,
+          "params": [
+            "jobId",
+            "status",
+            "timeoutMs"
+          ]
+        },
+        {
+          "name": "newRuntime",
+          "startLine": 39,
+          "endLine": 45,
+          "params": []
+        },
+        {
+          "name": "enqueueFormat",
+          "startLine": 47,
+          "endLine": 53,
+          "params": [
+            "runtime"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "statusOf",
+          "callee": "await ctx.query",
+          "lineNumber": 28
+        },
+        {
+          "caller": "waitForStatus",
+          "callee": "Date.now",
+          "lineNumber": 31
+        },
+        {
+          "caller": "waitForStatus",
+          "callee": "Date.now",
+          "lineNumber": 32
+        },
+        {
+          "caller": "waitForStatus",
+          "callee": "statusOf",
+          "lineNumber": 33
+        },
+        {
+          "caller": "waitForStatus",
+          "callee": "setTimeout",
+          "lineNumber": 34
+        },
+        {
+          "caller": "waitForStatus",
+          "callee": "statusOf",
+          "lineNumber": 36
+        },
+        {
+          "caller": "newRuntime",
+          "callee": "createApiRuntime",
+          "lineNumber": 40
+        },
+        {
+          "caller": "enqueueFormat",
+          "callee": "runtime.jobs.enqueue",
+          "lineNumber": 48
+        },
+        {
+          "caller": "enqueueFormat",
+          "callee": "randomUUID",
+          "lineNumber": 50
+        },
+        {
+          "caller": "enqueueFormat",
+          "callee": "randomUUID",
+          "lineNumber": 51
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/testing/create-api-test-app.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 53,
+      "nonEmptyLines": 47,
+      "functions": [
+        {
+          "name": "createApiTestApp",
+          "startLine": 16,
+          "endLine": 53,
+          "params": [
+            "env"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "createApiTestApp",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "createApiTestApp",
+          "callee": "Object.entries",
+          "lineNumber": 18
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "previous.set",
+          "lineNumber": 19
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "createApiRuntime",
+          "lineNumber": 32
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "runtime.start",
+          "lineNumber": 37
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "runtime.fastify.listen",
+          "lineNumber": 38
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "runtime?.close",
+          "lineNumber": 44
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "restoreEnv",
+          "lineNumber": 45
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "runtime?.close",
+          "lineNumber": 49
+        },
+        {
+          "caller": "createApiTestApp",
+          "callee": "restoreEnv",
+          "lineNumber": 50
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

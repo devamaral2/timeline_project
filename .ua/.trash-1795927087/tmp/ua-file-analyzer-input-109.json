@@ -1,0 +1,49 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md",
+      "language": "markdown",
+      "sizeLines": 45,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0022-projeto-em-toda-tarefa.md",
+      "language": "markdown",
+      "sizeLines": 89,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md",
+      "language": "markdown",
+      "sizeLines": 306,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0024-api-em-sqlite-sem-orm.md",
+      "language": "markdown",
+      "sizeLines": 56,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0025-auth-em-sqlite.md",
+      "language": "markdown",
+      "sizeLines": 54,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/adr/0026-tarefa-de-chat.md",
+      "language": "markdown",
+      "sizeLines": 145,
+      "fileCategory": "docs"
+    }
+  ],
+  "batchImportData": {
+    "docs/adr/0021-conteudo-guardado-como-tipos-de-agente-fora-da-agenda.md": [],
+    "docs/adr/0022-projeto-em-toda-tarefa.md": [],
+    "docs/adr/0023-tarefa-de-agente-status-situacao-gavetas.md": [],
+    "docs/adr/0024-api-em-sqlite-sem-orm.md": [],
+    "docs/adr/0025-auth-em-sqlite.md": [],
+    "docs/adr/0026-tarefa-de-chat.md": []
+  }
+}

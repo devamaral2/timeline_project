@@ -1,0 +1,1100 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "type": "file",
+      "name": "jobs.integration.test.ts",
+      "filePath": "apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "summary": "Teste de integração da fila de jobs com SQLite: enfileiramento, leases, expiração de lock, drenagem do serviço e conclusão de jobs em transação.",
+      "tags": [
+        "test",
+        "integration-test",
+        "jobs",
+        "queue",
+        "lease"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "type": "file",
+      "name": "jobs.test.ts",
+      "filePath": "apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "summary": "Testes unitários do serviço de jobs, cobrindo seleção de próximo job, limites de concorrência e semântica de `tick`/`idle`.",
+      "tags": [
+        "test",
+        "unit-test",
+        "jobs",
+        "queue"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "type": "file",
+      "name": "sqlite-entity-batch-writer.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "summary": "Implementa `EntityBatchWriter` sobre SQLite: aplica em uma única transação os lotes de criação/atualização/exclusão de tarefas, artefatos e recorrências gerados pelo agente de escrita.",
+      "tags": [
+        "persistence",
+        "batch-writer",
+        "sqlite",
+        "transaction",
+        "agent-batch"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts:SqliteEntityBatchWriter",
+      "type": "class",
+      "name": "SqliteEntityBatchWriter",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "lineRange": [
+        40,
+        104
+      ],
+      "summary": "Aplica um lote de mudanças do agente de escrita em uma transação: valida versões esperadas (lock otimista), cria/atualiza/exclui artefatos, recorrências e tarefas e conclui o job.",
+      "tags": [
+        "batch-writer",
+        "sqlite",
+        "transaction",
+        "optimistic-locking"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts:lockTargets",
+      "type": "function",
+      "name": "lockTargets",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "lineRange": [
+        134,
+        163
+      ],
+      "summary": "Verifica, em lote, se as entidades alvo do lote ainda existem e estão na revisão esperada, falhando com conflito antes de qualquer escrita.",
+      "tags": [
+        "optimistic-locking",
+        "validation",
+        "batch-writer"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.test.ts",
+      "type": "file",
+      "name": "agent-sql-sandbox.test.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.test.ts",
+      "summary": "Testes unitários do sandbox de SQL do agente, verificando bloqueio de comandos, limites de tempo/tamanho de saída e leitura de views restritas.",
+      "tags": [
+        "test",
+        "unit-test",
+        "sandbox",
+        "sql",
+        "security"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "type": "file",
+      "name": "agent-sql-sandbox.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "summary": "Executa consultas SQL do agente em um processo filho isolado, com timeout, limite de saída e contrato JSON de resultado, impedindo acesso direto ao banco da aplicação.",
+      "tags": [
+        "sandbox",
+        "sql",
+        "child-process",
+        "security",
+        "isolation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts:runInSandbox",
+      "type": "function",
+      "name": "runInSandbox",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "lineRange": [
+        188,
+        228
+      ],
+      "summary": "Spawna o processo filho do sandbox, envia a consulta por stdin e resolve com as linhas do resultado, aplicando timeout e abortando saídas acima do limite.",
+      "tags": [
+        "sandbox",
+        "child-process",
+        "timeout",
+        "sql"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.test.ts",
+      "type": "file",
+      "name": "logical-schema.test.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.test.ts",
+      "summary": "Teste unitário do schema lógico exposto ao agente de SQL, garantindo que tabelas, colunas e DDL gerado permaneçam consistentes.",
+      "tags": [
+        "test",
+        "unit-test",
+        "schema",
+        "sql"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "type": "file",
+      "name": "logical-schema.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "summary": "Declara o schema lógico somente-leitura (tabelas e views filtradas por usuário) que o agente de SQL pode consultar, além de gerar o DDL e a descrição textual usados pelo prompt.",
+      "tags": [
+        "schema",
+        "sql",
+        "agent-sql",
+        "data-model",
+        "read-model"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts:logicalTables",
+      "type": "function",
+      "name": "logicalTables",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "lineRange": [
+        196,
+        198
+      ],
+      "summary": "Devolve a lista de tabelas lógicas expostas ao agente de SQL, cada uma com colunas, descrição e query de seleção escopada por usuário.",
+      "tags": [
+        "schema",
+        "agent-sql",
+        "registry"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts:describeLogicalSchema",
+      "type": "function",
+      "name": "describeLogicalSchema",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "lineRange": [
+        215,
+        222
+      ],
+      "summary": "Gera a descrição textual (tabelas, colunas e tipos) do schema lógico usada no prompt do agente de SQL.",
+      "tags": [
+        "schema",
+        "prompt",
+        "documentation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-sql/sql-policy.ts",
+      "type": "file",
+      "name": "sql-policy.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/sql-policy.ts",
+      "summary": "Centraliza a política de segurança do SQL do agente: tamanho máximo da consulta, funções SQL permitidas, table functions aceitas e limites do sandbox.",
+      "tags": [
+        "security",
+        "sql-policy",
+        "allowlist",
+        "limits"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "type": "file",
+      "name": "sqlite-scoped-sql.query.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "summary": "Implementa a porta `ScopedSqlQuery`: copia as tabelas lógicas permitidas para um banco temporário por usuário e executa a consulta do agente no sandbox, truncando células longas.",
+      "tags": [
+        "query",
+        "sqlite",
+        "sandbox",
+        "agent-sql",
+        "port"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts:SqliteScopedSqlQuery",
+      "type": "class",
+      "name": "SqliteScopedSqlQuery",
+      "filePath": "apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "lineRange": [
+        31,
+        91
+      ],
+      "summary": "Porta `ScopedSqlQuery` para SQLite: descreve o schema, copia para um banco temporário apenas as tabelas citadas na consulta e executa a query no sandbox do agente.",
+      "tags": [
+        "query",
+        "sqlite",
+        "sandbox",
+        "port",
+        "agent-sql"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "type": "file",
+      "name": "artifact-row.mapper.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "summary": "Converte uma linha da tabela `artifacts` (mais as tags associadas) no agregado `Artifact` reidratado, isolando o formato do banco do modelo de domínio.",
+      "tags": [
+        "mapper",
+        "artifacts",
+        "persistence",
+        "row-mapping"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts:mapArtifactRow",
+      "type": "function",
+      "name": "mapArtifactRow",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "lineRange": [
+        6,
+        25
+      ],
+      "summary": "Reidrata um `Artifact` a partir da linha do banco e do conjunto de tags, normalizando tipos (datas, números) antes de devolver o agregado.",
+      "tags": [
+        "mapper",
+        "artifacts",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "type": "file",
+      "name": "sqlite-artifact-task-link.query.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "summary": "Consulta, em lote, os vínculos artefato↔tarefa e devolve um mapa por artefato, alimentando as telas que mostram onde cada artefato é usado.",
+      "tags": [
+        "query",
+        "sqlite",
+        "artifacts",
+        "links"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts:SqliteArtifactTaskLinkQuery",
+      "type": "class",
+      "name": "SqliteArtifactTaskLinkQuery",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "lineRange": [
+        17,
+        51
+      ],
+      "summary": "Implementa a porta `ArtifactTaskLinkQuery`, buscando vínculos artefato↔tarefa em uma única query e agrupando-os por artefato.",
+      "tags": [
+        "query",
+        "sqlite",
+        "artifacts",
+        "links"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "type": "file",
+      "name": "food-generation.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "summary": "Dispara a geração de comida de um artefato: cria a tarefa de agente, vincula-a ao artefato, registra a entrada e enfileira o job de geração na mesma transação.",
+      "tags": [
+        "job",
+        "food",
+        "artifact",
+        "persistence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts:startFoodGeneration",
+      "type": "function",
+      "name": "startFoodGeneration",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "lineRange": [
+        16,
+        51
+      ],
+      "summary": "Cria a tarefa de agente que gera a comida do artefato, registra o vínculo e a entrada de histórico e enfileira o job dentro da transação recebida.",
+      "tags": [
+        "job",
+        "food",
+        "artifact",
+        "transaction"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "file",
+      "name": "sqlite-artifact.repository.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "summary": "Repositório SQLite de artefatos: insere, atualiza com controle de revisão, grava derivações, faz soft delete e reidrata agregados com tags, além de concluir a geração de comida.",
+      "tags": [
+        "repository",
+        "sqlite",
+        "artifacts",
+        "persistence",
+        "aggregate"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:insertArtifact",
+      "type": "function",
+      "name": "insertArtifact",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "lineRange": [
+        27,
+        44
+      ],
+      "summary": "Insere o registro do artefato, suas tags e, quando aplicável, dispara a geração de comida — tudo na transação corrente.",
+      "tags": [
+        "repository",
+        "insert",
+        "artifacts"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:updateArtifactAggregate",
+      "type": "function",
+      "name": "updateArtifactAggregate",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "lineRange": [
+        54,
+        89
+      ],
+      "summary": "Atualiza o artefato com checagem de revisão esperada, regrava as tags e classifica falhas de concorrência ao final.",
+      "tags": [
+        "repository",
+        "update",
+        "optimistic-locking",
+        "artifacts"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:writeArtifacts",
+      "type": "function",
+      "name": "writeArtifacts",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "lineRange": [
+        95,
+        103
+      ],
+      "summary": "Aplica em sequência um lote de escritas de artefatos (create/update) e grava as derivações declaradas entre eles.",
+      "tags": [
+        "repository",
+        "batch-write",
+        "artifacts"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:insertDerivations",
+      "type": "function",
+      "name": "insertDerivations",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "lineRange": [
+        106,
+        120
+      ],
+      "summary": "Persiste as relações artefato→artefato que registram de qual artefato outro foi derivado.",
+      "tags": [
+        "repository",
+        "relations",
+        "artifacts"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:softDeleteArtifact",
+      "type": "function",
+      "name": "softDeleteArtifact",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "lineRange": [
+        126,
+        134
+      ],
+      "summary": "Faz o soft delete do artefato, marcando exclusão e autor sem remover a linha do banco.",
+      "tags": [
+        "repository",
+        "soft-delete",
+        "artifacts"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:SqliteArtifactRepository",
+      "type": "class",
+      "name": "SqliteArtifactRepository",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "lineRange": [
+        136,
+        258
+      ],
+      "summary": "Implementação do repositório de artefatos sobre SQLite: save/update/delete, buscas por id, por usuário e globais com hidratação de tags, e conclusão transacional da geração de comida.",
+      "tags": [
+        "repository",
+        "sqlite",
+        "artifacts",
+        "aggregate",
+        "persistence"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "type": "file",
+      "name": "sqlite-workout.catalog.ts",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "summary": "Catálogo somente-leitura de treinos (`workouts`) que resolve códigos informados pelo agente em treinos ativos do usuário.",
+      "tags": [
+        "catalog",
+        "workout",
+        "sqlite",
+        "read-model"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts:SqliteWorkoutCatalog",
+      "type": "class",
+      "name": "SqliteWorkoutCatalog",
+      "filePath": "apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "lineRange": [
+        14,
+        40
+      ],
+      "summary": "Catálogo de treinos que traduz códigos informados pelo agente em treinos ativos do usuário, preservando a ordem pedida.",
+      "tags": [
+        "catalog",
+        "workout",
+        "sqlite",
+        "read-model"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts:SqliteEntityBatchWriter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts:SqliteEntityBatchWriter",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts:lockTargets",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts:runInSandbox",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts:runInSandbox",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts:logicalTables",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts:logicalTables",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts:describeLogicalSchema",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts:describeLogicalSchema",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts:SqliteScopedSqlQuery",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts:SqliteScopedSqlQuery",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts:mapArtifactRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts:mapArtifactRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts:SqliteArtifactTaskLinkQuery",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts:SqliteArtifactTaskLinkQuery",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts:startFoodGeneration",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts:startFoodGeneration",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:insertArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:insertArtifact",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:updateArtifactAggregate",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:updateArtifactAggregate",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:writeArtifacts",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:writeArtifacts",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:insertDerivations",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:insertDerivations",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:softDeleteArtifact",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "function:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:softDeleteArtifact",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:SqliteArtifactRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts:SqliteArtifactRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts:SqliteWorkoutCatalog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "target": "class:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts:SqliteWorkoutCatalog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/fixtures.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.integration.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/testing/sqlite-test-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/jobs/jobs.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/jobs/sqlite-job.store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/sqlite-task.repository.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-batch/sqlite-entity-batch-writer.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/tasks/repositories/task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/sql-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/sql-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.test.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/sql-policy.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/sqlite-scoped-sql.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "target": "file:apps/api/src/domain/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/domain/agent-status.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/job-context.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/mappers/artifact-row.mapper.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/food-generation.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/schema/sets.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/database/tables.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/requests/request-rows.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/classify-update-failure.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/upsert-tag-ids.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/artifacts/sqlite-workout.catalog.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/shared/tx.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/agent-sql-sandbox.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.ts",
+      "target": "file:apps/api/src/infrastructure/persistence/agent-sql/logical-schema.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

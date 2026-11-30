@@ -1,0 +1,326 @@
+{
+  "nodes": [
+    {
+      "id": "document:.agents/docs/ai-dialog/adr-001-routing.md",
+      "type": "document",
+      "name": "ADR 001 — Roteamento do diálogo por JEV",
+      "summary": "Registro de decisão que propõe usar o JEV (TypeSafe System One) para escolher, a cada turno do diálogo com IA, o menor conjunto de capacidades necessário em vez de entregar todas as skills ao agente. Documenta contexto, decisão e consequências do roteamento por intenção.",
+      "tags": ["adr", "documentation", "ai-routing", "jev", "decisao-arquitetural"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/adr-001-routing.md"
+    },
+    {
+      "id": "document:.agents/docs/ai-dialog/adr-002-pipeline-rapido.md",
+      "type": "document",
+      "name": "ADR 002 — Pipeline rápido",
+      "summary": "ADR que propõe um pipeline rápido com planejador e especialistas estruturados, atrás da flag `AI_PIPELINE`, com commit único. Divide a adoção em fases (medir, implementar atrás de flag, comparar e ativar) e lista as perguntas que a fase de medição deve responder.",
+      "tags": ["adr", "documentation", "ai-pipeline", "latencia", "feature-flag"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/adr-002-pipeline-rapido.md"
+    },
+    {
+      "id": "document:.agents/docs/ai-dialog/adr-003-rota-por-processo.md",
+      "type": "document",
+      "name": "ADR 003 — Rota de IA por processo",
+      "summary": "ADR que define a rota por processo: o JEV despacha, filas de agentes executam os passos e a finalização vincula o que foi gravado. Cobre regras dos agentes, recorrências, fallback, clientes, lock da finalização e candidatos de edição, além das fases A a D.",
+      "tags": ["adr", "documentation", "ai-routing", "filas", "processos"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/adr-003-rota-por-processo.md"
+    },
+    {
+      "id": "document:.agents/docs/ai-dialog/adr-004-hermes-automacoes.md",
+      "type": "document",
+      "name": "ADR 004 — Hermes interno para automações",
+      "summary": "ADR que decide rodar o Hermes (`nousresearch/hermes-agent`) como container interno, alcançável apenas pela API, para guardar e disparar automações recorrentes. Registra consequências, escopo excluído e perguntas em aberto da entrega.",
+      "tags": ["adr", "documentation", "hermes", "automacoes", "decisao-arquitetural"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/adr-004-hermes-automacoes.md"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql",
+      "type": "table",
+      "name": "day-context.sql",
+      "summary": "Consulta SQL parametrizada pronta para a ferramenta `get_day_context`: recebe `userId` e um dia civil `YYYY-MM-DD` e devolve um JSONB com os eventos que tocam o dia (com pausas, tags, tarefas e notas) mais as tarefas e notas vinculadas. Usa limites de meia-noite em America/Sao_Paulo e deve rodar em transação READ ONLY.",
+      "tags": ["database", "sql", "consulta-pronta", "day-context", "ai-tool"],
+      "complexity": "moderate",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:events",
+      "type": "table",
+      "name": "events",
+      "summary": "Tabela de eventos lida pela CTE `day_events`: seleciona os eventos do usuário que começam, terminam ou atravessam o dia consultado, desconsiderando registros com `deleted_at`.",
+      "tags": ["database", "tabela", "eventos", "agenda"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:event_interruptions",
+      "type": "table",
+      "name": "event_interruptions",
+      "summary": "Pausas vinculadas a um evento, agregadas em ordem de `position` no campo `interruptions` do JSON de contexto do dia.",
+      "tags": ["database", "tabela", "pausas", "eventos"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:event_tasks",
+      "type": "table",
+      "name": "event_tasks",
+      "summary": "Tabela de junção entre eventos e tarefas; usada tanto para agregar `taskIds` em cada evento quanto para descobrir as tarefas do dia via EXISTS.",
+      "tags": ["database", "tabela", "juncao", "relacionamento"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:tasks",
+      "type": "table",
+      "name": "tasks",
+      "summary": "Tabela de tarefas do usuário; a CTE `day_tasks` mantém apenas as tarefas vinculadas a eventos que tocam o dia e o JSON anexa tags, dependências e notas.",
+      "tags": ["database", "tabela", "tarefas", "agenda"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:task_dependencies",
+      "type": "table",
+      "name": "task_dependencies",
+      "summary": "Dependências entre tarefas, expostas como `dependsOnTaskIds` ordenados dentro de cada tarefa do contexto do dia.",
+      "tags": ["database", "tabela", "dependencias", "tarefas"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:notes",
+      "type": "table",
+      "name": "notes",
+      "summary": "Tabela de notas do usuário; a CTE `day_notes` seleciona notas ligadas a eventos do dia ou às suas tarefas, e o JSON acrescenta as tags de cada nota.",
+      "tags": ["database", "tabela", "notas", "conteudo"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:event_notes",
+      "type": "table",
+      "name": "event_notes",
+      "summary": "Junção entre eventos e notas, com `position` que define a ordem dos `noteIds` devolvidos por evento e base do filtro de notas do dia.",
+      "tags": ["database", "tabela", "juncao", "notas"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:task_notes",
+      "type": "table",
+      "name": "task_notes",
+      "summary": "Junção entre tarefas e notas, usada para ordenar os `noteIds` de cada tarefa e para incluir no dia as notas ligadas a tarefas do dia.",
+      "tags": ["database", "tabela", "juncao", "notas"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:tags",
+      "type": "table",
+      "name": "tags",
+      "summary": "Tags do usuário agregadas por nome nos eventos, tarefas e notas do JSON de contexto, sempre filtradas por `user_id` para manter o isolamento entre usuários.",
+      "tags": ["database", "tabela", "tags", "isolamento-usuario"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/day-context.sql:event_tags",
+      "type": "table",
+      "name": "event_tags",
+      "summary": "Junção entre eventos e tags usada para montar a lista `tags` de cada evento devolvido pela consulta diária.",
+      "tags": ["database", "tabela", "juncao", "tags"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/day-context.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/turn-trace-queries.sql",
+      "type": "table",
+      "name": "turn-trace-queries.sql",
+      "summary": "Coleção de consultas de observabilidade sobre `ai_turn_traces` para responder as perguntas da fase 1 do ADR 002: distribuição de rotas e fallbacks, tempo por etapa (p50/p95), retentativas, desfechos, ferramentas lentas e comparação legado × rápido.",
+      "tags": ["database", "sql", "observabilidade", "metricas", "ai-turn-traces"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/turn-trace-queries.sql"
+    },
+    {
+      "id": "table:.agents/docs/ai-dialog/turn-trace-queries.sql:ai_turn_traces",
+      "type": "table",
+      "name": "ai_turn_traces",
+      "summary": "Tabela de trilha de turnos de IA (uma linha por tentativa, criada na migração `0018`): guarda rota, decisão do JEV, tempos por etapa, ferramentas chamadas, desfecho e espera, sem nunca gravar texto do usuário ou do modelo. As consultas agregam janelas de 7 dias e sugerem retenção de 30 dias.",
+      "tags": ["database", "tabela", "observabilidade", "telemetria", "ai"],
+      "complexity": "moderate",
+      "filePath": ".agents/docs/ai-dialog/turn-trace-queries.sql"
+    },
+    {
+      "id": "document:.agents/docs/ai-dialog/glossary.md",
+      "type": "document",
+      "name": "Glossário do diálogo com IA",
+      "summary": "Glossário que fixa o vocabulário usado nos ADRs e no plano de refatoração do diálogo com IA: turno, rota, consulta pura, escrita única, sessão de mudanças, rearranjo, processo, passo, fallback, Hermes, MCP do Hermes e chave de idempotência.",
+      "tags": ["documentation", "glossary", "vocabulario", "dominio", "ai-dialog"],
+      "complexity": "simple",
+      "filePath": ".agents/docs/ai-dialog/glossary.md"
+    },
+    {
+      "id": "document:.agents/docs/ai-dialog/implementation-status.md",
+      "type": "document",
+      "name": "Implementação do diálogo com IA",
+      "summary": "Relatório de estado da implementação do diálogo com IA: o que foi entregue (roteamento JEV, agente de consulta, `get_day_context`, rearranjo, trilha `ai_turn_traces`), medições de latência e acerto, e o andamento das fases dos ADRs 002 e 003 com limites e riscos conhecidos.",
+      "tags": ["documentation", "status", "ai-dialog", "observabilidade", "avaliacao"],
+      "complexity": "moderate",
+      "filePath": ".agents/docs/ai-dialog/implementation-status.md"
+    },
+    {
+      "id": "document:.agents/docs/ai-dialog/refactor-plan.md",
+      "type": "document",
+      "name": "Plano de refatoração do diálogo com IA",
+      "summary": "Plano detalhado que preserva as decisões e a ordem de implementação da refatoração do diálogo com IA: estado atual do `RunAgentUseCase`, fluxo proposto com roteamento JEV, regras das skills de escrita, etapas de implementação, critérios de aceite e escolhas técnicas.",
+      "tags": ["documentation", "plano", "refatoracao", "ai-dialog", "arquitetura"],
+      "complexity": "moderate",
+      "filePath": ".agents/docs/ai-dialog/refactor-plan.md"
+    }
+  ],
+  "edges": [
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:events",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:event_interruptions",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:event_tasks",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:tasks",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:task_dependencies",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:notes",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:event_notes",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:task_notes",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:tags",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/day-context.sql",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql:event_tags",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/turn-trace-queries.sql",
+      "target": "table:.agents/docs/ai-dialog/turn-trace-queries.sql:ai_turn_traces",
+      "type": "contains",
+      "weight": 1.0,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/glossary.md",
+      "target": "document:.agents/docs/ai-dialog/adr-003-rota-por-processo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/glossary.md",
+      "target": "document:.agents/docs/ai-dialog/adr-004-hermes-automacoes.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/refactor-plan.md",
+      "target": "document:.agents/docs/ai-dialog/implementation-status.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/refactor-plan.md",
+      "target": "table:.agents/docs/ai-dialog/day-context.sql",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/implementation-status.md",
+      "target": "table:.agents/docs/ai-dialog/turn-trace-queries.sql",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/implementation-status.md",
+      "target": "document:.agents/docs/ai-dialog/adr-002-pipeline-rapido.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/implementation-status.md",
+      "target": "document:.agents/docs/ai-dialog/adr-003-rota-por-processo.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "table:.agents/docs/ai-dialog/turn-trace-queries.sql",
+      "target": "document:.agents/docs/ai-dialog/adr-002-pipeline-rapido.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.agents/docs/ai-dialog/refactor-plan.md",
+      "target": "document:.agents/docs/ai-dialog/glossary.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

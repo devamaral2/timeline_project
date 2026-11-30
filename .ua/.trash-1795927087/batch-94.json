@@ -1,0 +1,305 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running.json",
+      "type": "config",
+      "name": "task-hierarchy-request-running.json",
+      "summary": "Fixture com uma única requisição de agente em andamento (kind `request`, status `running`, rota `steps`), usada para validar como a hierarquia do mobile renderiza um pedido ainda em execução.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-hierarchy",
+        "agent-request",
+        "mobile"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tasks.json",
+      "type": "config",
+      "name": "task-hierarchy-tasks.json",
+      "summary": "Fixture com onze tarefas nomeadas (open, lone, parent, otherParent, sub1, sub2, agentTask, created, hermesTop, hermesChild, hermesSecond) que cobre achatamento e agrupamento da hierarquia de tarefas pai/filho no mobile.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-hierarchy",
+        "parent-child",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tasks.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked-filtered.json",
+      "type": "config",
+      "name": "task-hierarchy-tracked-filtered.json",
+      "summary": "Fixture reduzida de tarefas rastreadas (tracked) já filtradas, usada para conferir que a hierarquia respeita o filtro aplicado pela tela.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-hierarchy",
+        "filter",
+        "mobile"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked-filtered.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked.json",
+      "type": "config",
+      "name": "task-hierarchy-tracked.json",
+      "summary": "Fixture com tarefas rastreadas sem filtro, servindo de base para comparar a hierarquia completa com a versão filtrada correspondente.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-hierarchy",
+        "tracking",
+        "mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-tracked.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-after-conflict.json",
+      "type": "config",
+      "name": "task-list-after-conflict.json",
+      "summary": "Estado completo da lista de tarefas depois de um conflito de sincronização, usado para validar a reconciliação de tarefas e a mensagem de conflito na UI Android.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "conflict",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-after-conflict.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-after-doing.json",
+      "type": "config",
+      "name": "task-list-after-doing.json",
+      "summary": "Estado completo da lista de tarefas após uma tarefa entrar em `doing`, usado para verificar transições de situação e reordenação dos cartões.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "status-change",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-after-doing.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-after-done.json",
+      "type": "config",
+      "name": "task-list-after-done.json",
+      "summary": "Estado completo da lista de tarefas após uma tarefa ser concluída, usado para validar a transição para `done` e a saída do cartão da lista ativa.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "status-change",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-after-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-agents-finished.json",
+      "type": "config",
+      "name": "task-list-agents-finished.json",
+      "summary": "Estado completo da lista de tarefas com os pedidos de agente já finalizados, usado para validar a apresentação de resultados de agentes.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "agent",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-agents-finished.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-agents.json",
+      "type": "config",
+      "name": "task-list-agents.json",
+      "summary": "Lista de tarefas de agente em diferentes estágios (search_request em running, build_request em queued, inquiry_request em waiting), usada para testar os cartões e estados de pedidos de agente.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "agent",
+        "mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-agents.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-all.json",
+      "type": "config",
+      "name": "task-list-all.json",
+      "summary": "Estado completo e canônico da lista de tarefas, com variedade de atores, projetos, prioridades e situações; base para os testes de renderização e filtros do mobile.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "baseline",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-all.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-contrato.json",
+      "type": "config",
+      "name": "task-list-contrato.json",
+      "summary": "Lista mínima com uma tarefa humana (`common`, `doing`, prioridade `urgent`) usada como contrato enxuto de serialização entre API e app.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "contract",
+        "mobile"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-contrato.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-drawers.json",
+      "type": "config",
+      "name": "task-list-drawers.json",
+      "summary": "Fixture extensa com gavetas (drawers) por situação, pipeline de execução, casos vazios e mudanças de situação, usada para validar o agrupamento por gaveta e a ordenação dos cartões.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "drawers",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-drawers.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-empty.json",
+      "type": "config",
+      "name": "task-list-empty.json",
+      "summary": "Lista vazia (`[]`) usada para testar o estado vazio da tela de tarefas do app Android.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "empty-state",
+        "mobile"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-empty.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-human.json",
+      "type": "config",
+      "name": "task-list-human.json",
+      "summary": "Lista com tarefas exclusivamente humanas em várias situações, usada para validar os cartões de tarefa do usuário e os filtros por ator.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "human",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-human.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-nesting.json",
+      "type": "config",
+      "name": "task-list-nesting.json",
+      "summary": "Fixture de aninhamento com listas `cards`, `cases` e `drawer`, usada para validar a construção da árvore de subtarefas e o recuo visual dos cartões.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "nesting",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-nesting.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-rules.json",
+      "type": "config",
+      "name": "task-list-rules.json",
+      "summary": "Fixture de regras de agrupamento e ordenação: cartões, rowIds, whens, rules, filterCases, priorityOrder, tagsByUse e patches, usada para testar o motor de regras da lista de tarefas no mobile.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "rules-engine",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-rules.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-saved-content.json",
+      "type": "config",
+      "name": "task-list-saved-content.json",
+      "summary": "Fixture compacta com conteúdo salvo de tarefa (cards, drawers, execution e whens), usada para validar a exibição de conteúdo persistido e a execução associada.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "saved-content",
+        "mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-saved-content.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-situations.json",
+      "type": "config",
+      "name": "task-list-situations.json",
+      "summary": "Lista de tarefas cobrindo todas as situações possíveis, usada para verificar rótulos, cores e ordenação por situação na UI Android.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "situations",
+        "mobile"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-situations.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-conflict.json",
+      "type": "config",
+      "name": "task-list-subtasks-after-conflict.json",
+      "summary": "Lista de subtarefas após um conflito, usada para validar a reconciliação de subtarefas e a exibição de estados conflitantes dentro do cartão pai.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "subtasks",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-conflict.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-done.json",
+      "type": "config",
+      "name": "task-list-subtasks-after-done.json",
+      "summary": "Lista de subtarefas após a conclusão de uma delas, usada para validar o progresso do pai e o estado visual das subtarefas concluídas.",
+      "tags": [
+        "test-fixture",
+        "json",
+        "task-list",
+        "subtasks",
+        "mobile"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-list-subtasks-after-done.json"
+    }
+  ],
+  "edges": []
+}

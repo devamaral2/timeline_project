@@ -1,0 +1,14 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/mcp/Dockerfile",
+      "language": "dockerfile",
+      "sizeLines": 50,
+      "fileCategory": "infra"
+    }
+  ],
+  "batchImportData": {
+    "apps/mcp/Dockerfile": []
+  }
+}

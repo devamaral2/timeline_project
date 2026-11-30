@@ -1,0 +1,56 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/notes/agent-file-backups.module.css",
+      "language": "css",
+      "sizeLines": 10,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/notes/markdown.module.css",
+      "language": "css",
+      "sizeLines": 68,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/notes/meal-recipe.module.css",
+      "language": "css",
+      "sizeLines": 18,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/notes/note-body.module.css",
+      "language": "css",
+      "sizeLines": 73,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/notes/note-sheet.module.css",
+      "language": "css",
+      "sizeLines": 15,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/notes/notes.module.css",
+      "language": "css",
+      "sizeLines": 75,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/notes/summary-cards.module.css",
+      "language": "css",
+      "sizeLines": 97,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/notes/agent-file-backups.module.css": [],
+    "apps/web/src/components/notes/markdown.module.css": [],
+    "apps/web/src/components/notes/meal-recipe.module.css": [],
+    "apps/web/src/components/notes/note-body.module.css": [],
+    "apps/web/src/components/notes/note-sheet.module.css": [],
+    "apps/web/src/components/notes/notes.module.css": [],
+    "apps/web/src/components/notes/summary-cards.module.css": []
+  }
+}

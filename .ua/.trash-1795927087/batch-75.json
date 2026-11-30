@@ -1,0 +1,191 @@
+{
+  "nodes": [
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": ".scratch/web-no-banco-novo/issues/README.md",
+      "summary": "Índice dos 51 tickets que decompõem a spec docs/prd/web-no-banco-novo.md, o esforço de migrar o web para a API do banco novo. Fixa as regras válidas para todo ticket (fonte da verdade, escopo proibido, testes, paridade, comandos) e a tabela de ordem com as dependências entre tickets.",
+      "tags": ["documentation", "tickets", "planning", "spec", "onboarding"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/41-chat-com-o-hermes.md",
+      "type": "document",
+      "name": "41: Chat com o Hermes sobre pedidos",
+      "filePath": ".scratch/web-no-banco-novo/issues/41-chat-com-o-hermes.md",
+      "summary": "Ticket concluído que liga a conversa com o Hermes à abertura e ao acompanhamento de pedidos, exibindo resposta e rastro de pensamentos e ferramentas. Cobre também o caso de Hermes desligado e o reenvio idempotente da mesma mensagem.",
+      "tags": ["documentation", "ticket", "chat", "agent", "ai"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/42-chat-recupera-pedidos-em-aberto.md",
+      "type": "document",
+      "name": "42: Chat recupera pedidos em aberto",
+      "filePath": ".scratch/web-no-banco-novo/issues/42-chat-recupera-pedidos-em-aberto.md",
+      "summary": "Ticket concluído sobre o chat retomar o acompanhamento de pedidos que ficaram em aberto, sem depender de nova mensagem do usuário. Depende do ticket 40 (chat por passos sobre pedidos).",
+      "tags": ["documentation", "ticket", "chat", "state-recovery", "agent"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/43-barra-de-edicao-com-ia.md",
+      "type": "document",
+      "name": "43: Barra de edição com IA no evento e no artefato",
+      "filePath": ".scratch/web-no-banco-novo/issues/43-barra-de-edicao-com-ia.md",
+      "summary": "Ticket concluído que adiciona a barra de edição assistida por IA às telas de detalhe de evento e de artefato, transformando o texto digitado em pedido para o agente. Depende dos tickets 06, 20 e 34.",
+      "tags": ["documentation", "ticket", "ai", "editing", "ui"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/44-voz-vira-pedido.md",
+      "type": "document",
+      "name": "44: Voz vira pedido",
+      "filePath": ".scratch/web-no-banco-novo/issues/44-voz-vira-pedido.md",
+      "summary": "Ticket concluído que converte entrada de voz em pedido para o agente, reaproveitando o cliente de pedidos do ticket 06. Faz parte da história de pedidos por chat, barra de edição e voz da spec.",
+      "tags": ["documentation", "ticket", "voice", "agent", "ai"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/45-detalhe-do-agente-base.md",
+      "type": "document",
+      "name": "45: Detalhe do evento de agente: Informações, Passos e Registro",
+      "filePath": ".scratch/web-no-banco-novo/issues/45-detalhe-do-agente-base.md",
+      "summary": "Ticket concluído que abre pedidos e execuções agendadas na rota única de detalhe com a forma do agente: status, início com tempo decorrido, conclusão, lista de passos e registro de criação e alteração. Define que o detalhe se recarrega enquanto o pedido está em aberto.",
+      "tags": ["documentation", "ticket", "agent", "detail-screen", "polling"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/46-detalhe-do-agente-entradas.md",
+      "type": "document",
+      "name": "46: Detalhe do evento de agente: Entradas, Produziu e Sessão",
+      "filePath": ".scratch/web-no-banco-novo/issues/46-detalhe-do-agente-entradas.md",
+      "summary": "Ticket concluído que estende o detalhe do evento de agente com as seções Entradas, Produziu e Sessão, mostrando o que alimentou a execução e o que ela gerou. Depende do ticket 45.",
+      "tags": ["documentation", "ticket", "agent", "detail-screen", "session"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/47-detalhe-do-agente-acoes.md",
+      "type": "document",
+      "name": "47: Detalhe do evento de agente: cancelar, falha e continuar",
+      "filePath": ".scratch/web-no-banco-novo/issues/47-detalhe-do-agente-acoes.md",
+      "summary": "Ticket concluído que acrescenta ao detalhe do agente as ações de cancelar e continuar e a apresentação do estado de falha. Depende do ticket 45.",
+      "tags": ["documentation", "ticket", "agent", "actions", "error-handling"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/48-modo-de-visualizacao.md",
+      "type": "document",
+      "name": "48: Modo de visualização filtra as duas listas",
+      "filePath": ".scratch/web-no-banco-novo/issues/48-modo-de-visualizacao.md",
+      "summary": "Ticket concluído que faz o modo de visualização selecionado filtrar simultaneamente a agenda e a lista de tarefas. Depende dos tickets 11 e 15, que colocam as duas listas na API nova.",
+      "tags": ["documentation", "ticket", "filtering", "lists", "ui"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/49-menu-de-modos.md",
+      "type": "document",
+      "name": "49: Menu de modos na aba selecionada",
+      "filePath": ".scratch/web-no-banco-novo/issues/49-menu-de-modos.md",
+      "summary": "Ticket concluído que move o menu de modos para a aba selecionada da navegação, expondo a troca de modo no contexto em que o usuário está. Depende do ticket 48.",
+      "tags": ["documentation", "ticket", "navigation", "ui", "modes"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/50-teste-de-cobertura-de-rotas.md",
+      "type": "document",
+      "name": "50: Teste de cobertura de rotas",
+      "filePath": ".scratch/web-no-banco-novo/issues/50-teste-de-cobertura-de-rotas.md",
+      "summary": "Ticket concluído que adiciona teste de cobertura das rotas do web, garantindo que cada tela migrada é exercitada sobre a API falsa em memória. Depende dos tickets 03 a 07, que constroem o cliente da API e a API falsa.",
+      "tags": ["documentation", "ticket", "testing", "routes", "coverage"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:.scratch/web-no-banco-novo/issues/51-remocao-do-contrato-antigo.md",
+      "type": "document",
+      "name": "51: Remoção do contrato antigo",
+      "filePath": ".scratch/web-no-banco-novo/issues/51-remocao-do-contrato-antigo.md",
+      "summary": "Ticket final que remove o contrato antigo do web depois que todos os tickets 11 a 49 trocaram suas telas para a API nova. Encerra a convivência entre contrato antigo e novo prevista no README.",
+      "tags": ["documentation", "ticket", "cleanup", "migration", "contracts"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/41-chat-com-o-hermes.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/42-chat-recupera-pedidos-em-aberto.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/43-barra-de-edicao-com-ia.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/44-voz-vira-pedido.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/45-detalhe-do-agente-base.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/46-detalhe-do-agente-entradas.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/47-detalhe-do-agente-acoes.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/48-modo-de-visualizacao.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/49-menu-de-modos.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/50-teste-de-cobertura-de-rotas.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:.scratch/web-no-banco-novo/issues/51-remocao-do-contrato-antigo.md",
+      "target": "document:.scratch/web-no-banco-novo/issues/README.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-patch-cases.json",
+      "type": "config",
+      "name": "task-edit-patch-cases.json",
+      "summary": "Fixture com 2001 linhas de casos de patch da edição de tarefa, pareando o payload de alteração com o corpo PATCH esperado enviado pela API. Serve de oráculo para os testes Android que montam a edição de uma tarefa campo a campo.",
+      "tags": ["test-fixture", "task-edit", "patch", "contrato", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-patch-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-place-suggestions.json",
+      "type": "config",
+      "name": "task-edit-place-suggestions.json",
+      "summary": "Lista reduzida de sugestões de local usada nos testes do editor de tarefa para validar o autocompletar de local. Fixa os valores esperados de forma independente do backend.",
+      "tags": ["test-fixture", "task-edit", "sugestoes", "local", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-place-suggestions.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-rebase-cases.json",
+      "type": "config",
+      "name": "task-edit-rebase-cases.json",
+      "summary": "Conjunto de casos de rebase da edição: descreve como um rascunho de edição é reaplicado quando a tarefa carregada muda por baixo. Alimenta os testes Android que garantem que o usuário não perde alterações em conflito.",
+      "tags": ["test-fixture", "task-edit", "rebase", "conflito", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-rebase-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-reloaded.json",
+      "type": "config",
+      "name": "task-edit-reloaded.json",
+      "summary": "Tarefa completa serializada após recarregar do repositório, com project, location, notificações, tags, artifactTypes, revision, artifacts, subtaskIds e requests. É o estado de referência contra o qual a edição relida é comparada nos testes.",
+      "tags": ["test-fixture", "task-edit", "task-model", "serializacao", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-reloaded.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-reminder-cases.json",
+      "type": "config",
+      "name": "task-edit-reminder-cases.json",
+      "summary": "Casos de lembrete da edição de tarefa, divididos em minutes, labels e lists: mapeia offsets em minutos para rótulos legíveis e para a lista de opções exibida. Sustenta os testes das opções de notificação do editor.",
+      "tags": ["test-fixture", "task-edit", "lembrete", "notificacao", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-reminder-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-tag-cases.json",
+      "type": "config",
+      "name": "task-edit-tag-cases.json",
+      "summary": "Casos de entrada e saída para o tratamento de tags no editor de tarefa, incluindo normalização e validação de texto digitado. Usado pelos testes Android do campo de tags.",
+      "tags": ["test-fixture", "task-edit", "tags", "validacao", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-tag-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-tag-suggestions.json",
+      "type": "config",
+      "name": "task-edit-tag-suggestions.json",
+      "summary": "Sugestões de tags disponíveis no editor de tarefa, usadas para validar a lista oferecida ao usuário durante a digitação. Mantém o conjunto pequeno e determinístico para os testes.",
+      "tags": ["test-fixture", "task-edit", "tags", "sugestoes", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-tag-suggestions.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-tasks.json",
+      "type": "config",
+      "name": "task-edit-tasks.json",
+      "summary": "Catálogo de tarefas de exemplo para o editor, com as variantes full, reference, long, done, bare, occurrence, inProject e occurrenceInProject. Cobre os formatos de tarefa que a tela de edição precisa renderizar sem depender do backend.",
+      "tags": ["test-fixture", "task-edit", "task-model", "variantes", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-tasks.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-edit-validate-cases.json",
+      "type": "config",
+      "name": "task-edit-validate-cases.json",
+      "summary": "Tabela de casos de validação do formulário de edição, com entrada e erros esperados por campo. Define o contrato de mensagens de erro verificado pelos testes Android antes de habilitar o salvamento.",
+      "tags": ["test-fixture", "task-edit", "validacao", "erros", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-edit-validate-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-create-body.json",
+      "type": "config",
+      "name": "task-hierarchy-create-body.json",
+      "summary": "Corpo mínimo de criação de tarefa em hierarquia, com name, description, priority, kind e status. Serve de payload canônico nos testes de criação de subtarefa.",
+      "tags": ["test-fixture", "task-hierarchy", "payload", "criacao", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-create-body.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-created.json",
+      "type": "config",
+      "name": "task-hierarchy-created.json",
+      "summary": "Resposta de sucesso da criação de tarefa na hierarquia, contendo apenas o taskId gerado. Usada para verificar como a árvore insere o novo nó após a criação.",
+      "tags": ["test-fixture", "task-hierarchy", "resposta", "criacao", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-created.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-patch-cases.json",
+      "type": "config",
+      "name": "task-hierarchy-patch-cases.json",
+      "summary": "Casos de patch para a hierarquia de tarefas, descrevendo alterações de estado e o corpo PATCH correspondente. Valida que mover, concluir ou reordenar um nó gera o payload esperado.",
+      "tags": ["test-fixture", "task-hierarchy", "patch", "contrato", "mobile"],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-patch-cases.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-accepted.json",
+      "type": "config",
+      "name": "task-hierarchy-request-accepted.json",
+      "summary": "Resposta mínima de requisição assíncrona aceita pela hierarquia, expondo apenas o requestId. Ponto de partida dos testes que acompanham o ciclo de vida de uma requisição.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "resposta", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-accepted.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing-bare.json",
+      "type": "config",
+      "name": "task-hierarchy-request-done-nothing-bare.json",
+      "summary": "Requisição concluída sem nenhuma alteração, na variante bare sem mensagem, com id, kind, route, status, title, project, timestamps, text, steps e entities. Testa o caso em que a IA termina sem produzir mudanças na hierarquia.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "no-op", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing.json",
+      "type": "config",
+      "name": "task-hierarchy-request-done-nothing.json",
+      "summary": "Variante completa da requisição concluída sem alterações, acrescentando o campo message ao payload base. Permite verificar a renderização da explicação quando a IA não aplica mudanças.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "no-op", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done-nothing.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done.json",
+      "type": "config",
+      "name": "task-hierarchy-request-done.json",
+      "summary": "Requisição de hierarquia concluída com sucesso, com steps e entities preenchidos descrevendo as operações aplicadas. É o caso feliz usado para validar a leitura do resultado pela tela de tarefas.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "sucesso", "mobile"],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-done.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed-bare.json",
+      "type": "config",
+      "name": "task-hierarchy-request-failed-bare.json",
+      "summary": "Requisição de hierarquia falha na variante bare, sem message, carregando apenas o errorCode junto ao payload base. Cobre o caminho de erro em que a UI só dispõe do código para montar o aviso.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "erro", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed-bare.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed.json",
+      "type": "config",
+      "name": "task-hierarchy-request-failed.json",
+      "summary": "Requisição de hierarquia falha com message e errorCode, representando a resposta de erro completa da IA. Usada para validar a exibição da mensagem de falha na hierarquia de tarefas.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "erro", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-failed.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-queued.json",
+      "type": "config",
+      "name": "task-hierarchy-request-queued.json",
+      "summary": "Requisição de hierarquia recém-enfileirada, com status queued e steps ainda vazios. Serve para verificar o estado de espera mostrado ao usuário antes do processamento começar.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "fila", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-queued.json"
+    },
+    {
+      "id": "config:apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running-step.json",
+      "type": "config",
+      "name": "task-hierarchy-request-running-step.json",
+      "summary": "Requisição em execução com um step em andamento e entities preenchidas, retratando o progresso parcial da IA sobre a hierarquia. Alimenta os testes do indicador de progresso por etapa.",
+      "tags": ["test-fixture", "task-hierarchy", "requisicao", "progresso", "mobile"],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/test/resources/fixtures/task-hierarchy-request-running-step.json"
+    }
+  ],
+  "edges": []
+}

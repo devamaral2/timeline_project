@@ -1,0 +1,1487 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/agenda/free-time.ts",
+      "type": "file",
+      "name": "free-time.ts",
+      "summary": "Calcula as janelas livres de um dia da agenda a partir dos spans ocupados, descontando os compromissos e devolvendo slots com duração mínima. Também classifica a folga em uma nota para orientar a sugestão de tarefas.",
+      "tags": [
+        "agenda",
+        "time-windows",
+        "date-math",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/free-time.ts"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/free-time.ts:freeTimeSlots",
+      "type": "function",
+      "name": "freeTimeSlots",
+      "summary": "Ordena os spans do dia e percorre os vãos entre eles, emitindo slots livres entre o início do dia e o fim do último compromisso.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        32,
+        48
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/free-time.ts:freeWindowGrade",
+      "type": "function",
+      "name": "freeWindowGrade",
+      "summary": "Transforma a duração de uma folga em uma nota normalizada, usada para priorizar janelas maiores na agenda.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        61,
+        64
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "type": "file",
+      "name": "task-controls.tsx",
+      "summary": "Componentes de controle da agenda: ícones de status e prioridade de tarefa e o diálogo que permite alternar o acompanhamento (tracked/missed) de uma tarefa selecionada.",
+      "tags": [
+        "agenda",
+        "component",
+        "task-controls",
+        "dialog"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/agenda/task-controls.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/task-controls.tsx:TaskStatusIcon",
+      "type": "function",
+      "name": "TaskStatusIcon",
+      "summary": "Renderiza o ícone correspondente ao status de acompanhamento da tarefa, com rótulo acessível.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        17,
+        25
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/task-controls.tsx:TaskPriorityIcon",
+      "type": "function",
+      "name": "TaskPriorityIcon",
+      "summary": "Mostra o ícone de prioridade, opcionalmente decorativo, reaproveitado em listas e cartões.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        27,
+        43
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/agenda/task-controls.tsx:TrackedTaskDialog",
+      "type": "function",
+      "name": "TrackedTaskDialog",
+      "summary": "Diálogo modal nativo que edita status de acompanhamento, prioridade e marcação de tarefa perdida.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        47,
+        101
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "type": "file",
+      "name": "ArtifactEditView.tsx",
+      "summary": "Tela de criação e edição de artefatos (notas, refeições e afins), com formulário completo, seleção de tipo, vínculo de tarefas e salvamento idempotente via API. É a peça central do fluxo de edição de notas.",
+      "tags": [
+        "artifact",
+        "edit-form",
+        "component",
+        "screen",
+        "idempotency"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/artifact-edit/ArtifactEditView.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/artifact-edit/ArtifactEditView.tsx:ArtifactEditView",
+      "type": "function",
+      "name": "ArtifactEditView",
+      "summary": "Mantém o estado do formulário, valida os campos, cria ou edita o artefato na API e gerencia o vínculo de tarefas e o retorno à tela anterior.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        66,
+        286
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/brand/Logo.tsx",
+      "type": "file",
+      "name": "Logo.tsx",
+      "summary": "Wordmark textual da marca, um componente mínimo que aplica classes utilitárias ao nome do produto.",
+      "tags": [
+        "brand",
+        "component",
+        "logo",
+        "ui"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/brand/Logo.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/brand/Logo.tsx:Wordmark",
+      "type": "function",
+      "name": "Wordmark",
+      "summary": "Renderiza o nome da marca com a classe recebida, permitindo ajustes de tamanho e cor pelo chamador.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        6,
+        12
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/detail/detail-parts.test.tsx",
+      "type": "file",
+      "name": "detail-parts.test.tsx",
+      "summary": "Testes de renderização dos blocos compartilhados da tela de detalhe, verificando rótulos, estrutura e estados visuais.",
+      "tags": [
+        "test",
+        "detail",
+        "component",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/detail/detail-parts.test.tsx"
+    },
+    {
+      "id": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "file",
+      "name": "detail-parts.tsx",
+      "summary": "Kit de blocos visuais usados por todas as telas de detalhe (nota, tarefa, artefato): cabeçalho, navegação, fatos, menus, listas de links, prosa recolhível e a origem do item. Centraliza o layout e as classes do módulo de detalhe.",
+      "tags": [
+        "detail",
+        "design-system",
+        "component",
+        "layout",
+        "barrel"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/detail/detail-parts.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:DetailFrame",
+      "type": "function",
+      "name": "DetailFrame",
+      "summary": "Moldura externa da tela de detalhe, aplicando a tipologia do item e o modo de edição.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        21,
+        28
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:DetailNav",
+      "type": "function",
+      "name": "DetailNav",
+      "summary": "Cabeçalho de navegação com botão de voltar, título e ações à direita.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        31,
+        39
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:DetailHeading",
+      "type": "function",
+      "name": "DetailHeading",
+      "summary": "Título principal do detalhe com eyebrow, estado concluído e destaque animado quando o conteúdo muda.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        42,
+        52
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:TimeRange",
+      "type": "function",
+      "name": "TimeRange",
+      "summary": "Exibe intervalo de horário formatado com duração em minutos e uma anotação opcional.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        65,
+        78
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:OriginLink",
+      "type": "function",
+      "name": "OriginLink",
+      "summary": "Link para a origem do item, com ícone, tipo, metadados e indicador de origem ao vivo.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        85,
+        93
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:useDismiss",
+      "type": "function",
+      "name": "useDismiss",
+      "summary": "Hook que fecha um popover ao clique fora ou ao Escape, registrando e limpando os listeners globais.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        125,
+        138
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:DetailMenu",
+      "type": "function",
+      "name": "DetailMenu",
+      "summary": "Menu suspenso de ações do detalhe, controlando abertura, foco e fechamento pelo hook useDismiss.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        141,
+        154
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:Prose",
+      "type": "function",
+      "name": "Prose",
+      "summary": "Bloco de texto corrido com truncamento e botão para expandir o conteúdo completo.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        215,
+        224
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:DetailSection",
+      "type": "function",
+      "name": "DetailSection",
+      "summary": "Seção do detalhe com título, contador e rótulo de acessibilidade para listas internas.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        226,
+        235
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:LinkRow",
+      "type": "function",
+      "name": "LinkRow",
+      "summary": "Linha de link relacionado, com tipo, ícone, título, subtítulo e navegação por href.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        248,
+        261
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/detail/detail-parts.tsx:DetailOrigin",
+      "type": "function",
+      "name": "DetailOrigin",
+      "summary": "Bloco recolhível que mostra a cadeia de origem do item e o tempo de cada etapa.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        290,
+        316
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "type": "file",
+      "name": "EditTagSection.tsx",
+      "summary": "Seção de edição de tags com autocomplete: consulta sugestões na API, navega por teclado e adiciona ou remove pills coloridas.",
+      "tags": [
+        "edit",
+        "tags",
+        "autocomplete",
+        "component",
+        "form"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/EditTagSection.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/EditTagSection.tsx:EditTagSection",
+      "type": "function",
+      "name": "EditTagSection",
+      "summary": "Gerencia texto digitado, sugestões com debounce, destaque do item ativo e a lista de tags aplicada ao formulário.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        29,
+        155
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "type": "file",
+      "name": "EntityPickerDialog.tsx",
+      "summary": "Diálogo genérico de seleção de entidade, com busca assíncrona, debounce, armadilha de foco e renderização de cada resultado pelo chamador.",
+      "tags": [
+        "edit",
+        "dialog",
+        "picker",
+        "component",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/EntityPickerDialog.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/EntityPickerDialog.tsx:EntityPickerDialog",
+      "type": "function",
+      "name": "EntityPickerDialog",
+      "summary": "Orquestra busca, estados de carregamento e erro, navegação por teclado e confirmação de escolha dentro de um portal modal.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        46,
+        173
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "file",
+      "name": "edit-parts.tsx",
+      "summary": "Peças reutilizáveis dos formulários de edição: barra de ações, seções de campo, linha com rótulo e erro, select customizado acessível e botões de adicionar/remover.",
+      "tags": [
+        "edit",
+        "design-system",
+        "component",
+        "form",
+        "accessibility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/edit-parts.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-parts.tsx:EditFieldSection",
+      "type": "function",
+      "name": "EditFieldSection",
+      "summary": "Agrupa um conjunto de campos sob um título com rótulo acessível.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        23,
+        30
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-parts.tsx:EditRow",
+      "type": "function",
+      "name": "EditRow",
+      "summary": "Linha de formulário com label, dica, mensagem de erro e vínculo por aria-describedby.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        45,
+        56
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-parts.tsx:EditSelect",
+      "type": "function",
+      "name": "EditSelect",
+      "summary": "Select customizado que abre um popover de opções, trata teclado, seleção e devolução de foco ao gatilho.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        81,
+        139
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/edit-parts.tsx:EditFooter",
+      "type": "function",
+      "name": "EditFooter",
+      "summary": "Rodapé de formulário com botão de descartar e de salvar, indicando o estado de gravação.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        165,
+        175
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/pickers.tsx",
+      "type": "file",
+      "name": "pickers.tsx",
+      "summary": "Pickers de data e hora usados nos formulários de edição, com calendário navegável por teclado e grade de horários em passos fixos.",
+      "tags": [
+        "edit",
+        "date-picker",
+        "time-picker",
+        "component",
+        "calendar"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/components/edit/pickers.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/pickers.tsx:DatePicker",
+      "type": "function",
+      "name": "DatePicker",
+      "summary": "Campo de data que abre o calendário em popover, formata o dia escolhido e devolve o foco ao botão.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        41,
+        80
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/pickers.tsx:Calendar",
+      "type": "function",
+      "name": "Calendar",
+      "summary": "Grade mensal com cursor de navegação por setas, troca de mês e seleção de dias da semana.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        82,
+        164
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/pickers.tsx:TimePicker",
+      "type": "function",
+      "name": "TimePicker",
+      "summary": "Campo de hora com seleção separada de horas e minutos, respeitando o passo configurado.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        188,
+        271
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/popover.tsx",
+      "type": "file",
+      "name": "popover.tsx",
+      "summary": "Primitivas de sobreposição dos formulários: Popover ancorado com fechamento por clique externo/Escape e OptionList com foco móvel para listas de opções.",
+      "tags": [
+        "edit",
+        "popover",
+        "component",
+        "accessibility",
+        "overlay"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/popover.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/popover.tsx:Popover",
+      "type": "function",
+      "name": "Popover",
+      "summary": "Painel em portal ancorado a um elemento, fechando ao clique fora, ao Escape e devolvendo foco ao gatilho.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        22,
+        78
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/popover.tsx:OptionList",
+      "type": "function",
+      "name": "OptionList",
+      "summary": "Lista de opções navegável por teclado com item ativo, rolagem centralizada e renderização customizável.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        102,
+        174
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/task-choice.tsx",
+      "type": "file",
+      "name": "task-choice.tsx",
+      "summary": "Busca de tarefas para os pickers: consulta tarefas acompanhadas e a agenda próxima, normaliza texto para comparação e renderiza cada opção.",
+      "tags": [
+        "edit",
+        "task-search",
+        "component",
+        "utility"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/edit/task-choice.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/task-choice.tsx:nearbyAgenda",
+      "type": "function",
+      "name": "nearbyAgenda",
+      "summary": "Carrega os cards da agenda em uma janela de dias ao redor de hoje para ampliar as opções de escolha.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        27,
+        41
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/task-choice.tsx:searchHumanTasks",
+      "type": "function",
+      "name": "searchHumanTasks",
+      "summary": "Combina tarefas acompanhadas e itens da agenda, remove duplicatas e filtra pelo texto digitado.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        50,
+        63
+      ]
+    },
+    {
+      "id": "function:apps/web/src/components/edit/task-choice.tsx:TaskChoiceView",
+      "type": "function",
+      "name": "TaskChoiceView",
+      "summary": "Renderiza uma opção de tarefa com a marca do tipo, o nome e o rótulo do horário.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        66,
+        76
+      ]
+    },
+    {
+      "id": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "type": "file",
+      "name": "task-picker-dialog.tsx",
+      "summary": "Diálogo de escolha de tarefa que liga o EntityPickerDialog genérico à busca de tarefas humanas e ao formulário de criação.",
+      "tags": [
+        "edit",
+        "picker",
+        "dialog",
+        "component",
+        "tasks"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/edit/task-picker-dialog.tsx"
+    },
+    {
+      "id": "function:apps/web/src/components/edit/task-picker-dialog.tsx:TaskPickerDialog",
+      "type": "function",
+      "name": "TaskPickerDialog",
+      "summary": "Configura título, busca e exclusão de já vinculadas, entregando a tarefa escolhida ao chamador.",
+      "tags": [
+        "typescript",
+        "component",
+        "function"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        26,
+        42
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/agenda/free-time.ts",
+      "target": "function:apps/web/src/components/agenda/free-time.ts:freeTimeSlots",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/free-time.ts",
+      "target": "function:apps/web/src/components/agenda/free-time.ts:freeTimeSlots",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/free-time.ts",
+      "target": "function:apps/web/src/components/agenda/free-time.ts:freeWindowGrade",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/free-time.ts",
+      "target": "function:apps/web/src/components/agenda/free-time.ts:freeWindowGrade",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "function:apps/web/src/components/agenda/task-controls.tsx:TaskStatusIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "function:apps/web/src/components/agenda/task-controls.tsx:TaskStatusIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "function:apps/web/src/components/agenda/task-controls.tsx:TaskPriorityIcon",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "function:apps/web/src/components/agenda/task-controls.tsx:TaskPriorityIcon",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "function:apps/web/src/components/agenda/task-controls.tsx:TrackedTaskDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "function:apps/web/src/components/agenda/task-controls.tsx:TrackedTaskDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "file:apps/web/src/components/agenda/agenda-examples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/agenda/task-controls.tsx",
+      "target": "file:apps/web/src/components/shell/shell.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "function:apps/web/src/components/artifact-edit/ArtifactEditView.tsx:ArtifactEditView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "function:apps/web/src/components/artifact-edit/ArtifactEditView.tsx:ArtifactEditView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/artifact-edit/artifact-edit.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/edit/task-choice.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/notes/MarkdownEditor.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/notes/NoteSheet.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/lib/artifacts/artifact-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/artifact-edit/ArtifactEditView.tsx",
+      "target": "file:apps/web/src/lib/tasks/use-now.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/brand/Logo.tsx",
+      "target": "function:apps/web/src/components/brand/Logo.tsx:Wordmark",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/brand/Logo.tsx",
+      "target": "function:apps/web/src/components/brand/Logo.tsx:Wordmark",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/brand/Logo.tsx",
+      "target": "file:apps/web/src/lib/utils.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.test.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailFrame",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailFrame",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailNav",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailNav",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailHeading",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailHeading",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:TimeRange",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:TimeRange",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:OriginLink",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:OriginLink",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:useDismiss",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:useDismiss",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailMenu",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailMenu",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:Prose",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:Prose",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:LinkRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:LinkRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailOrigin",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "function:apps/web/src/components/detail/detail-parts.tsx:DetailOrigin",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "file:apps/web/src/components/detail/detail.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "file:apps/web/src/components/tasks/task-visuals.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "file:apps/web/src/components/ui/page.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "file:apps/web/src/lib/motion/change-flash.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "target": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "function:apps/web/src/components/edit/EditTagSection.tsx:EditTagSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "function:apps/web/src/components/edit/EditTagSection.tsx:EditTagSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "file:apps/web/src/components/edit/edit.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "file:apps/web/src/components/task-detail/task-reminders-tags.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EditTagSection.tsx",
+      "target": "file:apps/web/src/lib/tags/tag-color.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "target": "function:apps/web/src/components/edit/EntityPickerDialog.tsx:EntityPickerDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "target": "function:apps/web/src/components/edit/EntityPickerDialog.tsx:EntityPickerDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "target": "file:apps/web/src/components/edit/entity-picker.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditFieldSection",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditFieldSection",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditRow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditRow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditSelect",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditSelect",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditFooter",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "function:apps/web/src/components/edit/edit-parts.tsx:EditFooter",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "file:apps/web/src/components/edit/edit.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "target": "file:apps/web/src/components/edit/popover.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "function:apps/web/src/components/edit/pickers.tsx:DatePicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "function:apps/web/src/components/edit/pickers.tsx:DatePicker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "function:apps/web/src/components/edit/pickers.tsx:Calendar",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "function:apps/web/src/components/edit/pickers.tsx:TimePicker",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "function:apps/web/src/components/edit/pickers.tsx:TimePicker",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "file:apps/web/src/components/edit/calendar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "file:apps/web/src/components/edit/edit-parts.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "file:apps/web/src/components/edit/pickers.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/pickers.tsx",
+      "target": "file:apps/web/src/components/edit/popover.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/popover.tsx",
+      "target": "function:apps/web/src/components/edit/popover.tsx:Popover",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/popover.tsx",
+      "target": "function:apps/web/src/components/edit/popover.tsx:Popover",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/popover.tsx",
+      "target": "function:apps/web/src/components/edit/popover.tsx:OptionList",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/popover.tsx",
+      "target": "function:apps/web/src/components/edit/popover.tsx:OptionList",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/popover.tsx",
+      "target": "file:apps/web/src/components/edit/popover.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "function:apps/web/src/components/edit/task-choice.tsx:nearbyAgenda",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "function:apps/web/src/components/edit/task-choice.tsx:searchHumanTasks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "function:apps/web/src/components/edit/task-choice.tsx:searchHumanTasks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "function:apps/web/src/components/edit/task-choice.tsx:TaskChoiceView",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "function:apps/web/src/components/edit/task-choice.tsx:TaskChoiceView",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "file:apps/web/src/components/edit/edit.module.css",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "file:apps/web/src/components/tasks/task-kind-mark.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "file:apps/web/src/lib/api/tasks.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-choice.tsx",
+      "target": "file:apps/web/src/lib/tasks/card-text.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "target": "function:apps/web/src/components/edit/task-picker-dialog.tsx:TaskPickerDialog",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "target": "function:apps/web/src/components/edit/task-picker-dialog.tsx:TaskPickerDialog",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "target": "file:apps/web/src/components/edit/EntityPickerDialog.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "target": "file:apps/web/src/components/edit/task-choice.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/edit/task-picker-dialog.tsx",
+      "target": "file:apps/web/src/components/edit/task-create-actions.tsx",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/components/detail/detail-parts.test.tsx",
+      "target": "file:apps/web/src/components/detail/detail-parts.tsx",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

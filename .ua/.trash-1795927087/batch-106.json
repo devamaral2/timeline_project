@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/components/ui/controls.module.css",
+      "type": "file",
+      "name": "controls.module.css",
+      "summary": "CSS Module compartilhado que concentra os controles repetidos entre as telas do web: botões (primário, contorno, texto, ícone), chips e pills de escolha, ponto de cor, selo de contagem, chave liga/desliga, seletor segmentado e o painel flutuante de opções de lista. As telas o reutilizam via `composes` e acrescentam apenas posicionamento próprio.",
+      "tags": ["css-module", "design-system", "component", "ui-controls", "shared-styles"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/ui/controls.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-bot.module.css",
+      "type": "file",
+      "name": "hermes-bot.module.css",
+      "summary": "CSS Module que desenha o robô do Hermes e anima seus cinco estados (idle, listening, thinking, done, error) trocando poses via `data-p` no SVG e `data-state` na raiz. Inclui os keyframes de piscada, onda, pontos, pulo e tremor, além do tratamento de `prefers-reduced-motion`.",
+      "tags": ["css-module", "animation", "hermes", "component", "motion"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/ui/hermes-bot.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/hermes-mark.module.css",
+      "type": "file",
+      "name": "hermes-mark.module.css",
+      "summary": "CSS Module mínimo que define o invólucro de 28px do robô do Hermes na linha de status; o desenho e os estados ficam no `hermes-bot.module.css`.",
+      "tags": ["css-module", "hermes", "layout", "status-bar"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/hermes-mark.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/list-skeleton.module.css",
+      "type": "file",
+      "name": "list-skeleton.module.css",
+      "summary": "CSS Module das linhas-fantasma de carregamento das listas: reproduz as medidas da linha do livro-razão (quadrado de 44px, textos e figura) em barras no tom `--soft`, com pulso de opacidade escalonado por linha.",
+      "tags": ["css-module", "skeleton", "loading-state", "list", "component"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/components/ui/list-skeleton.module.css"
+    },
+    {
+      "id": "file:apps/web/src/components/ui/page.module.css",
+      "type": "file",
+      "name": "page.module.css",
+      "summary": "CSS Module com o esqueleto das telas de lista (Tarefas, Notas): container de largura configurável por `--page-width`, cabeçalho com título serifado, grupos recolhíveis e estados de carregamento, erro, vazio e retry. Também traz o molde em duas colunas (`lead`/`body`) usado no redesenho.",
+      "tags": ["css-module", "page-layout", "design-system", "list-screen", "responsive"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/components/ui/page.module.css"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/components/ui/hermes-mark.module.css",
+      "target": "file:apps/web/src/components/ui/hermes-bot.module.css",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

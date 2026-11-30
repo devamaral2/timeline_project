@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    {
+      "id": "config:apps/mcp/biome.json",
+      "type": "config",
+      "name": "biome.json",
+      "summary": "Configuração do Biome para o pacote `@repo/mcp`, que apenas herda a configuração compartilhada do repositório. Define lint e formatação sem regras próprias.",
+      "tags": ["configuration", "linter", "code-style", "biome"],
+      "complexity": "simple",
+      "filePath": "apps/mcp/biome.json"
+    },
+    {
+      "id": "config:apps/mcp/package.json",
+      "type": "config",
+      "name": "package.json",
+      "summary": "Manifesto do pacote `@repo/mcp`, um servidor MCP (Model Context Protocol) construído com o SDK oficial e zod. Declara os scripts de dev, build com tsc, start, lint com Biome e typecheck.",
+      "tags": ["configuration", "package-manifest", "mcp-server", "build-scripts", "dependencies"],
+      "complexity": "simple",
+      "filePath": "apps/mcp/package.json"
+    },
+    {
+      "id": "config:apps/mcp/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json",
+      "summary": "Configuração TypeScript usada apenas no build do pacote MCP: estende o `tsconfig.json` e exclui os testes da compilação para gerar `dist/main.js`.",
+      "tags": ["configuration", "typescript", "build", "compilation"],
+      "complexity": "simple",
+      "filePath": "apps/mcp/tsconfig.build.json"
+    },
+    {
+      "id": "config:apps/mcp/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json",
+      "summary": "Configuração TypeScript base do pacote `@repo/mcp`, com as opções de compilação e os diretórios incluídos e excluídos. Serve tanto para o typecheck quanto como base do build.",
+      "tags": ["configuration", "typescript", "compiler-options", "typecheck"],
+      "complexity": "simple",
+      "filePath": "apps/mcp/tsconfig.json"
+    },
+    {
+      "id": "config:apps/mcp/turbo.json",
+      "type": "config",
+      "name": "turbo.json",
+      "summary": "Configuração do Turborepo para o pacote MCP, que estende o pipeline raiz e libera as variáveis de ambiente do 1Password (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) na task `dev`.",
+      "tags": ["configuration", "turborepo", "monorepo", "dev-workflow", "ci-cd"],
+      "complexity": "simple",
+      "filePath": "apps/mcp/turbo.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/mcp/package.json",
+      "target": "config:apps/mcp/tsconfig.build.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mcp/package.json",
+      "target": "config:apps/mcp/tsconfig.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mcp/package.json",
+      "target": "config:apps/mcp/biome.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mcp/tsconfig.build.json",
+      "target": "config:apps/mcp/tsconfig.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/mcp/turbo.json",
+      "target": "config:apps/mcp/package.json",
+      "type": "configures",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

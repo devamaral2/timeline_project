@@ -1,0 +1,773 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "type": "file",
+      "name": "list-tracked-tasks.usecase.test.ts",
+      "summary": "Testes do caso de uso de tarefas rastreadas, cobrindo filtros de status, tags, janelas de tempo, recorrências materializadas e ordenação.",
+      "tags": [
+        "test",
+        "unit-test",
+        "tasks",
+        "recurrences"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "type": "file",
+      "name": "list-tracked-tasks.usecase.ts",
+      "summary": "Caso de uso que materializa recorrências e consulta as tarefas rastreadas do usuário, devolvendo cards prontos para a timeline.",
+      "tags": [
+        "usecase",
+        "tasks",
+        "recurrences",
+        "read-model"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts:ListTrackedTasksUseCase",
+      "type": "class",
+      "name": "ListTrackedTasksUseCase",
+      "summary": "Materializa recorrências pendentes e consulta os cards de tarefas rastreadas do usuário, devolvendo DTOs ordenados.",
+      "tags": [
+        "usecase",
+        "tasks",
+        "recurrences"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 16,
+        "end": 27
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "type": "file",
+      "name": "read-agent-file.route.test.ts",
+      "summary": "Teste de rota da leitura de arquivos de agente, verificando permissões do dono da configuração e o conteúdo retornado.",
+      "tags": [
+        "test",
+        "route-test",
+        "agent",
+        "permissions"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/read-agent-file/read-agent-file.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Cria a instância Fastify de teste com a rota de leitura de arquivo de agente e suas dependências mockadas.",
+      "tags": [
+        "test-helper",
+        "fastify",
+        "setup"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 13,
+        "end": 24
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "type": "file",
+      "name": "read-agent-file.route.ts",
+      "summary": "Rota HTTP que lê um arquivo da pasta de skills/agentes, validando o dono da configuração e mapeando erros para 404.",
+      "tags": [
+        "route",
+        "http",
+        "agent",
+        "file-access"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/read-agent-file/read-agent-file.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/read-agent-file/read-agent-file.route.ts:readAgentFileRoute",
+      "type": "function",
+      "name": "readAgentFileRoute",
+      "summary": "Registra a leitura de arquivo de agente, valida o dono da configuração e mapeia falhas de configuração para 404.",
+      "tags": [
+        "route-handler",
+        "file-access",
+        "permissions"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 13,
+        "end": 22
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "type": "file",
+      "name": "renew-transcription-lease.route.test.ts",
+      "summary": "Teste de rota que exercita a renovação do lease de transcrição, incluindo payload inválido e conflito de worker.",
+      "tags": [
+        "test",
+        "route-test",
+        "transcription",
+        "lease"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts"
+    },
+    {
+      "id": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "type": "file",
+      "name": "renew-transcription-lease.route.ts",
+      "summary": "Rota HTTP usada pelo worker de transcrição para renovar o lease de uma reserva ativa, validando o payload com Zod.",
+      "tags": [
+        "route",
+        "http",
+        "transcription",
+        "lease"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts:renewTranscriptionLeaseRoute",
+      "type": "function",
+      "name": "renewTranscriptionLeaseRoute",
+      "summary": "Valida o payload de renovação de lease com Zod e chama o worker de transcrição para estender a reserva.",
+      "tags": [
+        "route-handler",
+        "lease",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 19,
+        "end": 30
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "type": "file",
+      "name": "request-agent-file-edit.route.test.ts",
+      "summary": "Teste de rota do pedido de edição de arquivo de agente, cobrindo validação de entrada, permissões e criação do pedido.",
+      "tags": [
+        "test",
+        "route-test",
+        "agent",
+        "file-access"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Monta a instância Fastify com as operações de arquivos e pedidos mockadas para testar o pedido de edição.",
+      "tags": [
+        "test-helper",
+        "fastify",
+        "mocks"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 15,
+        "end": 40
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "type": "file",
+      "name": "request-agent-file-edit.route.ts",
+      "summary": "Rota HTTP que abre um pedido de edição de arquivo de agente, montando o prompt com o pedido do dono e iniciando o fluxo Hermes.",
+      "tags": [
+        "route",
+        "http",
+        "agent",
+        "prompt"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts:agentFileEditPrompt",
+      "type": "function",
+      "name": "agentFileEditPrompt",
+      "summary": "Monta o prompt entregue ao agente, exigindo avaliação de impacto antes de editar o arquivo de skills/agentes.",
+      "tags": [
+        "prompt",
+        "agent",
+        "guardrail"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 19,
+        "end": 29
+      }
+    },
+    {
+      "id": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts:requestAgentFileEditRoute",
+      "type": "function",
+      "name": "requestAgentFileEditRoute",
+      "summary": "Valida dono e caminho do arquivo, inicia um pedido Hermes com o prompt de edição e devolve o pedido criado.",
+      "tags": [
+        "route-handler",
+        "agent",
+        "orchestration"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 43,
+        "end": 60
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "type": "file",
+      "name": "cancel-transcription.usecase.test.ts",
+      "summary": "Testes do cancelamento de transcrição, cobrindo limites de leitura diária, liberação de artefatos e encerramento dos jobs.",
+      "tags": [
+        "test",
+        "unit-test",
+        "transcription",
+        "cancellation"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts"
+    },
+    {
+      "id": "function:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts:setup",
+      "type": "function",
+      "name": "setup",
+      "summary": "Prepara o kit de tarefas em memória, artefatos e o caso de uso de cancelamento com jobs mockados.",
+      "tags": [
+        "test-helper",
+        "setup",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 23,
+        "end": 39
+      }
+    },
+    {
+      "id": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "type": "file",
+      "name": "cancel-transcription.usecase.ts",
+      "summary": "Caso de uso que cancela uma transcrição pendente, devolve o texto cancelado ao artefato e encerra os jobs vinculados às tarefas.",
+      "tags": [
+        "usecase",
+        "transcription",
+        "cancellation",
+        "jobs"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/api/src/features/request-transcription/cancel-transcription.usecase.ts"
+    },
+    {
+      "id": "class:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts:CancelTranscriptionUseCase",
+      "type": "class",
+      "name": "CancelTranscriptionUseCase",
+      "summary": "Cancela o pedido aberto, recompõe o artigo do vídeo como texto cancelado, libera a leitura diária e encerra os jobs das tarefas.",
+      "tags": [
+        "usecase",
+        "cancellation",
+        "transcription"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 16,
+        "end": 43
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "class:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts:ListTrackedTasksUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "class:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts:ListTrackedTasksUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "target": "function:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "target": "function:apps/api/src/features/read-agent-file/read-agent-file.route.ts:readAgentFileRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "target": "function:apps/api/src/features/read-agent-file/read-agent-file.route.ts:readAgentFileRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "target": "function:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts:renewTranscriptionLeaseRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "target": "function:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts:renewTranscriptionLeaseRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "target": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts:agentFileEditPrompt",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts:agentFileEditPrompt",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts:requestAgentFileEditRoute",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "function:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts:requestAgentFileEditRoute",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "function:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts:setup",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "class:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts:CancelTranscriptionUseCase",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "class:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts:CancelTranscriptionUseCase",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-database.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/domain/index.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "target": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "file:apps/api/src/api-core/dto/task.dto.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "file:apps/api/src/api-core/recurrences/materialize-recurrences.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "file:apps/api/src/domain/ports.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "target": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "target": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "target": "file:apps/api/src/api-core/agent/errors/agent.errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "target": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "target": "file:apps/api/src/http/idempotency/testing/in-memory-idempotency-store.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "target": "file:apps/api/src/server/route-registrar.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/api-core/agent/agent-input.schemas.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-config-access.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/api-core/agent/config/agent-files.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/api-core/requests/request-operations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/common/http-errors.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/config/env.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/http/api-route.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-card.query.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-task-relations.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/tasks/testing/in-memory-tasks-kit.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/testing/in-memory-transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-worker.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "target": "file:apps/api/src/features/request-transcription/request-transcription.usecase.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/tasks/daily-reading.gate.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/transcription/transcription-requests.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "file:apps/api/src/api-core/transcription/video-article.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "file:apps/api/src/http/request-identity/authenticated-user.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "file:apps/api/src/infrastructure/jobs/jobs.service.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.ts",
+      "target": "file:apps/api/src/features/list-tracked-tasks/list-tracked-tasks.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/read-agent-file/read-agent-file.route.ts",
+      "target": "file:apps/api/src/features/read-agent-file/read-agent-file.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.ts",
+      "target": "file:apps/api/src/features/renew-transcription-lease/renew-transcription-lease.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.ts",
+      "target": "file:apps/api/src/features/request-agent-file-edit/request-agent-file-edit.route.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.ts",
+      "target": "file:apps/api/src/features/request-transcription/cancel-transcription.usecase.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,1039 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/motion/change-flash.ts",
+      "type": "file",
+      "name": "change-flash.ts",
+      "summary": "Controla o realce temporário de uma mudança recente: uma função global marca o instante do arm e o hook aplica a animação de subida por um tempo curto.",
+      "tags": [
+        "motion",
+        "hook",
+        "realce",
+        "animacao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/motion/change-flash.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/motion/change-flash.ts:useChangeFlash",
+      "type": "function",
+      "name": "useChangeFlash",
+      "summary": "Hook que compara o instante do arm com a última renderização e dispara `riseIn` uma única vez, limpando o timer no unmount.",
+      "tags": [
+        "hook",
+        "animacao",
+        "realce"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 27,
+        "end": 49
+      },
+      "filePath": "apps/web/src/lib/motion/change-flash.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/motion/enter.ts",
+      "type": "file",
+      "name": "enter.ts",
+      "summary": "Animações de entrada de elementos com a Web Animations API, respeitando a preferência de movimento reduzido e a escala central de motion.",
+      "tags": [
+        "motion",
+        "animacao",
+        "entrada",
+        "preferencia-movimento"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/motion/enter.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/motion/enter.ts:slideIn",
+      "type": "function",
+      "name": "slideIn",
+      "summary": "Desliza o elemento a partir de uma direção com opacidade, usando a duração central de motion.",
+      "tags": [
+        "animacao",
+        "entrada",
+        "slide"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 11,
+        "end": 17
+      },
+      "filePath": "apps/web/src/lib/motion/enter.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/motion/enter.ts:riseIn",
+      "type": "function",
+      "name": "riseIn",
+      "summary": "Faz o elemento subir suavemente enquanto aparece, quando o movimento é permitido.",
+      "tags": [
+        "animacao",
+        "entrada",
+        "rise"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 20,
+        "end": 26
+      },
+      "filePath": "apps/web/src/lib/motion/enter.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/motion/view-transition.test.ts",
+      "type": "file",
+      "name": "view-transition.test.ts",
+      "summary": "Testes da classificação de navegação (avançar, voltar, trocar de lugar) e do comportamento das transições quando a API não está disponível.",
+      "tags": [
+        "testes",
+        "motion",
+        "view-transition",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/motion/view-transition.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/motion/view-transition.ts",
+      "type": "file",
+      "name": "view-transition.ts",
+      "summary": "Wrapper da View Transitions API: detecta suporte e preferência de movimento, classifica o tipo de navegação entre telas, posiciona o círculo de origem e executa transições de navegação e reflow com fallback por timeout.",
+      "tags": [
+        "motion",
+        "view-transition",
+        "navegacao",
+        "animacao"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/motion/view-transition.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/motion/view-transition.ts:navKind",
+      "type": "function",
+      "name": "navKind",
+      "summary": "Compara as posições de origem e destino para decidir se a navegação avança, volta ou troca de lugar.",
+      "tags": [
+        "navegacao",
+        "classificacao",
+        "rotas"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 68,
+        "end": 75
+      },
+      "filePath": "apps/web/src/lib/motion/view-transition.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/motion/view-transition.ts:startNavigationTransition",
+      "type": "function",
+      "name": "startNavigationTransition",
+      "summary": "Executa a navegação dentro de uma view transition, definindo variáveis CSS do círculo de origem e garantindo resolução com fallback de tempo.",
+      "tags": [
+        "view-transition",
+        "navegacao",
+        "css",
+        "assincrono"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 94,
+        "end": 141
+      },
+      "filePath": "apps/web/src/lib/motion/view-transition.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/motion/view-transition.ts:reflow",
+      "type": "function",
+      "name": "reflow",
+      "summary": "Aplica uma atualização de estado dentro de uma view transition com `flushSync` e fallback para navegadores sem suporte.",
+      "tags": [
+        "view-transition",
+        "reflow",
+        "react"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 148,
+        "end": 167
+      },
+      "filePath": "apps/web/src/lib/motion/view-transition.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "type": "file",
+      "name": "pull-refresh.ts",
+      "summary": "Gestor do gesto de pull-to-refresh no mobile web: converte o arrasto do dedo em deslocamento limitado e mantém um registro de handlers ativos por página.",
+      "tags": [
+        "navegacao",
+        "pull-refresh",
+        "gesto",
+        "hook"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/navigation/pull-refresh.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/navigation/pull-refresh.ts:usePullRefresh",
+      "type": "function",
+      "name": "usePullRefresh",
+      "summary": "Hook que registra o callback de refresh no gestor global e o remove ao desmontar.",
+      "tags": [
+        "hook",
+        "pull-refresh",
+        "gesto"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 33,
+        "end": 46
+      },
+      "filePath": "apps/web/src/lib/navigation/pull-refresh.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/anchors.ts",
+      "type": "file",
+      "name": "anchors.ts",
+      "summary": "Utilitários das âncoras internas das notas: valida identificadores, separa a marca de âncora do texto e reconhece links internos.",
+      "tags": [
+        "notas",
+        "ancoras",
+        "markdown",
+        "utilitario"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notes/anchors.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/markdown-editing.test.ts",
+      "type": "file",
+      "name": "markdown-editing.test.ts",
+      "summary": "Testes do editor markdown: continuação de listas com marcadores e numeração e alternância de marcas ao redor da seleção.",
+      "tags": [
+        "testes",
+        "notas",
+        "markdown",
+        "vitest"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notes/markdown-editing.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "type": "file",
+      "name": "markdown-editing.ts",
+      "summary": "Operações puras de edição markdown usadas pelo editor de notas: continuar listas com/sem numeração e envolver ou remover marcas da seleção.",
+      "tags": [
+        "notas",
+        "markdown",
+        "editor",
+        "utilitario"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notes/markdown-editing.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/markdown-editing.ts:continueMarkdownList",
+      "type": "function",
+      "name": "continueMarkdownList",
+      "summary": "Ao pressionar Enter numa linha de lista, cria o próximo item preservando o marcador ou incrementando a numeração.",
+      "tags": [
+        "markdown",
+        "listas",
+        "editor"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 27,
+        "end": 56
+      },
+      "filePath": "apps/web/src/lib/notes/markdown-editing.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/markdown-editing.ts:toggleWrap",
+      "type": "function",
+      "name": "toggleWrap",
+      "summary": "Envolve a seleção com uma marca markdown ou remove a marca quando ela já está presente.",
+      "tags": [
+        "markdown",
+        "selecao",
+        "editor"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 59,
+        "end": 76
+      },
+      "filePath": "apps/web/src/lib/notes/markdown-editing.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/meal-generation.ts",
+      "type": "file",
+      "name": "meal-generation.ts",
+      "summary": "Constantes de texto com as mensagens de status da geração de refeição (pendente, edição pendente e falha).",
+      "tags": [
+        "notas",
+        "refeicao",
+        "textos",
+        "constantes"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notes/meal-generation.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/notes-model.ts",
+      "type": "file",
+      "name": "notes-model.ts",
+      "summary": "Modelo de notas: calcula diferença de dias entre chaves, extrai partes formatadas de data/hora, produz rótulos como \"hoje\"/\"ontem\" e extrai o markdown de uma nota descartando o cabeçalho.",
+      "tags": [
+        "notas",
+        "datas",
+        "rotulos",
+        "markdown"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notes/notes-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/notes-model.ts:whenLabel",
+      "type": "function",
+      "name": "whenLabel",
+      "summary": "Descreve quando algo aconteceu (hora, hoje, ontem ou dia curto) a partir do instante e do agora.",
+      "tags": [
+        "notas",
+        "datas",
+        "rotulos"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 37,
+        "end": 44
+      },
+      "filePath": "apps/web/src/lib/notes/notes-model.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/notes-model.ts:noteMarkdownOf",
+      "type": "function",
+      "name": "noteMarkdownOf",
+      "summary": "Extrai o corpo markdown da nota, removendo a linha de título do artefato.",
+      "tags": [
+        "notas",
+        "markdown",
+        "extracao"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 52,
+        "end": 60
+      },
+      "filePath": "apps/web/src/lib/notes/notes-model.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/summary-cards.samples.ts",
+      "type": "file",
+      "name": "summary-cards.samples.ts",
+      "summary": "Amostras de markdown (resumo de e-mail, notícias e transcrição de YouTube) usadas como fixtures nos testes do parser de summary cards.",
+      "tags": [
+        "notas",
+        "fixtures",
+        "testes",
+        "markdown"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notes/summary-cards.samples.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/summary-cards.test.ts",
+      "type": "file",
+      "name": "summary-cards.test.ts",
+      "summary": "Testes do parser de summary cards sobre as amostras: tipos detectados, seções, linhas com horário, fontes e pontuação de destaque.",
+      "tags": [
+        "testes",
+        "notas",
+        "summary-cards",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notes/summary-cards.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "type": "file",
+      "name": "summary-cards.ts",
+      "summary": "Parser central das notas de resumo: detecta o tipo do card (e-mail, leitura diária, vídeo), fatia o markdown em seções e cards, extrai remetente, fontes, ações, linhas com horário e calcula a pontuação de destaque.",
+      "tags": [
+        "notas",
+        "parser",
+        "markdown",
+        "summary-cards",
+        "pontuacao"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsTypeOf",
+      "type": "function",
+      "name": "summaryCardsTypeOf",
+      "summary": "Infere o tipo de summary card a partir da linha de origem, do link do YouTube ou de marcas de âncora.",
+      "tags": [
+        "summary-cards",
+        "deteccao",
+        "tipo"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 110,
+        "end": 118
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsFor",
+      "type": "function",
+      "name": "summaryCardsFor",
+      "summary": "Atalho que detecta o tipo do markdown e devolve os cards correspondentes.",
+      "tags": [
+        "summary-cards",
+        "parser"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 121,
+        "end": 124
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsOf",
+      "type": "function",
+      "name": "summaryCardsOf",
+      "summary": "Divide o markdown em seções por cabeçalho e converte cada trecho em cards, calculando duração e pontuação no final.",
+      "tags": [
+        "summary-cards",
+        "secoes",
+        "parser"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 127,
+        "end": 169
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:sectionOf",
+      "type": "function",
+      "name": "sectionOf",
+      "summary": "Converte o conteúdo de uma seção em cards ou linhas de tabela conforme o formato detectado.",
+      "tags": [
+        "summary-cards",
+        "secoes",
+        "cards"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 187,
+        "end": 205
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:cardOf",
+      "type": "function",
+      "name": "cardOf",
+      "summary": "Interpreta um bloco markdown em um card, separando campos (de/para/assunto), fontes, parágrafos de corpo e ações.",
+      "tags": [
+        "summary-cards",
+        "campos",
+        "corpo"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 208,
+        "end": 257
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:rowsOf",
+      "type": "function",
+      "name": "rowsOf",
+      "summary": "Extrai as linhas de uma lista markdown, incluindo continuações indentadas.",
+      "tags": [
+        "summary-cards",
+        "listas",
+        "linhas"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 314,
+        "end": 328
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:durationOf",
+      "type": "function",
+      "name": "durationOf",
+      "summary": "Calcula a duração em segundos a partir da marca de âncora ou do maior horário encontrado nas linhas.",
+      "tags": [
+        "summary-cards",
+        "duracao",
+        "video"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 353,
+        "end": 364
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/summary-cards.ts:scoreOf",
+      "type": "function",
+      "name": "scoreOf",
+      "summary": "Atribui uma pontuação de destaque ao card somando sinais como recência, ações, fontes, múltiplos falantes e tamanho do texto.",
+      "tags": [
+        "summary-cards",
+        "pontuacao",
+        "relevancia"
+      ],
+      "complexity": "complex",
+      "lineRange": {
+        "start": 366,
+        "end": 406
+      },
+      "filePath": "apps/web/src/lib/notes/summary-cards.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/use-pending-meal-refresh.test.ts",
+      "type": "file",
+      "name": "use-pending-meal-refresh.test.ts",
+      "summary": "Teste do hook que mantém o polling de refresh enquanto uma refeição está pendente de geração.",
+      "tags": [
+        "testes",
+        "notas",
+        "hook",
+        "refeicao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notes/use-pending-meal-refresh.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "type": "file",
+      "name": "use-pending-meal-refresh.ts",
+      "summary": "Hook de polling que chama o refresh em intervalos regulares enquanto a refeição está pendente e limpa o timer ao desmontar.",
+      "tags": [
+        "notas",
+        "hook",
+        "polling",
+        "refeicao"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notes/use-pending-meal-refresh.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/use-pending-meal-refresh.ts:usePendingMealRefresh",
+      "type": "function",
+      "name": "usePendingMealRefresh",
+      "summary": "Agenda ticks de refresh via `setTimeout` encadeado enquanto o estado pendente durar, lendo o callback por ref.",
+      "tags": [
+        "hook",
+        "polling",
+        "refeicao"
+      ],
+      "complexity": "moderate",
+      "lineRange": {
+        "start": 6,
+        "end": 20
+      },
+      "filePath": "apps/web/src/lib/notes/use-pending-meal-refresh.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/youtube.test.ts",
+      "type": "file",
+      "name": "youtube.test.ts",
+      "summary": "Testes do parsing de links do YouTube: identificação do vídeo, formato do parâmetro de início e detecção de link único.",
+      "tags": [
+        "testes",
+        "notas",
+        "youtube",
+        "vitest"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/notes/youtube.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "file",
+      "name": "youtube.ts",
+      "summary": "Interpreta links do YouTube em notas: extrai o identificador do vídeo e o instante inicial, monta a URL de embed e reconhece um link isolado no texto.",
+      "tags": [
+        "notas",
+        "youtube",
+        "parser",
+        "url"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/notes/youtube.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/youtube.ts:youtubeVideoOf",
+      "type": "function",
+      "name": "youtubeVideoOf",
+      "summary": "Converte um link do YouTube em identificador do vídeo e segundo inicial, ou null quando não é vídeo.",
+      "tags": [
+        "youtube",
+        "parser",
+        "video"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 16,
+        "end": 21
+      },
+      "filePath": "apps/web/src/lib/notes/youtube.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/notes/youtube.ts:soleYouTubeVideoLink",
+      "type": "function",
+      "name": "soleYouTubeVideoLink",
+      "summary": "Retorna o vídeo quando o texto contém apenas um link do YouTube, sem espaços.",
+      "tags": [
+        "youtube",
+        "deteccao",
+        "link"
+      ],
+      "complexity": "simple",
+      "lineRange": {
+        "start": 44,
+        "end": 48
+      },
+      "filePath": "apps/web/src/lib/notes/youtube.ts"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/web/src/lib/motion/change-flash.ts",
+      "target": "function:apps/web/src/lib/motion/change-flash.ts:useChangeFlash",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/change-flash.ts",
+      "target": "function:apps/web/src/lib/motion/change-flash.ts:useChangeFlash",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/change-flash.ts",
+      "target": "file:apps/web/src/lib/motion/enter.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/enter.ts",
+      "target": "function:apps/web/src/lib/motion/enter.ts:slideIn",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/enter.ts",
+      "target": "function:apps/web/src/lib/motion/enter.ts:slideIn",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/enter.ts",
+      "target": "function:apps/web/src/lib/motion/enter.ts:riseIn",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/enter.ts",
+      "target": "function:apps/web/src/lib/motion/enter.ts:riseIn",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/enter.ts",
+      "target": "file:apps/web/src/lib/motion/view-transition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.test.ts",
+      "target": "file:apps/web/src/lib/motion/view-transition.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "function:apps/web/src/lib/motion/view-transition.ts:navKind",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "function:apps/web/src/lib/motion/view-transition.ts:navKind",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "function:apps/web/src/lib/motion/view-transition.ts:startNavigationTransition",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "function:apps/web/src/lib/motion/view-transition.ts:startNavigationTransition",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "function:apps/web/src/lib/motion/view-transition.ts:reflow",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "function:apps/web/src/lib/motion/view-transition.ts:reflow",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "target": "function:apps/web/src/lib/navigation/pull-refresh.ts:usePullRefresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/navigation/pull-refresh.ts",
+      "target": "function:apps/web/src/lib/navigation/pull-refresh.ts:usePullRefresh",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/markdown-editing.test.ts",
+      "target": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "target": "function:apps/web/src/lib/notes/markdown-editing.ts:continueMarkdownList",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "target": "function:apps/web/src/lib/notes/markdown-editing.ts:continueMarkdownList",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "target": "function:apps/web/src/lib/notes/markdown-editing.ts:toggleWrap",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "target": "function:apps/web/src/lib/notes/markdown-editing.ts:toggleWrap",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/notes-model.ts",
+      "target": "function:apps/web/src/lib/notes/notes-model.ts:whenLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/notes-model.ts",
+      "target": "function:apps/web/src/lib/notes/notes-model.ts:whenLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/notes-model.ts",
+      "target": "function:apps/web/src/lib/notes/notes-model.ts:noteMarkdownOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/notes-model.ts",
+      "target": "function:apps/web/src/lib/notes/notes-model.ts:noteMarkdownOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.test.ts",
+      "target": "file:apps/web/src/lib/notes/summary-cards.samples.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.test.ts",
+      "target": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsTypeOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsTypeOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsFor",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsFor",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:sectionOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:sectionOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:cardOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:cardOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:rowsOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:rowsOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:durationOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:durationOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:scoreOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "function:apps/web/src/lib/notes/summary-cards.ts:scoreOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/use-pending-meal-refresh.test.ts",
+      "target": "file:apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "target": "function:apps/web/src/lib/notes/use-pending-meal-refresh.ts:usePendingMealRefresh",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "target": "function:apps/web/src/lib/notes/use-pending-meal-refresh.ts:usePendingMealRefresh",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/youtube.test.ts",
+      "target": "file:apps/web/src/lib/notes/youtube.ts",
+      "type": "imports",
+      "weight": 0.7,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/youtube.ts",
+      "target": "function:apps/web/src/lib/notes/youtube.ts:youtubeVideoOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/youtube.ts",
+      "target": "function:apps/web/src/lib/notes/youtube.ts:youtubeVideoOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/youtube.ts",
+      "target": "function:apps/web/src/lib/notes/youtube.ts:soleYouTubeVideoLink",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/youtube.ts",
+      "target": "function:apps/web/src/lib/notes/youtube.ts:soleYouTubeVideoLink",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/motion/view-transition.ts",
+      "target": "file:apps/web/src/lib/motion/view-transition.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/markdown-editing.ts",
+      "target": "file:apps/web/src/lib/notes/markdown-editing.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/summary-cards.ts",
+      "target": "file:apps/web/src/lib/notes/summary-cards.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/use-pending-meal-refresh.ts",
+      "target": "file:apps/web/src/lib/notes/use-pending-meal-refresh.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/web/src/lib/notes/youtube.ts",
+      "target": "file:apps/web/src/lib/notes/youtube.test.ts",
+      "type": "tested_by",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/lib/motion/change-flash.ts:useChangeFlash",
+      "target": "function:apps/web/src/lib/motion/enter.ts:riseIn",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/web/src/lib/notes/summary-cards.ts:summaryCardsTypeOf",
+      "target": "function:apps/web/src/lib/notes/youtube.ts:youtubeVideoOf",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,5142 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 28,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 28,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 28,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/api/src/api-core/requests/request-config.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 84,
+      "nonEmptyLines": 77,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-config.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 126,
+      "nonEmptyLines": 110,
+      "functions": [
+        {
+          "name": "sameKeys",
+          "startLine": 28,
+          "endLine": 29,
+          "params": [
+            "record",
+            "keys"
+          ]
+        },
+        {
+          "name": "parseAgentMarkdown",
+          "startLine": 75,
+          "endLine": 100,
+          "params": [
+            "source",
+            "file"
+          ]
+        },
+        {
+          "name": "loadAgentDefinition",
+          "startLine": 105,
+          "endLine": 113,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "renderAgentPrompt",
+          "startLine": 115,
+          "endLine": 121,
+          "params": [
+            "definition",
+            "values"
+          ]
+        },
+        {
+          "name": "stepLabel",
+          "startLine": 124,
+          "endLine": 126,
+          "params": [
+            "agent"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "dispatchConfig",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "uiConfig",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "parseAgentMarkdown",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "loadAgentDefinition",
+          "line": 105,
+          "isDefault": false
+        },
+        {
+          "name": "renderAgentPrompt",
+          "line": 115,
+          "isDefault": false
+        },
+        {
+          "name": "stepLabel",
+          "line": 124,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "sameKeys",
+          "callee": "Object.keys(record).sort().join",
+          "lineNumber": 29
+        },
+        {
+          "caller": "sameKeys",
+          "callee": "Object.keys(record).sort",
+          "lineNumber": 29
+        },
+        {
+          "caller": "sameKeys",
+          "callee": "Object.keys",
+          "lineNumber": 29
+        },
+        {
+          "caller": "sameKeys",
+          "callee": "[...keys].sort().join",
+          "lineNumber": 29
+        },
+        {
+          "caller": "sameKeys",
+          "callee": "[...keys].sort",
+          "lineNumber": 29
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "/^---\\n([\\s\\S]*?)\\n---\\n([\\s\\S]*)$/.exec",
+          "lineNumber": 76
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "match[1].split",
+          "lineNumber": 79
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "line.indexOf",
+          "lineNumber": 80
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "line.slice(0, separator).trim",
+          "lineNumber": 81
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "line.slice",
+          "lineNumber": 81
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "line.slice(separator + 1).trim",
+          "lineNumber": 81
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "line.slice",
+          "lineNumber": 81
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "frontmatterSchema.safeParse",
+          "lineNumber": 83
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "z.prettifyError",
+          "lineNumber": 84
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "match[2].trim",
+          "lineNumber": 89
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "new RegExp(`^${section}$`, \"m\").test",
+          "lineNumber": 91
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "ALLOWED_PLACEHOLDERS.has",
+          "lineNumber": 94
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "template.matchAll",
+          "lineNumber": 96
+        },
+        {
+          "caller": "parseAgentMarkdown",
+          "callee": "placeholders.includes",
+          "lineNumber": 97
+        },
+        {
+          "caller": "loadAgentDefinition",
+          "callee": "cache.get",
+          "lineNumber": 106
+        },
+        {
+          "caller": "loadAgentDefinition",
+          "callee": "parseAgentMarkdown",
+          "lineNumber": 109
+        },
+        {
+          "caller": "loadAgentDefinition",
+          "callee": "readFileSync",
+          "lineNumber": 109
+        },
+        {
+          "caller": "loadAgentDefinition",
+          "callee": "join",
+          "lineNumber": 109
+        },
+        {
+          "caller": "loadAgentDefinition",
+          "callee": "cache.set",
+          "lineNumber": 110
+        },
+        {
+          "caller": "renderAgentPrompt",
+          "callee": "definition.template.replace",
+          "lineNumber": 116
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 6,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-dispatcher.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 300,
+      "nonEmptyLines": 263,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 17,
+          "endLine": 22,
+          "params": [
+            "respond",
+            "options"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "store.seed",
+          "lineNumber": 19
+        },
+        {
+          "caller": "setup",
+          "callee": "scriptedJev",
+          "lineNumber": 20
+        },
+        {
+          "caller": "actions",
+          "callee": "calls.push",
+          "lineNumber": 226
+        },
+        {
+          "caller": "actions",
+          "callee": "over.setProject",
+          "lineNumber": 226
+        },
+        {
+          "caller": "actions",
+          "callee": "calls.push",
+          "lineNumber": 227
+        },
+        {
+          "caller": "actions",
+          "callee": "over.sendToReview",
+          "lineNumber": 227
+        },
+        {
+          "caller": "chat",
+          "callee": "store.seed",
+          "lineNumber": 232
+        },
+        {
+          "caller": "chat",
+          "callee": "scriptedJev",
+          "lineNumber": 233
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-dispatcher.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 216,
+      "nonEmptyLines": 201,
+      "classes": [
+        {
+          "name": "RequestDispatcher",
+          "startLine": 43,
+          "endLine": 216,
+          "methods": [
+            "constructor",
+            "run",
+            "routesOf",
+            "actOnConversation",
+            "routeOf",
+            "attachCandidates",
+            "begin",
+            "toHermes",
+            "logDispatch"
+          ],
+          "properties": [
+            "logger"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestDispatcher",
+          "line": 43,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "this.store.find",
+          "lineNumber": 53
+        },
+        {
+          "caller": "run",
+          "callee": "askedAt",
+          "lineNumber": 57
+        },
+        {
+          "caller": "run",
+          "callee": "this.logger.log",
+          "lineNumber": 61
+        },
+        {
+          "caller": "run",
+          "callee": "this.store.handToHermes",
+          "lineNumber": 62
+        },
+        {
+          "caller": "run",
+          "callee": "this.routesOf",
+          "lineNumber": 66
+        },
+        {
+          "caller": "run",
+          "callee": "Object.fromEntries",
+          "lineNumber": 67
+        },
+        {
+          "caller": "run",
+          "callee": "routes.map",
+          "lineNumber": 67
+        },
+        {
+          "caller": "run",
+          "callee": "this.jev.ask",
+          "lineNumber": 70
+        },
+        {
+          "caller": "run",
+          "callee": "asked.toISOString",
+          "lineNumber": 73
+        },
+        {
+          "caller": "run",
+          "callee": "formatNow",
+          "lineNumber": 74
+        },
+        {
+          "caller": "run",
+          "callee": "this.logger.warn",
+          "lineNumber": 79
+        },
+        {
+          "caller": "run",
+          "callee": "this.store.handToHermes",
+          "lineNumber": 80
+        },
+        {
+          "caller": "run",
+          "callee": "this.routeOf",
+          "lineNumber": 90
+        },
+        {
+          "caller": "run",
+          "callee": "this.toHermes",
+          "lineNumber": 92
+        },
+        {
+          "caller": "run",
+          "callee": "isConversationRoute",
+          "lineNumber": 96
+        },
+        {
+          "caller": "run",
+          "callee": "this.actOnConversation",
+          "lineNumber": 97
+        },
+        {
+          "caller": "run",
+          "callee": "this.begin",
+          "lineNumber": 102
+        },
+        {
+          "caller": "run",
+          "callee": "newOrderedId",
+          "lineNumber": 102
+        },
+        {
+          "caller": "run",
+          "callee": "newOrderedId",
+          "lineNumber": 105
+        },
+        {
+          "caller": "run",
+          "callee": "this.attachCandidates",
+          "lineNumber": 106
+        },
+        {
+          "caller": "run",
+          "callee": "this.begin",
+          "lineNumber": 107
+        },
+        {
+          "caller": "run",
+          "callee": "this.options.model",
+          "lineNumber": 111
+        },
+        {
+          "caller": "run",
+          "callee": "this.toHermes",
+          "lineNumber": 114
+        },
+        {
+          "caller": "run",
+          "callee": "this.logDispatch",
+          "lineNumber": 117
+        },
+        {
+          "caller": "run",
+          "callee": "this.store.handToModel",
+          "lineNumber": 118
+        },
+        {
+          "caller": "routesOf",
+          "callee": "isChatKind",
+          "lineNumber": 129
+        },
+        {
+          "caller": "routesOf",
+          "callee": "DISPATCH_ROUTES.filter",
+          "lineNumber": 130
+        },
+        {
+          "caller": "routesOf",
+          "callee": "isConversationRoute",
+          "lineNumber": 130
+        },
+        {
+          "caller": "actOnConversation",
+          "callee": "actions.setProject",
+          "lineNumber": 143
+        },
+        {
+          "caller": "actOnConversation",
+          "callee": "actions.sendToReview",
+          "lineNumber": 144
+        },
+        {
+          "caller": "actOnConversation",
+          "callee": "this.logDispatch",
+          "lineNumber": 145
+        },
+        {
+          "caller": "actOnConversation",
+          "callee": "this.store.beginSteps",
+          "lineNumber": 146
+        },
+        {
+          "caller": "actOnConversation",
+          "callee": "this.store.finish",
+          "lineNumber": 147
+        },
+        {
+          "caller": "routeOf",
+          "callee": "routes.filter",
+          "lineNumber": 155
+        },
+        {
+          "caller": "routeOf",
+          "callee": "isAccepted",
+          "lineNumber": 158
+        },
+        {
+          "caller": "routeOf",
+          "callee": "record.uncertain.push",
+          "lineNumber": 159
+        },
+        {
+          "caller": "attachCandidates",
+          "callee": "this.options.candidates.shortlist",
+          "lineNumber": 170
+        },
+        {
+          "caller": "attachCandidates",
+          "callee": "askedAt",
+          "lineNumber": 171
+        },
+        {
+          "caller": "attachCandidates",
+          "callee": "this.logger.warn",
+          "lineNumber": 176
+        },
+        {
+          "caller": "attachCandidates",
+          "callee": "String",
+          "lineNumber": 176
+        },
+        {
+          "caller": "begin",
+          "callee": "this.logDispatch",
+          "lineNumber": 181
+        },
+        {
+          "caller": "begin",
+          "callee": "this.store.beginSteps",
+          "lineNumber": 182
+        },
+        {
+          "caller": "toHermes",
+          "callee": "this.logDispatch",
+          "lineNumber": 188
+        },
+        {
+          "caller": "toHermes",
+          "callee": "this.store.handToHermes",
+          "lineNumber": 189
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "DISPATCH_ROUTES.filter",
+          "lineNumber": 198
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "isConversationRoute",
+          "lineNumber": 198
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "Math.max",
+          "lineNumber": 199
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "asked.map",
+          "lineNumber": 199
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "asked.map",
+          "lineNumber": 200
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "record.uncertain.includes",
+          "lineNumber": 202
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "answer.choice.padEnd",
+          "lineNumber": 204
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "answer.confidence.toFixed",
+          "lineNumber": 204
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "answer.probability.toFixed",
+          "lineNumber": 204
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "`    ${name.padEnd(width)}  ${given.padEnd(28)}  ${verdict}`.trimEnd",
+          "lineNumber": 206
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "name.padEnd",
+          "lineNumber": 206
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "given.padEnd",
+          "lineNumber": 206
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "lines.push",
+          "lineNumber": 213
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "this.logger.log",
+          "lineNumber": 214
+        },
+        {
+          "caller": "logDispatch",
+          "callee": "lines.join",
+          "lineNumber": 214
+        }
+      ],
+      "metrics": {
+        "importCount": 10,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-edit-target-worker.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 150,
+      "nonEmptyLines": 128,
+      "functions": [
+        {
+          "name": "queued",
+          "startLine": 9,
+          "endLine": 15,
+          "params": [
+            "entityType",
+            "entityId"
+          ]
+        },
+        {
+          "name": "withArtifact",
+          "startLine": 17,
+          "endLine": 22,
+          "params": [
+            "entityType",
+            "props"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "queued",
+          "callee": "setupRequest",
+          "lineNumber": 10
+        },
+        {
+          "caller": "queued",
+          "callee": "ctx.store.require",
+          "lineNumber": 11
+        },
+        {
+          "caller": "withArtifact",
+          "callee": "Artifact.create",
+          "lineNumber": 18
+        },
+        {
+          "caller": "withArtifact",
+          "callee": "queued",
+          "lineNumber": 19
+        },
+        {
+          "caller": "withArtifact",
+          "callee": "ctx.artifactRepository.save",
+          "lineNumber": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-edit-target-worker.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 112,
+      "nonEmptyLines": 103,
+      "functions": [
+        {
+          "name": "matchesTarget",
+          "startLine": 19,
+          "endLine": 21,
+          "params": [
+            "artifactType",
+            "entityType"
+          ]
+        },
+        {
+          "name": "iso",
+          "startLine": 23,
+          "endLine": 23,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RequestEditTargetWorker",
+          "startLine": 30,
+          "endLine": 112,
+          "methods": [
+            "constructor",
+            "run",
+            "resolve",
+            "artifactSnapshot"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestEditTargetWorker",
+          "line": 30,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "matchesTarget",
+          "callee": "isFreeTextArtifactType",
+          "lineNumber": 20
+        },
+        {
+          "caller": "iso",
+          "callee": "value?.toISOString",
+          "lineNumber": 23
+        },
+        {
+          "caller": "run",
+          "callee": "store.find",
+          "lineNumber": 43
+        },
+        {
+          "caller": "run",
+          "callee": "this.resolve",
+          "lineNumber": 47
+        },
+        {
+          "caller": "run",
+          "callee": "store.finish",
+          "lineNumber": 49
+        },
+        {
+          "caller": "run",
+          "callee": "this.deps.failureText",
+          "lineNumber": 51
+        },
+        {
+          "caller": "run",
+          "callee": "store.beginSteps",
+          "lineNumber": 56
+        },
+        {
+          "caller": "run",
+          "callee": "newOrderedId",
+          "lineNumber": 57
+        },
+        {
+          "caller": "resolve",
+          "callee": "tasks.findById",
+          "lineNumber": 68
+        },
+        {
+          "caller": "resolve",
+          "callee": "iso",
+          "lineNumber": 73
+        },
+        {
+          "caller": "resolve",
+          "callee": "iso",
+          "lineNumber": 73
+        },
+        {
+          "caller": "resolve",
+          "callee": "iso",
+          "lineNumber": 73
+        },
+        {
+          "caller": "resolve",
+          "callee": "artifacts.findById",
+          "lineNumber": 76
+        },
+        {
+          "caller": "resolve",
+          "callee": "matchesTarget",
+          "lineNumber": 78
+        },
+        {
+          "caller": "resolve",
+          "callee": "this.artifactSnapshot",
+          "lineNumber": 79
+        },
+        {
+          "caller": "artifactSnapshot",
+          "callee": "this.deps.files.read",
+          "lineNumber": 102
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-edit-worker.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 57,
+      "classes": [
+        {
+          "name": "RequestEditWorker",
+          "startLine": 19,
+          "endLine": 60,
+          "methods": [
+            "constructor",
+            "run"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestEditWorker",
+          "line": 19,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "runStep",
+          "lineNumber": 33
+        },
+        {
+          "caller": "run",
+          "callee": "askedAt",
+          "lineNumber": 35
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 37
+        },
+        {
+          "caller": "run",
+          "callee": "applyTaskEdits",
+          "lineNumber": 39
+        },
+        {
+          "caller": "run",
+          "callee": "askTarget",
+          "lineNumber": 39
+        },
+        {
+          "caller": "run",
+          "callee": "applyArtifactEdits",
+          "lineNumber": 41
+        },
+        {
+          "caller": "run",
+          "callee": "askTarget",
+          "lineNumber": 41
+        },
+        {
+          "caller": "run",
+          "callee": "Math.round",
+          "lineNumber": 43
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 43
+        },
+        {
+          "caller": "run",
+          "callee": "session.result",
+          "lineNumber": 47
+        },
+        {
+          "caller": "run",
+          "callee": "updated.map",
+          "lineNumber": 49
+        },
+        {
+          "caller": "run",
+          "callee": "created.map",
+          "lineNumber": 50
+        },
+        {
+          "caller": "run",
+          "callee": "this.deps.batchWriter.commit",
+          "lineNumber": 53
+        },
+        {
+          "caller": "run",
+          "callee": "session.toBatch",
+          "lineNumber": 54
+        },
+        {
+          "caller": "run",
+          "callee": "store.recordStepSuccess",
+          "lineNumber": 56
+        }
+      ],
+      "metrics": {
+        "importCount": 12,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-entity-changes.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 219,
+      "nonEmptyLines": 206,
+      "functions": [
+        {
+          "name": "linkOf",
+          "startLine": 20,
+          "endLine": 22,
+          "params": [
+            "artifactId",
+            "taskId"
+          ]
+        },
+        {
+          "name": "date",
+          "startLine": 24,
+          "endLine": 27,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "endsBeforeStart",
+          "startLine": 30,
+          "endLine": 33,
+          "params": [
+            "startedAt",
+            "estimatedFinishAt"
+          ]
+        },
+        {
+          "name": "resolved",
+          "startLine": 35,
+          "endLine": 35,
+          "params": [
+            "places",
+            "said"
+          ]
+        },
+        {
+          "name": "stageNewTasks",
+          "startLine": 43,
+          "endLine": 91,
+          "params": [
+            "session",
+            "tasks",
+            "places"
+          ]
+        },
+        {
+          "name": "stageNewArtifacts",
+          "startLine": 97,
+          "endLine": 127,
+          "params": [
+            "session",
+            "artifacts",
+            "newTaskIds",
+            "allowedTaskIds",
+            "transcribe"
+          ]
+        },
+        {
+          "name": "stageNewSeries",
+          "startLine": 134,
+          "endLine": 149,
+          "params": [
+            "session",
+            "series",
+            "places"
+          ]
+        },
+        {
+          "name": "applyTaskEdits",
+          "startLine": 155,
+          "endLine": 184,
+          "params": [
+            "session",
+            "edits",
+            "places"
+          ]
+        },
+        {
+          "name": "applyArtifactEdits",
+          "startLine": 186,
+          "endLine": 193,
+          "params": [
+            "session",
+            "edits"
+          ]
+        },
+        {
+          "name": "applySeriesEdits",
+          "startLine": 200,
+          "endLine": 219,
+          "params": [
+            "session",
+            "edits",
+            "places"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "linkOf",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "stageNewTasks",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "stageNewArtifacts",
+          "line": 97,
+          "isDefault": false
+        },
+        {
+          "name": "stageNewSeries",
+          "line": 134,
+          "isDefault": false
+        },
+        {
+          "name": "applyTaskEdits",
+          "line": 155,
+          "isDefault": false
+        },
+        {
+          "name": "applyArtifactEdits",
+          "line": 186,
+          "isDefault": false
+        },
+        {
+          "name": "applySeriesEdits",
+          "line": 200,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "date",
+          "callee": "validInstant",
+          "lineNumber": 25
+        },
+        {
+          "caller": "endsBeforeStart",
+          "callee": "new Date(estimatedFinishAt).getTime",
+          "lineNumber": 32
+        },
+        {
+          "caller": "endsBeforeStart",
+          "callee": "new Date(startedAt).getTime",
+          "lineNumber": 32
+        },
+        {
+          "caller": "resolved",
+          "callee": "places?.resolve",
+          "lineNumber": 35
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "item.location?.trim",
+          "lineNumber": 49
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "resolved",
+          "lineNumber": 50
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "session.result().created.filter((entry) => entry.kind === \"artifact\").map",
+          "lineNumber": 51
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "session.result().created.filter",
+          "lineNumber": 51
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "session.result",
+          "lineNumber": 51
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "validInstant",
+          "lineNumber": 52
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "validInstant",
+          "lineNumber": 53
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "item.foodName?.trim",
+          "lineNumber": 56
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "session.createTask",
+          "lineNumber": 57
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "endsBeforeStart",
+          "lineNumber": 64
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "item.foods?.trim",
+          "lineNumber": 71
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "ids.push",
+          "lineNumber": 75
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "session.result",
+          "lineNumber": 76
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "before.has",
+          "lineNumber": 77
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "links.push",
+          "lineNumber": 77
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "linkOf",
+          "lineNumber": 77
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "tasks.entries",
+          "lineNumber": 82
+        },
+        {
+          "caller": "stageNewTasks",
+          "callee": "session.addSubtask",
+          "lineNumber": 87
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "youtubeSaveOf",
+          "lineNumber": 111
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "transcribe",
+          "lineNumber": 113
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "session.createArtifact",
+          "lineNumber": 114
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "videos.push",
+          "lineNumber": 116
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "allowedTaskIds.has",
+          "lineNumber": 121
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "session.linkArtifact",
+          "lineNumber": 122
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "links.push",
+          "lineNumber": 124
+        },
+        {
+          "caller": "stageNewArtifacts",
+          "callee": "linkOf",
+          "lineNumber": 124
+        },
+        {
+          "caller": "stageNewSeries",
+          "callee": "session.todayIn",
+          "lineNumber": 135
+        },
+        {
+          "caller": "stageNewSeries",
+          "callee": "item.location?.trim",
+          "lineNumber": 137
+        },
+        {
+          "caller": "stageNewSeries",
+          "callee": "resolved",
+          "lineNumber": 138
+        },
+        {
+          "caller": "stageNewSeries",
+          "callee": "seriesInput",
+          "lineNumber": 141
+        },
+        {
+          "caller": "stageNewSeries",
+          "callee": "session.createRecurrence",
+          "lineNumber": 146
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "edit.location?.trim",
+          "lineNumber": 157
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "resolved",
+          "lineNumber": 158
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "date",
+          "lineNumber": 162
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "date",
+          "lineNumber": 162
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "date",
+          "lineNumber": 162
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "Object.values(changes).some",
+          "lineNumber": 165
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "Object.values",
+          "lineNumber": 165
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "session.reviseTask",
+          "lineNumber": 166
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "current.revise",
+          "lineNumber": 166
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "session.createTask",
+          "lineNumber": 170
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "validInstant",
+          "lineNumber": 175
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "validInstant",
+          "lineNumber": 176
+        },
+        {
+          "caller": "applyTaskEdits",
+          "callee": "session.addSubtask",
+          "lineNumber": 180
+        },
+        {
+          "caller": "applyArtifactEdits",
+          "callee": "Object.values(changes).every",
+          "lineNumber": 189
+        },
+        {
+          "caller": "applyArtifactEdits",
+          "callee": "Object.values",
+          "lineNumber": 189
+        },
+        {
+          "caller": "applyArtifactEdits",
+          "callee": "session.updateArtifact",
+          "lineNumber": 190
+        },
+        {
+          "caller": "applySeriesEdits",
+          "callee": "changesNothing",
+          "lineNumber": 202
+        },
+        {
+          "caller": "applySeriesEdits",
+          "callee": "asked.location?.trim",
+          "lineNumber": 203
+        },
+        {
+          "caller": "applySeriesEdits",
+          "callee": "resolved",
+          "lineNumber": 204
+        },
+        {
+          "caller": "applySeriesEdits",
+          "callee": "session.updateRecurrence",
+          "lineNumber": 205
+        },
+        {
+          "caller": "applySeriesEdits",
+          "callee": "planSeriesEdit",
+          "lineNumber": 209
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 7,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-entity-worker.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 737,
+      "nonEmptyLines": 611,
+      "functions": [
+        {
+          "name": "iso",
+          "startLine": 8,
+          "endLine": 8,
+          "params": [
+            "hour",
+            "minute"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 10,
+          "endLine": 13,
+          "params": [
+            "over"
+          ]
+        },
+        {
+          "name": "createdArtifact",
+          "startLine": 16,
+          "endLine": 17,
+          "params": [
+            "change"
+          ]
+        },
+        {
+          "name": "finalizeJobs",
+          "startLine": 19,
+          "endLine": 19,
+          "params": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "seedTask",
+          "startLine": 482,
+          "endLine": 486,
+          "params": [
+            "ctx",
+            "name",
+            "extra"
+          ]
+        },
+        {
+          "name": "candidate",
+          "startLine": 488,
+          "endLine": 488,
+          "params": [
+            "kind",
+            "id",
+            "name"
+          ]
+        },
+        {
+          "name": "updated",
+          "startLine": 489,
+          "endLine": 489,
+          "params": [
+            "ctx"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "iso",
+          "callee": "String(hour).padStart",
+          "lineNumber": 8
+        },
+        {
+          "caller": "iso",
+          "callee": "String",
+          "lineNumber": 8
+        },
+        {
+          "caller": "iso",
+          "callee": "String(minute).padStart",
+          "lineNumber": 8
+        },
+        {
+          "caller": "iso",
+          "callee": "String",
+          "lineNumber": 8
+        },
+        {
+          "caller": "finalizeJobs",
+          "callee": "ctx.store.jobs.filter",
+          "lineNumber": 19
+        },
+        {
+          "caller": "byName",
+          "callee": "ctx.database.tasks.find",
+          "lineNumber": 208
+        },
+        {
+          "caller": "byName",
+          "callee": "ctx.taskRepository.findById",
+          "lineNumber": 209
+        },
+        {
+          "caller": "seedTask",
+          "callee": "Task.create",
+          "lineNumber": 483
+        },
+        {
+          "caller": "seedTask",
+          "callee": "ctx.taskRepository.save",
+          "lineNumber": 484
+        },
+        {
+          "caller": "updated",
+          "callee": "ctx.store.entities",
+          "lineNumber": 489
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 7,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-entity-worker.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 191,
+      "nonEmptyLines": 172,
+      "functions": [
+        {
+          "name": "idsIn",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "lookup"
+          ]
+        },
+        {
+          "name": "allowedOf",
+          "startLine": 35,
+          "endLine": 38,
+          "params": [
+            "candidates"
+          ]
+        },
+        {
+          "name": "key",
+          "startLine": 43,
+          "endLine": 43,
+          "params": [
+            "ref"
+          ]
+        },
+        {
+          "name": "besideTheirTask",
+          "startLine": 179,
+          "endLine": 186,
+          "params": [
+            "entities",
+            "links"
+          ]
+        },
+        {
+          "name": "asksChange",
+          "startLine": 189,
+          "endLine": 191,
+          "params": [
+            "output"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RequestEntityWorker",
+          "startLine": 55,
+          "endLine": 176,
+          "methods": [
+            "constructor",
+            "run",
+            "gather",
+            "stage"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestEntityWorker",
+          "line": 55,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "idsIn",
+          "callee": "lookup.rows.flat().flatMap",
+          "lineNumber": 25
+        },
+        {
+          "caller": "idsIn",
+          "callee": "lookup.rows.flat",
+          "lineNumber": 25
+        },
+        {
+          "caller": "idsIn",
+          "callee": "cell.trim",
+          "lineNumber": 25
+        },
+        {
+          "caller": "ids",
+          "callee": "candidates.filter((candidate) => candidate.kind === kind).map",
+          "lineNumber": 36
+        },
+        {
+          "caller": "ids",
+          "callee": "candidates.filter",
+          "lineNumber": 36
+        },
+        {
+          "caller": "allowedOf",
+          "callee": "ids",
+          "lineNumber": 37
+        },
+        {
+          "caller": "allowedOf",
+          "callee": "ids",
+          "lineNumber": 37
+        },
+        {
+          "caller": "allowedOf",
+          "callee": "ids",
+          "lineNumber": 37
+        },
+        {
+          "caller": "run",
+          "callee": "runStep",
+          "lineNumber": 72
+        },
+        {
+          "caller": "run",
+          "callee": "askedAt",
+          "lineNumber": 74
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 76
+        },
+        {
+          "caller": "run",
+          "callee": "this.gather",
+          "lineNumber": 77
+        },
+        {
+          "caller": "run",
+          "callee": "this.stage",
+          "lineNumber": 78
+        },
+        {
+          "caller": "run",
+          "callee": "Math.round",
+          "lineNumber": 79
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 79
+        },
+        {
+          "caller": "run",
+          "callee": "asksChange",
+          "lineNumber": 82
+        },
+        {
+          "caller": "run",
+          "callee": "this.deps.batchWriter.commit",
+          "lineNumber": 84
+        },
+        {
+          "caller": "run",
+          "callee": "session.toBatch",
+          "lineNumber": 85
+        },
+        {
+          "caller": "run",
+          "callee": "store.recordStepSuccess",
+          "lineNumber": 88
+        },
+        {
+          "caller": "run",
+          "callee": "store.markFinalized",
+          "lineNumber": 91
+        },
+        {
+          "caller": "gather",
+          "callee": "allowedOf",
+          "lineNumber": 103
+        },
+        {
+          "caller": "gather",
+          "callee": "this.deps.store.priorTurns",
+          "lineNumber": 105
+        },
+        {
+          "caller": "ask",
+          "callee": "this.deps.runner.run",
+          "lineNumber": 106
+        },
+        {
+          "caller": "ask",
+          "callee": "askedAt",
+          "lineNumber": 107
+        },
+        {
+          "caller": "ask",
+          "callee": "describeEntityRequest",
+          "lineNumber": 108
+        },
+        {
+          "caller": "gather",
+          "callee": "ask",
+          "lineNumber": 111
+        },
+        {
+          "caller": "gather",
+          "callee": "this.deps.sql.run",
+          "lineNumber": 114
+        },
+        {
+          "caller": "gather",
+          "callee": "idsIn",
+          "lineNumber": 116
+        },
+        {
+          "caller": "gather",
+          "callee": "allowed.tasks.add",
+          "lineNumber": 117
+        },
+        {
+          "caller": "gather",
+          "callee": "allowed.artifacts.add",
+          "lineNumber": 118
+        },
+        {
+          "caller": "gather",
+          "callee": "allowed.series.add",
+          "lineNumber": 119
+        },
+        {
+          "caller": "gather",
+          "callee": "ask",
+          "lineNumber": 121
+        },
+        {
+          "caller": "gather",
+          "callee": "value.taskEdits.some",
+          "lineNumber": 123
+        },
+        {
+          "caller": "gather",
+          "callee": "allowed.tasks.has",
+          "lineNumber": 123
+        },
+        {
+          "caller": "gather",
+          "callee": "value.artifactEdits.some",
+          "lineNumber": 124
+        },
+        {
+          "caller": "gather",
+          "callee": "allowed.artifacts.has",
+          "lineNumber": 124
+        },
+        {
+          "caller": "gather",
+          "callee": "value.seriesEdits.some",
+          "lineNumber": 125
+        },
+        {
+          "caller": "gather",
+          "callee": "allowed.series.has",
+          "lineNumber": 125
+        },
+        {
+          "caller": "take",
+          "callee": "session.result",
+          "lineNumber": 143
+        },
+        {
+          "caller": "take",
+          "callee": "seen.has",
+          "lineNumber": 146
+        },
+        {
+          "caller": "take",
+          "callee": "key",
+          "lineNumber": 146
+        },
+        {
+          "caller": "take",
+          "callee": "seen.add",
+          "lineNumber": 147
+        },
+        {
+          "caller": "take",
+          "callee": "key",
+          "lineNumber": 147
+        },
+        {
+          "caller": "take",
+          "callee": "entities.push",
+          "lineNumber": 148
+        },
+        {
+          "caller": "stage",
+          "callee": "stageNewTasks",
+          "lineNumber": 153
+        },
+        {
+          "caller": "stage",
+          "callee": "stageNewArtifacts",
+          "lineNumber": 154
+        },
+        {
+          "caller": "stage",
+          "callee": "transcribe",
+          "lineNumber": 155
+        },
+        {
+          "caller": "stage",
+          "callee": "stageNewSeries",
+          "lineNumber": 157
+        },
+        {
+          "caller": "stage",
+          "callee": "take",
+          "lineNumber": 158
+        },
+        {
+          "caller": "stage",
+          "callee": "seen.has",
+          "lineNumber": 161
+        },
+        {
+          "caller": "stage",
+          "callee": "seen.add",
+          "lineNumber": 162
+        },
+        {
+          "caller": "stage",
+          "callee": "entities.push",
+          "lineNumber": 163
+        },
+        {
+          "caller": "stage",
+          "callee": "applyTaskEdits",
+          "lineNumber": 166
+        },
+        {
+          "caller": "stage",
+          "callee": "applyArtifactEdits",
+          "lineNumber": 167
+        },
+        {
+          "caller": "stage",
+          "callee": "take",
+          "lineNumber": 168
+        },
+        {
+          "caller": "stage",
+          "callee": "applySeriesEdits",
+          "lineNumber": 170
+        },
+        {
+          "caller": "stage",
+          "callee": "take",
+          "lineNumber": 171
+        },
+        {
+          "caller": "stage",
+          "callee": "besideTheirTask",
+          "lineNumber": 174
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "links.map",
+          "lineNumber": 180
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "entities.filter((entity) => entity.kind === \"task\").map",
+          "lineNumber": 181
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "entities.filter",
+          "lineNumber": 181
+        },
+        {
+          "caller": "owned",
+          "callee": "present.has",
+          "lineNumber": 182
+        },
+        {
+          "caller": "owned",
+          "callee": "taskOf.get",
+          "lineNumber": 182
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "entities.filter((entity) => !owned(entity)).flatMap",
+          "lineNumber": 183
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "entities.filter",
+          "lineNumber": 183
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "owned",
+          "lineNumber": 183
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "entities.filter",
+          "lineNumber": 184
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "owned",
+          "lineNumber": 184
+        },
+        {
+          "caller": "besideTheirTask",
+          "callee": "taskOf.get",
+          "lineNumber": 184
+        }
+      ],
+      "metrics": {
+        "importCount": 11,
+        "exportCount": 1,
+        "functionCount": 5,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-errors.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 8,
+      "functions": [
+        {
+          "name": "requestErrorCode",
+          "startLine": 8,
+          "endLine": 10,
+          "params": [
+            "code"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "requestErrorCode",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requestErrorCode",
+          "callee": "(CODES as readonly string[]).includes",
+          "lineNumber": 9
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-finalizer.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 133,
+      "nonEmptyLines": 114,
+      "functions": [
+        {
+          "name": "iso",
+          "startLine": 5,
+          "endLine": 5,
+          "params": [
+            "hour"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 6,
+          "endLine": 9,
+          "params": [
+            "name",
+            "kind",
+            "hour",
+            "over"
+          ]
+        },
+        {
+          "name": "guideExample",
+          "startLine": 15,
+          "endLine": 23,
+          "params": []
+        },
+        {
+          "name": "entitiesOf",
+          "startLine": 25,
+          "endLine": 25,
+          "params": [
+            "ctx"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "iso",
+          "callee": "String(hour).padStart",
+          "lineNumber": 5
+        },
+        {
+          "caller": "iso",
+          "callee": "String",
+          "lineNumber": 5
+        },
+        {
+          "caller": "task",
+          "callee": "iso",
+          "lineNumber": 7
+        },
+        {
+          "caller": "guideExample",
+          "callee": "setupRequest",
+          "lineNumber": 16
+        },
+        {
+          "caller": "guideExample",
+          "callee": "addStep",
+          "lineNumber": 17
+        },
+        {
+          "caller": "guideExample",
+          "callee": "ctx.gateway.outputs.set",
+          "lineNumber": 18
+        },
+        {
+          "caller": "guideExample",
+          "callee": "entityAnswer",
+          "lineNumber": 18
+        },
+        {
+          "caller": "guideExample",
+          "callee": "task",
+          "lineNumber": 19
+        },
+        {
+          "caller": "guideExample",
+          "callee": "task",
+          "lineNumber": 19
+        },
+        {
+          "caller": "entitiesOf",
+          "callee": "ctx.store.entities",
+          "lineNumber": 25
+        },
+        {
+          "caller": "idOf",
+          "callee": "entities.find",
+          "lineNumber": 37
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "guideExample",
+          "lineNumber": 96
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "addStep",
+          "lineNumber": 97
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.gateway.outputs.set",
+          "lineNumber": 98
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.worker.run",
+          "lineNumber": 99
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.queryWorker.run",
+          "lineNumber": 100
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.finalizer().run",
+          "lineNumber": 101
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.finalizer",
+          "lineNumber": 101
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.finalizer().run",
+          "lineNumber": 102
+        },
+        {
+          "caller": "withFailedQuery",
+          "callee": "ctx.finalizer",
+          "lineNumber": 102
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-finalizer.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 70,
+      "classes": [
+        {
+          "name": "RequestFinalizer",
+          "startLine": 13,
+          "endLine": 75,
+          "methods": [
+            "constructor",
+            "run",
+            "closeIfDone",
+            "explain"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestFinalizer",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "store.find",
+          "lineNumber": 24
+        },
+        {
+          "caller": "run",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 25
+        },
+        {
+          "caller": "run",
+          "callee": "store.entities",
+          "lineNumber": 27
+        },
+        {
+          "caller": "run",
+          "callee": "entities.filter",
+          "lineNumber": 28
+        },
+        {
+          "caller": "run",
+          "callee": "signal?.throwIfAborted",
+          "lineNumber": 29
+        },
+        {
+          "caller": "run",
+          "callee": "store.markFinalized",
+          "lineNumber": 30
+        },
+        {
+          "caller": "run",
+          "callee": "this.closeIfDone",
+          "lineNumber": 32
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "Promise.all",
+          "lineNumber": 37
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "store.steps",
+          "lineNumber": 37
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "store.entities",
+          "lineNumber": 37
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "steps.some",
+          "lineNumber": 38
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 38
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "entities.some",
+          "lineNumber": 39
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "steps.filter",
+          "lineNumber": 40
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "failed.map",
+          "lineNumber": 41
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "this.explain",
+          "lineNumber": 42
+        },
+        {
+          "caller": "closeIfDone",
+          "callee": "store.finish",
+          "lineNumber": 43
+        },
+        {
+          "caller": "line",
+          "callee": "stepLabel",
+          "lineNumber": 58
+        },
+        {
+          "caller": "explain",
+          "callee": "runner.run",
+          "lineNumber": 60
+        },
+        {
+          "caller": "explain",
+          "callee": "askedAt",
+          "lineNumber": 61
+        },
+        {
+          "caller": "explain",
+          "callee": "[\n          \"Pedido:\", request.prompt, \"\",\n          \"Passos que falharam:\", ...steps.filter((step) => step.status === \"failed\").map(line), \"\",\n          \"Passos que deram certo:\", ...(steps.some((step) => step.status === \"completed\")\n            ? steps.filter((step) => step.status === \"completed\").map(line)\n            : [\"- nenhum\"]),\n        ].join",
+          "lineNumber": 62
+        },
+        {
+          "caller": "explain",
+          "callee": "steps.filter((step) => step.status === \"failed\").map",
+          "lineNumber": 64
+        },
+        {
+          "caller": "explain",
+          "callee": "steps.filter",
+          "lineNumber": 64
+        },
+        {
+          "caller": "explain",
+          "callee": "steps.some",
+          "lineNumber": 65
+        },
+        {
+          "caller": "explain",
+          "callee": "steps.filter((step) => step.status === \"completed\").map",
+          "lineNumber": 66
+        },
+        {
+          "caller": "explain",
+          "callee": "steps.filter",
+          "lineNumber": 66
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-flow.integration.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 1413,
+      "nonEmptyLines": 1232,
+      "functions": [
+        {
+          "name": "query",
+          "startLine": 59,
+          "endLine": 66,
+          "params": [
+            "text",
+            "params"
+          ]
+        },
+        {
+          "name": "agentCalls",
+          "startLine": 83,
+          "endLine": 83,
+          "params": []
+        },
+        {
+          "name": "iso",
+          "startLine": 87,
+          "endLine": 87,
+          "params": [
+            "hour"
+          ]
+        },
+        {
+          "name": "task",
+          "startLine": 88,
+          "endLine": 91,
+          "params": [
+            "name",
+            "kind",
+            "hour",
+            "over"
+          ]
+        },
+        {
+          "name": "drain",
+          "startLine": 183,
+          "endLine": 192,
+          "params": []
+        },
+        {
+          "name": "historyOf",
+          "startLine": 195,
+          "endLine": 197,
+          "params": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "statusOf",
+          "startLine": 199,
+          "endLine": 200,
+          "params": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "jobStatuses",
+          "startLine": 202,
+          "endLine": 203,
+          "params": []
+        },
+        {
+          "name": "situations",
+          "startLine": 206,
+          "endLine": 214,
+          "params": [
+            "requestId"
+          ]
+        },
+        {
+          "name": "projectOf",
+          "startLine": 602,
+          "endLine": 607,
+          "params": [
+            "taskId"
+          ]
+        },
+        {
+          "name": "newProject",
+          "startLine": 609,
+          "endLine": 613,
+          "params": [
+            "name",
+            "userId"
+          ]
+        },
+        {
+          "name": "stepIdsOf",
+          "startLine": 615,
+          "endLine": 618,
+          "params": [
+            "requestId"
+          ]
+        },
+        {
+          "name": "entityEdit",
+          "startLine": 747,
+          "endLine": 756,
+          "params": [
+            "id",
+            "subtasks"
+          ]
+        },
+        {
+          "name": "say",
+          "startLine": 920,
+          "endLine": 921,
+          "params": [
+            "text",
+            "sessionId",
+            "clientMessageId"
+          ]
+        },
+        {
+          "name": "chats",
+          "startLine": 922,
+          "endLine": 922,
+          "params": []
+        },
+        {
+          "name": "until",
+          "startLine": 925,
+          "endLine": 927,
+          "params": [
+            "done"
+          ]
+        },
+        {
+          "name": "conversationOnSteps",
+          "startLine": 1022,
+          "endLine": 1028,
+          "params": []
+        },
+        {
+          "name": "titleCalls",
+          "startLine": 1318,
+          "endLine": 1318,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "query",
+          "callee": "await ctx.db.execute",
+          "lineNumber": 60
+        },
+        {
+          "caller": "query",
+          "callee": "sql.unsafe",
+          "lineNumber": 60
+        },
+        {
+          "caller": "query",
+          "callee": "rows.map",
+          "lineNumber": 62
+        },
+        {
+          "caller": "query",
+          "callee": "Object.fromEntries",
+          "lineNumber": 62
+        },
+        {
+          "caller": "query",
+          "callee": "Object.entries(row).map",
+          "lineNumber": 63
+        },
+        {
+          "caller": "query",
+          "callee": "Object.entries",
+          "lineNumber": 63
+        },
+        {
+          "caller": "query",
+          "callee": "JSON_COLUMNS.has",
+          "lineNumber": 63
+        },
+        {
+          "caller": "query",
+          "callee": "JSON.parse",
+          "lineNumber": 63
+        },
+        {
+          "caller": "agentCalls",
+          "callee": "gateway.calls.filter",
+          "lineNumber": 83
+        },
+        {
+          "caller": "iso",
+          "callee": "String(hour).padStart",
+          "lineNumber": 87
+        },
+        {
+          "caller": "iso",
+          "callee": "String",
+          "lineNumber": 87
+        },
+        {
+          "caller": "task",
+          "callee": "iso",
+          "lineNumber": 89
+        },
+        {
+          "caller": "drain",
+          "callee": "jobs.tick",
+          "lineNumber": 185
+        },
+        {
+          "caller": "drain",
+          "callee": "jobs.idle",
+          "lineNumber": 186
+        },
+        {
+          "caller": "drain",
+          "callee": "query",
+          "lineNumber": 187
+        },
+        {
+          "caller": "drain",
+          "callee": "await query",
+          "lineNumber": 190
+        },
+        {
+          "caller": "drain",
+          "callee": "rows.map",
+          "lineNumber": 191
+        },
+        {
+          "caller": "historyOf",
+          "callee": "(await query<{ status: string }>(\"SELECT status FROM status_log WHERE task_id = $1 ORDER BY n\", [taskId]))\n    .rows.map",
+          "lineNumber": 196
+        },
+        {
+          "caller": "historyOf",
+          "callee": "await query",
+          "lineNumber": 196
+        },
+        {
+          "caller": "statusOf",
+          "callee": "await query",
+          "lineNumber": 200
+        },
+        {
+          "caller": "jobStatuses",
+          "callee": "await query",
+          "lineNumber": 203
+        },
+        {
+          "caller": "situations",
+          "callee": "await query",
+          "lineNumber": 207
+        },
+        {
+          "caller": "situations",
+          "callee": "rows.find",
+          "lineNumber": 211
+        },
+        {
+          "caller": "situations",
+          "callee": "rows.filter((row) => row.kind === \"step\").map",
+          "lineNumber": 212
+        },
+        {
+          "caller": "situations",
+          "callee": "rows.filter",
+          "lineNumber": 212
+        },
+        {
+          "caller": "projectOf",
+          "callee": "await query",
+          "lineNumber": 603
+        },
+        {
+          "caller": "newProject",
+          "callee": "ulid",
+          "lineNumber": 610
+        },
+        {
+          "caller": "newProject",
+          "callee": "query",
+          "lineNumber": 611
+        },
+        {
+          "caller": "stepIdsOf",
+          "callee": "(await query<{ id: string }>(\n    \"SELECT to_task_id AS id FROM task_task_relation WHERE from_task_id = $1 AND relation = 'step'\", [requestId],\n  )).rows.map",
+          "lineNumber": 616
+        },
+        {
+          "caller": "stepIdsOf",
+          "callee": "await query",
+          "lineNumber": 616
+        },
+        {
+          "caller": "entityEdit",
+          "callee": "subtasks.map",
+          "lineNumber": 753
+        },
+        {
+          "caller": "say",
+          "callee": "operations.start",
+          "lineNumber": 921
+        },
+        {
+          "caller": "chats",
+          "callee": "(await query<{ id: string }>(\"SELECT id FROM tasks WHERE kind = 'chat'\")).rows.map",
+          "lineNumber": 922
+        },
+        {
+          "caller": "chats",
+          "callee": "await query",
+          "lineNumber": 922
+        },
+        {
+          "caller": "until",
+          "callee": "expect.poll(async () => { await jobs.tick(); return done(); }, { timeout: 5000, interval: 20 }).toBe",
+          "lineNumber": 926
+        },
+        {
+          "caller": "until",
+          "callee": "expect.poll",
+          "lineNumber": 926
+        },
+        {
+          "caller": "until",
+          "callee": "jobs.tick",
+          "lineNumber": 926
+        },
+        {
+          "caller": "until",
+          "callee": "done",
+          "lineNumber": 926
+        },
+        {
+          "caller": "conversationOnSteps",
+          "callee": "gateway.outputs.set",
+          "lineNumber": 1024
+        },
+        {
+          "caller": "conversationOnSteps",
+          "callee": "entityAnswer",
+          "lineNumber": 1024
+        },
+        {
+          "caller": "conversationOnSteps",
+          "callee": "task",
+          "lineNumber": 1024
+        },
+        {
+          "caller": "conversationOnSteps",
+          "callee": "say",
+          "lineNumber": 1025
+        },
+        {
+          "caller": "conversationOnSteps",
+          "callee": "drain",
+          "lineNumber": 1026
+        },
+        {
+          "caller": "titleCalls",
+          "callee": "gateway.calls.filter",
+          "lineNumber": 1318
+        }
+      ],
+      "metrics": {
+        "importCount": 41,
+        "exportCount": 0,
+        "functionCount": 18,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-model-selection.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 62,
+      "nonEmptyLines": 52,
+      "functions": [
+        {
+          "name": "setupChosen",
+          "startLine": 9,
+          "endLine": 13,
+          "params": [
+            "prompt"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setupChosen",
+          "callee": "setupRequest",
+          "lineNumber": 10
+        },
+        {
+          "caller": "setupChosen",
+          "callee": "ctx.store.require",
+          "lineNumber": 11
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-operations.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 377,
+      "nonEmptyLines": 319,
+      "functions": [
+        {
+          "name": "setup",
+          "startLine": 10,
+          "endLine": 30,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 14
+        },
+        {
+          "caller": "setup",
+          "callee": "handlers.set",
+          "lineNumber": 15
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 17
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 18
+        },
+        {
+          "caller": "worker",
+          "callee": "vi.fn",
+          "lineNumber": 20
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 22
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "worker",
+          "lineNumber": 23
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 24
+        },
+        {
+          "caller": "setup",
+          "callee": "operations.startHandlers",
+          "lineNumber": 27
+        },
+        {
+          "caller": "setup",
+          "callee": "vi.fn",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-operations.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 324,
+      "nonEmptyLines": 301,
+      "functions": [
+        {
+          "name": "turnOf",
+          "startLine": 308,
+          "endLine": 324,
+          "params": [
+            "dto",
+            "turn"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RequestOperations",
+          "startLine": 55,
+          "endLine": 305,
+          "methods": [
+            "constructor",
+            "startHandlers",
+            "runStep",
+            "failRequest",
+            "start",
+            "startEdit",
+            "startHermes",
+            "startModel",
+            "startVoice",
+            "view",
+            "list",
+            "cancel",
+            "toDto",
+            "chatDto",
+            "owned",
+            "assertSelf",
+            "assertSession"
+          ],
+          "properties": [
+            "started",
+            "failStep"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DEFAULT_REQUEST_LIST_LIMIT",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "MAX_REQUEST_LIST_LIMIT",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "RequestOperations",
+          "line": 55,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "startHandlers",
+          "callee": "loadAgentDefinition",
+          "lineNumber": 69
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 71
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.dispatcher.run",
+          "lineNumber": 72
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.failRequest",
+          "lineNumber": 73
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 74
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.editTarget.run",
+          "lineNumber": 75
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.failRequest",
+          "lineNumber": 76
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 77
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.runStep",
+          "lineNumber": 78
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 80
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.finalizer.run",
+          "lineNumber": 81
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.failRequest",
+          "lineNumber": 82
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 83
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.hermes.run",
+          "lineNumber": 84
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "context.progress",
+          "lineNumber": 85
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.failRequest",
+          "lineNumber": 87
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 88
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.model.run",
+          "lineNumber": 89
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "context.progress",
+          "lineNumber": 90
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.failRequest",
+          "lineNumber": 92
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 93
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.voice.run",
+          "lineNumber": 94
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.failRequest",
+          "lineNumber": 95
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 96
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.title.run",
+          "lineNumber": 97
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "console.warn",
+          "lineNumber": 101
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "jobErrorCode",
+          "lineNumber": 101
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.jobs.register",
+          "lineNumber": 104
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.store.markStarting",
+          "lineNumber": 106
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "this.store.markRunning",
+          "lineNumber": 107
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.food.execute",
+          "lineNumber": 109
+        },
+        {
+          "caller": "startHandlers",
+          "callee": "workers.food.fail",
+          "lineNumber": 112
+        },
+        {
+          "caller": "runStep",
+          "callee": "(await this.store.steps({ id: payload.requestId })).find",
+          "lineNumber": 120
+        },
+        {
+          "caller": "runStep",
+          "callee": "this.store.steps",
+          "lineNumber": 120
+        },
+        {
+          "caller": "runStep",
+          "callee": "this.workers.entity.run",
+          "lineNumber": 123
+        },
+        {
+          "caller": "runStep",
+          "callee": "isAgent",
+          "lineNumber": 124
+        },
+        {
+          "caller": "runStep",
+          "callee": "this.workers.edit.run",
+          "lineNumber": 124
+        },
+        {
+          "caller": "runStep",
+          "callee": "isAgent",
+          "lineNumber": 125
+        },
+        {
+          "caller": "runStep",
+          "callee": "this.workers.targetEdit.run",
+          "lineNumber": 125
+        },
+        {
+          "caller": "runStep",
+          "callee": "this.workers.query.run",
+          "lineNumber": 126
+        },
+        {
+          "caller": "failRequest",
+          "callee": "requestErrorCode",
+          "lineNumber": 140
+        },
+        {
+          "caller": "failRequest",
+          "callee": "jobErrorCode",
+          "lineNumber": 140
+        },
+        {
+          "caller": "failRequest",
+          "callee": "this.store.finish",
+          "lineNumber": 143
+        },
+        {
+          "caller": "failRequest",
+          "callee": "this.store.finish",
+          "lineNumber": 144
+        },
+        {
+          "caller": "start",
+          "callee": "this.assertSelf",
+          "lineNumber": 155
+        },
+        {
+          "caller": "start",
+          "callee": "this.assertSession",
+          "lineNumber": 156
+        },
+        {
+          "caller": "start",
+          "callee": "parseFallbackCommand",
+          "lineNumber": 158
+        },
+        {
+          "caller": "start",
+          "callee": "this.store.start",
+          "lineNumber": 159
+        },
+        {
+          "caller": "startEdit",
+          "callee": "this.assertSelf",
+          "lineNumber": 176
+        },
+        {
+          "caller": "startEdit",
+          "callee": "assertConfigOwner",
+          "lineNumber": 177
+        },
+        {
+          "caller": "startEdit",
+          "callee": "this.store.start",
+          "lineNumber": 178
+        },
+        {
+          "caller": "startHermes",
+          "callee": "this.assertSession",
+          "lineNumber": 195
+        },
+        {
+          "caller": "startHermes",
+          "callee": "this.store.start",
+          "lineNumber": 196
+        },
+        {
+          "caller": "startHermes",
+          "callee": "this.view",
+          "lineNumber": 201
+        },
+        {
+          "caller": "startModel",
+          "callee": "this.assertSession",
+          "lineNumber": 212
+        },
+        {
+          "caller": "startModel",
+          "callee": "this.store.start",
+          "lineNumber": 213
+        },
+        {
+          "caller": "startModel",
+          "callee": "this.view",
+          "lineNumber": 218
+        },
+        {
+          "caller": "startVoice",
+          "callee": "this.store.start",
+          "lineNumber": 223
+        },
+        {
+          "caller": "view",
+          "callee": "this.toDto",
+          "lineNumber": 231
+        },
+        {
+          "caller": "view",
+          "callee": "this.owned",
+          "lineNumber": 231
+        },
+        {
+          "caller": "list",
+          "callee": "this.store.list",
+          "lineNumber": 236
+        },
+        {
+          "caller": "list",
+          "callee": "Math.min",
+          "lineNumber": 236
+        },
+        {
+          "caller": "list",
+          "callee": "Math.max",
+          "lineNumber": 236
+        },
+        {
+          "caller": "list",
+          "callee": "Promise.all",
+          "lineNumber": 237
+        },
+        {
+          "caller": "list",
+          "callee": "requests.map",
+          "lineNumber": 237
+        },
+        {
+          "caller": "list",
+          "callee": "this.toDto",
+          "lineNumber": 237
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.owned",
+          "lineNumber": 245
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.store.cancel",
+          "lineNumber": 247
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.jobs.cancelOfTasks",
+          "lineNumber": 248
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.store.startNextTurn",
+          "lineNumber": 250
+        },
+        {
+          "caller": "cancel",
+          "callee": "this.view",
+          "lineNumber": 251
+        },
+        {
+          "caller": "toDto",
+          "callee": "isChatKind",
+          "lineNumber": 255
+        },
+        {
+          "caller": "toDto",
+          "callee": "this.store.turns",
+          "lineNumber": 256
+        },
+        {
+          "caller": "toDto",
+          "callee": "this.chatDto",
+          "lineNumber": 257
+        },
+        {
+          "caller": "toDto",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 260
+        },
+        {
+          "caller": "toDto",
+          "callee": "Promise.all",
+          "lineNumber": 261
+        },
+        {
+          "caller": "toDto",
+          "callee": "this.store.steps",
+          "lineNumber": 262
+        },
+        {
+          "caller": "toDto",
+          "callee": "this.store.entities",
+          "lineNumber": 263
+        },
+        {
+          "caller": "toDto",
+          "callee": "this.jobs.progressOfTask",
+          "lineNumber": 264
+        },
+        {
+          "caller": "toDto",
+          "callee": "toRequestDto",
+          "lineNumber": 266
+        },
+        {
+          "caller": "chatDto",
+          "callee": "turns.find",
+          "lineNumber": 276
+        },
+        {
+          "caller": "chatDto",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 276
+        },
+        {
+          "caller": "chatDto",
+          "callee": "[\"hermes\", \"model\"].includes",
+          "lineNumber": 277
+        },
+        {
+          "caller": "chatDto",
+          "callee": "this.jobs.progressOfTask",
+          "lineNumber": 278
+        },
+        {
+          "caller": "chatDto",
+          "callee": "turns.map",
+          "lineNumber": 280
+        },
+        {
+          "caller": "chatDto",
+          "callee": "toRequestDto",
+          "lineNumber": 280
+        },
+        {
+          "caller": "chatDto",
+          "callee": "dtos.at",
+          "lineNumber": 283
+        },
+        {
+          "caller": "chatDto",
+          "callee": "dtos.map",
+          "lineNumber": 284
+        },
+        {
+          "caller": "chatDto",
+          "callee": "turnOf",
+          "lineNumber": 284
+        },
+        {
+          "caller": "owned",
+          "callee": "this.store.find",
+          "lineNumber": 289
+        },
+        {
+          "caller": "assertSession",
+          "callee": "this.store.find",
+          "lineNumber": 301
+        },
+        {
+          "caller": "turnOf",
+          "callee": "askedAt(record).toISOString",
+          "lineNumber": 315
+        },
+        {
+          "caller": "turnOf",
+          "callee": "askedAt",
+          "lineNumber": 315
+        },
+        {
+          "caller": "turnOf",
+          "callee": "record.finishedAt.toISOString",
+          "lineNumber": 316
+        }
+      ],
+      "metrics": {
+        "importCount": 25,
+        "exportCount": 3,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-query-worker.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 45,
+      "nonEmptyLines": 39,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-query-worker.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 36,
+      "classes": [
+        {
+          "name": "RequestQueryWorker",
+          "startLine": 14,
+          "endLine": 39,
+          "methods": [
+            "constructor",
+            "run"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestQueryWorker",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "run",
+          "callee": "runStep",
+          "lineNumber": 21
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 22
+        },
+        {
+          "caller": "run",
+          "callee": "runner.run",
+          "lineNumber": 23
+        },
+        {
+          "caller": "run",
+          "callee": "askedAt",
+          "lineNumber": 24
+        },
+        {
+          "caller": "run",
+          "callee": "[describeRequest(request.prompt, undefined, request.context), \"\", \"Esquema:\", sql.describeSchema()].join",
+          "lineNumber": 25
+        },
+        {
+          "caller": "run",
+          "callee": "describeRequest",
+          "lineNumber": 25
+        },
+        {
+          "caller": "run",
+          "callee": "sql.describeSchema",
+          "lineNumber": 25
+        },
+        {
+          "caller": "run",
+          "callee": "sql.run",
+          "lineNumber": 27
+        },
+        {
+          "caller": "run",
+          "callee": "Math.round",
+          "lineNumber": 29
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 29
+        },
+        {
+          "caller": "run",
+          "callee": "store.recordQueryResult",
+          "lineNumber": 30
+        },
+        {
+          "caller": "run",
+          "callee": "outcome.rows.slice",
+          "lineNumber": 33
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-step-common.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 57,
+      "nonEmptyLines": 51,
+      "functions": [
+        {
+          "name": "failureCode",
+          "startLine": 19,
+          "endLine": 24,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "validInstant",
+          "startLine": 27,
+          "endLine": 30,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "runStep",
+          "startLine": 36,
+          "endLine": 57,
+          "params": [
+            "store",
+            "payload",
+            "signal",
+            "body"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "StepFailure",
+          "startLine": 12,
+          "endLine": 17,
+          "methods": [
+            "constructor"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "StepFailure",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "failureCode",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "validInstant",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "runStep",
+          "line": 36,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 14
+        },
+        {
+          "caller": "validInstant",
+          "callee": "Number.isNaN",
+          "lineNumber": 29
+        },
+        {
+          "caller": "validInstant",
+          "callee": "new Date(value).getTime",
+          "lineNumber": 29
+        },
+        {
+          "caller": "runStep",
+          "callee": "Promise.all",
+          "lineNumber": 42
+        },
+        {
+          "caller": "runStep",
+          "callee": "store.find",
+          "lineNumber": 42
+        },
+        {
+          "caller": "runStep",
+          "callee": "store.steps",
+          "lineNumber": 42
+        },
+        {
+          "caller": "runStep",
+          "callee": "steps.find",
+          "lineNumber": 43
+        },
+        {
+          "caller": "runStep",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 44
+        },
+        {
+          "caller": "runStep",
+          "callee": "isInProgressAgentStatus",
+          "lineNumber": 44
+        },
+        {
+          "caller": "runStep",
+          "callee": "store.markStepRunning",
+          "lineNumber": 45
+        },
+        {
+          "caller": "runStep",
+          "callee": "body",
+          "lineNumber": 49
+        },
+        {
+          "caller": "runStep",
+          "callee": "failureCode",
+          "lineNumber": 52
+        },
+        {
+          "caller": "runStep",
+          "callee": "console.error",
+          "lineNumber": 54
+        },
+        {
+          "caller": "runStep",
+          "callee": "store.failStep",
+          "lineNumber": 55
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-steps.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 84,
+      "functions": [
+        {
+          "name": "finalizeConcurrencyKey",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "requestId"
+          ]
+        },
+        {
+          "name": "parseFallbackCommand",
+          "startLine": 51,
+          "endLine": 54,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "isConversationRoute",
+          "startLine": 75,
+          "endLine": 77,
+          "params": [
+            "route"
+          ]
+        },
+        {
+          "name": "isAgent",
+          "startLine": 94,
+          "endLine": 96,
+          "params": [
+            "agents",
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ENTITY_AGENT",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "ENTITY_EDIT_AGENTS",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "TARGET_EDIT_AGENTS",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "STEP_AGENTS",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "LEGACY_STEP_AGENTS",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "REQUEST_JOBS",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "finalizeConcurrencyKey",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "parseFallbackCommand",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "DISPATCH_ROUTES",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "CONVERSATION_ROUTES",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "isConversationRoute",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "CANDIDATE_KINDS",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "EDIT_TARGET_AGENTS",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "isAgent",
+          "line": 94,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseFallbackCommand",
+          "callee": "/^\\s*fallback\\s*:([\\s\\S]*)$/i.exec(text)?.[1]?.trim",
+          "lineNumber": 52
+        },
+        {
+          "caller": "parseFallbackCommand",
+          "callee": "/^\\s*fallback\\s*:([\\s\\S]*)$/i.exec",
+          "lineNumber": 52
+        },
+        {
+          "caller": "isConversationRoute",
+          "callee": "(CONVERSATION_ROUTES as readonly string[]).includes",
+          "lineNumber": 76
+        },
+        {
+          "caller": "isAgent",
+          "callee": "(agents as readonly string[]).includes",
+          "lineNumber": 95
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 14,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-store.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 373,
+      "nonEmptyLines": 350,
+      "functions": [
+        {
+          "name": "askedAt",
+          "startLine": 91,
+          "endLine": 93,
+          "params": [
+            "request"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "askedAt",
+          "line": 91,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-target-edit-worker.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 231,
+      "nonEmptyLines": 202,
+      "functions": [
+        {
+          "name": "stepFor",
+          "startLine": 13,
+          "endLine": 13,
+          "params": [
+            "ctx",
+            "agent",
+            "target"
+          ]
+        },
+        {
+          "name": "seed",
+          "startLine": 15,
+          "endLine": 19,
+          "params": [
+            "ctx",
+            "type",
+            "data",
+            "name"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "stepFor",
+          "callee": "addStep",
+          "lineNumber": 13
+        },
+        {
+          "caller": "seed",
+          "callee": "Artifact.create",
+          "lineNumber": 16
+        },
+        {
+          "caller": "seed",
+          "callee": "ctx.artifactRepository.save",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-target-edit-worker.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 200,
+      "nonEmptyLines": 190,
+      "functions": [
+        {
+          "name": "rejecting",
+          "startLine": 25,
+          "endLine": 34,
+          "params": [
+            "run"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "RequestTargetEditWorker",
+          "startLine": 41,
+          "endLine": 200,
+          "methods": [
+            "constructor",
+            "run",
+            "food",
+            "sleep",
+            "training",
+            "agentFile",
+            "updatedArtifacts"
+          ],
+          "properties": [
+            "totals"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RequestTargetEditWorker",
+          "line": 41,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "rejecting",
+          "callee": "run",
+          "lineNumber": 27
+        },
+        {
+          "caller": "run",
+          "callee": "runStep",
+          "lineNumber": 59
+        },
+        {
+          "caller": "run",
+          "callee": "askedAt",
+          "lineNumber": 63
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 65
+        },
+        {
+          "caller": "run",
+          "callee": "this.food",
+          "lineNumber": 69
+        },
+        {
+          "caller": "run",
+          "callee": "askTarget",
+          "lineNumber": 69
+        },
+        {
+          "caller": "run",
+          "callee": "this.updatedArtifacts",
+          "lineNumber": 70
+        },
+        {
+          "caller": "run",
+          "callee": "this.sleep",
+          "lineNumber": 73
+        },
+        {
+          "caller": "run",
+          "callee": "askTarget",
+          "lineNumber": 73
+        },
+        {
+          "caller": "run",
+          "callee": "this.updatedArtifacts",
+          "lineNumber": 74
+        },
+        {
+          "caller": "run",
+          "callee": "this.training",
+          "lineNumber": 77
+        },
+        {
+          "caller": "run",
+          "callee": "askTarget",
+          "lineNumber": 77
+        },
+        {
+          "caller": "run",
+          "callee": "this.updatedArtifacts",
+          "lineNumber": 78
+        },
+        {
+          "caller": "run",
+          "callee": "this.agentFile",
+          "lineNumber": 81
+        },
+        {
+          "caller": "run",
+          "callee": "askTarget",
+          "lineNumber": 81
+        },
+        {
+          "caller": "run",
+          "callee": "Math.round",
+          "lineNumber": 84
+        },
+        {
+          "caller": "run",
+          "callee": "performance.now",
+          "lineNumber": 84
+        },
+        {
+          "caller": "run",
+          "callee": "this.deps.batchWriter.commit",
+          "lineNumber": 88
+        },
+        {
+          "caller": "run",
+          "callee": "session.toBatch",
+          "lineNumber": 89
+        },
+        {
+          "caller": "run",
+          "callee": "store.recordStepSuccess",
+          "lineNumber": 91
+        },
+        {
+          "caller": "food",
+          "callee": "this.deps.repositories.artifacts.findById",
+          "lineNumber": 103
+        },
+        {
+          "caller": "food",
+          "callee": "edit.description?.trim",
+          "lineNumber": 106
+        },
+        {
+          "caller": "food",
+          "callee": "this.deps.foodParsing.parseFood",
+          "lineNumber": 109
+        },
+        {
+          "caller": "food",
+          "callee": "this.totals.toFoodItems",
+          "lineNumber": 111
+        },
+        {
+          "caller": "food",
+          "callee": "this.totals.calculate",
+          "lineNumber": 113
+        },
+        {
+          "caller": "food",
+          "callee": "rejecting",
+          "lineNumber": 120
+        },
+        {
+          "caller": "food",
+          "callee": "session.reviseArtifactById",
+          "lineNumber": 120
+        },
+        {
+          "caller": "food",
+          "callee": "existing.withGeneratedData",
+          "lineNumber": 122
+        },
+        {
+          "caller": "food",
+          "callee": "generated.revise",
+          "lineNumber": 123
+        },
+        {
+          "caller": "sleep",
+          "callee": "rejecting",
+          "lineNumber": 132
+        },
+        {
+          "caller": "sleep",
+          "callee": "session.reviseArtifactById",
+          "lineNumber": 132
+        },
+        {
+          "caller": "sleep",
+          "callee": "existing.revise",
+          "lineNumber": 134
+        },
+        {
+          "caller": "training",
+          "callee": "this.deps.repositories.artifacts.findById",
+          "lineNumber": 152
+        },
+        {
+          "caller": "training",
+          "callee": "rejecting",
+          "lineNumber": 155
+        },
+        {
+          "caller": "training",
+          "callee": "(edit.workouts ?? []).map",
+          "lineNumber": 156
+        },
+        {
+          "caller": "training",
+          "callee": "ulid",
+          "lineNumber": 159
+        },
+        {
+          "caller": "training",
+          "callee": "(workout.sets ?? []).map",
+          "lineNumber": 163
+        },
+        {
+          "caller": "training",
+          "callee": "ulid",
+          "lineNumber": 163
+        },
+        {
+          "caller": "training",
+          "callee": "this.deps.artifactBuilder.resolveUpdateData",
+          "lineNumber": 168
+        },
+        {
+          "caller": "training",
+          "callee": "rejecting",
+          "lineNumber": 173
+        },
+        {
+          "caller": "training",
+          "callee": "session.reviseArtifactById",
+          "lineNumber": 173
+        },
+        {
+          "caller": "training",
+          "callee": "current.revise",
+          "lineNumber": 174
+        },
+        {
+          "caller": "agentFile",
+          "callee": "String",
+          "lineNumber": 184
+        },
+        {
+          "caller": "agentFile",
+          "callee": "String",
+          "lineNumber": 185
+        },
+        {
+          "caller": "agentFile",
+          "callee": "edits.find",
+          "lineNumber": 186
+        },
+        {
+          "caller": "agentFile",
+          "callee": "header.test",
+          "lineNumber": 189
+        },
+        {
+          "caller": "agentFile",
+          "callee": "header.test",
+          "lineNumber": 189
+        },
+        {
+          "caller": "agentFile",
+          "callee": "rejecting",
+          "lineNumber": 191
+        },
+        {
+          "caller": "agentFile",
+          "callee": "this.deps.files.write",
+          "lineNumber": 191
+        },
+        {
+          "caller": "updatedArtifacts",
+          "callee": "session.result().updated\n      .filter((item) => item.kind === \"artifact\")\n      .map",
+          "lineNumber": 196
+        },
+        {
+          "caller": "updatedArtifacts",
+          "callee": "session.result().updated\n      .filter",
+          "lineNumber": 196
+        },
+        {
+          "caller": "updatedArtifacts",
+          "callee": "session.result",
+          "lineNumber": 196
+        }
+      ],
+      "metrics": {
+        "importCount": 16,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-target-edit.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 28,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "askTarget",
+          "startLine": 11,
+          "endLine": 28,
+          "params": [
+            "runner",
+            "agent",
+            "schema",
+            "request",
+            "step",
+            "signal"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "askTarget",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "askTarget",
+          "callee": "runner.run",
+          "lineNumber": 21
+        },
+        {
+          "caller": "askTarget",
+          "callee": "describeTargetedEdit",
+          "lineNumber": 23
+        },
+        {
+          "caller": "askTarget",
+          "callee": "value.edits.some",
+          "lineNumber": 25
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-trace.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 280,
+      "nonEmptyLines": 250,
+      "functions": [
+        {
+          "name": "plus",
+          "startLine": 7,
+          "endLine": 7,
+          "params": [
+            "ms"
+          ]
+        },
+        {
+          "name": "request",
+          "startLine": 9,
+          "endLine": 16,
+          "params": [
+            "partial"
+          ]
+        },
+        {
+          "name": "step",
+          "startLine": 19,
+          "endLine": 19,
+          "params": [
+            "seed"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "plus",
+          "callee": "CREATED.getTime",
+          "lineNumber": 7
+        },
+        {
+          "caller": "step",
+          "callee": "stepLabel",
+          "lineNumber": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-trace.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 320,
+      "nonEmptyLines": 297,
+      "functions": [
+        {
+          "name": "clip",
+          "startLine": 51,
+          "endLine": 53,
+          "params": [
+            "text",
+            "max"
+          ]
+        },
+        {
+          "name": "firstLine",
+          "startLine": 55,
+          "endLine": 57,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "formatDuration",
+          "startLine": 60,
+          "endLine": 63,
+          "params": [
+            "ms"
+          ]
+        },
+        {
+          "name": "percent",
+          "startLine": 65,
+          "endLine": 67,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "elapsed",
+          "startLine": 69,
+          "endLine": 72,
+          "params": [
+            "from",
+            "to"
+          ]
+        },
+        {
+          "name": "destinationOf",
+          "startLine": 78,
+          "endLine": 82,
+          "params": [
+            "request",
+            "dispatch"
+          ]
+        },
+        {
+          "name": "verdict",
+          "startLine": 85,
+          "endLine": 93,
+          "params": [
+            "name",
+            "dispatch"
+          ]
+        },
+        {
+          "name": "requestEntry",
+          "startLine": 95,
+          "endLine": 106,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "routingEntry",
+          "startLine": 108,
+          "endLine": 149,
+          "params": [
+            "request",
+            "steps"
+          ]
+        },
+        {
+          "name": "usageFields",
+          "startLine": 151,
+          "endLine": 159,
+          "params": [
+            "usage"
+          ]
+        },
+        {
+          "name": "stepEntry",
+          "startLine": 161,
+          "endLine": 230,
+          "params": [
+            "step",
+            "entities"
+          ]
+        },
+        {
+          "name": "thoughtEntries",
+          "startLine": 236,
+          "endLine": 251,
+          "params": [
+            "step"
+          ]
+        },
+        {
+          "name": "answerEntry",
+          "startLine": 253,
+          "endLine": 282,
+          "params": [
+            "request",
+            "entities",
+            "message"
+          ]
+        },
+        {
+          "name": "toRequestTrace",
+          "startLine": 289,
+          "endLine": 320,
+          "params": [
+            "request",
+            "steps",
+            "entities",
+            "message"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "formatDuration",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "toRequestTrace",
+          "line": 289,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "clip",
+          "callee": "text.slice",
+          "lineNumber": 52
+        },
+        {
+          "caller": "firstLine",
+          "callee": "clip",
+          "lineNumber": 56
+        },
+        {
+          "caller": "firstLine",
+          "callee": "text.trim().split",
+          "lineNumber": 56
+        },
+        {
+          "caller": "firstLine",
+          "callee": "text.trim",
+          "lineNumber": 56
+        },
+        {
+          "caller": "formatDuration",
+          "callee": "Math.round",
+          "lineNumber": 61
+        },
+        {
+          "caller": "formatDuration",
+          "callee": "(ms / 1000).toFixed(1).replace",
+          "lineNumber": 62
+        },
+        {
+          "caller": "formatDuration",
+          "callee": "(ms / 1000).toFixed",
+          "lineNumber": 62
+        },
+        {
+          "caller": "percent",
+          "callee": "Math.round",
+          "lineNumber": 66
+        },
+        {
+          "caller": "elapsed",
+          "callee": "Math.max",
+          "lineNumber": 71
+        },
+        {
+          "caller": "elapsed",
+          "callee": "to.getTime",
+          "lineNumber": 71
+        },
+        {
+          "caller": "elapsed",
+          "callee": "from.getTime",
+          "lineNumber": 71
+        },
+        {
+          "caller": "verdict",
+          "callee": "dispatch.uncertain.includes",
+          "lineNumber": 86
+        },
+        {
+          "caller": "verdict",
+          "callee": "dispatch.unsupported?.includes",
+          "lineNumber": 87
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "fields.push",
+          "lineNumber": 97
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "fields.push",
+          "lineNumber": 98
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "firstLine",
+          "lineNumber": 100
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "askedAt(request).toISOString",
+          "lineNumber": 101
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "askedAt",
+          "lineNumber": 101
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "clip",
+          "lineNumber": 103
+        },
+        {
+          "caller": "requestEntry",
+          "callee": "clip",
+          "lineNumber": 104
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "askedAt(request).toISOString",
+          "lineNumber": 111
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "askedAt",
+          "lineNumber": 111
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "fields.push",
+          "lineNumber": 120
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "fields.push",
+          "lineNumber": 121
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "formatDuration",
+          "lineNumber": 121
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "fields.push",
+          "lineNumber": 122
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "percent",
+          "lineNumber": 122
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "destinationOf",
+          "lineNumber": 123
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "fields.push",
+          "lineNumber": 124
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "fields.push",
+          "lineNumber": 128
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "String",
+          "lineNumber": 128
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "fields.push",
+          "lineNumber": 131
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "Object.entries(dispatch.answers).map",
+          "lineNumber": 133
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "Object.entries",
+          "lineNumber": 133
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "percent",
+          "lineNumber": 134
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "percent",
+          "lineNumber": 134
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "verdict",
+          "lineNumber": 134
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "steps.filter((step) => step.agent !== LEGACY_FALLBACK_AGENT).map",
+          "lineNumber": 135
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "steps.filter",
+          "lineNumber": 135
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "stepLabel",
+          "lineNumber": 135
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "called.join",
+          "lineNumber": 138
+        },
+        {
+          "caller": "routingEntry",
+          "callee": "answers.join",
+          "lineNumber": 146
+        },
+        {
+          "caller": "count",
+          "callee": "value.toLocaleString",
+          "lineNumber": 153
+        },
+        {
+          "caller": "usageFields",
+          "callee": "count",
+          "lineNumber": 155
+        },
+        {
+          "caller": "usageFields",
+          "callee": "count",
+          "lineNumber": 156
+        },
+        {
+          "caller": "usageFields",
+          "callee": "count",
+          "lineNumber": 157
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "entities.filter",
+          "lineNumber": 162
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "elapsed",
+          "lineNumber": 163
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "fields.push",
+          "lineNumber": 169
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "Object.entries",
+          "lineNumber": 170
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "fields.push",
+          "lineNumber": 171
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "formatDuration",
+          "lineNumber": 171
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "fields.push",
+          "lineNumber": 174
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "usageFields",
+          "lineNumber": 174
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "sections.push",
+          "lineNumber": 178
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "clip",
+          "lineNumber": 180
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "JSON.stringify",
+          "lineNumber": 180
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "sections.push",
+          "lineNumber": 184
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "clip",
+          "lineNumber": 184
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "JSON.stringify",
+          "lineNumber": 184
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "sections.push",
+          "lineNumber": 187
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "own.map((entity) => `${ENTITY_LABELS[entity.kind][entity.operation]} · ${entity.summary.name}`).join",
+          "lineNumber": 189
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "own.map",
+          "lineNumber": 189
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "sections.push",
+          "lineNumber": 193
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "clip",
+          "lineNumber": 195
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "JSON.stringify",
+          "lineNumber": 195
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "step.result.rows.slice",
+          "lineNumber": 195
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "clip",
+          "lineNumber": 201
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "own.map((entity) => entity.summary.name).join",
+          "lineNumber": 201
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "own.map",
+          "lineNumber": 201
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "step.startedAt.toISOString",
+          "lineNumber": 206
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "step.startedAt?.toISOString",
+          "lineNumber": 213
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "step.finishedAt?.toISOString",
+          "lineNumber": 214
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "step.input.candidates?.map",
+          "lineNumber": 220
+        },
+        {
+          "caller": "stepEntry",
+          "callee": "own.map",
+          "lineNumber": 226
+        },
+        {
+          "caller": "thoughtEntries",
+          "callee": "(step.thoughts ?? []).map",
+          "lineNumber": 237
+        },
+        {
+          "caller": "thoughtEntries",
+          "callee": "stepLabel",
+          "lineNumber": 238
+        },
+        {
+          "caller": "thoughtEntries",
+          "callee": "fields.push",
+          "lineNumber": 239
+        },
+        {
+          "caller": "thoughtEntries",
+          "callee": "firstLine",
+          "lineNumber": 240
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "isFinalAgentStatus",
+          "lineNumber": 258
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 259
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "entities.flatMap",
+          "lineNumber": 260
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "entity.links.map",
+          "lineNumber": 260
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "String",
+          "lineNumber": 261
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "fields.push",
+          "lineNumber": 262
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "String",
+          "lineNumber": 262
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "fields.push",
+          "lineNumber": 265
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "failedSteps.map((step) => `${step.agent} (${step.errorCode})`).join",
+          "lineNumber": 265
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "failedSteps.map",
+          "lineNumber": 265
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "sections.push",
+          "lineNumber": 268
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "clip",
+          "lineNumber": 268
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "sections.push",
+          "lineNumber": 270
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "firstLine",
+          "lineNumber": 271
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "isCancelledAgentStatus",
+          "lineNumber": 275
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "isInterruptedAgentStatus",
+          "lineNumber": 275
+        },
+        {
+          "caller": "answerEntry",
+          "callee": "request.finishedAt.toISOString",
+          "lineNumber": 277
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "routingEntry",
+          "lineNumber": 295
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "answerEntry",
+          "lineNumber": 296
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "requestEntry",
+          "lineNumber": 298
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "steps.flatMap",
+          "lineNumber": 300
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "stepEntry",
+          "lineNumber": 300
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "thoughtEntries",
+          "lineNumber": 300
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "elapsed",
+          "lineNumber": 303
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "askedAt",
+          "lineNumber": 303
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "fields.push",
+          "lineNumber": 305
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "fields.push",
+          "lineNumber": 306
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "String",
+          "lineNumber": 306
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "fields.push",
+          "lineNumber": 307
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "String",
+          "lineNumber": 307
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "fields.push",
+          "lineNumber": 308
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "usageFields",
+          "lineNumber": 308
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "steps.reduce",
+          "lineNumber": 308
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "isSuccessAgentStatus",
+          "lineNumber": 314
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "isFinalAgentStatus",
+          "lineNumber": 314
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "askedAt(request).toISOString",
+          "lineNumber": 315
+        },
+        {
+          "caller": "toRequestTrace",
+          "callee": "askedAt",
+          "lineNumber": 315
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 2,
+        "functionCount": 14,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/api/src/api-core/requests/request-view.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 87,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "messageOf",
+          "startLine": 16,
+          "endLine": 24,
+          "params": [
+            "request"
+          ]
+        },
+        {
+          "name": "traceSteps",
+          "startLine": 27,
+          "endLine": 33,
+          "params": [
+            "trace",
+            "route"
+          ]
+        },
+        {
+          "name": "toRequestDto",
+          "startLine": 39,
+          "endLine": 87,
+          "params": [
+            "request",
+            "steps",
+            "entities",
+            "options"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "toRequestDto",
+          "line": 39,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "messageOf",
+          "callee": "request.failedSteps\n      .map((step) => uiConfig.failure.replace(\"{{label}}\", stepLabel(step.agent).toLowerCase()))\n      .join",
+          "lineNumber": 19
+        },
+        {
+          "caller": "messageOf",
+          "callee": "request.failedSteps\n      .map",
+          "lineNumber": 19
+        },
+        {
+          "caller": "messageOf",
+          "callee": "uiConfig.failure.replace",
+          "lineNumber": 20
+        },
+        {
+          "caller": "messageOf",
+          "callee": "stepLabel(step.agent).toLowerCase",
+          "lineNumber": 20
+        },
+        {
+          "caller": "messageOf",
+          "callee": "stepLabel",
+          "lineNumber": 20
+        },
+        {
+          "caller": "traceSteps",
+          "callee": "(trace?.entries ?? [])\n    .filter((entry) => entry.kind === \"thought\" || entry.kind === \"tool\" || entry.kind === \"agent\")\n    .map",
+          "lineNumber": 28
+        },
+        {
+          "caller": "traceSteps",
+          "callee": "(trace?.entries ?? [])\n    .filter",
+          "lineNumber": 28
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "messageOf",
+          "lineNumber": 45
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "isOpenAgentStatus",
+          "lineNumber": 46
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "toRequestTrace",
+          "lineNumber": 48
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "traceSteps",
+          "lineNumber": 51
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "steps.map",
+          "lineNumber": 52
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "stepDtos.filter((step) => step.status === \"running\").at",
+          "lineNumber": 57
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "stepDtos.filter",
+          "lineNumber": 57
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "isChatKind",
+          "lineNumber": 68
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "request.createdAt.toISOString",
+          "lineNumber": 69
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "request.updatedAt.toISOString",
+          "lineNumber": 70
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "entities.map",
+          "lineNumber": 73
+        },
+        {
+          "caller": "toRequestDto",
+          "callee": "entity.links\n        .map",
+          "lineNumber": 77
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 1,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    }
+  ]
+}

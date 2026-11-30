@@ -1,0 +1,235 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 1,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 1,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/Dockerfile",
+      "language": "dockerfile",
+      "fileCategory": "infra",
+      "totalLines": 79,
+      "nonEmptyLines": 70,
+      "services": [
+        {
+          "name": "base",
+          "image": "node:24-bookworm-slim",
+          "ports": [],
+          "startLine": 20,
+          "endLine": 27
+        },
+        {
+          "name": "pruner",
+          "image": "base",
+          "ports": [],
+          "startLine": 28,
+          "endLine": 33
+        },
+        {
+          "name": "deps",
+          "image": "base",
+          "ports": [],
+          "startLine": 34,
+          "endLine": 39
+        },
+        {
+          "name": "builder",
+          "image": "base",
+          "ports": [],
+          "startLine": 40,
+          "endLine": 63
+        },
+        {
+          "name": "runner",
+          "image": "base",
+          "ports": [
+            3000
+          ],
+          "startLine": 64,
+          "endLine": 80
+        }
+      ],
+      "steps": [
+        {
+          "name": "FROM node:24-bookworm-slim AS base",
+          "startLine": 20,
+          "endLine": 20
+        },
+        {
+          "name": "ENV PNPM_HOME=\"/pnpm\"",
+          "startLine": 21,
+          "endLine": 21
+        },
+        {
+          "name": "ENV PATH=\"/pnpm:$PATH\"",
+          "startLine": 22,
+          "endLine": 22
+        },
+        {
+          "name": "ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0",
+          "startLine": 23,
+          "endLine": 23
+        },
+        {
+          "name": "RUN corepack enable",
+          "startLine": 24,
+          "endLine": 24
+        },
+        {
+          "name": "WORKDIR /app",
+          "startLine": 25,
+          "endLine": 25
+        },
+        {
+          "name": "FROM base AS pruner",
+          "startLine": 28,
+          "endLine": 28
+        },
+        {
+          "name": "RUN npm install --global turbo@^2.5.0",
+          "startLine": 29,
+          "endLine": 29
+        },
+        {
+          "name": "COPY . .",
+          "startLine": 30,
+          "endLine": 30
+        },
+        {
+          "name": "RUN turbo prune @repo/web --docker",
+          "startLine": 31,
+          "endLine": 31
+        },
+        {
+          "name": "FROM base AS deps",
+          "startLine": 34,
+          "endLine": 34
+        },
+        {
+          "name": "COPY --from=pruner /app/out/json/ ./",
+          "startLine": 35,
+          "endLine": 35
+        },
+        {
+          "name": "RUN --mount=type=cache,id=pnpm,target=/pnpm/store \\",
+          "startLine": 36,
+          "endLine": 36
+        },
+        {
+          "name": "FROM base AS builder",
+          "startLine": 40,
+          "endLine": 40
+        },
+        {
+          "name": "ENV NEXT_TELEMETRY_DISABLED=1",
+          "startLine": 41,
+          "endLine": 41
+        },
+        {
+          "name": "COPY --from=deps /app/ ./",
+          "startLine": 42,
+          "endLine": 42
+        },
+        {
+          "name": "COPY --from=pruner /app/out/full/ ./",
+          "startLine": 43,
+          "endLine": 43
+        },
+        {
+          "name": "COPY --from=pruner /app/tsconfig.base.json ./",
+          "startLine": 50,
+          "endLine": 50
+        },
+        {
+          "name": "COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword",
+          "startLine": 51,
+          "endLine": 51
+        },
+        {
+          "name": "COPY --from=pruner /app/.env.example ./.env.example",
+          "startLine": 52,
+          "endLine": 52
+        },
+        {
+          "name": "ARG OP_ENVIRONMENT_ID",
+          "startLine": 53,
+          "endLine": 53
+        },
+        {
+          "name": "RUN --mount=type=secret,id=onepassword-token,target=/run/secrets",
+          "startLine": 57,
+          "endLine": 57
+        },
+        {
+          "name": "FROM base AS runner",
+          "startLine": 64,
+          "endLine": 64
+        },
+        {
+          "name": "ENV NODE_ENV=production",
+          "startLine": 65,
+          "endLine": 65
+        },
+        {
+          "name": "ENV NEXT_TELEMETRY_DISABLED=1",
+          "startLine": 66,
+          "endLine": 66
+        },
+        {
+          "name": "COPY --from=builder /app/apps/web/.next/standalone ./",
+          "startLine": 71,
+          "endLine": 71
+        },
+        {
+          "name": "COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/s",
+          "startLine": 72,
+          "endLine": 72
+        },
+        {
+          "name": "ENV HOSTNAME=0.0.0.0",
+          "startLine": 75,
+          "endLine": 75
+        },
+        {
+          "name": "ENV PORT=3000",
+          "startLine": 76,
+          "endLine": 76
+        },
+        {
+          "name": "EXPOSE 3000",
+          "startLine": 77,
+          "endLine": 77
+        },
+        {
+          "name": "USER node",
+          "startLine": 78,
+          "endLine": 78
+        },
+        {
+          "name": "CMD [\"node\", \"apps/web/server.js\"]",
+          "startLine": 79,
+          "endLine": 79
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "serviceCount": 5,
+        "stepCount": 32
+      }
+    }
+  ]
+}

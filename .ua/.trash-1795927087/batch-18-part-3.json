@@ -1,0 +1,213 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/web/src/lib/api/agent-files.ts",
+      "type": "file",
+      "name": "agent-files.ts",
+      "summary": "Cliente HTTP dos arquivos do agente (skills e agentes do Hermes, ADR 0005): lista arquivos, lê o texto, consulta backups, restaura versões e pede edição ao Hermes, convertendo 404 em `HermesOffError`.",
+      "tags": ["api-client", "hermes", "arquivos-agente", "backup", "http"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/api/agent-files.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/artifacts.test.ts",
+      "type": "file",
+      "name": "artifacts.test.ts",
+      "summary": "Testes do cliente de artefatos contra a fake API: cobre listagem com filtros, leitura, criação com chave de idempotência, edição e exclusão.",
+      "tags": ["teste", "artefatos", "vitest", "fake-api"],
+      "complexity": "complex",
+      "filePath": "apps/web/src/lib/api/artifacts.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/artifacts.ts",
+      "type": "file",
+      "name": "artifacts.ts",
+      "summary": "Cliente CRUD de artefatos do web: monta query string a partir dos filtros, cria com chave de idempotência e declara em `artifactsRoutes` a rota de cada função para o teste de cobertura.",
+      "tags": ["api-client", "artefatos", "crud", "idempotencia"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/api/artifacts.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/client-request.ts",
+      "type": "file",
+      "name": "client-request.ts",
+      "summary": "Núcleo das requisições do web: `apiRequest` chama `authedFetch`, serializa o corpo, monta a query e traduz falhas HTTP em `ApiRequestError` com um `kind` estável para a interface.",
+      "tags": ["api-client", "http", "erro", "infraestrutura", "idempotencia"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/api/client-request.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/places.ts",
+      "type": "file",
+      "name": "places.ts",
+      "summary": "Cliente mínimo de busca de lugares: uma única chamada de `searchPlaces` com termo e limite, declarada em `placesRoutes`.",
+      "tags": ["api-client", "lugares", "busca", "http"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/api/places.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/projects.test.ts",
+      "type": "file",
+      "name": "projects.test.ts",
+      "summary": "Testes do cliente de projetos com a fake API, verificando listagem e criação contra as rotas declaradas.",
+      "tags": ["teste", "projetos", "vitest", "fake-api"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/api/projects.test.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/projects.ts",
+      "type": "file",
+      "name": "projects.ts",
+      "summary": "Cliente de projetos: lista os projetos existentes e cria um novo pelo nome, expondo as rotas em `projectsRoutes`.",
+      "tags": ["api-client", "projetos", "http", "crud"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/api/projects.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/recurrences.ts",
+      "type": "file",
+      "name": "recurrences.ts",
+      "summary": "Cliente CRUD de recorrências: lista, lê, cria com idempotência, edita e remove recorrências, com a rota de cada função declarada em `recurrencesRoutes`.",
+      "tags": ["api-client", "recorrencias", "crud", "idempotencia"],
+      "complexity": "simple",
+      "filePath": "apps/web/src/lib/api/recurrences.ts"
+    },
+    {
+      "id": "file:apps/web/src/lib/api/route-coverage.test.ts",
+      "type": "file",
+      "name": "route-coverage.test.ts",
+      "summary": "Teste de contrato entre cliente e API: lê o catálogo OpenAPI do `apps/api` como texto e confere, nos dois sentidos, que toda rota documentada tem função no web e que cada função declarada realmente chama a rota indicada.",
+      "tags": ["teste", "contrato", "cobertura", "openapi", "vitest"],
+      "complexity": "moderate",
+      "filePath": "apps/web/src/lib/api/route-coverage.test.ts"
+    },
+    {
+      "id": "function:apps/web/src/lib/api/artifacts.ts:listArtifacts",
+      "type": "function",
+      "name": "listArtifacts",
+      "summary": "Lista artefatos aplicando os filtros informados como query string e devolve o array de artefatos da resposta.",
+      "tags": ["api-client", "listagem", "artefatos", "exportado"],
+      "complexity": "simple",
+      "lineRange": [29, 40]
+    },
+    {
+      "id": "function:apps/web/src/lib/api/artifacts.ts:createArtifact",
+      "type": "function",
+      "name": "createArtifact",
+      "summary": "Cria um artefato com corpo e chave de idempotência, garantindo que um reenvio do mesmo pedido não gere duplicata.",
+      "tags": ["api-client", "criacao", "artefatos", "idempotencia", "exportado"],
+      "complexity": "simple",
+      "lineRange": [47, 56]
+    },
+    {
+      "id": "class:apps/web/src/lib/api/client-request.ts:ApiRequestError",
+      "type": "class",
+      "name": "ApiRequestError",
+      "summary": "Erro próprio do cliente HTTP: carrega `kind` (não encontrado, proibido, conflito, falha), status, método e caminho, permitindo que componentes decidam o tratamento sem inspecionar strings.",
+      "tags": ["erro", "http", "api-client", "exportado"],
+      "complexity": "simple",
+      "lineRange": [19, 29]
+    },
+    {
+      "id": "function:apps/web/src/lib/api/client-request.ts:buildQuery",
+      "type": "function",
+      "name": "buildQuery",
+      "summary": "Serializa um objeto de filtros em query string, ignorando valores nulos, juntando arrays por vírgula e escapando os valores.",
+      "tags": ["utility", "query-string", "api-client", "exportado"],
+      "complexity": "simple",
+      "lineRange": [46, 54]
+    },
+    {
+      "id": "function:apps/web/src/lib/api/client-request.ts:failureKind",
+      "type": "function",
+      "name": "failureKind",
+      "summary": "Classifica uma falha a partir do status HTTP e do método, distinguindo não encontrado, proibido, conflito, validação e falha genérica para o resto da interface.",
+      "tags": ["erro", "classificacao", "http", "interno"],
+      "complexity": "moderate",
+      "lineRange": [63, 82]
+    },
+    {
+      "id": "function:apps/web/src/lib/api/client-request.ts:apiRequest",
+      "type": "function",
+      "name": "apiRequest",
+      "summary": "Executa a requisição autenticada: monta a URL com query, envia o corpo em JSON e devolve o corpo tipado ou lança `ApiRequestError` traduzido.",
+      "tags": ["api-client", "http", "requisicao", "exportado"],
+      "complexity": "moderate",
+      "lineRange": [84, 99]
+    },
+    {
+      "id": "function:apps/web/src/lib/api/recurrences.ts:createRecurrence",
+      "type": "function",
+      "name": "createRecurrence",
+      "summary": "Cria uma recorrência com corpo e chave de idempotência, devolvendo o registro criado pela API.",
+      "tags": ["api-client", "criacao", "recorrencia", "idempotencia", "exportado"],
+      "complexity": "simple",
+      "lineRange": [25, 34]
+    },
+    {
+      "id": "function:apps/web/src/lib/api/route-coverage.test.ts:casesOf",
+      "type": "function",
+      "name": "casesOf",
+      "summary": "Gera a tabela de casos por área do cliente, pareando cada rota declarada com a função que deveria chamá-la no teste de cobertura.",
+      "tags": ["teste", "helper", "cobertura", "tabela"],
+      "complexity": "simple",
+      "lineRange": [114, 124]
+    }
+  ],
+  "edges": [
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "function:apps/web/src/lib/api/artifacts.ts:listArtifacts", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "function:apps/web/src/lib/api/artifacts.ts:listArtifacts", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "function:apps/web/src/lib/api/artifacts.ts:createArtifact", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "function:apps/web/src/lib/api/artifacts.ts:createArtifact", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "class:apps/web/src/lib/api/client-request.ts:ApiRequestError", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "class:apps/web/src/lib/api/client-request.ts:ApiRequestError", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "function:apps/web/src/lib/api/client-request.ts:buildQuery", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "function:apps/web/src/lib/api/client-request.ts:buildQuery", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "function:apps/web/src/lib/api/client-request.ts:failureKind", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "function:apps/web/src/lib/api/client-request.ts:apiRequest", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "function:apps/web/src/lib/api/client-request.ts:apiRequest", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/recurrences.ts", "target": "function:apps/web/src/lib/api/recurrences.ts:createRecurrence", "type": "contains", "weight": 1.0, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/recurrences.ts", "target": "function:apps/web/src/lib/api/recurrences.ts:createRecurrence", "type": "exports", "weight": 0.8, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "function:apps/web/src/lib/api/route-coverage.test.ts:casesOf", "type": "contains", "weight": 1.0, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/api/agent-files.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/agent-files.ts", "target": "file:apps/web/src/lib/api/requests.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.test.ts", "target": "file:apps/web/src/lib/api/artifacts.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.test.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.test.ts", "target": "file:apps/web/src/test/fake-api/artifacts.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.test.ts", "target": "file:apps/web/src/test/fake-api/tasks.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "file:apps/web/src/lib/api/authed-fetch.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/places.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.test.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.test.ts", "target": "file:apps/web/src/lib/api/projects.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.test.ts", "target": "file:apps/web/src/test/fake-api/index.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.test.ts", "target": "file:apps/web/src/test/fake-api/projects.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/recurrences.ts", "target": "file:apps/web/src/lib/api/client-request.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/agent-files.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/artifacts.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/places.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/projects.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/recurrences.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/requests.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/tasks.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/route-coverage.test.ts", "target": "file:apps/web/src/lib/api/transcription.ts", "type": "imports", "weight": 0.7, "direction": "forward" },
+
+    { "source": "function:apps/web/src/lib/api/artifacts.ts:listArtifacts", "target": "function:apps/web/src/lib/api/client-request.ts:apiRequest", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/api/artifacts.ts:createArtifact", "target": "function:apps/web/src/lib/api/client-request.ts:apiRequest", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/api/recurrences.ts:createRecurrence", "target": "function:apps/web/src/lib/api/client-request.ts:apiRequest", "type": "calls", "weight": 0.8, "direction": "forward" },
+    { "source": "function:apps/web/src/lib/api/client-request.ts:apiRequest", "target": "function:apps/web/src/lib/api/client-request.ts:buildQuery", "type": "calls", "weight": 0.8, "direction": "forward" },
+
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "file:apps/web/src/lib/api/artifacts.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "file:apps/web/src/lib/api/artifacts.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.ts", "target": "file:apps/web/src/lib/api/projects.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/client-request.ts", "target": "file:apps/web/src/lib/api/projects.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/agent-files.ts", "target": "file:apps/web/src/lib/api/route-coverage.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/artifacts.ts", "target": "file:apps/web/src/lib/api/route-coverage.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/places.ts", "target": "file:apps/web/src/lib/api/route-coverage.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/projects.ts", "target": "file:apps/web/src/lib/api/route-coverage.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" },
+    { "source": "file:apps/web/src/lib/api/recurrences.ts", "target": "file:apps/web/src/lib/api/route-coverage.test.ts", "type": "tested_by", "weight": 0.5, "direction": "forward" }
+  ]
+}

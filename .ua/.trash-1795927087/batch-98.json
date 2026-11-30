@@ -1,0 +1,79 @@
+{
+  "nodes": [
+    {
+      "id": "document:apps/transcriber/README.md",
+      "type": "document",
+      "name": "README do serviço de transcrição",
+      "summary": "Documenta o serviço local de transcrição que roda na máquina da casa, busca pedidos de transcrição de YouTube na API e entrega o resultado usando yt-dlp, whisper.cpp e pyannote. Reúne ainda o passo a passo de instalação (Vulkan, modelo comprimido, separação de falantes, chave de dispositivo no 1Password), logs, configuração e desenvolvimento.",
+      "tags": ["documentation", "transcricao", "systemd", "instalacao", "whisper"],
+      "complexity": "moderate",
+      "filePath": "apps/transcriber/README.md"
+    },
+    {
+      "id": "config:apps/transcriber/biome.json",
+      "type": "config",
+      "name": "biome.json do transcriber",
+      "summary": "Configuração mínima do Biome para o pacote, apontando o schema da versão 2.5.13 e herdando as regras do arquivo raiz do monorepo via `extends: \"//\"`.",
+      "tags": ["configuration", "lint", "biome", "formatacao"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/biome.json"
+    },
+    {
+      "id": "config:apps/transcriber/package.json",
+      "type": "config",
+      "name": "package.json do @repo/transcriber",
+      "summary": "Declara o pacote `@repo/transcriber` com os scripts `serve` (tsx em src/main.ts), `build`, `start`, `lint` e `typecheck`; depende apenas de `@repo/contracts` no workspace e usa Node, tsx e TypeScript em dev.",
+      "tags": ["configuration", "package-manifest", "scripts", "workspace", "typescript"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/package.json"
+    },
+    {
+      "id": "config:apps/transcriber/tsconfig.build.json",
+      "type": "config",
+      "name": "tsconfig.build.json do transcriber",
+      "summary": "Configuração de compilação do pacote: estende o `tsconfig.json` local e exclui arquivos de teste da saída gerada por `tsc` no build.",
+      "tags": ["configuration", "typescript", "build", "compilacao"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/tsconfig.build.json"
+    },
+    {
+      "id": "config:apps/transcriber/tsconfig.json",
+      "type": "config",
+      "name": "tsconfig.json do transcriber",
+      "summary": "Configuração TypeScript base do serviço de transcrição, estendendo o preset do monorepo e definindo `include`/`exclude` para o código-fonte e o typecheck sem emissão.",
+      "tags": ["configuration", "typescript", "typecheck", "compilacao"],
+      "complexity": "simple",
+      "filePath": "apps/transcriber/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:apps/transcriber/package.json",
+      "target": "config:apps/transcriber/tsconfig.build.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/transcriber/package.json",
+      "target": "file:apps/transcriber/src/main.ts",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/transcriber/tsconfig.build.json",
+      "target": "config:apps/transcriber/tsconfig.json",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "document:apps/transcriber/README.md",
+      "target": "file:apps/transcriber/src/main.ts",
+      "type": "documents",
+      "weight": 0.5,
+      "direction": "forward"
+    }
+  ]
+}

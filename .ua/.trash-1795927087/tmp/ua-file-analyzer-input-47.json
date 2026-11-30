@@ -1,0 +1,169 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "packages/timeline/src/agenda-day.ts",
+      "language": "typescript",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/agenda-page.test.ts",
+      "language": "typescript",
+      "sizeLines": 48,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/agenda-page.ts",
+      "language": "typescript",
+      "sizeLines": 32,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/date-window.test.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/date-window.ts",
+      "language": "typescript",
+      "sizeLines": 34,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/format-date.ts",
+      "language": "typescript",
+      "sizeLines": 155,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/group-tasks-by-day.test.ts",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/group-tasks-by-day.ts",
+      "language": "typescript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/month.test.ts",
+      "language": "typescript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/month.ts",
+      "language": "typescript",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/recurrence.test.ts",
+      "language": "typescript",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/recurrence.ts",
+      "language": "typescript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/task-days.test.ts",
+      "language": "typescript",
+      "sizeLines": 32,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/task-days.ts",
+      "language": "typescript",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/task-metrics.test.ts",
+      "language": "typescript",
+      "sizeLines": 105,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/task-metrics.ts",
+      "language": "typescript",
+      "sizeLines": 95,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/week.test.ts",
+      "language": "typescript",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "packages/timeline/src/week.ts",
+      "language": "typescript",
+      "sizeLines": 26,
+      "fileCategory": "code"
+    }
+  ],
+  "batchImportData": {
+    "packages/timeline/src/agenda-day.ts": [],
+    "packages/timeline/src/agenda-page.test.ts": [
+      "packages/timeline/src/agenda-day.ts",
+      "packages/timeline/src/agenda-page.ts"
+    ],
+    "packages/timeline/src/agenda-page.ts": [],
+    "packages/timeline/src/date-window.test.ts": [
+      "packages/timeline/src/date-window.ts"
+    ],
+    "packages/timeline/src/date-window.ts": [
+      "packages/timeline/src/format-date.ts"
+    ],
+    "packages/timeline/src/format-date.ts": [],
+    "packages/timeline/src/group-tasks-by-day.test.ts": [
+      "packages/timeline/src/agenda-day.ts",
+      "packages/timeline/src/group-tasks-by-day.ts"
+    ],
+    "packages/timeline/src/group-tasks-by-day.ts": [
+      "packages/timeline/src/agenda-day.ts",
+      "packages/timeline/src/task-days.ts"
+    ],
+    "packages/timeline/src/month.test.ts": [
+      "packages/timeline/src/month.ts"
+    ],
+    "packages/timeline/src/month.ts": [
+      "packages/timeline/src/format-date.ts",
+      "packages/timeline/src/week.ts"
+    ],
+    "packages/timeline/src/recurrence.test.ts": [
+      "packages/timeline/src/recurrence.ts"
+    ],
+    "packages/timeline/src/recurrence.ts": [
+      "packages/timeline/src/format-date.ts",
+      "packages/timeline/src/week.ts"
+    ],
+    "packages/timeline/src/task-days.test.ts": [
+      "packages/timeline/src/task-days.ts"
+    ],
+    "packages/timeline/src/task-days.ts": [
+      "packages/timeline/src/format-date.ts"
+    ],
+    "packages/timeline/src/task-metrics.test.ts": [
+      "packages/timeline/src/agenda-day.ts",
+      "packages/timeline/src/task-metrics.ts"
+    ],
+    "packages/timeline/src/task-metrics.ts": [
+      "packages/timeline/src/agenda-day.ts"
+    ],
+    "packages/timeline/src/week.test.ts": [
+      "packages/timeline/src/week.ts"
+    ],
+    "packages/timeline/src/week.ts": [
+      "packages/timeline/src/format-date.ts"
+    ]
+  }
+}

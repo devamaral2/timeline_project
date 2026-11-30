@@ -1,0 +1,2888 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 30,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 30,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 30,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "apps/web/src/components/task-detail/TaskAddVideo.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 99,
+      "nonEmptyLines": 81,
+      "functions": [
+        {
+          "name": "posts",
+          "startLine": 14,
+          "endLine": 14,
+          "params": []
+        },
+        {
+          "name": "open",
+          "startLine": 22,
+          "endLine": 25,
+          "params": []
+        },
+        {
+          "name": "submit",
+          "startLine": 27,
+          "endLine": 30,
+          "params": [
+            "link"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "posts",
+          "callee": "api.calls.filter",
+          "lineNumber": 14
+        },
+        {
+          "caller": "open",
+          "callee": "fireEvent.click",
+          "lineNumber": 23
+        },
+        {
+          "caller": "open",
+          "callee": "screen.getByRole",
+          "lineNumber": 23
+        },
+        {
+          "caller": "open",
+          "callee": "screen.getByRole",
+          "lineNumber": 24
+        },
+        {
+          "caller": "submit",
+          "callee": "fireEvent.change",
+          "lineNumber": 28
+        },
+        {
+          "caller": "submit",
+          "callee": "open",
+          "lineNumber": 28
+        },
+        {
+          "caller": "submit",
+          "callee": "fireEvent.click",
+          "lineNumber": 29
+        },
+        {
+          "caller": "submit",
+          "callee": "screen.getByRole",
+          "lineNumber": 29
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskCreateRoute.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 209,
+      "nonEmptyLines": 167,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 27,
+          "endLine": 30,
+          "params": []
+        },
+        {
+          "name": "renderRoute",
+          "startLine": 32,
+          "endLine": 34,
+          "params": []
+        },
+        {
+          "name": "posts",
+          "startLine": 36,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "created",
+          "startLine": 40,
+          "endLine": 42,
+          "params": []
+        },
+        {
+          "name": "field",
+          "startLine": 45,
+          "endLine": 47,
+          "params": [
+            "label"
+          ]
+        },
+        {
+          "name": "type",
+          "startLine": 49,
+          "endLine": 51,
+          "params": [
+            "label",
+            "value"
+          ]
+        },
+        {
+          "name": "save",
+          "startLine": 53,
+          "endLine": 55,
+          "params": []
+        },
+        {
+          "name": "setHistoryLength",
+          "startLine": 58,
+          "endLine": 60,
+          "params": [
+            "length"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 28
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 29
+        },
+        {
+          "caller": "renderRoute",
+          "callee": "render",
+          "lineNumber": 33
+        },
+        {
+          "caller": "posts",
+          "callee": "api.calls.filter",
+          "lineNumber": 37
+        },
+        {
+          "caller": "created",
+          "callee": "api.store.table<TaskDto>(\"tasks\").values",
+          "lineNumber": 41
+        },
+        {
+          "caller": "created",
+          "callee": "api.store.table",
+          "lineNumber": 41
+        },
+        {
+          "caller": "field",
+          "callee": "getField",
+          "lineNumber": 46
+        },
+        {
+          "caller": "type",
+          "callee": "setField",
+          "lineNumber": 50
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 54
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 54
+        },
+        {
+          "caller": "setHistoryLength",
+          "callee": "Object.defineProperty",
+          "lineNumber": 59
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditArtifacts.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 410,
+      "nonEmptyLines": 345,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 46,
+          "endLine": 49,
+          "params": [
+            "task",
+            "artifacts"
+          ]
+        },
+        {
+          "name": "renderRoute",
+          "startLine": 51,
+          "endLine": 53,
+          "params": []
+        },
+        {
+          "name": "patches",
+          "startLine": 55,
+          "endLine": 57,
+          "params": []
+        },
+        {
+          "name": "save",
+          "startLine": 59,
+          "endLine": 61,
+          "params": []
+        },
+        {
+          "name": "loaded",
+          "startLine": 63,
+          "endLine": 65,
+          "params": []
+        },
+        {
+          "name": "search",
+          "startLine": 75,
+          "endLine": 78,
+          "params": [
+            "label",
+            "text"
+          ]
+        },
+        {
+          "name": "linked",
+          "startLine": 80,
+          "endLine": 82,
+          "params": []
+        },
+        {
+          "name": "linkedNames",
+          "startLine": 85,
+          "endLine": 89,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 47
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 48
+        },
+        {
+          "caller": "renderRoute",
+          "callee": "render",
+          "lineNumber": 52
+        },
+        {
+          "caller": "patches",
+          "callee": "api.calls.filter",
+          "lineNumber": 56
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 60
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 60
+        },
+        {
+          "caller": "loaded",
+          "callee": "screen.findByRole",
+          "lineNumber": 64
+        },
+        {
+          "caller": "search",
+          "callee": "screen.queryByRole",
+          "lineNumber": 76
+        },
+        {
+          "caller": "search",
+          "callee": "fireEvent.click",
+          "lineNumber": 76
+        },
+        {
+          "caller": "search",
+          "callee": "screen.getByRole",
+          "lineNumber": 76
+        },
+        {
+          "caller": "search",
+          "callee": "fireEvent.change",
+          "lineNumber": 77
+        },
+        {
+          "caller": "search",
+          "callee": "screen.getByRole",
+          "lineNumber": 77
+        },
+        {
+          "caller": "linked",
+          "callee": "screen.getByRole",
+          "lineNumber": 81
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "within(linked())\n    .getAllByRole(\"button\", { name: /^Remover artefato/ })\n    .map",
+          "lineNumber": 86
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "within(linked())\n    .getAllByRole",
+          "lineNumber": 86
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "within",
+          "lineNumber": 86
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "linked",
+          "lineNumber": 86
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "(button.getAttribute(\"aria-label\") ?? \"\").replace(/^Remover artefato “/, \"\").replace",
+          "lineNumber": 88
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "(button.getAttribute(\"aria-label\") ?? \"\").replace",
+          "lineNumber": 88
+        },
+        {
+          "caller": "linkedNames",
+          "callee": "button.getAttribute",
+          "lineNumber": 88
+        },
+        {
+          "caller": "queries",
+          "callee": "api.calls.filter((call) => call.pathname === \"/api/artifacts\").map",
+          "lineNumber": 266
+        },
+        {
+          "caller": "queries",
+          "callee": "api.calls.filter",
+          "lineNumber": 266
+        },
+        {
+          "caller": "queries",
+          "callee": "api.calls.filter((call) => call.pathname === \"/api/artifacts\").map",
+          "lineNumber": 341
+        },
+        {
+          "caller": "queries",
+          "callee": "api.calls.filter",
+          "lineNumber": 341
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditHierarchy.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 474,
+      "nonEmptyLines": 391,
+      "functions": [
+        {
+          "name": "parent",
+          "startLine": 24,
+          "endLine": 35,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "other",
+          "startLine": 38,
+          "endLine": 40,
+          "params": [
+            "id",
+            "name",
+            "overrides"
+          ]
+        },
+        {
+          "name": "install",
+          "startLine": 56,
+          "endLine": 59,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "renderRoute",
+          "startLine": 61,
+          "endLine": 63,
+          "params": []
+        },
+        {
+          "name": "patches",
+          "startLine": 65,
+          "endLine": 67,
+          "params": []
+        },
+        {
+          "name": "save",
+          "startLine": 69,
+          "endLine": 71,
+          "params": []
+        },
+        {
+          "name": "loaded",
+          "startLine": 73,
+          "endLine": 75,
+          "params": []
+        },
+        {
+          "name": "readTask",
+          "startLine": 77,
+          "endLine": 79,
+          "params": [
+            "id"
+          ]
+        },
+        {
+          "name": "openPicker",
+          "startLine": 91,
+          "endLine": 93,
+          "params": [
+            "label"
+          ]
+        },
+        {
+          "name": "search",
+          "startLine": 96,
+          "endLine": 99,
+          "params": [
+            "label",
+            "text"
+          ]
+        },
+        {
+          "name": "choose",
+          "startLine": 101,
+          "endLine": 103,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "parentSection",
+          "startLine": 105,
+          "endLine": 107,
+          "params": []
+        },
+        {
+          "name": "subtasksSection",
+          "startLine": 109,
+          "endLine": 111,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parent",
+          "callee": "taskFixture",
+          "lineNumber": 25
+        },
+        {
+          "caller": "other",
+          "callee": "taskFixture",
+          "lineNumber": 39
+        },
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 57
+        },
+        {
+          "caller": "install",
+          "callee": "requestsArea",
+          "lineNumber": 57
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 58
+        },
+        {
+          "caller": "renderRoute",
+          "callee": "render",
+          "lineNumber": 62
+        },
+        {
+          "caller": "patches",
+          "callee": "api.calls.filter",
+          "lineNumber": 66
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 70
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 70
+        },
+        {
+          "caller": "loaded",
+          "callee": "screen.findByRole",
+          "lineNumber": 74
+        },
+        {
+          "caller": "readTask",
+          "callee": "api.authedFetch",
+          "lineNumber": 78
+        },
+        {
+          "caller": "openPicker",
+          "callee": "fireEvent.click",
+          "lineNumber": 92
+        },
+        {
+          "caller": "openPicker",
+          "callee": "screen.getByRole",
+          "lineNumber": 92
+        },
+        {
+          "caller": "search",
+          "callee": "openPicker",
+          "lineNumber": 97
+        },
+        {
+          "caller": "search",
+          "callee": "fireEvent.change",
+          "lineNumber": 98
+        },
+        {
+          "caller": "search",
+          "callee": "screen.getByRole",
+          "lineNumber": 98
+        },
+        {
+          "caller": "choose",
+          "callee": "fireEvent.click",
+          "lineNumber": 102
+        },
+        {
+          "caller": "choose",
+          "callee": "screen.findByRole",
+          "lineNumber": 102
+        },
+        {
+          "caller": "parentSection",
+          "callee": "screen.getByRole",
+          "lineNumber": 106
+        },
+        {
+          "caller": "subtasksSection",
+          "callee": "screen.getByRole",
+          "lineNumber": 110
+        },
+        {
+          "caller": "openedRequestId",
+          "callee": "waitFor",
+          "lineNumber": 377
+        },
+        {
+          "caller": "openedRequestId",
+          "callee": "api.calls.find",
+          "lineNumber": 378
+        },
+        {
+          "caller": "openedRequestId",
+          "callee": "call.pathname.startsWith",
+          "lineNumber": 378
+        },
+        {
+          "caller": "openedRequestId",
+          "callee": "expect(read).toBeDefined",
+          "lineNumber": 379
+        },
+        {
+          "caller": "openedRequestId",
+          "callee": "expect",
+          "lineNumber": 379
+        },
+        {
+          "caller": "openedRequestId",
+          "callee": "read?.pathname.slice",
+          "lineNumber": 380
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 13,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditProject.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 385,
+      "nonEmptyLines": 307,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 34,
+          "endLine": 40,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "inBraid",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "FIELD_NAME",
+          "startLine": 47,
+          "endLine": 47,
+          "params": [
+            "project"
+          ]
+        },
+        {
+          "name": "projectField",
+          "startLine": 48,
+          "endLine": 48,
+          "params": [
+            "project"
+          ]
+        },
+        {
+          "name": "dialog",
+          "startLine": 49,
+          "endLine": 49,
+          "params": []
+        },
+        {
+          "name": "openChoice",
+          "startLine": 51,
+          "endLine": 54,
+          "params": [
+            "current"
+          ]
+        },
+        {
+          "name": "save",
+          "startLine": 56,
+          "endLine": 58,
+          "params": []
+        },
+        {
+          "name": "writes",
+          "startLine": 60,
+          "endLine": 62,
+          "params": []
+        },
+        {
+          "name": "listed",
+          "startLine": 79,
+          "endLine": 83,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 35
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 39
+        },
+        {
+          "caller": "inBraid",
+          "callee": "taskFixture",
+          "lineNumber": 44
+        },
+        {
+          "caller": "projectField",
+          "callee": "screen.getByRole",
+          "lineNumber": 48
+        },
+        {
+          "caller": "projectField",
+          "callee": "FIELD_NAME",
+          "lineNumber": 48
+        },
+        {
+          "caller": "dialog",
+          "callee": "screen.getByRole",
+          "lineNumber": 49
+        },
+        {
+          "caller": "openChoice",
+          "callee": "fireEvent.click",
+          "lineNumber": 52
+        },
+        {
+          "caller": "openChoice",
+          "callee": "projectField",
+          "lineNumber": 52
+        },
+        {
+          "caller": "openChoice",
+          "callee": "dialog",
+          "lineNumber": 53
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 57
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 57
+        },
+        {
+          "caller": "writes",
+          "callee": "api.calls.filter",
+          "lineNumber": 61
+        },
+        {
+          "caller": "listed",
+          "callee": "within(screen.getByRole(\"list\", { name: /Resultados/ }))\n    .getAllByRole(\"button\")\n    .map",
+          "lineNumber": 80
+        },
+        {
+          "caller": "listed",
+          "callee": "within(screen.getByRole(\"list\", { name: /Resultados/ }))\n    .getAllByRole",
+          "lineNumber": 80
+        },
+        {
+          "caller": "listed",
+          "callee": "within",
+          "lineNumber": 80
+        },
+        {
+          "caller": "listed",
+          "callee": "screen.getByRole",
+          "lineNumber": 80
+        },
+        {
+          "caller": "listed",
+          "callee": "button.getAttribute(\"aria-label\")?.replace",
+          "lineNumber": 82
+        },
+        {
+          "caller": "listed",
+          "callee": "button.getAttribute",
+          "lineNumber": 82
+        },
+        {
+          "caller": "installOccurrenceInBraid",
+          "callee": "install",
+          "lineNumber": 296
+        },
+        {
+          "caller": "installOccurrenceInBraid",
+          "callee": "inBraid",
+          "lineNumber": 296
+        },
+        {
+          "caller": "installOccurrenceInBraid",
+          "callee": "api.store.table<RecurrenceDto>(\"recurrences\").set",
+          "lineNumber": 297
+        },
+        {
+          "caller": "installOccurrenceInBraid",
+          "callee": "api.store.table",
+          "lineNumber": 297
+        },
+        {
+          "caller": "installOccurrenceInBraid",
+          "callee": "recurrenceFixture",
+          "lineNumber": 297
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 0,
+        "functionCount": 9,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRecurrence.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 254,
+      "nonEmptyLines": 214,
+      "functions": [
+        {
+          "name": "install",
+          "startLine": 47,
+          "endLine": 50,
+          "params": [
+            "tasks",
+            "recurrences"
+          ]
+        },
+        {
+          "name": "series",
+          "startLine": 52,
+          "endLine": 60,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "occurrence",
+          "startLine": 63,
+          "endLine": 75,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "writes",
+          "startLine": 77,
+          "endLine": 79,
+          "params": []
+        },
+        {
+          "name": "save",
+          "startLine": 81,
+          "endLine": 83,
+          "params": []
+        },
+        {
+          "name": "renderEdit",
+          "startLine": 85,
+          "endLine": 87,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 48
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 49
+        },
+        {
+          "caller": "series",
+          "callee": "recurrenceFixture",
+          "lineNumber": 53
+        },
+        {
+          "caller": "occurrence",
+          "callee": "taskFixture",
+          "lineNumber": 64
+        },
+        {
+          "caller": "writes",
+          "callee": "api.calls.filter((call) => call.method !== \"GET\").map",
+          "lineNumber": 78
+        },
+        {
+          "caller": "writes",
+          "callee": "api.calls.filter",
+          "lineNumber": 78
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 82
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 82
+        },
+        {
+          "caller": "renderEdit",
+          "callee": "render",
+          "lineNumber": 86
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRemindersTags.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 210,
+      "nonEmptyLines": 166,
+      "functions": [
+        {
+          "name": "training",
+          "startLine": 23,
+          "endLine": 35,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "install",
+          "startLine": 39,
+          "endLine": 42,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "renderRoute",
+          "startLine": 44,
+          "endLine": 46,
+          "params": []
+        },
+        {
+          "name": "patches",
+          "startLine": 48,
+          "endLine": 50,
+          "params": []
+        },
+        {
+          "name": "save",
+          "startLine": 52,
+          "endLine": 54,
+          "params": []
+        },
+        {
+          "name": "addReminder",
+          "startLine": 57,
+          "endLine": 62,
+          "params": [
+            "amount",
+            "unit"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "training",
+          "callee": "taskFixture",
+          "lineNumber": 24
+        },
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 40
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 41
+        },
+        {
+          "caller": "renderRoute",
+          "callee": "render",
+          "lineNumber": 45
+        },
+        {
+          "caller": "patches",
+          "callee": "api.calls.filter",
+          "lineNumber": 49
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 53
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 53
+        },
+        {
+          "caller": "addReminder",
+          "callee": "fireEvent.click",
+          "lineNumber": 58
+        },
+        {
+          "caller": "addReminder",
+          "callee": "screen.getByRole",
+          "lineNumber": 58
+        },
+        {
+          "caller": "addReminder",
+          "callee": "fireEvent.change",
+          "lineNumber": 59
+        },
+        {
+          "caller": "addReminder",
+          "callee": "screen.getByLabelText",
+          "lineNumber": 59
+        },
+        {
+          "caller": "addReminder",
+          "callee": "setField",
+          "lineNumber": 60
+        },
+        {
+          "caller": "addReminder",
+          "callee": "fireEvent.click",
+          "lineNumber": 61
+        },
+        {
+          "caller": "addReminder",
+          "callee": "screen.getByRole",
+          "lineNumber": 61
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskEditRoute.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 427,
+      "nonEmptyLines": 337,
+      "functions": [
+        {
+          "name": "training",
+          "startLine": 24,
+          "endLine": 37,
+          "params": [
+            "overrides"
+          ]
+        },
+        {
+          "name": "install",
+          "startLine": 41,
+          "endLine": 44,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "renderRoute",
+          "startLine": 46,
+          "endLine": 48,
+          "params": []
+        },
+        {
+          "name": "patches",
+          "startLine": 50,
+          "endLine": 52,
+          "params": []
+        },
+        {
+          "name": "field",
+          "startLine": 55,
+          "endLine": 57,
+          "params": [
+            "label"
+          ]
+        },
+        {
+          "name": "type",
+          "startLine": 59,
+          "endLine": 61,
+          "params": [
+            "label",
+            "value"
+          ]
+        },
+        {
+          "name": "save",
+          "startLine": 63,
+          "endLine": 65,
+          "params": []
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "training",
+          "callee": "taskFixture",
+          "lineNumber": 25
+        },
+        {
+          "caller": "install",
+          "callee": "createFakeApi",
+          "lineNumber": 42
+        },
+        {
+          "caller": "install",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 43
+        },
+        {
+          "caller": "renderRoute",
+          "callee": "render",
+          "lineNumber": 47
+        },
+        {
+          "caller": "patches",
+          "callee": "api.calls.filter",
+          "lineNumber": 51
+        },
+        {
+          "caller": "field",
+          "callee": "getField",
+          "lineNumber": 56
+        },
+        {
+          "caller": "type",
+          "callee": "setField",
+          "lineNumber": 60
+        },
+        {
+          "caller": "save",
+          "callee": "fireEvent.click",
+          "lineNumber": 64
+        },
+        {
+          "caller": "save",
+          "callee": "screen.getByRole",
+          "lineNumber": 64
+        },
+        {
+          "caller": "persistentChoice",
+          "callee": "within(screen.getByRole(\"group\", { name: \"Tarefa persistente\" })).getByRole",
+          "lineNumber": 328
+        },
+        {
+          "caller": "persistentChoice",
+          "callee": "within",
+          "lineNumber": 328
+        },
+        {
+          "caller": "persistentChoice",
+          "callee": "screen.getByRole",
+          "lineNumber": 328
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 7,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/TaskRequestsSection.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 39,
+      "nonEmptyLines": 33,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-detail/task-draft.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 488,
+      "nonEmptyLines": 387,
+      "functions": [
+        {
+          "name": "training",
+          "startLine": 59,
+          "endLine": 71,
+          "params": [
+            "overrides"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "training",
+          "callee": "taskFixture",
+          "lineNumber": 60
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-list/TaskListScreen-view-mode.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 90,
+      "nonEmptyLines": 73,
+      "functions": [
+        {
+          "name": "serve",
+          "startLine": 37,
+          "endLine": 41,
+          "params": []
+        },
+        {
+          "name": "lastTrackedQuery",
+          "startLine": 44,
+          "endLine": 49,
+          "params": [
+            "api"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "serve",
+          "callee": "createFakeApi",
+          "lineNumber": 38
+        },
+        {
+          "caller": "serve",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 39
+        },
+        {
+          "caller": "lastTrackedQuery",
+          "callee": "api.calls.filter",
+          "lineNumber": 45
+        },
+        {
+          "caller": "lastTrackedQuery",
+          "callee": "calls.at",
+          "lineNumber": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/task-list/TaskListScreen.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 699,
+      "nonEmptyLines": 575,
+      "functions": [
+        {
+          "name": "renderWithMenu",
+          "startLine": 23,
+          "endLine": 30,
+          "params": []
+        },
+        {
+          "name": "menu",
+          "startLine": 31,
+          "endLine": 31,
+          "params": []
+        },
+        {
+          "name": "openSettings",
+          "startLine": 33,
+          "endLine": 35,
+          "params": []
+        },
+        {
+          "name": "closeSettings",
+          "startLine": 36,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "serve",
+          "startLine": 41,
+          "endLine": 45,
+          "params": [
+            "tasks"
+          ]
+        },
+        {
+          "name": "glyphOf",
+          "startLine": 282,
+          "endLine": 282,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "situationButton",
+          "startLine": 391,
+          "endLine": 391,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "drawerNames",
+          "startLine": 392,
+          "endLine": 392,
+          "params": []
+        },
+        {
+          "name": "lastTrackedQuery",
+          "startLine": 494,
+          "endLine": 497,
+          "params": [
+            "api"
+          ]
+        },
+        {
+          "name": "trackedReads",
+          "startLine": 584,
+          "endLine": 586,
+          "params": [
+            "api"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "renderWithMenu",
+          "callee": "render",
+          "lineNumber": 24
+        },
+        {
+          "caller": "menu",
+          "callee": "within",
+          "lineNumber": 31
+        },
+        {
+          "caller": "menu",
+          "callee": "screen.getByRole",
+          "lineNumber": 31
+        },
+        {
+          "caller": "openSettings",
+          "callee": "fireEvent.click",
+          "lineNumber": 34
+        },
+        {
+          "caller": "openSettings",
+          "callee": "menu().getByRole",
+          "lineNumber": 34
+        },
+        {
+          "caller": "openSettings",
+          "callee": "menu",
+          "lineNumber": 34
+        },
+        {
+          "caller": "closeSettings",
+          "callee": "fireEvent.click",
+          "lineNumber": 37
+        },
+        {
+          "caller": "closeSettings",
+          "callee": "menu().getByRole",
+          "lineNumber": 37
+        },
+        {
+          "caller": "closeSettings",
+          "callee": "menu",
+          "lineNumber": 37
+        },
+        {
+          "caller": "serve",
+          "callee": "createFakeApi",
+          "lineNumber": 42
+        },
+        {
+          "caller": "serve",
+          "callee": "net.authedFetch.mockImplementation",
+          "lineNumber": 43
+        },
+        {
+          "caller": "situationButton",
+          "callee": "screen.findByRole",
+          "lineNumber": 391
+        },
+        {
+          "caller": "drawerNames",
+          "callee": "screen.getAllByRole(\"heading\", { level: 2 }).map",
+          "lineNumber": 392
+        },
+        {
+          "caller": "drawerNames",
+          "callee": "screen.getAllByRole",
+          "lineNumber": 392
+        },
+        {
+          "caller": "lastTrackedQuery",
+          "callee": "api.calls.filter",
+          "lineNumber": 495
+        },
+        {
+          "caller": "trackedReads",
+          "callee": "api.calls.filter",
+          "lineNumber": 585
+        },
+        {
+          "caller": "lineOf",
+          "callee": "(screen.getByRole(\"link\", { name: title }).closest(\"li\") as HTMLElement).querySelector",
+          "lineNumber": 636
+        },
+        {
+          "caller": "lineOf",
+          "callee": "screen.getByRole(\"link\", { name: title }).closest",
+          "lineNumber": 636
+        },
+        {
+          "caller": "lineOf",
+          "callee": "screen.getByRole",
+          "lineNumber": 636
+        },
+        {
+          "caller": "reads",
+          "callee": "api.calls.filter",
+          "lineNumber": 671
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 0,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/VoiceJobStatus.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 68,
+      "nonEmptyLines": 62,
+      "functions": [
+        {
+          "name": "VoiceJobStatus",
+          "startLine": 14,
+          "endLine": 68,
+          "params": [
+            "{ jobs, onRetry, onDismiss, onCancel }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "VoiceJobStatus",
+          "line": 14,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "jobs.filter",
+          "lineNumber": 17
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "jobs.filter",
+          "lineNumber": 18
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "createPortal",
+          "lineNumber": 20
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "failedJobs.map",
+          "lineNumber": 26
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "onRetry",
+          "lineNumber": 35
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "onDismiss",
+          "lineNumber": 42
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "jobs.find",
+          "lineNumber": 54
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "jobs.filter((job) => job.status === \"pending\").map",
+          "lineNumber": 55
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "jobs.filter",
+          "lineNumber": 55
+        },
+        {
+          "caller": "VoiceJobStatus",
+          "callee": "onCancel",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/VoiceTaskButton.test.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 189,
+      "nonEmptyLines": 148,
+      "functions": [
+        {
+          "name": "requests",
+          "startLine": 18,
+          "endLine": 18,
+          "params": []
+        },
+        {
+          "name": "voicePosts",
+          "startLine": 19,
+          "endLine": 19,
+          "params": []
+        },
+        {
+          "name": "lastRequestId",
+          "startLine": 20,
+          "endLine": 20,
+          "params": []
+        },
+        {
+          "name": "speak",
+          "startLine": 56,
+          "endLine": 61,
+          "params": [
+            "transcript"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "FakeSpeechRecognition",
+          "startLine": 23,
+          "endLine": 53,
+          "methods": [
+            "constructor",
+            "start",
+            "stop",
+            "abort",
+            "emitFinal"
+          ],
+          "properties": [
+            "instances",
+            "continuous",
+            "interimResults",
+            "lang",
+            "maxAlternatives",
+            "onresult",
+            "onerror",
+            "onend",
+            "onstart"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "requests",
+          "callee": "api.store.table",
+          "lineNumber": 18
+        },
+        {
+          "caller": "voicePosts",
+          "callee": "api.calls.filter",
+          "lineNumber": 19
+        },
+        {
+          "caller": "lastRequestId",
+          "callee": "[...requests().keys()].at",
+          "lineNumber": 20
+        },
+        {
+          "caller": "lastRequestId",
+          "callee": "requests().keys",
+          "lineNumber": 20
+        },
+        {
+          "caller": "lastRequestId",
+          "callee": "requests",
+          "lineNumber": 20
+        },
+        {
+          "caller": "constructor",
+          "callee": "FakeSpeechRecognition.instances.push",
+          "lineNumber": 36
+        },
+        {
+          "caller": "stop",
+          "callee": "this.onend",
+          "lineNumber": 42
+        },
+        {
+          "caller": "emitFinal",
+          "callee": "this.onresult",
+          "lineNumber": 48
+        },
+        {
+          "caller": "emitFinal",
+          "callee": "Object.assign",
+          "lineNumber": 50
+        },
+        {
+          "caller": "speak",
+          "callee": "fireEvent.click",
+          "lineNumber": 57
+        },
+        {
+          "caller": "speak",
+          "callee": "screen.getByRole",
+          "lineNumber": 57
+        },
+        {
+          "caller": "speak",
+          "callee": "FakeSpeechRecognition.instances.at",
+          "lineNumber": 58
+        },
+        {
+          "caller": "speak",
+          "callee": "act",
+          "lineNumber": 59
+        },
+        {
+          "caller": "speak",
+          "callee": "recognition?.emitFinal",
+          "lineNumber": 59
+        },
+        {
+          "caller": "speak",
+          "callee": "fireEvent.click",
+          "lineNumber": 60
+        },
+        {
+          "caller": "speak",
+          "callee": "screen.getByRole",
+          "lineNumber": 60
+        },
+        {
+          "caller": "sent",
+          "callee": "net.authedFetch.mock.calls.filter",
+          "lineNumber": 157
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 0,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "apps/web/src/components/tasks/VoiceTaskButton.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 67,
+      "functions": [
+        {
+          "name": "VoiceTaskButton",
+          "startLine": 17,
+          "endLine": 75,
+          "params": [
+            "{\n  onCreated = () => window.location.reload(),\n  className,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "VoiceTaskButton",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "VoiceTaskButton",
+          "callee": "window.location.reload",
+          "lineNumber": 18
+        },
+        {
+          "caller": "VoiceTaskButton",
+          "callee": "useVoiceTaskQueue",
+          "lineNumber": 21
+        },
+        {
+          "caller": "VoiceTaskButton",
+          "callee": "useSpeechRecognition",
+          "lineNumber": 22
+        },
+        {
+          "caller": "VoiceTaskButton",
+          "callee": "cn",
+          "lineNumber": 39
+        },
+        {
+          "caller": "VoiceTaskButton",
+          "callee": "cn",
+          "lineNumber": 62
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-composer.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 47,
+      "nonEmptyLines": 44,
+      "functions": [
+        {
+          "name": "HermesComposer",
+          "startLine": 24,
+          "endLine": 47,
+          "params": [
+            "{ model, onSubmit, context, controls, children }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "HermesComposer",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "HermesComposer",
+          "callee": "event.preventDefault",
+          "lineNumber": 34
+        },
+        {
+          "caller": "HermesComposer",
+          "callee": "onSubmit",
+          "lineNumber": 35
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-flight.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 45,
+      "nonEmptyLines": 32,
+      "callGraph": [
+        {
+          "caller": "media",
+          "callee": "vi.fn",
+          "lineNumber": 38
+        },
+        {
+          "caller": "media",
+          "callee": "matching.includes",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-flight.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 90,
+      "nonEmptyLines": 80,
+      "functions": [
+        {
+          "name": "boxOf",
+          "startLine": 33,
+          "endLine": 37,
+          "params": [
+            "element"
+          ]
+        },
+        {
+          "name": "flightKeyframes",
+          "startLine": 43,
+          "endLine": 52,
+          "params": [
+            "button",
+            "mark",
+            "forward"
+          ]
+        },
+        {
+          "name": "canFly",
+          "startLine": 55,
+          "endLine": 58,
+          "params": []
+        },
+        {
+          "name": "markOf",
+          "startLine": 64,
+          "endLine": 64,
+          "params": [
+            "dock"
+          ]
+        },
+        {
+          "name": "useHermesDock",
+          "startLine": 72,
+          "endLine": 85,
+          "params": [
+            "ref"
+          ]
+        },
+        {
+          "name": "hermesMarkIn",
+          "startLine": 88,
+          "endLine": 90,
+          "params": [
+            "root"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "FLIGHT_OUT_MS",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "FLIGHT_BACK_MS",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "boxOf",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "flightKeyframes",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "canFly",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "hermesDockEvent",
+          "line": 61,
+          "isDefault": false
+        },
+        {
+          "name": "useHermesDock",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "hermesMarkIn",
+          "line": 88,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "boxOf",
+          "callee": "element.getBoundingClientRect",
+          "lineNumber": 35
+        },
+        {
+          "caller": "round",
+          "callee": "Math.round",
+          "lineNumber": 47
+        },
+        {
+          "caller": "flightKeyframes",
+          "callee": "PATH.map",
+          "lineNumber": 48
+        },
+        {
+          "caller": "flightKeyframes",
+          "callee": "round",
+          "lineNumber": 49
+        },
+        {
+          "caller": "flightKeyframes",
+          "callee": "round",
+          "lineNumber": 49
+        },
+        {
+          "caller": "flightKeyframes",
+          "callee": "Math.round",
+          "lineNumber": 49
+        },
+        {
+          "caller": "flightKeyframes",
+          "callee": "frames.reverse",
+          "lineNumber": 51
+        },
+        {
+          "caller": "canFly",
+          "callee": "window.matchMedia",
+          "lineNumber": 57
+        },
+        {
+          "caller": "markOf",
+          "callee": "dock.querySelector",
+          "lineNumber": 64
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "useLayoutEffect",
+          "lineNumber": 73
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "boxOf",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "markOf",
+          "lineNumber": 76
+        },
+        {
+          "caller": "remember",
+          "callee": "boxOf",
+          "lineNumber": 77
+        },
+        {
+          "caller": "remember",
+          "callee": "markOf",
+          "lineNumber": 77
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "window.addEventListener",
+          "lineNumber": 78
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 79
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "window.removeEventListener",
+          "lineNumber": 81
+        },
+        {
+          "caller": "useHermesDock",
+          "callee": "window.dispatchEvent",
+          "lineNumber": 82
+        },
+        {
+          "caller": "hermesMarkIn",
+          "callee": "markOf",
+          "lineNumber": 89
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-glyph.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "HermesGlyph",
+          "startLine": 6,
+          "endLine": 16,
+          "params": [
+            "{ className }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "HermesGlyph",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/hermes-mark.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 21,
+      "nonEmptyLines": 19,
+      "functions": [
+        {
+          "name": "HermesMark",
+          "startLine": 15,
+          "endLine": 21,
+          "params": [
+            "{ state = \"idle\", className, plain = false }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "HermesMark",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/components/ui/nav-icons.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 35,
+      "functions": [
+        {
+          "name": "TasksNavIcon",
+          "startLine": 9,
+          "endLine": 16,
+          "params": []
+        },
+        {
+          "name": "AgendaNavIcon",
+          "startLine": 19,
+          "endLine": 27,
+          "params": []
+        },
+        {
+          "name": "ArtifactsNavIcon",
+          "startLine": 30,
+          "endLine": 38,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "TasksNavIcon",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "AgendaNavIcon",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "ArtifactsNavIcon",
+          "line": 30,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/answer-format.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 66,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "paragraph",
+          "startLine": 24,
+          "endLine": 26,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/answer-format.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 119,
+      "nonEmptyLines": 105,
+      "functions": [
+        {
+          "name": "answerChoices",
+          "startLine": 23,
+          "endLine": 37,
+          "params": [
+            "text"
+          ]
+        },
+        {
+          "name": "choiceLabel",
+          "startLine": 40,
+          "endLine": 42,
+          "params": [
+            "choice"
+          ]
+        },
+        {
+          "name": "shortUrl",
+          "startLine": 47,
+          "endLine": 52,
+          "params": [
+            "href"
+          ]
+        },
+        {
+          "name": "textOf",
+          "startLine": 61,
+          "endLine": 64,
+          "params": [
+            "node"
+          ]
+        },
+        {
+          "name": "splitTechnical",
+          "startLine": 66,
+          "endLine": 77,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "withLead",
+          "startLine": 79,
+          "endLine": 89,
+          "params": [
+            "children"
+          ]
+        },
+        {
+          "name": "polish",
+          "startLine": 91,
+          "endLine": 114,
+          "params": [
+            "node",
+            "inLink"
+          ]
+        },
+        {
+          "name": "remarkAnswer",
+          "startLine": 117,
+          "endLine": 119,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "answerChoices",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "choiceLabel",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "shortUrl",
+          "line": 47,
+          "isDefault": false
+        },
+        {
+          "name": "remarkAnswer",
+          "line": 117,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "answerChoices",
+          "callee": "text.matchAll",
+          "lineNumber": 26
+        },
+        {
+          "caller": "answerChoices",
+          "callee": "match[1].trim",
+          "lineNumber": 27
+        },
+        {
+          "caller": "answerChoices",
+          "callee": "JOINER.test",
+          "lineNumber": 28
+        },
+        {
+          "caller": "answerChoices",
+          "callee": "text.slice",
+          "lineNumber": 28
+        },
+        {
+          "caller": "answerChoices",
+          "callee": "run.includes",
+          "lineNumber": 33
+        },
+        {
+          "caller": "answerChoices",
+          "callee": "run.push",
+          "lineNumber": 33
+        },
+        {
+          "caller": "answerChoices",
+          "callee": "run.slice",
+          "lineNumber": 36
+        },
+        {
+          "caller": "choiceLabel",
+          "callee": "choice.charAt(0).toLocaleUpperCase",
+          "lineNumber": 41
+        },
+        {
+          "caller": "choiceLabel",
+          "callee": "choice.charAt",
+          "lineNumber": 41
+        },
+        {
+          "caller": "choiceLabel",
+          "callee": "choice.slice",
+          "lineNumber": 41
+        },
+        {
+          "caller": "shortUrl",
+          "callee": "href.replace(/^https?:\\/\\/(?:www\\.)?/i, \"\").replace(/[?#].*$/, \"\").replace",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shortUrl",
+          "callee": "href.replace(/^https?:\\/\\/(?:www\\.)?/i, \"\").replace",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shortUrl",
+          "callee": "href.replace",
+          "lineNumber": 48
+        },
+        {
+          "caller": "shortUrl",
+          "callee": "bare.split",
+          "lineNumber": 50
+        },
+        {
+          "caller": "textOf",
+          "callee": "(node.children ?? []).map(textOf).join",
+          "lineNumber": 63
+        },
+        {
+          "caller": "textOf",
+          "callee": "(node.children ?? []).map",
+          "lineNumber": 63
+        },
+        {
+          "caller": "splitTechnical",
+          "callee": "value.matchAll",
+          "lineNumber": 69
+        },
+        {
+          "caller": "splitTechnical",
+          "callee": "parts.push",
+          "lineNumber": 70
+        },
+        {
+          "caller": "splitTechnical",
+          "callee": "value.slice",
+          "lineNumber": 70
+        },
+        {
+          "caller": "splitTechnical",
+          "callee": "parts.push",
+          "lineNumber": 71
+        },
+        {
+          "caller": "splitTechnical",
+          "callee": "parts.push",
+          "lineNumber": 75
+        },
+        {
+          "caller": "splitTechnical",
+          "callee": "value.slice",
+          "lineNumber": 75
+        },
+        {
+          "caller": "withLead",
+          "callee": "LEAD.exec",
+          "lineNumber": 82
+        },
+        {
+          "caller": "withLead",
+          "callee": "match[1].trim().split",
+          "lineNumber": 83
+        },
+        {
+          "caller": "withLead",
+          "callee": "match[1].trim",
+          "lineNumber": 83
+        },
+        {
+          "caller": "withLead",
+          "callee": "first.value.slice",
+          "lineNumber": 86
+        },
+        {
+          "caller": "polish",
+          "callee": "children.forEach",
+          "lineNumber": 95
+        },
+        {
+          "caller": "polish",
+          "callee": "textOf(child).trim",
+          "lineNumber": 97
+        },
+        {
+          "caller": "polish",
+          "callee": "textOf",
+          "lineNumber": 97
+        },
+        {
+          "caller": "polish",
+          "callee": "text.endsWith",
+          "lineNumber": 99
+        },
+        {
+          "caller": "polish",
+          "callee": "text.includes",
+          "lineNumber": 99
+        },
+        {
+          "caller": "polish",
+          "callee": "text.slice",
+          "lineNumber": 100
+        },
+        {
+          "caller": "polish",
+          "callee": "answerChoices",
+          "lineNumber": 104
+        },
+        {
+          "caller": "polish",
+          "callee": "JSON.stringify",
+          "lineNumber": 105
+        },
+        {
+          "caller": "polish",
+          "callee": "withLead",
+          "lineNumber": 106
+        },
+        {
+          "caller": "polish",
+          "callee": "children.flatMap",
+          "lineNumber": 109
+        },
+        {
+          "caller": "polish",
+          "callee": "splitTechnical",
+          "lineNumber": 110
+        },
+        {
+          "caller": "polish",
+          "callee": "polish",
+          "lineNumber": 111
+        },
+        {
+          "caller": "remarkAnswer",
+          "callee": "polish",
+          "lineNumber": 118
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-failures.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 74,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "endCode",
+          "startLine": 36,
+          "endLine": 40,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "agentFailureText",
+          "startLine": 43,
+          "endLine": 45,
+          "params": [
+            "code"
+          ]
+        },
+        {
+          "name": "agentEndText",
+          "startLine": 48,
+          "endLine": 51,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "agentEndLabel",
+          "startLine": 54,
+          "endLine": 56,
+          "params": [
+            "status"
+          ]
+        },
+        {
+          "name": "startFailureCode",
+          "startLine": 65,
+          "endLine": 74,
+          "params": [
+            "error"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ERROR_TEXTS",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "endCode",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "agentFailureText",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "agentEndText",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "agentEndLabel",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "RESUMABLE",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "startFailureCode",
+          "line": 65,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "endCode",
+          "callee": "isCancelledAgentStatus",
+          "lineNumber": 37
+        },
+        {
+          "caller": "endCode",
+          "callee": "isInterruptedAgentStatus",
+          "lineNumber": 38
+        },
+        {
+          "caller": "agentEndText",
+          "callee": "endCode",
+          "lineNumber": 49
+        },
+        {
+          "caller": "agentEndText",
+          "callee": "agentFailureText",
+          "lineNumber": 50
+        },
+        {
+          "caller": "agentEndLabel",
+          "callee": "agentEndText(status)?.replace",
+          "lineNumber": 55
+        },
+        {
+          "caller": "agentEndLabel",
+          "callee": "agentEndText",
+          "lineNumber": 55
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 7,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-mode-command.test.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 35,
+      "nonEmptyLines": 30,
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-mode-command.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 38,
+      "nonEmptyLines": 33,
+      "functions": [
+        {
+          "name": "parseChatCommand",
+          "startLine": 27,
+          "endLine": 38,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "parseChatCommand",
+          "line": 27,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "parseChatCommand",
+          "callee": "text.trim",
+          "lineNumber": 28
+        },
+        {
+          "caller": "parseChatCommand",
+          "callee": "AGENT_COMMAND.exec",
+          "lineNumber": 29
+        },
+        {
+          "caller": "parseChatCommand",
+          "callee": "match[1].toLowerCase",
+          "lineNumber": 31
+        },
+        {
+          "caller": "parseChatCommand",
+          "callee": "match[2]?.trim",
+          "lineNumber": 32
+        },
+        {
+          "caller": "parseChatCommand",
+          "callee": "LEAVE_COMMAND.test",
+          "lineNumber": 36
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-texts.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 19,
+      "nonEmptyLines": 16,
+      "functions": [
+        {
+          "name": "pendingLabelOf",
+          "startLine": 11,
+          "endLine": 14,
+          "params": [
+            "agent",
+            "selection",
+            "options"
+          ]
+        },
+        {
+          "name": "modelEnterText",
+          "startLine": 17,
+          "endLine": 19,
+          "params": [
+            "options",
+            "selection"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "LEAVE_TEXT",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "HERMES_OFF_TEXT",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "HERMES_ENTER_TEXT",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "MODEL_OFF_TEXT",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "pendingLabelOf",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "modelEnterText",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "pendingLabelOf",
+          "callee": "modelName",
+          "lineNumber": 13
+        },
+        {
+          "caller": "modelEnterText",
+          "callee": "modelName",
+          "lineNumber": 18
+        },
+        {
+          "caller": "modelEnterText",
+          "callee": "providerName",
+          "lineNumber": 18
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 6,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-turns.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 45,
+      "functions": [
+        {
+          "name": "turnsOf",
+          "startLine": 9,
+          "endLine": 25,
+          "params": [
+            "view"
+          ]
+        },
+        {
+          "name": "turnView",
+          "startLine": 28,
+          "endLine": 43,
+          "params": [
+            "conversation",
+            "turn"
+          ]
+        },
+        {
+          "name": "agentOf",
+          "startLine": 46,
+          "endLine": 48,
+          "params": [
+            "route"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "turnsOf",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "turnView",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "agentOf",
+          "line": 46,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "turnsOf",
+          "callee": "isOpenRequest",
+          "lineNumber": 17
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/chat-types.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 72,
+      "nonEmptyLines": 65,
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "apps/web/src/lib/agent-chat/hermes-steps.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 25,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "hermesStepsOf",
+          "startLine": 17,
+          "endLine": 25,
+          "params": [
+            "entries"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "hermesStepsOf",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "hermesStepsOf",
+          "callee": "(entries ?? []).flatMap",
+          "lineNumber": 18
+        },
+        {
+          "caller": "hermesStepsOf",
+          "callee": "entry.sections?.map((section) => section.text).join",
+          "lineNumber": 21
+        },
+        {
+          "caller": "hermesStepsOf",
+          "callee": "entry.sections?.map",
+          "lineNumber": 21
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "nodes": [
+    {
+      "id": "document:apps/web/AGENTS.md",
+      "type": "document",
+      "name": "apps/web/AGENTS.md",
+      "summary": "Bloco de regras gerado pelo `next dev` para agentes que trabalham em `apps/web`, avisando que a versão do Next.js em uso tem mudanças incompatíveis e que os guias em `node_modules/next/dist/docs/` devem ser lidos antes de escrever código. Também explica por que o bloco não deve ser removido de um diff.",
+      "tags": ["documentation", "agent-rules", "nextjs", "generated"],
+      "complexity": "simple",
+      "filePath": "apps/web/AGENTS.md"
+    },
+    {
+      "id": "document:apps/web/CLAUDE.md",
+      "type": "document",
+      "name": "apps/web/CLAUDE.md",
+      "summary": "Arquivo de uma linha que apenas inclui `@AGENTS.md`, fazendo o Claude carregar as regras de agente do app web sem duplicar o conteúdo.",
+      "tags": ["documentation", "agent-rules", "include"],
+      "complexity": "simple",
+      "filePath": "apps/web/CLAUDE.md"
+    },
+    {
+      "id": "config:apps/web/biome.json",
+      "type": "config",
+      "name": "apps/web/biome.json",
+      "summary": "Configuração do Biome para o app web: estende o preset raiz, ativa domínios React, Next e testes, e aplica a regra `noRestrictedImports` que proíbe importar `@repo/persistence` e `@repo/entities`, mantendo o acesso a banco restrito ao `apps/api`.",
+      "tags": ["configuration", "linting", "biome", "architecture-boundary"],
+      "complexity": "simple",
+      "filePath": "apps/web/biome.json"
+    },
+    {
+      "id": "config:apps/web/package.json",
+      "type": "config",
+      "name": "apps/web/package.json",
+      "summary": "Manifesto do workspace `@repo/web`: define os scripts de dev/build/lint/typecheck e as dependências do Next.js 16 + React 19, além dos pacotes internos `@repo/contracts`, `@repo/theme` e `@repo/timeline` consumidos pela interface.",
+      "tags": ["configuration", "package-manifest", "nextjs", "workspace"],
+      "complexity": "simple",
+      "filePath": "apps/web/package.json"
+    },
+    {
+      "id": "config:apps/web/tsconfig.json",
+      "type": "config",
+      "name": "apps/web/tsconfig.json",
+      "summary": "Configuração TypeScript do app web, herdando `tsconfig.base.json` com JSX `react-jsx`, moduleResolution `bundler`, plugin do Next e alias `@/*` para `src/`.",
+      "tags": ["configuration", "typescript", "build", "path-alias"],
+      "complexity": "simple",
+      "filePath": "apps/web/tsconfig.json"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:apps/web/CLAUDE.md",
+      "target": "document:apps/web/AGENTS.md",
+      "type": "related",
+      "weight": 0.5,
+      "direction": "forward"
+    },
+    {
+      "source": "config:apps/web/tsconfig.json",
+      "target": "config:tsconfig.base.json",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md",
+      "language": "markdown",
+      "sizeLines": 88,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json",
+      "language": "json",
+      "sizeLines": 172,
+      "fileCategory": "config"
+    },
+    {
+      "path": "Mockups-Hermes_-evento,-notas,-tarefas/index.html",
+      "language": "html",
+      "sizeLines": 1058,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-HANDOFF.md": [],
+    "Mockups-Hermes_-evento,-notas,-tarefas/DESIGN-MANIFEST.json": [],
+    "Mockups-Hermes_-evento,-notas,-tarefas/index.html": []
+  }
+}

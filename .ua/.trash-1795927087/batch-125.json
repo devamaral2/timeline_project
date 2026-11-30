@@ -1,0 +1,1442 @@
+{
+  "nodes": [
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/request/Prompt.kt",
+      "type": "file",
+      "name": "Prompt.kt",
+      "summary": "Helper de prompt do assistente que anexa o trecho transcrito por voz ao texto corrente, respeitando o tamanho máximo.",
+      "tags": [
+        "domain",
+        "prompt",
+        "speech",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/request/Prompt.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt",
+      "type": "file",
+      "name": "Session.kt",
+      "summary": "Define o usuário de sessão, os estados de autenticação e o repositório de sessão (restore, signIn, signOut) consumido pela tela de login.",
+      "tags": [
+        "domain",
+        "authentication",
+        "session",
+        "state"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/settings/Theme.kt",
+      "type": "file",
+      "name": "Theme.kt",
+      "summary": "Modela a escolha de tema (claro, escuro, sistema) e o repositório que expõe o tema ativo e resolve se deve renderizar escuro.",
+      "tags": [
+        "domain",
+        "theme",
+        "settings",
+        "state"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/settings/Theme.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt",
+      "type": "file",
+      "name": "SpeechTexts.kt",
+      "summary": "Centraliza os textos e o reconhecimento de erros e comandos de parada da entrada por voz.",
+      "tags": [
+        "domain",
+        "speech",
+        "text",
+        "localization"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt",
+      "type": "file",
+      "name": "AgendaSearch.kt",
+      "summary": "Normaliza texto e implementa a busca por nome na agenda, ignorando acentos, caixa e espaços extras.",
+      "tags": [
+        "domain",
+        "search",
+        "agenda",
+        "text"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt",
+      "type": "file",
+      "name": "AgendaTasks.kt",
+      "summary": "Agrupa os cards da agenda por dia e fornece o predicado que identifica quais cards entram na visão de agenda.",
+      "tags": [
+        "domain",
+        "agenda",
+        "grouping",
+        "cards"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgentStatusGroups.kt",
+      "type": "file",
+      "name": "AgentStatusGroups.kt",
+      "summary": "Concentra os predicados de status de tarefas executadas por agente (aberta, em andamento, final, sucesso, interrompida) e as regras de encerramento.",
+      "tags": [
+        "domain",
+        "status",
+        "agent",
+        "rules"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgentStatusGroups.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "type": "file",
+      "name": "CardText.kt",
+      "summary": "Monta todos os rótulos de texto dos cards de tarefa: quando, atraso, duração, tempo decorrido e descrição da regra de recorrência.",
+      "tags": [
+        "domain",
+        "labels",
+        "formatting",
+        "cards"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "type": "file",
+      "name": "DetailText.kt",
+      "summary": "Monta o modelo de exibição da ficha de detalhe da tarefa, incluindo lembretes, recorrência, local e links de mapa.",
+      "tags": [
+        "domain",
+        "labels",
+        "formatting",
+        "task-detail"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "type": "file",
+      "name": "Recurrence.kt",
+      "summary": "Regras de recorrência do mobile: rascunho editável, validação por campo, construção de nova série e planejamento de edição de série existente.",
+      "tags": [
+        "domain",
+        "recurrence",
+        "validation",
+        "series"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/ReminderTags.kt",
+      "type": "file",
+      "name": "ReminderTags.kt",
+      "summary": "Utilitários de lembretes (conversão de unidade, ordenação, inclusão e remoção) e de normalização de tags da tarefa.",
+      "tags": [
+        "domain",
+        "reminders",
+        "tags",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/ReminderTags.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt",
+      "type": "file",
+      "name": "StatusChange.kt",
+      "summary": "Calcula o patch de mudança de status de um card, incluindo revision esperada e o ajuste de finishedAt.",
+      "tags": [
+        "domain",
+        "status",
+        "patch",
+        "tasks"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "type": "file",
+      "name": "TaskDrawers.kt",
+      "summary": "Define as gavetas da lista de tarefas e distribui os cards entre elas conforme executor e status.",
+      "tags": [
+        "domain",
+        "grouping",
+        "drawer",
+        "tasks"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt",
+      "type": "file",
+      "name": "TaskHierarchy.kt",
+      "summary": "Ajuda a editar a hierarquia de uma tarefa no rascunho: escolher pai ou subtarefas, excluir ciclos e listar criadas de topo.",
+      "tags": [
+        "domain",
+        "hierarchy",
+        "subtasks",
+        "draft"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "type": "file",
+      "name": "TaskList.kt",
+      "summary": "Monta a lista de tarefas: aninhamento de subtarefas, uma linha por série, filtros, busca rastreada e contagem de tags.",
+      "tags": [
+        "domain",
+        "list",
+        "filters",
+        "nesting"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Calendar.kt",
+      "type": "file",
+      "name": "Calendar.kt",
+      "summary": "Tabela única dos nomes de meses e dias da semana em português, com as variantes curta, longa, com ponto e sem \"-feira\".",
+      "tags": [
+        "domain",
+        "calendar",
+        "localization",
+        "constants"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Calendar.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt",
+      "type": "file",
+      "name": "Durations.kt",
+      "summary": "Formata durações e intervalos relativos (\"há 5 min\", \"1 h 30 min\") usados pelos cards e pela agenda.",
+      "tags": [
+        "domain",
+        "time",
+        "formatting",
+        "duration"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "type": "file",
+      "name": "Timeline.kt",
+      "summary": "Núcleo de datas do mobile: day keys, conversão com fuso, formatação de datas, semanas, meses e dias cobertos por uma tarefa.",
+      "tags": [
+        "domain",
+        "time",
+        "timeline",
+        "date-formatting"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "type": "file",
+      "name": "AgendaLabels.kt",
+      "summary": "Rótulos da agenda: título de mês, nomes de mês relativos a hoje e faixas de horário de blocos livres.",
+      "tags": [
+        "ui",
+        "agenda",
+        "labels",
+        "formatting"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "type": "file",
+      "name": "WeekStrip.kt",
+      "summary": "Composable da faixa semanal da agenda, com sete dias selecionáveis, destaque de hoje e cores animadas.",
+      "tags": [
+        "ui",
+        "agenda",
+        "composable",
+        "week"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/StartFailure.kt",
+      "type": "file",
+      "name": "StartFailure.kt",
+      "summary": "Converte a falha de início da edição por IA em um código curto usado para mensagens na interface.",
+      "tags": [
+        "ui",
+        "ai-edit",
+        "error",
+        "utility"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/aiedit/StartFailure.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt",
+      "type": "file",
+      "name": "AssistantAnswer.kt",
+      "summary": "Composable que interpreta o markdown da resposta do assistente e o renderiza em blocos simples (parágrafo, lista, título).",
+      "tags": [
+        "ui",
+        "assistant",
+        "markdown",
+        "composable"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "type": "file",
+      "name": "LoginViewModel.kt",
+      "summary": "ViewModel da tela de login: mantém e-mail, senha, estado de envio e erro, e delega a autenticação ao repositório de sessão.",
+      "tags": [
+        "ui",
+        "authentication",
+        "viewmodel",
+        "state"
+      ],
+      "complexity": "moderate",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "type": "file",
+      "name": "ChatAnswer.kt",
+      "summary": "Renderizador markdown completo do chat: parágrafos, listas, tabelas, código, citações, links e escolhas clicáveis.",
+      "tags": [
+        "ui",
+        "chat",
+        "markdown",
+        "composable"
+      ],
+      "complexity": "complex",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt"
+    },
+    {
+      "id": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt",
+      "type": "file",
+      "name": "ChatBotMood.kt",
+      "summary": "Controla o humor animado do bot no chat, alternando entre pensando e assentado quando o streaming termina.",
+      "tags": [
+        "ui",
+        "chat",
+        "animation",
+        "state"
+      ],
+      "complexity": "simple",
+      "filePath": "apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt"
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt:SessionRepository",
+      "type": "class",
+      "name": "SessionRepository",
+      "summary": "Contrato do repositório de sessão com estado observável e as operações restore, signIn e signOut.",
+      "tags": [
+        "session",
+        "repository",
+        "authentication"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        38,
+        51
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt:isStopSpeech",
+      "type": "function",
+      "name": "isStopSpeech",
+      "summary": "Reconhece comandos falados de parada no transcript, normalizando acentos e caixa antes de comparar.",
+      "tags": [
+        "speech",
+        "detection",
+        "text"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        31
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt:nameMatchesSearch",
+      "type": "function",
+      "name": "nameMatchesSearch",
+      "summary": "Compara o nome de uma tarefa com o termo de busca ignorando acentuação, caixa e espaços supérfluos.",
+      "tags": [
+        "search",
+        "text",
+        "agenda"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        14,
+        20
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt:agendaTasksByDay",
+      "type": "function",
+      "name": "agendaTasksByDay",
+      "summary": "Agrupa os cards da agenda por day key, deduplicando tarefas que atravessam vários dias e ordenando por horário.",
+      "tags": [
+        "agenda",
+        "grouping",
+        "cards"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        16,
+        29
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt:cardWhenLabel",
+      "type": "function",
+      "name": "cardWhenLabel",
+      "summary": "Monta o rótulo de \"quando\" do card, escolhendo entre regra de recorrência, status de agente, dia ou intervalo.",
+      "tags": [
+        "labels",
+        "cards",
+        "formatting"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        31,
+        44
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt:dayWhenLabel",
+      "type": "function",
+      "name": "dayWhenLabel",
+      "summary": "Gera o texto relativo do dia (\"hoje\", \"amanhã\", data por extenso) e anexa o horário quando não é início do dia.",
+      "tags": [
+        "labels",
+        "time",
+        "formatting"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        125,
+        138
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt:taskInfo",
+      "type": "function",
+      "name": "taskInfo",
+      "summary": "Monta o modelo de exibição da ficha de detalhe: início, duração, recorrência, local, lembretes, tags e descrição.",
+      "tags": [
+        "task-detail",
+        "labels",
+        "formatting"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        92,
+        112
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt:TaskInfo",
+      "type": "class",
+      "name": "TaskInfo",
+      "summary": "Estrutura de dados com as linhas já formatadas exibidas na ficha de detalhe da tarefa.",
+      "tags": [
+        "task-detail",
+        "data-model",
+        "ui-state"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        76,
+        90
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:RecurrenceDraft",
+      "type": "class",
+      "name": "RecurrenceDraft",
+      "summary": "Rascunho editável de uma regra de recorrência: frequência, intervalo, dias da semana, dia do mês, mês e término.",
+      "tags": [
+        "recurrence",
+        "data-model",
+        "draft"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        12,
+        23
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:validateRecurrenceDraft",
+      "type": "function",
+      "name": "validateRecurrenceDraft",
+      "summary": "Valida o rascunho de recorrência contra a data de início e devolve os erros agrupados por campo.",
+      "tags": [
+        "recurrence",
+        "validation",
+        "rules"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        152,
+        172
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:buildNewSeries",
+      "type": "function",
+      "name": "buildNewSeries",
+      "summary": "Converte rascunho e formulário em uma nova série (regra, horário, duração e template) pronta para envio à API.",
+      "tags": [
+        "recurrence",
+        "series",
+        "builder"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        220,
+        250
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:planSeriesEdit",
+      "type": "function",
+      "name": "planSeriesEdit",
+      "summary": "Calcula o patch de edição de uma série existente, omitindo campos inalterados e sinalizando ausência de mudanças.",
+      "tags": [
+        "recurrence",
+        "series",
+        "patch"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        256,
+        274
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt:statusPatch",
+      "type": "function",
+      "name": "statusPatch",
+      "summary": "Deriva o patch de mudança de status de um card, com revision esperada e marcação ou limpeza de finishedAt.",
+      "tags": [
+        "status",
+        "patch",
+        "tasks"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        42,
+        56
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawerOf",
+      "type": "function",
+      "name": "drawerOf",
+      "summary": "Decide em qual gaveta aberta, em andamento ou concluída um card aparece, conforme o executor seja agente ou humano.",
+      "tags": [
+        "grouping",
+        "drawer",
+        "status"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        56,
+        68
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawersOf",
+      "type": "function",
+      "name": "drawersOf",
+      "summary": "Agrupa a lista de cards nas gavetas visíveis, descartando as vazias e preservando a ordem definida.",
+      "tags": [
+        "grouping",
+        "drawer",
+        "list"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        80,
+        86
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt:draftWithPicked",
+      "type": "function",
+      "name": "draftWithPicked",
+      "summary": "Aplica a tarefa escolhida no seletor de hierarquia ao rascunho, respeitando pai ou subtarefa e evitando duplicatas.",
+      "tags": [
+        "hierarchy",
+        "subtasks",
+        "draft"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        29,
+        41
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:nestSubtasks",
+      "type": "function",
+      "name": "nestSubtasks",
+      "summary": "Aninha cards de subtarefa sob seus pais, protegendo contra ciclos ao verificar se o card alcança a raiz.",
+      "tags": [
+        "list",
+        "nesting",
+        "subtasks"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        28,
+        52
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:oneRowPerSeries",
+      "type": "function",
+      "name": "oneRowPerSeries",
+      "summary": "Reduz as ocorrências de uma mesma série a uma única linha, escolhendo a ocorrência preferida.",
+      "tags": [
+        "list",
+        "series",
+        "dedup"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        68,
+        76
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:SubtaskTree",
+      "type": "class",
+      "name": "SubtaskTree",
+      "summary": "Estrutura com raízes e filhos usada para renderizar a árvore de subtarefas na lista de tarefas.",
+      "tags": [
+        "list",
+        "data-model",
+        "subtasks"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        13,
+        20
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt:agoLabel",
+      "type": "function",
+      "name": "agoLabel",
+      "summary": "Formata um intervalo em minutos como texto relativo (\"há 5 min\", \"há 2 h\"), opcionalmente incluindo dias.",
+      "tags": [
+        "time",
+        "formatting",
+        "duration"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        18,
+        28
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:zonedWallClock",
+      "type": "function",
+      "name": "zonedWallClock",
+      "summary": "Converte day key e hora de parede no instante epoch correspondente, corrigindo pelo offset do fuso local.",
+      "tags": [
+        "time",
+        "timezone",
+        "conversion"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:relativeDayLabel",
+      "type": "function",
+      "name": "relativeDayLabel",
+      "summary": "Devolve \"hoje\", \"ontem\", \"amanhã\" ou o nome do dia da semana para uma day key relativa à data atual.",
+      "tags": [
+        "time",
+        "labels",
+        "formatting"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        120,
+        129
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:monthGridOf",
+      "type": "function",
+      "name": "monthGridOf",
+      "summary": "Gera a grade de 42 day keys (seis semanas) que cobre o mês da data informada.",
+      "tags": [
+        "time",
+        "calendar",
+        "grid"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        180,
+        184
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:taskDayKeysOf",
+      "type": "function",
+      "name": "taskDayKeysOf",
+      "summary": "Lista todas as day keys cobertas por uma tarefa entre o início e o término estimado, alimentando a agenda.",
+      "tags": [
+        "time",
+        "agenda",
+        "range"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        191,
+        206
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt:freeDurationLabel",
+      "type": "function",
+      "name": "freeDurationLabel",
+      "summary": "Formata a duração de um bloco livre como \"1 h 30 min\", tratando singular e plural.",
+      "tags": [
+        "ui",
+        "agenda",
+        "formatting"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        28,
+        35
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt:WeekStrip",
+      "type": "function",
+      "name": "WeekStrip",
+      "summary": "Composable que desenha a faixa semanal de sete dias com seleção, destaque de hoje e descrições de acessibilidade.",
+      "tags": [
+        "ui",
+        "agenda",
+        "composable"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        54,
+        73
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt:WeekDay",
+      "type": "function",
+      "name": "WeekDay",
+      "summary": "Composable de um único dia da faixa semanal, com cores animadas, numeral e indicador de hoje.",
+      "tags": [
+        "ui",
+        "composable",
+        "calendar"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        75,
+        134
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:AssistantAnswer",
+      "type": "function",
+      "name": "AssistantAnswer",
+      "summary": "Composable que interpreta o markdown da resposta do assistente e renderiza os blocos em coluna.",
+      "tags": [
+        "ui",
+        "assistant",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        24,
+        31
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:Blocks",
+      "type": "function",
+      "name": "Blocks",
+      "summary": "Percorre os blocos markdown do assistente e escolhe o renderizador adequado para cada tipo.",
+      "tags": [
+        "ui",
+        "markdown",
+        "rendering"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        33,
+        67
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:LoginViewModel",
+      "type": "class",
+      "name": "LoginViewModel",
+      "summary": "ViewModel da tela de login: guarda e-mail, senha, estado de envio e erro, e delega a autenticação ao repositório de sessão.",
+      "tags": [
+        "ui",
+        "viewmodel",
+        "authentication"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        29,
+        57
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:submit",
+      "type": "function",
+      "name": "submit",
+      "summary": "Dispara o signIn com o e-mail normalizado, controlando o estado de envio e a mensagem de erro.",
+      "tags": [
+        "ui",
+        "authentication",
+        "form"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        42,
+        56
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:ChatAnswer",
+      "type": "function",
+      "name": "ChatAnswer",
+      "summary": "Composable principal do chat que interpreta o markdown e renderiza a resposta com escolhas clicáveis.",
+      "tags": [
+        "ui",
+        "chat",
+        "markdown"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        63,
+        73
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:Choices",
+      "type": "function",
+      "name": "Choices",
+      "summary": "Renderiza as opções de escolha da resposta como chips clicáveis organizados em fluxo.",
+      "tags": [
+        "ui",
+        "chat",
+        "interaction"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        134,
+        169
+      ]
+    },
+    {
+      "id": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:appendInline",
+      "type": "function",
+      "name": "appendInline",
+      "summary": "Constrói o texto anotado com negrito, itálico, código e links a partir dos nós inline do markdown.",
+      "tags": [
+        "ui",
+        "chat",
+        "markdown",
+        "text-style"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        289,
+        321
+      ]
+    },
+    {
+      "id": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt:ChatBotMood",
+      "type": "class",
+      "name": "ChatBotMood",
+      "summary": "Controla o humor animado do bot no chat, alternando entre pensando e assentado quando o streaming termina.",
+      "tags": [
+        "ui",
+        "chat",
+        "animation"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        15,
+        46
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt:SessionRepository",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt:SessionRepository",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt:isStopSpeech",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/speech/SpeechTexts.kt:isStopSpeech",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt:nameMatchesSearch",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaSearch.kt:nameMatchesSearch",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt:agendaTasksByDay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt:agendaTasksByDay",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt:cardWhenLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt:cardWhenLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt:dayWhenLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt:taskInfo",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt:taskInfo",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt:TaskInfo",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt:TaskInfo",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:RecurrenceDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:RecurrenceDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:validateRecurrenceDraft",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:validateRecurrenceDraft",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:buildNewSeries",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:buildNewSeries",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:planSeriesEdit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt:planSeriesEdit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt:statusPatch",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/StatusChange.kt:statusPatch",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawerOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawerOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawersOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawersOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt:draftWithPicked",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskHierarchy.kt:draftWithPicked",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:nestSubtasks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:nestSubtasks",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:oneRowPerSeries",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:oneRowPerSeries",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:SubtaskTree",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskList.kt:SubtaskTree",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt:agoLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt:agoLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:zonedWallClock",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:relativeDayLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:relativeDayLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:monthGridOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:monthGridOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:taskDayKeysOf",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:taskDayKeysOf",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt:freeDurationLabel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt:freeDurationLabel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt:WeekStrip",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt:WeekStrip",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt:WeekDay",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:AssistantAnswer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:AssistantAnswer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:Blocks",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:LoginViewModel",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:LoginViewModel",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:submit",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:submit",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:ChatAnswer",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:ChatAnswer",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:Choices",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatAnswer.kt:appendInline",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt:ChatBotMood",
+      "type": "contains",
+      "weight": 1,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/ui/chat/ChatBotMood.kt:ChatBotMood",
+      "type": "exports",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:AssistantAnswer",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/assistant/AssistantAnswer.kt:Blocks",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawersOf",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/TaskDrawers.kt:drawerOf",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt:dayWhenLabel",
+      "target": "function:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt:relativeDayLabel",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "function:apps/mobile/app/src/main/java/app/braid/mobile/ui/auth/LoginViewModel.kt:submit",
+      "target": "class:apps/mobile/app/src/main/java/app/braid/mobile/domain/session/Session.kt:SessionRepository",
+      "type": "calls",
+      "weight": 0.8,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/DetailText.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/CardText.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/AgendaTasks.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/task/Recurrence.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/WeekStrip.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/timeline/Timeline.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    },
+    {
+      "source": "file:apps/mobile/app/src/main/java/app/braid/mobile/ui/agenda/AgendaLabels.kt",
+      "target": "file:apps/mobile/app/src/main/java/app/braid/mobile/domain/time/Durations.kt",
+      "type": "depends_on",
+      "weight": 0.6,
+      "direction": "forward"
+    }
+  ]
+}

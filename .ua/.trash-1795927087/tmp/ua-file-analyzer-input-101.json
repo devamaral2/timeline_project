@@ -1,0 +1,42 @@
+{
+  "projectRoot": "/home/rafaelamaral/Documents/projects/timeline_project",
+  "batchFiles": [
+    {
+      "path": "apps/web/src/components/hub/agent-trace.module.css",
+      "language": "css",
+      "sizeLines": 79,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/hub/chat-answer.module.css",
+      "language": "css",
+      "sizeLines": 56,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/hub/conversation-link.module.css",
+      "language": "css",
+      "sizeLines": 24,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/hub/model-picker.module.css",
+      "language": "css",
+      "sizeLines": 124,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "apps/web/src/components/hub/other-conversations.module.css",
+      "language": "css",
+      "sizeLines": 69,
+      "fileCategory": "markup"
+    }
+  ],
+  "batchImportData": {
+    "apps/web/src/components/hub/agent-trace.module.css": [],
+    "apps/web/src/components/hub/chat-answer.module.css": [],
+    "apps/web/src/components/hub/conversation-link.module.css": [],
+    "apps/web/src/components/hub/model-picker.module.css": [],
+    "apps/web/src/components/hub/other-conversations.module.css": []
+  }
+}
