@@ -27,6 +27,10 @@
 
 .progress { display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 18px; color: var(--muted); }
 .progress svg { flex: none; color: var(--warning); }
+/* O passo em curso gira: o laço fica fora da escala, como os outros giros da casa. */
+.progress [data-spin] { animation: progressSpin 1s linear infinite; }
+@keyframes progressSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .progress [data-spin] { animation: none; } }
 
 .resume { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 20px; border-top: 1px solid var(--line); }
 .resumeLabel { flex: 1; font-size: 14px; line-height: 1.4; font-weight: 600; }

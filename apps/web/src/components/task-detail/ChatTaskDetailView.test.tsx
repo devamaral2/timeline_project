@@ -119,7 +119,10 @@ test("o turno rodando: sem controle de situacao, com o passo em curso e 'agora' 
   expect(await screen.findByText("Trabalhando")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Mudar situação/ })).not.toBeInTheDocument();
   const conversation = screen.getByRole("region", { name: "Conversa" });
-  expect(within(conversation).getByText("Editando a tarefa de quinta")).toBeInTheDocument();
+  const progress = within(conversation).getByText("Editando a tarefa de quinta");
+  expect(progress).toBeInTheDocument();
+  // O símbolo do passo em curso gira (`chat-task-detail.module.css`, fora com o movimento reduzido do sistema).
+  expect(progress.parentElement?.querySelector("svg[data-spin]")).not.toBeNull();
   expect(within(conversation).getByText("agora")).toBeInTheDocument();
 });
 
