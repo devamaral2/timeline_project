@@ -6,6 +6,8 @@ import app.braid.mobile.domain.reminder.FiredKeysStore
 import app.braid.mobile.domain.reminder.NotificationPermissionRepository
 import app.braid.mobile.domain.reminder.ReadKeysStore
 import app.braid.mobile.domain.reminder.ReminderAlarms
+import app.braid.mobile.domain.reminder.ReminderDeliveryStore
+import app.braid.mobile.domain.reminder.ReminderDevice
 import app.braid.mobile.domain.reminder.ReminderNotifier
 import app.braid.mobile.domain.reminder.ReminderScheduleStore
 import app.braid.mobile.domain.reminder.ReminderSync
@@ -30,6 +32,12 @@ abstract class ReminderBindings {
 
     @Binds
     abstract fun bindNotifier(notifier: AndroidReminderNotifier): ReminderNotifier
+
+    @Binds
+    abstract fun bindDevice(device: AndroidReminderDevice): ReminderDevice
+
+    @Binds
+    abstract fun bindDeliveries(store: DataStoreReminderDeliveryStore): ReminderDeliveryStore
 
     @Binds
     abstract fun bindFiredKeys(store: DataStoreFiredKeysStore): FiredKeysStore

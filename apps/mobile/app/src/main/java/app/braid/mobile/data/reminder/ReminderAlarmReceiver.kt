@@ -3,8 +3,11 @@ package app.braid.mobile.data.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import app.braid.mobile.domain.reminder.Reminder
+import app.braid.mobile.domain.reminder.ReminderNotifier
 import app.braid.mobile.domain.reminder.ReminderSync
+import app.braid.mobile.domain.reminder.isTest
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,17 +21,25 @@ import javax.inject.Inject
 class ReminderAlarmReceiver : BroadcastReceiver() {
     @Inject lateinit var sync: ReminderSync
 
+    @Inject lateinit var notifier: ReminderNotifier
+
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         val reminder = intent.reminderOrNull() ?: return
+        val deadline = SystemClock.elapsedRealtime() + RECEIVER_BUDGET_MS
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
+                if (reminder.isTest) {
+                    notifier.show(reminder)
+                    return@launch
+                }
                 sync.fire(reminder)
-                // Melhor esforço: o `goAsync` dá poucos segundos, e o que não coube espera a próxima releitura.
-                withTimeoutOrNull(REFRESH_BUDGET_MS) { sync.refresh() }
+                // Melhor esforço, só com o que sobrou: passando do tempo do `goAsync` o sistema encerra o processo, e a tela
+                // cheia, que vive nele, cai junto. O que não coube espera a próxima releitura.
+                withTimeoutOrNull(deadline - SystemClock.elapsedRealtime()) { sync.refresh() }
             } finally {
                 pending.finish()
             }
@@ -37,7 +48,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         private const val ACTION = "app.braid.mobile.REMINDER"
-        private const val REFRESH_BUDGET_MS = 8_000L
+        private const val RECEIVER_BUDGET_MS = 8_000L
 
         /** Leva o lembrete inteiro: o alarme dispara com o app fechado e sem rede, então o que se mostra viaja no intent. */
         fun intentFor(

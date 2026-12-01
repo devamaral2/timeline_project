@@ -16,8 +16,10 @@ import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.TestReminderStores
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 /**
  * Os lembretes pela rede: a fonte (agenda e acompanhadas) vem do `MockWebServer` com fixtures geradas dos contratos; só
@@ -571,6 +574,59 @@ class ReminderSyncTest {
 
             assertTrue(alarms.scheduled.isEmpty())
         }
+
+    @Test
+    fun `an alarm shows its reminder right away while a read is stuck on the network`() =
+        runBlocking {
+            sync.refresh()
+            val sixty = alarms.scheduled.getValue(keyOf("meeting", meeting, 60)).reminder
+            backend.route("GET", "/api/tasks") { slow("notifications-agenda-page") }
+            val stuck = launch(Dispatchers.IO) { sync.refresh() }
+            awaitAgendaReads(2)
+
+            clock.current = Instant.parse("2026-09-14T17:00:01.000Z")
+            withTimeout(1_000) { sync.fire(sixty) }
+
+            assertEquals(listOf(sixty.key), notifier.shown.map { it.key })
+            // A releitura que estava presa termina depois e não mostra o mesmo lembrete de novo.
+            stuck.join()
+            assertEquals(listOf(sixty.key), notifier.shown.map { it.key })
+            assertTrue(sixty.key !in alarms.scheduled)
+        }
+
+    @Test
+    fun `signing out while a read is on the network does not bring the alarms back`() =
+        runBlocking {
+            backend.route("GET", "/api/tasks") { slow("notifications-agenda-page") }
+            val stuck = launch(Dispatchers.IO) { sync.refresh() }
+            awaitAgendaReads(1)
+
+            withTimeout(1_000) { sync.clear() }
+            stuck.join()
+
+            assertTrue(alarms.scheduled.isEmpty())
+            assertTrue(stores.schedule.read().isEmpty())
+        }
+
+    @Test
+    fun `a read that is cancelled while showing a reminder still shows it, because it will not be due again`() =
+        runBlocking {
+            clock.current = Instant.parse("2026-09-14T17:00:30.000Z")
+            val showing = CompletableDeferred<Unit>()
+            notifier.beforeShow = {
+                showing.complete(Unit)
+                delay(200)
+            }
+            val read = launch(Dispatchers.IO) { sync.refresh() }
+
+            withTimeout(5_000) { showing.await() }
+            read.cancelAndJoin()
+
+            assertTrue(keyOf("meeting", meeting, 60) in fired.read())
+            assertEquals(listOf(keyOf("meeting", meeting, 60)), notifier.shown.map { it.key })
+        }
+
+    private fun slow(name: String): MockResponse = fixture(name).setHeadersDelay(3, TimeUnit.SECONDS)
 
     private suspend fun awaitAgendaReads(count: Int) =
         withTimeout(10_000) {

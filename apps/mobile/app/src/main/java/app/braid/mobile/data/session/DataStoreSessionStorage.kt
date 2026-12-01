@@ -11,6 +11,7 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.AeadKeyTemplates
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,6 +21,8 @@ private val ENCRYPTED_SESSION = stringPreferencesKey("encrypted_session")
 
 private const val KEYSET_NAME = "braid_session_keyset"
 private const val KEYSET_PREFERENCES = "braid_session_tink_prefs"
+private const val READ_RETRIES = 3
+private const val READ_RETRY_MILLIS = 300L
 private const val MASTER_KEY_URI = "android-keystore://braid_session_master"
 
 /** Só o envelope cifrado vai para o DataStore; token nenhum é gravado em claro. */
@@ -33,6 +36,12 @@ class DataStoreSessionStorage
 
         override suspend fun read(): StoredSession? {
             val stored = context.sessionDataStore.data.first()[ENCRYPTED_SESSION] ?: return null
+            // O Keystore às vezes falha e responde logo depois. Com o app acordado só por um alarme, uma falha dessas
+            // valeria como "saiu da conta" e apagaria todos os lembretes agendados: tenta de novo antes de desistir.
+            repeat(READ_RETRIES) {
+                runCatching { cipher.decrypt(stored) }.onSuccess { return it }
+                delay(READ_RETRY_MILLIS)
+            }
             // Envelope ilegível (chave perdida, dado corrompido) vale como sem sessão.
             return runCatching { cipher.decrypt(stored) }.getOrNull()
         }

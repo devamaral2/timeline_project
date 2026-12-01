@@ -5,6 +5,7 @@ import app.braid.mobile.data.reminder.DataStoreExactAlarmPromptRepository
 import app.braid.mobile.data.reminder.DataStoreFiredKeysStore
 import app.braid.mobile.data.reminder.DataStoreNotificationPermissionRepository
 import app.braid.mobile.data.reminder.DataStoreReadKeysStore
+import app.braid.mobile.data.reminder.DataStoreReminderDeliveryStore
 import app.braid.mobile.data.reminder.DataStoreReminderScheduleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ class TestReminderStores(
     val fired = DataStoreFiredKeysStore(store)
     val readKeys = DataStoreReadKeysStore(store)
     val schedule = DataStoreReminderScheduleStore(store)
+    val deliveries = DataStoreReminderDeliveryStore(store)
     val exactAlarmPrompt = DataStoreExactAlarmPromptRepository(store)
     val notificationPermission = DataStoreNotificationPermissionRepository(store)
 
