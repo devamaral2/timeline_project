@@ -350,19 +350,16 @@ private fun EntryRow(entry: TraceEntry) {
     }
 }
 
-/** "Passos": cada um com o agente interno e o status; a contagem "feitos/total" vai ao lado do título. */
+/** "Passos": cada um com o agente interno e o status; a contagem "feitos/total" vai ao lado do título. Sem passos, a seção não aparece. */
 @Composable
 private fun StepsSection(steps: List<RequestStep>) {
+    if (steps.isEmpty()) return
     val progress = stepProgress(steps)
     Section("Passos", count = "${progress.done}/${progress.total}") {
-        if (steps.isEmpty()) {
-            Text("Ainda não há passos.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
-        } else {
-            Column {
-                steps.forEachIndexed { index, step ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    StepRow(step)
-                }
+        Column {
+            steps.forEachIndexed { index, step ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                StepRow(step)
             }
         }
     }

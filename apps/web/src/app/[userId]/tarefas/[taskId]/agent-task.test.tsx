@@ -404,13 +404,15 @@ test("um pedido com entradas, entidades e sessão mostra as três seções na or
   }
 });
 
-test("Entradas, Produziu e Sessão não aparecem sem conteúdo", async () => {
-  install([agentTask()], [agentRequest()]);
+test("Entradas, Passos, Produziu e Sessão não aparecem sem conteúdo", async () => {
+  install([agentTask()], [agentRequest({ steps: [] })]);
   renderPage();
   await loaded();
-  await screen.findByRole("region", { name: "Passos" });
+  await screen.findByRole("region", { name: "Informações" });
 
   expect(screen.queryByRole("region", { name: "Entradas" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Passos" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Ainda não há passos.")).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Produziu" })).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Sessão" })).not.toBeInTheDocument();
 });
