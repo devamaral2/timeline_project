@@ -943,6 +943,11 @@ kubectl get ingress -A
 O laço cria três arquivos. O Ingress do Grafana foi criado pelo Helm no passo
 anterior. O campo ADDRESS pode ficar vazio com Traefik ClusterIP; isso não é erro.
 
+Depois da primeira instalação, os três Ingress são reaplicados a cada deploy a
+partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
+que uma cópia manual em `/opt/braid/k8s` não deixe o host da API apontando para
+outro serviço.
+
 Teste o roteamento **antes** de envolver a Cloudflare:
 
 ```bash
