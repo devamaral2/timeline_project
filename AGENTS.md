@@ -61,6 +61,19 @@ provider:
 
 Subagente ou tarefa delegada deixa os dois passos com quem o chamou.
 
+## Worktrees no Antigravity
+
+O Antigravity não tem eventos `WorktreeCreate`/`WorktreeRemove` em `hooks.json`. A
+integração usa:
+
+- `.agents/hooks.json` (`SessionStart` → `scripts/worktree/antigravity-hook-session-start.sh`):
+  ao abrir uma sessão numa worktree que não é a principal, injeta instruções para rodar
+  `bash scripts/worktree/t3-setup.sh` (se faltar `WORKTREE_SLUG` no `.env.local`) e abrir o
+  app logado via subagente `browser` (`.agents/skills/abrir-app/SKILL.md`).
+- Criação manual: `pnpm worktree:new <caminho> -b <branch>` seguido de "Abrir o app logado".
+- Encerramento: `pnpm worktree:teardown <caminho>` (ou `pnpm worktree:stop-dev` só para os
+  servidores), além da limpeza automática de PRs encerradas (`braid-pr-cleanup.timer`).
+
 ## Limpeza de worktrees com PR encerrada
 
 `pnpm worktree:pr-cleanup:install` (uma vez por máquina, na principal) liga um timer de

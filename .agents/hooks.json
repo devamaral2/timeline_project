@@ -1,0 +1,11 @@
+{
+  "worktree-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "bash ../scripts/worktree/antigravity-hook-session-start.sh",
+        "timeout": 30
+      }
+    ]
+  }
+}
