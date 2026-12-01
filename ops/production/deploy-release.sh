@@ -36,6 +36,10 @@ k3s ctr images list | grep -F "$SHA"
 
 sed "s/REPLACE_SHA/$SHA/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
+# Os Ingress tambem vem do checkout: a copia manual de /opt/braid/k8s ja apontou o host da API para o auth. O deploy
+# substitui o dominio e reaplica os tres, sem depender do que estiver no arquivo antigo.
+sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
+kubectl apply -f /opt/braid/k8s/ingresses.yaml
 # Se um rollout nao assenta, mostra por que antes de falhar: status dos pods,
 # ultimo encerramento do container e eventos. Sem `kubectl logs`: o log do
 # Actions e publico e o log da aplicacao pode carregar dados sensiveis.
