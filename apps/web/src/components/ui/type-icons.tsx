@@ -64,7 +64,12 @@ const letter: IconNode = [
   ["path", { d: "M3.5 7.5l8.5 6 8.5-6", key: "flap" }],
 ];
 
-export const typeIconNodes = { plate, moonStar, barbell, movement, compass, newspaper, letter } as const;
+/** WhatsApp: o balão de conversa. */
+const chat: IconNode = [
+  ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "bubble" }],
+];
+
+export const typeIconNodes = { plate, moonStar, barbell, movement, compass, newspaper, letter, chat } as const;
 
 /** Os traçados de um desenho, para dentro de um `<svg>` que já define grade e traço. */
 export function TypeIconPaths({ node }: { node: IconNode }): ReactNode {
@@ -78,5 +83,7 @@ export const MovementIcon = createLucideIcon("movement", movement);
 export const CompassIcon = createLucideIcon("compass", compass);
 export const NewspaperIcon = createLucideIcon("newspaper", newspaper);
 export const LetterIcon = createLucideIcon("letter", letter);
+/** Resumo de WhatsApp: o balão de conversa. */
+export const ChatIcon = createLucideIcon("chat", chat);
 /** Transcrição: o ícone do YouTube, o mesmo traço dos outros. */
 export const YoutubeIcon = Youtube;

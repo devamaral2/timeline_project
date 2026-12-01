@@ -29,6 +29,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/tasks/tracked", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/tasks", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/tasks/daily-reading", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/tasks/daily-reading/whatsapp-summary", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/tasks/transcription-requests", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/transcription-worker/next", successStatuses: [200, 204], responseFormat: "json-or-empty", authentication: "transcription-device-key" },
   { method: "POST", path: "/api/transcription-worker/lease", successStatuses: [200], responseFormat: "json", authentication: "transcription-device-key" },

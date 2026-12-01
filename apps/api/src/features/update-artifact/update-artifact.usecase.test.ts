@@ -83,7 +83,7 @@ describe("content", () => {
     expect(await artifactRepository.findById("note-1")).toMatchObject({ data: { body: "itens revisados" }, name: "Pauta", revision: 2 });
   });
 
-  test.each(["news", "email_summary", "youtube_transcript"] as const)("rewriting the text of a %s artifact keeps its type", async (type) => {
+  test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("rewriting the text of a %s artifact keeps its type", async (type) => {
     const artifact = Artifact.create({ id: "free-1", userId: actor.userId, type, name: "Resumo", data: { body: "primeira versão" } });
     const { useCase, artifactRepository } = setup([artifact]);
 

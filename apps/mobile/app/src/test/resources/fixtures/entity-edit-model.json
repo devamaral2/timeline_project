@@ -61,6 +61,16 @@
       "entityType": null
     },
     {
+      "type": "whatsapp_summary",
+      "global": false,
+      "entityType": "artifact"
+    },
+    {
+      "type": "whatsapp_summary",
+      "global": true,
+      "entityType": null
+    },
+    {
       "type": "youtube_transcript",
       "global": false,
       "entityType": "artifact"

@@ -245,7 +245,7 @@ test("um artefato que não é nota de texto própria não se edita aqui", async 
   expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
 });
 
-test.each(["news", "email_summary", "youtube_transcript"] as const)("editar um artefato %s usa o editor da nota e salva com o tipo dele", async (type) => {
+test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("editar um artefato %s usa o editor da nota e salva com o tipo dele", async (type) => {
   install({ artifacts: [artifactFixture({ id: "art-livre", name: "Resumo do dia", type, data: { body: "Resumo do dia\nPrimeira versão" }, tags: ["leitura"], revision: 4 })] });
   render(<EditNoteRoute userId="user-1" noteId="art-livre" />);
 

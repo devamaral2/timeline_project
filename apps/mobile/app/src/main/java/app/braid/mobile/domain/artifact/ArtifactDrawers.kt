@@ -22,6 +22,7 @@ private fun artifactDrawerTitle(type: ArtifactType): String =
         ArtifactType.Text -> "Notas"
         ArtifactType.News -> "Notícias"
         ArtifactType.EmailSummary -> "Resumos de e-mail"
+        ArtifactType.WhatsAppSummary -> "Resumos de WhatsApp"
         ArtifactType.YoutubeTranscript -> "Transcrições"
         ArtifactType.Food -> "Refeições"
         ArtifactType.Sleep -> "Sono"

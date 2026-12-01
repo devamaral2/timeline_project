@@ -44,6 +44,7 @@ const MIGRATED = [
   "get-request",
   "cancel-request",
   "save-daily-reading",
+  "save-whatsapp-summary",
   "request-transcription",
   "reserve-transcription",
   "renew-transcription-lease",

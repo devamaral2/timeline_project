@@ -231,7 +231,7 @@ test("the lease renewal takes a known stage and a percentage from 0 to 100", () 
   expect(transcriptionLeaseInputSchema.safeParse({ ...base, stage: "dancing", percent: 40 }).success).toBe(false);
 });
 
-test.each(["news", "email_summary", "youtube_transcript"] as const)("a %s artifact carries the data of a text, on read, create and update", (type) => {
+test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("a %s artifact carries the data of a text, on read, create and update", (type) => {
   const artifact = { id: "artifact", name: "Resumo", type, schemaVersion: 1, global: false, derived: false, tags: [], revision: 1,
     createdAt: "", updatedAt: "", data: { body: "# Título\n\ntexto" } };
   expect(artifactSchema.parse(artifact)).toEqual(artifact);

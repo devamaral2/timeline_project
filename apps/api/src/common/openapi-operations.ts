@@ -8,6 +8,7 @@ import {
   createRecurrenceInputSchema,
   dailyReadingInputSchema,
   dailyReadingResultSchema,
+  whatsappSummaryInputSchema,
   projectSchema,
   setTaskSituationInputSchema,
   transcriptionDeliveryInputSchema,
@@ -69,6 +70,7 @@ export const documentedSchemas = {
   CreatedTask: z.object({ taskId: z.string() }),
   DailyReadingInput: dailyReadingInputSchema,
   DailyReadingResult: dailyReadingResultSchema,
+  WhatsAppSummaryInput: whatsappSummaryInputSchema,
   TranscriptionRequestInput: transcriptionRequestInputSchema,
   TranscriptionRequestResult: transcriptionRequestResultSchema,
   TranscriptionReservation: transcriptionReservationSchema,
@@ -227,6 +229,15 @@ export const documentedOperations: Record<string, OperationDoc> = {
       "Recebe uma página já em markdown e a guarda como artefato de texto na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. A mesma página guardada de novo no mesmo dia atualiza o artefato dela. Guardar uma página numa leitura que já existe a devolve para a fazer. Imagens e vídeos entram no markdown como endereços.",
     body: "DailyReadingInput",
     success: { status: 200, description: "A página está na leitura do dia.", schema: "DailyReadingResult" },
+    errors: { 400: invalid },
+  },
+  "POST /api/tasks/daily-reading/whatsapp-summary": {
+    tag: "Tarefas",
+    summary: "Guarda o resumo do WhatsApp na Leitura diária do dia",
+    description:
+      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o Hermes, pelo MCP, por iniciativa dele.",
+    body: "WhatsAppSummaryInput",
+    success: { status: 200, description: "O resumo está na leitura do dia.", schema: "DailyReadingResult" },
     errors: { 400: invalid },
   },
   "POST /api/tasks/transcription-requests": {

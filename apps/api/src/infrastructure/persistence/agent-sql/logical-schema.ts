@@ -38,7 +38,7 @@ export interface LogicalTable {
 
 const ARTIFACT_DATA_DESCRIPTION = [
   "texto JSON (use json_extract ou ->>); formato depende de type:",
-  "text (nota), news (noticias), email_summary (resumo de e-mail) e youtube_transcript (transcricao de video do YouTube) → {body: markdown};",
+  "text (nota), news (noticias), email_summary (resumo de e-mail), whatsapp_summary (resumo de conversas do WhatsApp) e youtube_transcript (transcricao de video do YouTube) → {body: markdown};",
   "sleep → {trackedSleepTime: minutos, score: 0-100};",
   "food → {description, quantity?: quanto foi comido, totals: {totalCaloriesKcal, totalProteinGrams, totalCarbohydrateGrams, totalFatGrams, totalFiberGrams},",
   "items: [{name, portion, approximateWeightGrams, caloriesKcal, macronutrients: {carbohydratesGrams, proteinsGrams, totalFatGrams, fiberGrams}}],",
@@ -179,11 +179,11 @@ const TABLES: readonly LogicalTable[] = [
   {
     name: "artifacts",
     description:
-      "Artefatos: objetos que guardam conteudo (uma nota de texto, noticias, um resumo de e-mail, a transcricao de um video, um alimento, um sono, um treino, um exercicio). Podem estar soltos ou ligados a tarefas (task_artifacts); o conteudo fica em data, conforme type.",
+      "Artefatos: objetos que guardam conteudo (uma nota de texto, noticias, um resumo de e-mail, um resumo de conversas do WhatsApp, a transcricao de um video, um alimento, um sono, um treino, um exercicio). Podem estar soltos ou ligados a tarefas (task_artifacts); o conteudo fica em data, conforme type.",
     columns: [
       { name: "id", type: "text" },
       { name: "name", type: "text" },
-      { name: "type", type: "text", description: "text | news | email_summary | youtube_transcript | food | sleep | training | workout" },
+      { name: "type", type: "text", description: "text | news | email_summary | whatsapp_summary | youtube_transcript | food | sleep | training | workout" },
       { name: "data", type: "json", description: ARTIFACT_DATA_DESCRIPTION },
       { name: "project", type: "text", description: "nome do projeto do artefato; nulo no global" },
       { name: "global", type: "boolean", description: "sem dono: alimento ou exercicio que todos leem" },

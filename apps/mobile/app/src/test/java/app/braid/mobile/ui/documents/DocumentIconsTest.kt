@@ -34,6 +34,10 @@ class DocumentIconsTest {
             DocumentIcons.glyph(ArtifactType.EmailSummary).map { it.pathData },
         )
         assertEquals(
+            listOf("M7.9 20A9 9 0 1 0 4 16.1L2 22Z"),
+            DocumentIcons.glyph(ArtifactType.WhatsAppSummary).map { it.pathData },
+        )
+        assertEquals(
             listOf(
                 "M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 " +
                     "2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17",
@@ -47,7 +51,7 @@ class DocumentIconsTest {
     fun `the text keeps its letter and the unknown type uses it too`() {
         assertEquals(DocumentIcons.letterA, DocumentIcons.glyph(ArtifactType.Text))
         assertEquals(DocumentIcons.letterA, DocumentIcons.glyph(ArtifactType.Unknown))
-        listOf(ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.YoutubeTranscript).forEach {
+        listOf(ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.WhatsAppSummary, ArtifactType.YoutubeTranscript).forEach {
             assertNotEquals(it.code, DocumentIcons.letterA, DocumentIcons.glyph(it))
         }
     }
@@ -56,6 +60,7 @@ class DocumentIconsTest {
     fun `the produced list shows the type icon, or the text sheet when the type is missing, plain or unknown`() {
         assertEquals(DocumentIcons.newspaper, DocumentIcons.producedGlyph(ArtifactType.News))
         assertEquals(DocumentIcons.letter, DocumentIcons.producedGlyph(ArtifactType.EmailSummary))
+        assertEquals(DocumentIcons.chat, DocumentIcons.producedGlyph(ArtifactType.WhatsAppSummary))
         assertEquals(DocumentIcons.youtube, DocumentIcons.producedGlyph(ArtifactType.YoutubeTranscript))
         assertEquals(DocumentIcons.glyph(ArtifactType.Router), DocumentIcons.producedGlyph(ArtifactType.Router))
         assertEquals(BraidIcons.fileText, DocumentIcons.producedGlyph(null))

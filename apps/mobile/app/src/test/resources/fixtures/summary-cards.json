@@ -186,6 +186,110 @@
     },
     {
       "args": [
+        "whatsapp_summary",
+        "Três conversas pedem resposta ainda hoje.\n\n## Pedem resposta\n\n### Família\nDe: Mãe · 09:12\nConfirmar quem leva o almoço de domingo e se o tio chega de trem.\nPrazo: hoje, 12h\n\n[Abrir no WhatsApp](https://wa.me/5511999990001)\n\n### Trabalho\nDe: Time de produto · 08:40\nA reunião de sexta mudou para 14h, e a Ana apresenta o protótipo.\nPrazo: hoje\n\n[Abrir no WhatsApp](https://wa.me/5511999990002)\n\n## Para saber\n\n- **Condomínio:** a água fecha para manutenção na quinta.\n- **Corrida:** o grupo marcou o treino de sábado no parque.\n- [Academia](https://wa.me/5511999990003): troca de horário da aula.\n"
+      ],
+      "result": {
+        "source": null,
+        "lead": "Três conversas pedem resposta ainda hoje.",
+        "score": [
+          {
+            "value": 5,
+            "label": "mensagens"
+          },
+          {
+            "value": 2,
+            "label": "conversas"
+          },
+          {
+            "value": 2,
+            "label": "pedem resposta"
+          }
+        ],
+        "durationSeconds": null,
+        "sections": [
+          {
+            "kind": "cards",
+            "title": "Pedem resposta",
+            "intro": "",
+            "cards": [
+              {
+                "title": "Família",
+                "kicker": null,
+                "from": {
+                  "name": "Mãe",
+                  "detail": "09:12",
+                  "initials": "M"
+                },
+                "due": {
+                  "text": "hoje, 12h",
+                  "tone": "soon"
+                },
+                "sources": [],
+                "actions": [
+                  {
+                    "label": "Abrir no WhatsApp",
+                    "href": "https://wa.me/5511999990001"
+                  }
+                ],
+                "body": "Confirmar quem leva o almoço de domingo e se o tio chega de trem."
+              },
+              {
+                "title": "Trabalho",
+                "kicker": null,
+                "from": {
+                  "name": "Time de produto",
+                  "detail": "08:40",
+                  "initials": "TP"
+                },
+                "due": {
+                  "text": "hoje",
+                  "tone": "soon"
+                },
+                "sources": [],
+                "actions": [
+                  {
+                    "label": "Abrir no WhatsApp",
+                    "href": "https://wa.me/5511999990002"
+                  }
+                ],
+                "body": "A reunião de sexta mudou para 14h, e a Ana apresenta o protótipo."
+              }
+            ]
+          },
+          {
+            "kind": "rows",
+            "title": "Para saber",
+            "rows": [
+              {
+                "title": "Condomínio",
+                "text": "a água fecha para manutenção na quinta.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Corrida",
+                "text": "o grupo marcou o treino de sábado no parque.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Academia",
+                "text": "troca de horário da aula.",
+                "time": null,
+                "href": "https://wa.me/5511999990003",
+                "range": null
+              }
+            ],
+            "peaks": false
+          }
+        ]
+      }
+    },
+    {
+      "args": [
         "news",
         "Luz mais barata em dezembro, ônibus noturno de volta e um selo novo para extensões de navegador.\n\n## Economia\n\n### Conta de luz fica mais barata em dezembro\nA bandeira tarifária passa a verde, sem cobrança extra. A chuva de novembro encheu os reservatórios do Sudeste acima do esperado para o mês.\n\nFontes: [Folha do Vale](https://folhadovale.example.com/luz) · [Portal Lume](https://lume.example.com/bandeira)\n\n## Cidade\n\n### Ônibus noturno volta a circular no dia 1º\nSeis linhas voltam a rodar da meia-noite às 5h, com intervalo de 40 minutos.\n\nFonte: [Diário do Centro](https://diariodocentro.example.com/onibus)\n\n## Tecnologia\n\n### Navegadores vão avisar quando uma extensão lê a página\nA partir de janeiro, um selo na barra de endereços mostra quando uma extensão tem acesso ao texto da página aberta.\n\n> As antigas terão 90 dias para se adaptar.\n\nFontes: Revista Trama, Portal Lume, Boletim Bit\n"
       ],
@@ -740,6 +844,294 @@
             "kind": "transcript",
             "title": "Transcrição",
             "body": "{#t-0} [00:00](https://youtu.be/dQw4w9WgXcQ?t=0) **Helena:** Hoje a conversa é sobre sono.\n\n{#t-190} [03:10](https://youtu.be/dQw4w9WgXcQ?t=190) **Paula:** O músculo se refaz dormindo.\n\n{#t-705} [11:45](https://youtu.be/dQw4w9WgXcQ?t=705) **Paula:** O corpo não soma horas de sono.\n\n{#t-2240} [37:20](https://youtu.be/dQw4w9WgXcQ?t=2240) **Helena:** E o cochilo?\n\n{#t-2870} [47:50](https://youtu.be/dQw4w9WgXcQ?t=2870) **Paula:** Vinte minutos, antes das 15h."
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        "whatsapp_summary",
+        "Três e-mails pedem resposta, e o da contadora vence hoje.\n\n## Pedem resposta\n\n### Documentos do imposto\nDe: Marina Costa · 09:12\nFaltam o informe do banco e o recibo do aluguel para fechar a declaração.\nPrazo: hoje, 18h\n\n[Responder](https://mail.example.com/t/1)\n\n### Proposta da reforma\nDe: **Otávio Lima** <otavio@example.com> · ontem\nO orçamento subiu 8% com a troca do piso. Ele pede o aceite para reservar a equipe.\nPrazo: sexta, 29 nov\n\n[Responder](https://mail.example.com/t/2) · [Abrir o anexo](https://mail.example.com/t/2/anexo)\n\n### Reunião de pais\nDe: Escola Aurora\nA escola pergunta qual dos dois horários serve.\n\n## Para saber\n\n- **Banco Prisma:** a fatura de novembro fechou em R$ 1.240.\n- **Condomínio** — a assembleia ficou para o dia 5.\n- [Entrega a caminho](https://loja.example.com/pedido/9): chega na segunda.\n- A academia fecha no feriado.\n\n## Sem ação\n\n- **Boletim Bit:** edição da semana.\n- **Loja Norte:** promoção de fim de ano.\n- **Rede social:** resumo de atividade.\n- **Clube de leitura:** livro de dezembro.\n- **Cinema:** estreias.\n- **Farmácia:** cupom.\n- **Streaming:** novidades do mês.\n"
+      ],
+      "result": {
+        "source": null,
+        "lead": "Três e-mails pedem resposta, e o da contadora vence hoje.",
+        "score": [
+          {
+            "value": 14,
+            "label": "mensagens"
+          },
+          {
+            "value": 3,
+            "label": "conversas"
+          },
+          {
+            "value": 3,
+            "label": "pedem resposta"
+          }
+        ],
+        "durationSeconds": null,
+        "sections": [
+          {
+            "kind": "cards",
+            "title": "Pedem resposta",
+            "intro": "",
+            "cards": [
+              {
+                "title": "Documentos do imposto",
+                "kicker": null,
+                "from": {
+                  "name": "Marina Costa",
+                  "detail": "09:12",
+                  "initials": "MC"
+                },
+                "due": {
+                  "text": "hoje, 18h",
+                  "tone": "soon"
+                },
+                "sources": [],
+                "actions": [
+                  {
+                    "label": "Responder",
+                    "href": "https://mail.example.com/t/1"
+                  }
+                ],
+                "body": "Faltam o informe do banco e o recibo do aluguel para fechar a declaração."
+              },
+              {
+                "title": "Proposta da reforma",
+                "kicker": null,
+                "from": {
+                  "name": "Otávio Lima",
+                  "detail": "ontem",
+                  "initials": "OL"
+                },
+                "due": {
+                  "text": "sexta, 29 nov",
+                  "tone": "calm"
+                },
+                "sources": [],
+                "actions": [
+                  {
+                    "label": "Responder",
+                    "href": "https://mail.example.com/t/2"
+                  },
+                  {
+                    "label": "Abrir o anexo",
+                    "href": "https://mail.example.com/t/2/anexo"
+                  }
+                ],
+                "body": "O orçamento subiu 8% com a troca do piso. Ele pede o aceite para reservar a equipe."
+              },
+              {
+                "title": "Reunião de pais",
+                "kicker": null,
+                "from": {
+                  "name": "Escola Aurora",
+                  "detail": null,
+                  "initials": "EA"
+                },
+                "due": null,
+                "sources": [],
+                "actions": [],
+                "body": "A escola pergunta qual dos dois horários serve."
+              }
+            ]
+          },
+          {
+            "kind": "rows",
+            "title": "Para saber",
+            "rows": [
+              {
+                "title": "Banco Prisma",
+                "text": "a fatura de novembro fechou em R$ 1.240.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Condomínio",
+                "text": "a assembleia ficou para o dia 5.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Entrega a caminho",
+                "text": "chega na segunda.",
+                "time": null,
+                "href": "https://loja.example.com/pedido/9",
+                "range": null
+              },
+              {
+                "title": null,
+                "text": "A academia fecha no feriado.",
+                "time": null,
+                "href": null,
+                "range": null
+              }
+            ],
+            "peaks": false
+          },
+          {
+            "kind": "rows",
+            "title": "Sem ação",
+            "rows": [
+              {
+                "title": "Boletim Bit",
+                "text": "edição da semana.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Loja Norte",
+                "text": "promoção de fim de ano.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Rede social",
+                "text": "resumo de atividade.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Clube de leitura",
+                "text": "livro de dezembro.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Cinema",
+                "text": "estreias.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Farmácia",
+                "text": "cupom.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Streaming",
+                "text": "novidades do mês.",
+                "time": null,
+                "href": null,
+                "range": null
+              }
+            ],
+            "peaks": false
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        "email_summary",
+        "Três conversas pedem resposta ainda hoje.\n\n## Pedem resposta\n\n### Família\nDe: Mãe · 09:12\nConfirmar quem leva o almoço de domingo e se o tio chega de trem.\nPrazo: hoje, 12h\n\n[Abrir no WhatsApp](https://wa.me/5511999990001)\n\n### Trabalho\nDe: Time de produto · 08:40\nA reunião de sexta mudou para 14h, e a Ana apresenta o protótipo.\nPrazo: hoje\n\n[Abrir no WhatsApp](https://wa.me/5511999990002)\n\n## Para saber\n\n- **Condomínio:** a água fecha para manutenção na quinta.\n- **Corrida:** o grupo marcou o treino de sábado no parque.\n- [Academia](https://wa.me/5511999990003): troca de horário da aula.\n"
+      ],
+      "result": {
+        "source": null,
+        "lead": "Três conversas pedem resposta ainda hoje.",
+        "score": [
+          {
+            "value": 5,
+            "label": "e-mails"
+          },
+          {
+            "value": 2,
+            "label": "pedem resposta"
+          },
+          {
+            "value": 2,
+            "label": "vencem hoje"
+          }
+        ],
+        "durationSeconds": null,
+        "sections": [
+          {
+            "kind": "cards",
+            "title": "Pedem resposta",
+            "intro": "",
+            "cards": [
+              {
+                "title": "Família",
+                "kicker": null,
+                "from": {
+                  "name": "Mãe",
+                  "detail": "09:12",
+                  "initials": "M"
+                },
+                "due": {
+                  "text": "hoje, 12h",
+                  "tone": "soon"
+                },
+                "sources": [],
+                "actions": [
+                  {
+                    "label": "Abrir no WhatsApp",
+                    "href": "https://wa.me/5511999990001"
+                  }
+                ],
+                "body": "Confirmar quem leva o almoço de domingo e se o tio chega de trem."
+              },
+              {
+                "title": "Trabalho",
+                "kicker": null,
+                "from": {
+                  "name": "Time de produto",
+                  "detail": "08:40",
+                  "initials": "TP"
+                },
+                "due": {
+                  "text": "hoje",
+                  "tone": "soon"
+                },
+                "sources": [],
+                "actions": [
+                  {
+                    "label": "Abrir no WhatsApp",
+                    "href": "https://wa.me/5511999990002"
+                  }
+                ],
+                "body": "A reunião de sexta mudou para 14h, e a Ana apresenta o protótipo."
+              }
+            ]
+          },
+          {
+            "kind": "rows",
+            "title": "Para saber",
+            "rows": [
+              {
+                "title": "Condomínio",
+                "text": "a água fecha para manutenção na quinta.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Corrida",
+                "text": "o grupo marcou o treino de sábado no parque.",
+                "time": null,
+                "href": null,
+                "range": null
+              },
+              {
+                "title": "Academia",
+                "text": "troca de horário da aula.",
+                "time": null,
+                "href": "https://wa.me/5511999990003",
+                "range": null
+              }
+            ],
+            "peaks": false
           }
         ]
       }
@@ -1357,6 +1749,13 @@
         ""
       ],
       "result": "email_summary"
+    },
+    {
+      "args": [
+        "whatsapp_summary",
+        ""
+      ],
+      "result": "whatsapp_summary"
     },
     {
       "args": [

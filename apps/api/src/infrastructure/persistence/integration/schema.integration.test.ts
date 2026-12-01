@@ -385,6 +385,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
       await expect(artifact({ user_id: null, type: "text" })).rejects.toThrow(/artifacts_global_only_catalog/);
       await expect(artifact({ type: "note" })).rejects.toThrow(/artifacts_type_valid/);
+      await artifact({ type: "whatsapp_summary", name: "Conversas de hoje" });
     });
 
     test("o codigo do exercicio global e unico", async () => {

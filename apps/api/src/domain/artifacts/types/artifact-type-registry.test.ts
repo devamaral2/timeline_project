@@ -42,6 +42,7 @@ const validByType: Record<(typeof ARTIFACT_TYPES)[number], unknown> = {
   text: { body: "Lembrete" },
   news: { body: "# Manchetes\n\n- [Uma notícia](https://example.com/a)" },
   email_summary: { body: "Três mensagens pedem resposta." },
+  whatsapp_summary: { body: "## Pedem resposta\n\n### Família\nDe: Mãe · 09:12\nConfirmar o almoço." },
   youtube_transcript: { body: "00:00 Abertura" },
   food: validFood,
   sleep: { trackedSleepTime: 420, score: 85 },

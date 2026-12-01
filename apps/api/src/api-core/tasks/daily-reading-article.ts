@@ -8,7 +8,7 @@ const NAME_MAX = 200;
 /** O que guarda o artefato de uma página lida. */
 export interface ReadingArticle {
   /** O tipo do artefato. Ausente, é a nota (`text`) de uma página lida; o documento de um vídeo é uma transcrição. */
-  type?: Extract<ArtifactType, "youtube_transcript">;
+  type?: Extract<ArtifactType, "youtube_transcript" | "whatsapp_summary">;
   name: string;
   /** A linha da fonte, uma linha em branco e o markdown da página. */
   body: string;

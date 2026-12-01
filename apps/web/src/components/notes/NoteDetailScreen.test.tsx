@@ -330,6 +330,7 @@ test("Cancelar na confirmação mantém a nota e não apaga nada", async () => {
 test.each([
   ["news", "Notícias"],
   ["email_summary", "Resumo de e-mail"],
+  ["whatsapp_summary", "Resumo de WhatsApp"],
   ["youtube_transcript", "Transcrição"],
 ] as const)("um artefato %s mostra o rótulo do tipo e o texto formatado, com os links, como a nota", async (type, label) => {
   install({
@@ -353,7 +354,7 @@ test.each([
   expect(screen.getByRole("link", { name: "A notícia completa" })).toHaveAttribute("href", "https://example.com/noticia");
 });
 
-test.each(["news", "email_summary", "youtube_transcript"] as const)("um artefato %s próprio tem Editar, Excluir e a barra de edição por IA, como a nota", async (type) => {
+test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("um artefato %s próprio tem Editar, Excluir e a barra de edição por IA, como a nota", async (type) => {
   install({ artifacts: [artifactFixture({ id: "art-livre", name: "Resumo do dia", type, data: { body: "Resumo" } })] });
   renderArtifact("art-livre");
 

@@ -12,6 +12,7 @@ export type ArtifactType =
   | "text"
   | "news"
   | "email_summary"
+  | "whatsapp_summary"
   | "youtube_transcript"
   | "food"
   | "sleep"
@@ -69,6 +70,7 @@ export type ArtifactDto =
   | ArtifactDtoOf<"text", TextData>
   | ArtifactDtoOf<"news", TextData>
   | ArtifactDtoOf<"email_summary", TextData>
+  | ArtifactDtoOf<"whatsapp_summary", TextData>
   | ArtifactDtoOf<"youtube_transcript", TextData>
   | ArtifactDtoOf<"food", FoodData>
   | ArtifactDtoOf<"sleep", SleepData>

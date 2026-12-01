@@ -9,6 +9,7 @@ fun artifactTypeLabel(type: ArtifactType): String =
         ArtifactType.Text -> "Nota"
         ArtifactType.News -> "Notícias"
         ArtifactType.EmailSummary -> "Resumo de e-mail"
+        ArtifactType.WhatsAppSummary -> "Resumo de WhatsApp"
         ArtifactType.YoutubeTranscript -> "Transcrição"
         ArtifactType.Food -> "Refeição"
         ArtifactType.Sleep -> "Sono"

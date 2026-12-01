@@ -530,6 +530,7 @@ test("continuar um pedido que já tem sessão abre o pedido com o sessionId dele
 test.each([
   ["news", "Notícias", "lucide-newspaper"],
   ["email_summary", "Resumo de e-mail", "lucide-letter"],
+  ["whatsapp_summary", "Resumo de WhatsApp", "lucide-chat"],
   ["youtube_transcript", "Transcrição", "lucide-youtube"],
 ] as const)("Produziu mostra um artefato %s com o rótulo e o ícone do tipo", async (artifactType, label, glyph) => {
   install([agentTask()], [agentRequest({ entities: [{ kind: "artifact", id: "art-livre", name: "Resumo do dia", artifactType, operation: "create", linkedTo: [] }] })]);

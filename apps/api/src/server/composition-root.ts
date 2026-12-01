@@ -65,6 +65,8 @@ import { renewTranscriptionLeaseRoute } from "../features/renew-transcription-le
 import { reserveTranscriptionRoute } from "../features/reserve-transcription/reserve-transcription.route";
 import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily-reading.route";
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
+import { saveWhatsAppSummaryRoute } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
+import { SaveWhatsAppSummaryUseCase } from "../features/save-whatsapp-summary/save-whatsapp-summary.usecase";
 import { searchPlacesRoute } from "../features/search-places/search-places.route";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
 import { setTaskSituationRoute } from "../features/set-task-situation/set-task-situation.route";
@@ -230,6 +232,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // relacoes de tarefa montadas uma vez aqui.
     const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRequests, taskRelations);
     const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, taskRelations, requestTranscription);
+    const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, taskRelations);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
 
@@ -264,6 +267,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       createTaskRoute(createTask),
       // Estaticas antes de `/api/tasks/:taskId`.
       saveDailyReadingRoute(saveDailyReading),
+      saveWhatsAppSummaryRoute(saveWhatsAppSummary),
       requestTranscriptionRoute(requestTranscription),
       reserveTranscriptionRoute(transcriptionWorker),
       renewTranscriptionLeaseRoute(transcriptionWorker),

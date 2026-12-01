@@ -4,6 +4,7 @@
     "text",
     "news",
     "email_summary",
+    "whatsapp_summary",
     "youtube_transcript",
     "food",
     "sleep",
@@ -28,6 +29,11 @@
       "type": "email_summary",
       "label": "Resumo de e-mail",
       "visual": "email_summary"
+    },
+    {
+      "type": "whatsapp_summary",
+      "label": "Resumo de WhatsApp",
+      "visual": "whatsapp_summary"
     },
     {
       "type": "youtube_transcript",

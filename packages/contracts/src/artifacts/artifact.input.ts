@@ -19,7 +19,7 @@ interface ArtifactInputBase {
 }
 
 /** Os tipos de texto livre que precisam ser ditos na criacao: sem `type`, o artefato nasce nota (`text`). */
-type NamedFreeTextType = "news" | "email_summary" | "youtube_transcript";
+type NamedFreeTextType = "news" | "email_summary" | "whatsapp_summary" | "youtube_transcript";
 
 /**
  * Um artefato novo. `type` ausente e texto livre. O alimento entra como texto

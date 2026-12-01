@@ -9,6 +9,7 @@ enum class ArtifactType(
     Text("text"),
     News("news"),
     EmailSummary("email_summary"),
+    WhatsAppSummary("whatsapp_summary"),
     YoutubeTranscript("youtube_transcript"),
     Food("food"),
     Sleep("sleep"),
@@ -36,10 +37,10 @@ enum class ArtifactType(
 
 /**
  * Os tipos de texto livre: o que a pessoa lê e edita como uma nota (o corpo em markdown é o dado): o texto, as notícias,
- * o resumo de e-mail e a transcrição. Espelha `FREE_TEXT_ARTIFACT_TYPES` do web.
+ * o resumo de e-mail, o resumo do WhatsApp e a transcrição. Espelha `FREE_TEXT_ARTIFACT_TYPES` do web.
  */
 val FREE_TEXT_ARTIFACT_TYPES: Set<ArtifactType> =
-    setOf(ArtifactType.Text, ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.YoutubeTranscript)
+    setOf(ArtifactType.Text, ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.WhatsAppSummary, ArtifactType.YoutubeTranscript)
 
 /**
  * Os tipos cujo dado é `{ body }` em markdown: os de texto livre e o roteador, que segue um arquivo do agente e por
