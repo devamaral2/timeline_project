@@ -117,7 +117,7 @@ fun ExactAlarmPrompt(
 
 /** O que a faixa diz quando o sistema não deixa o app abrir notificações em tela cheia. */
 const val FULL_SCREEN_EXPLANATION =
-    "Para o lembrete acender a tela com o celular apagado, permita as notificações em tela cheia do Braid."
+    "Para o lembrete acender a tela com o celular apagado, permita as notificações em tela cheia do Agente pessoal."
 
 /**
  * Convida a dar a permissão de notificação em tela cheia (Android 14+, onde ela pode vir negada ou ser retirada):
@@ -147,7 +147,7 @@ fun FullScreenIntentPrompt(modifier: Modifier = Modifier) {
 
 /** O que a faixa diz enquanto o app não está isento da otimização de bateria. */
 const val BATTERY_EXPLANATION =
-    "Para os lembretes chegarem com o app fechado, deixe o Braid funcionar sem restrição de bateria."
+    "Para os lembretes chegarem com o app fechado, deixe o Agente pessoal funcionar sem restrição de bateria."
 
 /**
  * Convida a isentar o app da otimização de bateria. Sem a isenção, o Android (e a economia de bateria de vários
@@ -177,7 +177,7 @@ fun BatteryPrompt(modifier: Modifier = Modifier) {
 
 /** O que a faixa diz a quem ainda não deixou o app aparecer sobre outros apps. */
 const val OVERLAY_EXPLANATION =
-    "Para o lembrete abrir em tela cheia também com o celular em uso, permita ao Braid aparecer sobre outros apps."
+    "Para o lembrete abrir em tela cheia também com o celular em uso, permita ao Agente pessoal aparecer sobre outros apps."
 
 /**
  * Convida a dar a permissão de aparecer sobre outros apps: sem ela, com o aparelho em uso, o Android só deixa o

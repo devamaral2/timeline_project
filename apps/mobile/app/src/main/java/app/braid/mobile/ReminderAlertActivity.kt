@@ -1,10 +1,8 @@
 package app.braid.mobile
 
 import android.app.KeyguardManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -19,27 +17,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import app.braid.mobile.core.designsystem.BraidTheme
+import app.braid.mobile.data.reminder.ReminderAlertPresence
 import app.braid.mobile.data.reminder.putReminder
 import app.braid.mobile.data.reminder.reminderOrNull
 import app.braid.mobile.data.reminder.reminderUri
 import app.braid.mobile.data.reminder.taskDetailIntent
 import app.braid.mobile.domain.reminder.Reminder
+import app.braid.mobile.domain.reminder.isStillRelevant
 import app.braid.mobile.domain.settings.ThemeRepository
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.ui.reminders.ReminderAlertScreen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
+/** Por quanto tempo a tela fica acesa esperando a pessoa; depois vale o tempo de tela do aparelho. */
+private const val KEEP_AWAKE_MILLIS = 120_000L
+
 /**
- * A tela cheia do lembrete: o sistema a abre no lugar da notificação quando o aparelho está apagado ou bloqueado
- * (o `fullScreenIntent` de `AndroidReminderNotifier`). Ela acende a tela e fica por cima do bloqueio; quando a tela
- * apaga de novo ela se fecha, e a notificação continua na gaveta.
+ * A tela cheia do lembrete: abre pelo sistema ou pelo app (os dois caminhos de `AndroidReminderNotifier`), acende a tela,
+ * a mantém acesa por [KEEP_AWAKE_MILLIS] e fica por cima do bloqueio. Se a tela apaga sem resposta, ela continua lá para
+ * quem acender o aparelho, até ser dispensada, a tarefa ser aberta ou o lembrete deixar de valer (a tarefa começou ou já
+ * passou 1 h).
  */
 @AndroidEntryPoint
 class ReminderAlertActivity : ComponentActivity() {
@@ -47,20 +54,14 @@ class ReminderAlertActivity : ComponentActivity() {
 
     @Inject lateinit var themes: ThemeRepository
 
+    @Inject lateinit var presence: ReminderAlertPresence
+
     private var reminder by mutableStateOf<Reminder?>(null)
 
-    private var screenOffRegistered = false
+    /** Falso até a tela aparecer pela primeira vez. */
+    private var appeared = false
 
-    /** A tela apagou: quem acender o aparelho horas depois vê o bloqueio de sempre, não um lembrete velho. */
-    private val screenOff =
-        object : BroadcastReceiver() {
-            override fun onReceive(
-                context: Context,
-                intent: Intent,
-            ) {
-                finish()
-            }
-        }
+    private var keepAwake: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,8 +72,7 @@ class ReminderAlertActivity : ComponentActivity() {
         }
         reminder = first
         showOverLockScreen()
-        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
-        screenOffRegistered = true
+        keepScreenOn()
 
         // Lida antes do primeiro quadro, como na MainActivity: quem escolheu um tema não vê o do sistema piscar.
         val savedTheme = runBlocking { themes.choice.first() }
@@ -105,15 +105,44 @@ class ReminderAlertActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.reminderOrNull()?.let { reminder = it }
+        val next = intent.reminderOrNull() ?: return
+        // O sistema e o app podem pedir a mesma tela: o segundo pedido não reinicia a espera.
+        if (next.key != reminder?.key) keepScreenOn()
+        reminder = next
     }
 
-    override fun onDestroy() {
-        if (screenOffRegistered) unregisterReceiver(screenOff)
-        super.onDestroy()
+    /**
+     * Quem acende o aparelho horas depois vê o bloqueio de sempre: vale a mesma 1 h do alarme atrasado, ou um lembrete de
+     * um dia antes ficaria sobre o bloqueio o dia inteiro.
+     */
+    override fun onStart() {
+        super.onStart()
+        if (appeared && reminder?.let { isStillRelevant(it, clock.now()) } == false) finish()
     }
 
-    /** As duas formas de pedir: os métodos novos e as marcas antigas da janela, que alguns aparelhos ainda seguem. */
+    override fun onResume() {
+        super.onResume()
+        appeared = true
+        reminder?.let { presence.markShown(it.key) }
+    }
+
+    /** A pessoa saiu pelo gesto de início: a tela cheia já foi vista, e a notificação continua na gaveta. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        finish()
+    }
+
+    private fun keepScreenOn() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        keepAwake?.cancel()
+        keepAwake =
+            lifecycleScope.launch {
+                delay(KEEP_AWAKE_MILLIS)
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+    }
+
+    /** As três formas de pedir: o manifest, os métodos novos e as marcas antigas da janela, que alguns aparelhos ainda seguem. */
     private fun showOverLockScreen() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)

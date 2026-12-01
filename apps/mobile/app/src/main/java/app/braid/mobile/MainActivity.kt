@@ -91,7 +91,8 @@ class MainActivity : ComponentActivity() {
         if (intent.wantsChat()) requestedChat = true
     }
 
-    private fun Intent.requestedTaskId(): String? = getStringExtra(EXTRA_TASK_ID)
+    /** O lembrete de ensaio não é de tarefa nenhuma: abre o app e só. */
+    private fun Intent.requestedTaskId(): String? = getStringExtra(EXTRA_TASK_ID)?.takeIf { it.isNotBlank() }
 
     /** O gesto do assistente do sistema, direto (`ASSIST`) ou pela sessão do Braid ([EXTRA_OPEN_CHAT]). */
     private fun Intent.wantsChat(): Boolean = action == Intent.ACTION_ASSIST || getBooleanExtra(EXTRA_OPEN_CHAT, false)
