@@ -13,7 +13,9 @@ test -r /opt/braid/private/onepassword-token || { echo "Token do 1Password ausen
 if [[ -f /opt/braid/release.env ]]; then
   cp /opt/braid/release.env /opt/braid/previous-release.env
 fi
-/opt/braid/bin/backup.sh
+# O backup vem do proprio checkout: o script instalado em /opt/braid/bin fica para tras e e root, e o deploy
+# precisa da versao que acabou de ser revisada (foi o que travou as releases depois do Postgres sair do ar).
+bash ops/production/backup.sh
 bash ops/production/check-auth-schema.sh "$ROOT"
 
 docker build -f apps/api/Dockerfile -t "braid-api:$SHA" .
