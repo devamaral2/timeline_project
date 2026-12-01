@@ -42,8 +42,16 @@ for spec in "api API_DATABASE_PATH api.sqlite" "auth AUTH_DATABASE_PATH auth.sql
     echo "$app ainda sem banco SQLite; backup dele pulado." >&2
   fi
 done
-timeout 1800 kubectl -n braid exec postgres-0 -- pg_dump -U postgres -d braid_auth -Fc > "$DEST/braid_auth.dump"
-timeout 600 kubectl -n braid exec postgres-0 -- pg_dumpall -U postgres --globals-only > "$DEST/globals.sql"
+# O Postgres foi desligado quando a API e o auth passaram a usar SQLite (ADR 0024 e 0025). Enquanto ele existir, o
+# backup dele continua; sem o pod, o deploy nao para por causa de um banco que ja nao esta no ar.
+POSTGRES_ARCHIVE=()
+if kubectl -n braid get pod postgres-0 >/dev/null 2>&1; then
+  timeout 1800 kubectl -n braid exec postgres-0 -- pg_dump -U postgres -d braid_auth -Fc > "$DEST/braid_auth.dump"
+  timeout 600 kubectl -n braid exec postgres-0 -- pg_dumpall -U postgres --globals-only > "$DEST/globals.sql"
+  POSTGRES_ARCHIVE=("backups/$STAMP/braid_auth.dump" "backups/$STAMP/globals.sql")
+else
+  echo "Postgres fora do ar; backup dele pulado." >&2
+fi
 kubectl -n braid get secrets -o yaml > "$DEST/timeline-secrets.yaml"
 kubectl -n observability get secrets grafana-admin -o yaml > "$DEST/grafana-secret.yaml"
 kubectl -n edge get secrets cloudflared-token -o yaml > "$DEST/tunnel-secret.yaml"
@@ -58,7 +66,9 @@ list_dump() {
     < "$1"
 }
 
-list_dump "$DEST/braid_auth.dump" > "$DEST/auth-list.txt"
+if [[ ${#POSTGRES_ARCHIVE[@]} -gt 0 ]]; then
+  list_dump "$DEST/braid_auth.dump" > "$DEST/auth-list.txt"
+fi
 
 ARCHIVE_PATHS=(private k8s bin env.sh k3s-version.txt monitoring-version.txt)
 if [[ -f /opt/braid/release.env ]]; then
@@ -66,10 +76,9 @@ if [[ -f /opt/braid/release.env ]]; then
 fi
 
 tar -C /opt/braid -czf "$DEST/bundle.tar.gz" \
-  "${SQLITE_ARCHIVE[@]}" "backups/$STAMP/braid_auth.dump" \
-  "backups/$STAMP/globals.sql" "backups/$STAMP/timeline-secrets.yaml" \
-  "backups/$STAMP/grafana-secret.yaml" "backups/$STAMP/tunnel-secret.yaml" \
-  "${ARCHIVE_PATHS[@]}"
+  "${SQLITE_ARCHIVE[@]}" "${POSTGRES_ARCHIVE[@]}" \
+  "backups/$STAMP/timeline-secrets.yaml" "backups/$STAMP/grafana-secret.yaml" \
+  "backups/$STAMP/tunnel-secret.yaml" "${ARCHIVE_PATHS[@]}"
 
 openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
   -pass "file:$PASSPHRASE_FILE" \
