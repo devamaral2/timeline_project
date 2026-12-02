@@ -88,7 +88,7 @@ test("cada tarefa vira a linha do livro-razão: horário, tipo, status, priorida
   expect(today.getByRole("img", { name: "Agente, trabalhando" })).toBeInTheDocument();
   expect(today.getByText("09:00")).toBeInTheDocument();
   expect(today.getByText("10:30")).toBeInTheDocument();
-  expect(today.getByText("1h30")).toBeInTheDocument();
+  expect(today.getByText("1h 30min")).toBeInTheDocument();
   expect(today.getAllByText("Padrão").length).toBeGreaterThan(0);
   expect(dayOf(TODAY).querySelectorAll("[data-project-mark]").length).toBe(5);
 });

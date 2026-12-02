@@ -1,6 +1,7 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  agentRunLabel,
   cardDurationLabel,
   cardIsOverdue,
   cardWhenLabel,
@@ -173,7 +174,7 @@ describe("cardDurationLabel", () => {
   it("e o fim planejado menos o inicio, em horas e minutos", () => {
     expect(
       cardDurationLabel(card({ startedAt: "2026-11-14T09:00:00-03:00", estimatedFinishAt: "2026-11-14T10:30:00-03:00" })),
-    ).toBe("1h30");
+    ).toBe("1h 30min");
   });
 
   it("abaixo de uma hora mostra so minutos, e em hora cheia mostra so horas", () => {
@@ -215,5 +216,20 @@ describe("recurrenceRuleLabel", () => {  it("descreve a frequencia diaria com o 
     expect(
       recurrenceRuleLabel({ frequency: "daily", interval: 1, timeOfDay: "18:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-01" }),
     ).toBe("Todo dia, 18:00");
+  });
+});
+
+describe("agentRunLabel", () => {
+  const run = (startedAt: string, finishedAt?: string) => agentRunLabel(card({ actor: "agent", kind: "request", status: "completed", startedAt, finishedAt }));
+
+  it("e o fim menos o inicio do pedido, em segundos, minutos e horas", () => {
+    expect(run("2026-11-14T09:00:00-03:00", "2026-11-14T09:00:45-03:00")).toBe("45s");
+    expect(run("2026-11-14T09:00:00-03:00", "2026-11-14T09:03:12-03:00")).toBe("3m 12s");
+    expect(run("2026-11-14T09:00:00-03:00", "2026-11-14T10:05:00-03:00")).toBe("1h 05m");
+  });
+
+  it("sem o fim (pedido em andamento) ou na tarefa de pessoa nao ha tempo", () => {
+    expect(run("2026-11-14T09:00:00-03:00")).toBeNull();
+    expect(agentRunLabel(card({ startedAt: "2026-11-14T09:00:00-03:00", finishedAt: "2026-11-14T09:30:00-03:00" }))).toBeNull();
   });
 });

@@ -1,51 +1,65 @@
-/* A Linha Pura das listas: o glifo à esquerda, o ícone do tipo colado no título
-   e, na ponta direita, quando/duração, status de agente e projeto. As tags, se
-   houver, descem para uma segunda linha neutra. Cores só por token. */
+/* A Linha Pura das listas (`agenda-harmonia`, lista de Tarefas): o glifo numa
+   coluna de 28px, o ícone do tipo colado no título e, na ponta direita,
+   quando/duração, status de agente e projeto. As tags, se houver, descem para
+   uma segunda linha neutra. Um fio separa uma tarefa da outra, a partir da
+   coluna do tipo. Cores só por token. */
 
 .row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0 14px;
-  min-height: 44px;
-  padding: 5px 0 3px;
+  gap: 0 10px;
+  padding: 5px 4px 3px 0;
   list-style: none;
 }
 
-/* O glifo de agente não é botão: ocupa a mesma caixa de 24px que sobra do
-   botão de pessoa, para o título cair na mesma coluna. */
+.row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 38px;
+  height: 1px;
+  background: var(--hairline);
+}
+
+/* O glifo de agente não é botão: ocupa a mesma caixa (28 de largura, a altura
+   da linha do título) que o botão de pessoa, para o centro dos dois cair no
+   centro do título. */
 .glyphSlot {
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 32px;
 }
 
+/* O alvo de toque é 44×44; as margens negativas o reduzem, no fluxo, à caixa
+   de 28×32 do `glyphSlot`. */
 .glyphButton {
   flex: none;
   display: grid;
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  margin: -10px -10px -10px -10px;
+  margin: -6px -8px;
   padding: 0;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 .glyphButton:focus-visible {
   outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
-  border-radius: 999px;
+  outline-offset: -6px;
 }
 
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
@@ -62,7 +76,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  min-height: 34px;
+  min-height: 32px;
 }
 
 .title {
@@ -72,16 +86,20 @@
   color: var(--foreground);
   font-size: 15px;
   font-weight: 500;
-  line-height: 21px;
+  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.row[data-status="done"] .title {
+  color: var(--muted-foreground);
 }
 
 .aside {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 20px;
 }
 
@@ -90,8 +108,7 @@
   align-items: center;
   gap: 4px;
   color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -103,20 +120,20 @@
 
 .duration {
   flex: none;
-  color: var(--muted-foreground);
+  color: var(--faint);
   white-space: nowrap;
 }
 
-/* As tags: uma fileira neutra, sem cor, alinhada ao título (a coluna do body começa
-   depois dos 24px do glifo e dos 14px do respiro). */
+/* As tags: uma fileira neutra, sem cor, que começa na coluna do tipo. */
 .tags {
   display: flex;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
+  margin-top: 3px;
+  padding-bottom: 4px;
   overflow: hidden;
   color: var(--faint);
-  font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 16px;
   white-space: nowrap;
@@ -132,9 +149,23 @@
   color: var(--faint);
 }
 
+/* Os glifos da esquerda a 18px, como no desenho; duas classes para vencer o
+   `.shell svg`, que fixa todo svg em 20px. */
+.row .glyphButton svg,
+.row .glyphSlot svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* O status de agente a 16px, o lado da marca do projeto ao lado. */
+.row .aside > svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* O ponto inerte que ocupa o lugar do glifo na tarefa de agente. */
 .idleDot {
   display: block;
   color: var(--muted-foreground);
-  opacity: 0.4;
+  opacity: 0.45;
 }

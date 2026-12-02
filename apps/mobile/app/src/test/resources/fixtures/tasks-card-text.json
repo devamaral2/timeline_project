@@ -513,7 +513,7 @@
       "id": "task-2",
       "when": "Hoje, 12:00",
       "overdue": false,
-      "duration": "1h30"
+      "duration": "1h 30min"
     },
     {
       "id": "task-3",
@@ -609,7 +609,7 @@
       "id": "task-18",
       "when": "16 set, 09:00",
       "overdue": false,
-      "duration": "1h30"
+      "duration": "1h 30min"
     },
     {
       "id": "task-19",

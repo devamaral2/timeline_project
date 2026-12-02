@@ -96,7 +96,7 @@ class TaskRowLayoutTest {
         assertEquals(TaskPriority.High, layout.marks.priority)
         assertEquals("diario", layout.marks.project.name)
         assertNull(layout.marks.provider)
-        assertEquals(TaskRowAside.Duration("1h30"), layout.aside)
+        assertEquals(TaskRowAside.Duration("1h 30min"), layout.aside)
         assertNull(layout.meta.duration)
     }
 
@@ -155,7 +155,7 @@ class TaskRowLayoutTest {
 
         assertEquals(TaskRowAside.AgentStatus(TaskStatus.Completed), layout.aside)
 
-        assertEquals("1h30", layout.meta.duration)
+        assertEquals("1h 30min", layout.meta.duration)
     }
 
     @Test

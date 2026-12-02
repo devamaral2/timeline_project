@@ -37,13 +37,18 @@
   color: var(--muted-foreground);
 }
 .kindIcon { flex: none; }
+/* Sem moldura, mas na caixa de 20px da cápsula de agente: o título começa na
+   mesma coluna nas duas. */
 .kindIconOnly {
   flex: none;
   display: inline-grid;
   place-items: center;
+  width: 20px;
+  height: 20px;
   color: var(--muted-foreground);
 }
-.kindIconOnly svg { display: block; width: 16px; height: 16px; stroke-width: 1.9; }
+/* Duas classes para vencer o `.shell svg`, que fixa todo svg em 20px. */
+.kindIconOnly .kindIcon { display: block; width: 14px; height: 14px; stroke-width: 1.85; }
 .code {
   font-family: var(--font-mono);
   font-size: 12px;
