@@ -77,19 +77,20 @@ test("the agenda reads the window through the API client and follows every page"
   ]);
 });
 
-test("each task is drawn as the single row: the agent card, the reference dot and the missed status", async () => {
+test("cada tarefa vira a linha do livro-razão: horário, tipo, status, prioridade e projeto", async () => {
   installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
   const today = within(dayOf(TODAY));
 
   expect(today.getByRole("button", { name: "Só agenda. Mudar status de “Almoço no escritório”" })).toBeInTheDocument();
-  expect(today.getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" })).toBeInTheDocument();
+  expect(today.getByRole("img", { name: "Não realizado" })).toBeInTheDocument();
   expect(today.getByRole("img", { name: "Agente, trabalhando" })).toBeInTheDocument();
-  expect(today.getByText("há 12 min")).toBeInTheDocument();
-  expect(today.getByText("Hoje, 09:00")).toBeInTheDocument();
-  expect(today.getByText("#trabalho")).toBeInTheDocument();
+  expect(today.getByText("09:00")).toBeInTheDocument();
+  expect(today.getByText("10:30")).toBeInTheDocument();
   expect(today.getByText("1h30")).toBeInTheDocument();
+  expect(today.getAllByText("Padrão").length).toBeGreaterThan(0);
+  expect(dayOf(TODAY).querySelectorAll("[data-project-mark]").length).toBe(5);
 });
 
 test("an task that crosses midnight shows on the day it started and on the day it ends", async () => {
@@ -188,7 +189,7 @@ test("the header shows today's date while the week strip stays", async () => {
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
 
-  expect(screen.getByRole("heading", { level: 1, name: "14 de setembro de 2026" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Segunda-feira, 14 de setembro" })).toBeInTheDocument();
   expect(document.querySelector('button[aria-current="date"]')).not.toBeNull();
 });
 
@@ -253,7 +254,7 @@ test("choosing a status sends the edit with the revision read, and the row shows
     pathname: "/api/tasks/ev-2",
     body: { expectedRevision: 1, status: "done", finishedAt: expect.stringMatching(/^2026-09-14T13:00:00\.\d{3}Z$/) },
   });
-  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("button", { name: "Feito. Mudar status de “Almoço no escritório”" })).toBeInTheDocument());
+  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("img", { name: "Feito" })).toBeInTheDocument());
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 });
 

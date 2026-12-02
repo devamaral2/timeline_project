@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  dayKeyRange, dayNumber, isSameMonth, longDate, monthGridOf,
+  dayKeyRange, dayNumber, formatTime, isSameMonth, longDate, monthGridOf,
   monthLabel, shiftDayKey, shiftMonthKey, weekOf, weekday, zonedDayEnd, zonedDayStart,
 } from "@repo/timeline";
 import type { TaskCardDto, HumanTaskStatus } from "@repo/contracts";
@@ -412,7 +412,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     <main id="conteudo" className={page.frame}>
       <section className={`${page.lead} ${styles.lead}`} aria-label="O dia em foco">
         <div className={styles.dateRow}>
-          <h1 className={page.eyebrow}>{longDate(todayKey)}</h1>
+          <h1 className={page.eyebrow}>{weekday(selectedDay)}, {longDate(selectedDay).replace(/ de \d{4}$/, "")}</h1>
         </div>
 
         <div className={styles.calendar} ref={controlsRef}>
@@ -444,10 +444,15 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
             </section>
           ) : (
             <>
-              <button
-                type="button" className={styles.monthToggle} aria-expanded={false} aria-controls="agenda-month-picker"
-                onClick={() => { setBrowsingMonth(selectedDay); setMonthOpen(true); }}
-              >{monthName(selectedDay, todayKey)}<ChevronDown aria-hidden /></button>
+              <div className={styles.monthRow}>
+                <button
+                  type="button" className={styles.monthToggle} aria-expanded={false} aria-controls="agenda-month-picker"
+                  onClick={() => { setBrowsingMonth(selectedDay); setMonthOpen(true); }}
+                >{monthName(selectedDay, todayKey)}<ChevronDown aria-hidden /></button>
+                {mode === "day" && selectedDay === todayKey ? (
+                  <span className={styles.clockPill}>Agora · {formatTime(new Date(now).toISOString())}</span>
+                ) : null}
+              </div>
               {mode === "day" ? <WeekStrip selectedDayKey={selectedDay} todayKey={todayKey} onSelect={selectDay} /> : null}
             </>
           )}

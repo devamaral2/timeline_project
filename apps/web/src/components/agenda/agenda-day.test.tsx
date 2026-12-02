@@ -10,7 +10,10 @@ test("an task in its window shows start and end times, not a running timer", () 
 
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.queryByText("Em andamento")).not.toBeInTheDocument();
-  expect(screen.getByText("09:00 — 10:30")).toBeInTheDocument();
+  const card = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
+  if (!card) throw new Error("Linha da tarefa não encontrada");
+  expect(within(card).getByText("09:00")).toBeInTheDocument();
+  expect(within(card).getByText("10:30")).toBeInTheDocument();
 });
 
 test("task status and the task annotation do not change the card timing", () => {
@@ -19,25 +22,27 @@ test("task status and the task annotation do not change the card timing", () => 
     missedTasks={{ [`${EXAMPLE_TODAY}:Revisar proposta`]: true }}
   />);
 
-  const task = screen.getByRole("button", { name: "Tarefa de Revisar proposta: Concluída" });
-  const card = task.closest("article");
-  if (!card) throw new Error("Card da tarefa não encontrada");
+  const card = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
+  if (!card) throw new Error("Linha da tarefa não encontrada");
   expect(within(card).queryByRole("timer")).not.toBeInTheDocument();
   expect(within(card).getByText("Não realizado")).toBeInTheDocument();
   expect(card).toHaveAttribute("data-missed", "true");
-  expect(within(card).getByRole("img", { name: "Prioridade da tarefa: Flexível" })).toBeInTheDocument();
+  expect(within(card).getByRole("img", { name: "Feito" })).toBeInTheDocument();
+  // Prioridade baixa não ocupa espaço na linha.
+  expect(within(card).queryByRole("img", { name: /^Prioridade:/ })).not.toBeInTheDocument();
 });
 
 test("future and past days neither start timers nor add missed annotations", () => {
   const { rerender } = render(<AgendaDay {...props} dayKey="2026-09-15" />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.queryByText("Não realizado")).not.toBeInTheDocument();
-  expect(screen.getByTitle("Duração prevista: 45 min")).toBeInTheDocument();
+  expect(screen.getByText("45 min")).toBeInTheDocument();
+  expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-time-position", "upcoming");
 
   rerender(<AgendaDay {...props} dayKey="2026-09-12" />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.queryByText("Não realizado")).not.toBeInTheDocument();
-  expect(screen.getByTitle("Duração: 1 h")).toBeInTheDocument();
+  expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-time-position", "past");
 });
 
 test("empty days can be omitted from the continuous list", () => {
@@ -74,10 +79,14 @@ test("free windows fill the gaps between tasks and until midnight, with their du
 
   const [between, afterLast] = slotsOf();
   expect(slotsOf()).toHaveLength(2);
-  expect(between).toHaveTextContent("Livre14:00 — 20:00");
+  expect(between).toHaveTextContent("14:00");
+  expect(between).toHaveTextContent("20:00");
+  expect(between).toHaveTextContent("Livre");
   expect(within(between).getByText("6")).toBeInTheDocument();
   expect(within(between).getByText("h")).toBeInTheDocument();
-  expect(afterLast).toHaveTextContent("Livre até o fim do dia21:00 — 24:00");
+  expect(afterLast).toHaveTextContent("21:00");
+  expect(afterLast).toHaveTextContent("24:00");
+  expect(afterLast).toHaveTextContent("Livre até o fim do dia");
   expect(within(afterLast).getByText("3")).toBeInTheDocument();
   // Não são tarefas: a linha é um botão que leva a janela ao chat do Hermes.
   expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -96,7 +105,7 @@ test("free windows keep the chronological order and know which one is happening 
   expect(items[1]).toContain("Livre");
   expect(items[2]).toContain("Noite");
   expect(items[3]).toContain("Livre até o fim do dia");
-  expect(slotsOf()[0]).toHaveAttribute("data-time-position", "now");
+  expect(slotsOf()[0]).toHaveAttribute("data-time-position", "running");
   expect(slotsOf()[1]).toHaveAttribute("data-time-position", "upcoming");
 });
 
@@ -107,7 +116,8 @@ test("a gap shorter than 15 minutes is not a free window, and the switch hides t
   ];
   const { rerender } = render(<AgendaDay {...props} dayKey="2026-09-15" tasks={tasks} />);
   expect(slotsOf()).toHaveLength(1);
-  expect(slotsOf()[0]).toHaveTextContent("10:00 — 24:00");
+  expect(slotsOf()[0]).toHaveTextContent("10:00");
+  expect(slotsOf()[0]).toHaveTextContent("24:00");
 
   rerender(<AgendaDay {...props} dayKey="2026-09-15" tasks={tasks} showFreeTime={false} />);
   expect(slotsOf()).toHaveLength(0);

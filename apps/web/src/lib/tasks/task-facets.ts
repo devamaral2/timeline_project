@@ -31,15 +31,15 @@ const KIND_NAMES: Record<TaskKind, string> = {
   step: "Passo",
 };
 
-/**
- * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por
- * isso o valor da faceta é o nome, e não o código.
- */
+/** O nome do tipo na ficha e na linha, em português; o código do contrato fica para o detalhe. */
 export function taskKindName(kind: TaskKind): string {
   return KIND_NAMES[kind] ?? kind;
 }
 
 /**
+ * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por
+ * isso o valor da faceta é o nome, e não o código.
+ */
 export function taskStatusFacetValue(card: Pick<TaskCardDto, "actor" | "status">): string {
   if (card.status === undefined) return REFERENCE_STATUS_NAME;
   if (card.actor === "agent") return agentStatusNames[card.status as AgentTaskStatus] ?? card.status;

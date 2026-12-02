@@ -1,0 +1,118 @@
+import type { AgentTaskStatus, HumanTaskStatus, ProjectDto, TaskActor, TaskKind, TaskPriority, TaskStatus } from "@repo/contracts";
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
+import { ProjectMark } from "@/components/projects/project-line";
+import { TaskKindMark } from "@/components/tasks/task-kind-mark";
+import { TaskPriorityMark } from "@/components/tasks/task-priority-mark";
+import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
+import { taskKindName } from "@/lib/tasks/task-facets";
+import styles from "./agenda.module.css";
+
+export type AgendaRowPosition = "past" | "running" | "upcoming";
+
+export interface AgendaRowProps {
+  title: string;
+  /** Rótulos já formatados no fuso da timeline: "09:00" e "10:30". */
+  start: string;
+  end?: string | null;
+  duration?: string | null;
+  kind: TaskKind;
+  actor: TaskActor;
+  status?: TaskStatus | null;
+  priority?: TaskPriority;
+  project?: ProjectDto;
+  position: AgendaRowPosition;
+  /** O destino da linha inteira. Sem ele, a linha não navega. */
+  href?: string;
+  /** Quando a linha abre uma prévia em vez de navegar (as tarefas de exemplo). */
+  onOpen?: () => void;
+  /** Toque no glifo de status de uma tarefa de referência: a tela abre a escolha. */
+  onStatusClick?: (anchor: HTMLElement) => void;
+  /** "Não realizado" ao lado do tipo, quando a pessoa anotou a falta. */
+  missed?: boolean;
+  /** Nome da animação de view transition, para a linha deslizar quando a lista muda. */
+  viewTransitionName?: string;
+}
+
+/**
+ * A linha da Agenda no desenho do livro-razão: o horário numa coluna à esquerda,
+ * um fio vertical, e o conteúdo em dois andares. O primeiro leva o título e a
+ * duração; o segundo, o tipo (ícone e nome) e, na ponta direita, prioridade,
+ * status e projeto. O resto da linha abre o destino; o glifo de status é um
+ * botão próprio, para o toque não abrir o compromisso por engano.
+ */
+export function AgendaRow({
+  title, start, end, duration, kind, actor, status, priority, project, position,
+  href, onOpen, onStatusClick, missed, viewTransitionName,
+}: AgendaRowProps) {
+  const isAgent = actor === "agent";
+  const humanStatus = (status ?? null) as HumanTaskStatus | null;
+  const agentStatus = status as AgentTaskStatus | undefined;
+  // Tarefa de referência (sem status) é a única que a Agenda edita por aqui.
+  const editable = !isAgent && status == null && onStatusClick !== undefined;
+
+  const heading = href ? (
+    <Link href={href} className={styles.entryLink}>{title}</Link>
+  ) : onOpen ? (
+    <button type="button" className={styles.entryTitleButton} onClick={onOpen}>{title}</button>
+  ) : (
+    title
+  );
+
+  const statusGlyph = isAgent ? (
+    <AgentStatusIcon status={agentStatus ?? "queued"} size={16} />
+  ) : (
+    <TaskStatusGlyph actor="human" status={humanStatus} size={17} />
+  );
+  const statusName = isAgent
+    ? taskStatusName("agent", agentStatus ?? "queued")
+    : taskStatusName("human", humanStatus);
+
+  return (
+    <article
+      className={styles.entry}
+      data-kind={kind}
+      data-actor={actor}
+      data-time-position={position}
+      data-missed={missed || undefined}
+      style={viewTransitionName ? ({ "--vt": viewTransitionName } as CSSProperties) : undefined}
+    >
+      <span className={styles.entryTime}>
+        <strong>{start}</strong>
+        <span>{end ?? ""}</span>
+      </span>
+      <span className={styles.entryDivider} aria-hidden />
+      <span className={styles.entryBody}>
+        <span className={styles.entryTop}>
+          <h3 className={styles.entryTitle}>{heading}</h3>
+          {duration ? <span className={styles.entryDuration}>{duration}</span> : null}
+        </span>
+        <span className={styles.entryBottom}>
+          <span className={styles.entryKind}>
+            <TaskKindMark kind={kind} showCode={false} capsule={isAgent} size={13} />
+            <span className={styles.entryKindLabel} aria-hidden>{taskKindName(kind)}</span>
+            {missed ? <span className={styles.missed}>Não realizado</span> : null}
+          </span>
+          <span className={styles.entryMarks}>
+            {priority && priority !== "low" ? <TaskPriorityMark priority={priority} /> : null}
+            {editable ? (
+              <button
+                type="button"
+                className={styles.entryStatusButton}
+                aria-label={`${statusName}. Mudar status de “${title}”`}
+                aria-haspopup="dialog"
+                onClick={(event) => onStatusClick?.(event.currentTarget)}
+              >
+                {statusGlyph}
+              </button>
+            ) : (
+              <span className={styles.entryStatus}>{statusGlyph}</span>
+            )}
+            {project ? <ProjectMark project={project} labelled /> : null}
+          </span>
+        </span>
+      </span>
+    </article>
+  );
+}
