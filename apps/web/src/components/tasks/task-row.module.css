@@ -132,6 +132,28 @@
   color: var(--faint);
 }
 
+/* O glifo da esquerda fica no centro da linha: alinhado ao título quando a
+   tarefa não tem tags e no meio entre o título e as tags quando tem. A gaveta
+   das subtarefas desce para outra linha do flex e não entra nessa conta. */
+.glyphButton,
+.glyphSlot {
+  align-self: center;
+}
+
+/* Os glifos da esquerda a 18px; duas classes para vencer o `.shell svg`, que
+   fixa todo svg em 20px. */
+.row .glyphButton svg,
+.row .glyphSlot svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* O status de agente no tamanho da marca do projeto ao lado (16px). */
+.row .aside > svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* O ponto inerte que ocupa o lugar do glifo na tarefa de agente. */
 .idleDot {
   display: block;

@@ -108,13 +108,12 @@ describe("TaskKindMark", () => {
     expect(container.querySelector("[style*='--k-hue']")).toBeNull();
   });
 
-  it("na tarefa de agente, o desenho vai dentro da cápsula colorida do tipo", () => {
-    const { container } = render(<TaskKindMark kind="review_request" showCode={false} capsule />);
+  it("na tarefa de agente, o desenho é o mesmo da tarefa de pessoa: sem cor e sem moldura", () => {
+    const { container } = render(<TaskKindMark kind="review_request" showCode={false} />);
 
-    expect(screen.getByRole("img", { name: "Revisão" })).toBeInTheDocument();
-    const capsule = container.querySelector("[style*='--k-hue']");
-    expect(capsule).not.toBeNull();
-    expect(capsule?.getAttribute("style")).toContain("--k-hue: 38");
+    expect(screen.getByRole("img", { name: "Revisão" })).toHaveAttribute("data-actor", "agent");
+    expect(container.querySelector("[data-neutral]")).toBeNull();
+    expect(container.querySelector("[style*='--k-hue']")).toBeNull();
   });
 });
 

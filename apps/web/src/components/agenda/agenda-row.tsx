@@ -98,7 +98,7 @@ export function AgendaRow({
         </span>
         <span className={styles.entryBottom}>
           <span className={styles.entryKind}>
-            <TaskKindMark kind={kind} showCode={false} capsule={isAgent} size={13} />
+            <TaskKindMark kind={kind} showCode={false} size={13} />
             <span className={styles.entryKindLabel} aria-hidden>{taskKindName(kind)}</span>
             {missed ? <span className={styles.missed}>Não realizado</span> : null}
             {visibleTags.length > 0 ? (

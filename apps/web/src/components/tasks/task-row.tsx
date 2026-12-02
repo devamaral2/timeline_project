@@ -80,7 +80,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
       )}
       <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body}>
         <span className={styles.head} data-row-head>
-          <TaskKindMark kind={card.kind} showCode={false} capsule={isAgent} size={15} />
+          <TaskKindMark kind={card.kind} showCode={false} />
           <span className={styles.title}>{card.name}</span>
           <span className={styles.aside} data-row-aside>
             <span className={styles.time}>
