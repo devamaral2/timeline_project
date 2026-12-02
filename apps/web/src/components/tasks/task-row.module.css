@@ -12,14 +12,17 @@
   list-style: none;
 }
 
-/* O glifo de agente não é botão: ocupa a mesma caixa de 24px que sobra do
-   botão de pessoa, para o título cair na mesma coluna. */
+/* O glifo fica sempre na altura da linha de cima (a do título), com ou sem
+   tags: a caixa dele tem os 34px da `.head` e o centro dos dois coincide. O de
+   agente não é botão: ocupa a mesma caixa de 24×34 que sobra do botão de
+   pessoa (alvo de 44×44 com margens negativas), para o título cair na mesma
+   coluna. */
 .glyphSlot {
   flex: none;
   display: grid;
   place-items: center;
   width: 24px;
-  height: 24px;
+  height: 34px;
 }
 
 .glyphButton {
@@ -28,7 +31,7 @@
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  margin: -10px -10px -10px -10px;
+  margin: -5px -10px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -132,13 +135,6 @@
   color: var(--faint);
 }
 
-/* O glifo da esquerda fica no centro da linha: alinhado ao título quando a
-   tarefa não tem tags e no meio entre o título e as tags quando tem. A gaveta
-   das subtarefas desce para outra linha do flex e não entra nessa conta. */
-.glyphButton,
-.glyphSlot {
-  align-self: center;
-}
 
 /* Os glifos da esquerda a 18px; duas classes para vencer o `.shell svg`, que
    fixa todo svg em 20px. */
