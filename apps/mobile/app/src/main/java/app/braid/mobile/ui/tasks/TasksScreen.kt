@@ -253,6 +253,7 @@ private fun DrawerSection(
             // O glifo de uma tarefa de pessoa, com qualquer status, abre a folha; o de agente é só leitura.
             val opensPicker = card.actor == TaskActor.Human
             val subtasks = tree.subtasksOf(card.id)
+            val open = subtasks.isNotEmpty() && card.id !in closedSubtasks
             // O glifo da tarefa de agente que terminou abre a folha das três situações.
             var situationSheetOpen by remember(card.id) { mutableStateOf(false) }
             TaskRow(
@@ -262,8 +263,38 @@ private fun DrawerSection(
                 onStatusClick = if (opensPicker) ({ onStatusClick(card) }) else null,
                 onSituationClick = { situationSheetOpen = true },
                 ruleInPlaceOfTime = showsSeriesRule(card),
-                // Com subtarefas, a gaveta vem logo abaixo da linha do tipo.
+                // Com subtarefas, a árvore entra na mesma coluna e a Linha 2 leva o controle.
                 bottomPadding = if (subtasks.isEmpty()) 16.dp else 0.dp,
+                subtaskToggle =
+                    if (subtasks.isEmpty()) {
+                        null
+                    } else {
+                        {
+                            SubtaskToggle(
+                                card = card,
+                                subtasks = subtasks,
+                                expanded = open,
+                                onToggle = { onToggleSubtasks(card.id) },
+                            )
+                        }
+                    },
+                subtree =
+                    if (!open) {
+                        null
+                    } else {
+                        {
+                            SubtaskDrawer(
+                                parent = card,
+                                tree = tree,
+                                now = now,
+                                closedIds = closedSubtasks,
+                                onToggle = onToggleSubtasks,
+                                onStatusClick = onStatusClick,
+                                onOpenTask = onOpenTask,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
+                    },
             )
             val situation = card.situation
             if (situationSheetOpen && situation != null) {
@@ -275,18 +306,6 @@ private fun DrawerSection(
                         onSituationPick(card, it)
                     },
                     onDismiss = { situationSheetOpen = false },
-                )
-            }
-            if (subtasks.isNotEmpty()) {
-                SubtaskDrawer(
-                    parent = card,
-                    tree = tree,
-                    now = now,
-                    closedIds = closedSubtasks,
-                    onToggle = onToggleSubtasks,
-                    onStatusClick = onStatusClick,
-                    onOpenTask = onOpenTask,
-                    modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 6.dp),
                 )
             }
         }

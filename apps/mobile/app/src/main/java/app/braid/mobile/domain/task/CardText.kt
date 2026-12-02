@@ -71,6 +71,112 @@ fun cardDurationLabel(card: TaskCard): String? {
     return if (rest != 0) "${hours}h${rest.toString().padStart(2, '0')}" else "${hours}h"
 }
 
+/** Os status em que o agente já começou a trabalhar: a duração de execução corre até `now`. */
+private val RUNNING_AGENT_STATUSES = setOf(TaskStatus.Starting, TaskStatus.Running)
+
+/**
+ * Quanto a tarefa de agente levou (ou está levando): `finishedAt - startedAt` quando terminou,
+ * `now - startedAt` enquanto inicia ou trabalha. Compacta: "1m 40s", "18m", "1h05". Nula quando não se aplica.
+ */
+fun cardRunDurationLabel(
+    card: TaskCard,
+    now: Instant,
+): String? {
+    if (card.actor != TaskActor.Agent) return null
+    val startedAt = card.startedAt ?: return null
+    val finishedAt = card.finishedAt
+    if (finishedAt == null && card.status !in RUNNING_AGENT_STATUSES) return null
+    val seconds = Math.round(((finishedAt ?: now).toEpochMilli() - startedAt.toEpochMilli()).toDouble() / 1000).toInt()
+    if (seconds <= 0) return null
+    if (seconds < 60) return "${seconds}s"
+    val minutes = seconds / 60
+    if (minutes < MINUTES_PER_HOUR) {
+        val rest = seconds % 60
+        return if (rest != 0) "${minutes}m ${rest}s" else "${minutes}m"
+    }
+    val hours = minutes / MINUTES_PER_HOUR
+    return "${hours}h${(minutes % MINUTES_PER_HOUR).toString().padStart(2, '0')}"
+}
+
+/**
+ * O quando abreviado para telas estreitas (`<= 420dp`): "Ontem", "08:00", "há 3d", "28 nov". O formato
+ * completo ([cardWhenLabel]) continua nas larguras padrão.
+ */
+fun cardWhenCompactLabel(
+    card: TaskCard,
+    now: Instant,
+    ruleInPlaceOfTime: Boolean = false,
+): String {
+    val recurrence = card.recurrence
+    if (ruleInPlaceOfTime && recurrence != null && !recurrence.detached) return recurrenceRuleLabel(recurrence.rule)
+    if (card.actor == TaskActor.Agent) return agentWhenCompactLabel(card, now)
+    if (card.longRunning) {
+        return card.estimatedFinishAt?.let { dayMonthLabel(dayKeyOf(it)) } ?: "Sem data"
+    }
+    val startedAt = card.startedAt ?: return "Sem data"
+    return dayWhenCompactLabel(startedAt, card.status, now)
+}
+
+/** Quantas tags cabem numa fileira da Linha 2 antes do marcador "+N". */
+const val ROW_TAG_LIMIT = 3
+
+/** As tags visíveis da Linha 2 e quantas ficaram de fora ("+N"). */
+data class RowTagPartition(
+    val visible: List<String>,
+    val hidden: Int,
+)
+
+/** Particiona as tags: as primeiras cabem na fileira única e o resto vira a contagem "+N". */
+fun visibleRowTags(
+    tags: List<String>,
+    limit: Int = ROW_TAG_LIMIT,
+): RowTagPartition {
+    val visible = if (limit > 0) tags.take(limit) else emptyList()
+    return RowTagPartition(visible = visible, hidden = tags.size - visible.size)
+}
+
+private fun agentWhenCompactLabel(
+    card: TaskCard,
+    now: Instant,
+): String {
+    if (card.status == TaskStatus.Waiting) return "aguarda você"
+    if (card.status == TaskStatus.AwaitingTranscription) return "transcrevendo"
+    val startedAt = card.startedAt ?: return "Sem data"
+    if (card.status == TaskStatus.Queued) return "fila · ${compactElapsedLabel(startedAt, now)}"
+    return compactElapsedLabel(startedAt, now)
+}
+
+/** "agora", "há 12m", "há 2h", "há 3d". */
+private fun compactElapsedLabel(
+    instant: Instant,
+    now: Instant,
+): String {
+    val minutes = maxOf(0L, Math.floorDiv(now.toEpochMilli() - instant.toEpochMilli(), MINUTE_MS))
+    if (minutes < 1) return "agora"
+    if (minutes < 60) return "há ${minutes}m"
+    val hours = minutes / 60
+    if (hours < 24) return "há ${hours}h"
+    return "há ${hours / 24}d"
+}
+
+private fun dayWhenCompactLabel(
+    startedAt: Instant,
+    status: TaskStatus?,
+    now: Instant,
+): String {
+    val dayKey = dayKeyOf(startedAt)
+    val todayKey = dayKeyOf(now)
+    if (status == TaskStatus.Todo && dayKey < todayKey) {
+        return if (dayKey == shiftDayKey(todayKey, -1)) "Ontem" else dayMonthLabel(dayKey)
+    }
+    return when {
+        dayKey == todayKey -> if (isDayStart(startedAt)) "Hoje" else formatTime(startedAt)
+        dayKey == shiftDayKey(todayKey, -1) -> "Ontem"
+        dayKey == shiftDayKey(todayKey, 1) -> "Amanhã"
+        else -> dayMonthLabel(dayKey)
+    }
+}
+
 /** "há 12 min", "há 2 h", "há 3 dias"; menos de um minuto, "agora". */
 fun elapsedLabel(
     instant: Instant,

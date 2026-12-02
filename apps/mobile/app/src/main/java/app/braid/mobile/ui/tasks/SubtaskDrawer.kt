@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,7 +47,9 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.cardDurationLabel
 import app.braid.mobile.domain.task.cardIsOverdue
+import app.braid.mobile.domain.task.cardRunDurationLabel
 import app.braid.mobile.domain.task.cardWhenLabel
 import app.braid.mobile.domain.task.countsAsDone
 import app.braid.mobile.domain.task.isClosedStatus
@@ -56,12 +58,21 @@ import java.time.Instant
 /** O rótulo de `cardWhenLabel` para quem não tem dia: na gaveta ele só repetiria ruído. */
 private const val NO_DATE = "Sem data"
 
+/** O corte em que o controle compacto fica só com `N/M`, o mesmo do web. */
+private const val NARROW_WIDTH_DP = 420
+
 /** Quantas das subtarefas diretas estão feitas, cada uma pelo seu executor. */
 fun subtasksDone(subtasks: List<TaskCard>): Int = subtasks.count { countsAsDone(it.actor, it.status) }
 
 /** O texto do topo do fio: "1 de 4 feitas"; com uma subtarefa só, "0 de 1 feita". */
 fun subtaskProgressText(subtasks: List<TaskCard>): String =
     "${subtasksDone(subtasks)} de ${subtasks.size} ${if (subtasks.size == 1) "feita" else "feitas"}"
+
+/** O texto visível do controle: "1/4 subtarefas" (ou "1/4", na tela estreita). */
+fun subtaskCountText(
+    subtasks: List<TaskCard>,
+    narrow: Boolean,
+): String = "${subtasksDone(subtasks)}/${subtasks.size}" + if (narrow) "" else " subtarefas"
 
 /** O que o leitor de tela anuncia no botão que abre e fecha a gaveta. */
 fun subtaskToggleLabel(
@@ -82,49 +93,36 @@ fun subtaskWhenLabel(
 ): String? = cardWhenLabel(card, now).takeUnless { it == NO_DATE }
 
 /**
- * O topo do fio: a pizza das feitas, "1 de 4 feitas" e a seta, ligados à principal pelo cotovelo. Abre e fecha as
- * subtarefas logo abaixo.
+ * O controle compacto da Linha 2 da tarefa-pai: a mini-pizza, `N/M subtarefas` (só `N/M` em telas estreitas) e a seta.
+ * Tocar nele abre e fecha a árvore sem navegar para o detalhe.
  */
 @Composable
-private fun SubtaskToggle(
+fun SubtaskToggle(
     card: TaskCard,
     subtasks: List<TaskCard>,
     expanded: Boolean,
-    riseToGlyph: Dp,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val done = subtasksDone(subtasks)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val wire = MaterialTheme.colorScheme.outline
     val success = braidTokens().success
-    val label = subtaskToggleLabel(card.name, subtasks)
+    val narrow = LocalConfiguration.current.screenWidthDp <= NARROW_WIDTH_DP
     Row(
-        Modifier
-            .fillMaxWidth()
-            .height(TOGGLE_HEIGHT)
-            .drawBehind {
-                // Aberta, o fio passa por aqui e segue até as subtarefas; fechada, termina no cotovelo.
-                val x = 0.5.dp.toPx()
-                val elbowEnd = TOGGLE_HEIGHT.toPx() / 2
-                val bottom = if (expanded) size.height else elbowEnd - ELBOW_RADIUS.toPx()
-                drawLine(wire, Offset(x, -riseToGlyph.toPx()), Offset(x, bottom), strokeWidth = 1.dp.toPx())
-                drawPath(
-                    elbowPath(ELBOW_WIDTH.toPx(), elbowEnd, ELBOW_RADIUS.toPx()),
-                    wire,
-                    style = Stroke(width = 1.dp.toPx()),
-                )
-            }.semantics {
+        modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .semantics {
                 role = Role.Button
-                contentDescription = label
+                contentDescription = subtaskToggleLabel(card.name, subtasks)
                 stateDescription = if (expanded) "Aberto" else "Recolhido"
-            }.clickable(role = Role.Button, onClick = onToggle)
-            .padding(start = LINE_START),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            }.clickable(role = Role.Button, onClick = onToggle),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(14.dp)) {
+        Canvas(Modifier.size(12.dp)) {
             val stroke = 2.4.dp.toPx()
-            val radius = 5.dp.toPx()
+            val radius = 4.dp.toPx()
             val topLeft = Offset(center.x - radius, center.y - radius)
             val arc = Size(radius * 2, radius * 2)
             drawCircle(wire, radius = radius, style = Stroke(width = stroke))
@@ -141,7 +139,7 @@ private fun SubtaskToggle(
             }
         }
         Text(
-            text = subtaskProgressText(subtasks),
+            text = subtaskCountText(subtasks, narrow),
             modifier = Modifier.clearAndSetSemantics {},
             color = muted,
             fontFamily = BraidMonoFont,
@@ -177,14 +175,16 @@ private val ELBOW_HEIGHT = 20.dp
 private val ELBOW_RADIUS = 9.dp
 private val LINE_START = 24.dp
 private val GLYPH_TOUCH = 36.dp
-private val TOGGLE_HEIGHT = 44.dp
+private val SUBTASK_HEIGHT = 36.dp
+
+/** A distância do topo da árvore até o centro do glifo da principal, através da Linha 2. */
+val SUBTASK_WIRE_RISE = 66.dp
 
 /**
- * A gaveta: presa ao glifo da principal por um fio, com a linha das feitas no topo ([SubtaskToggle]) e, quando aberta,
- * as subtarefas diretas de [parent]. Cada uma tem à esquerda o glifo (o de pessoa abre a mesma escolha de status da
- * lista; na de agente, um ponto inerte), o nome que leva ao detalhe, o quando, na de agente o ícone quadrado do status
- * na extrema direita e, se tiver as suas, a própria gaveta logo abaixo. [closedIds] são as tarefas com a
- * gaveta fechada.
+ * A árvore de subtarefas da Linha Pura. O fio de 1px desce contínuo do centro do botão de status da principal
+ * (atravessando a Linha 2) até o cotovelo de cada subtarefa. Cada linha é compacta (36dp): o glifo de pessoa (ou o ponto
+ * inerte do agente), o símbolo do tipo na frente do título, o quando e a duração à direita e, na de agente, o ícone
+ * quadrado do status. As aninhadas seguem a mesma anatomia, com o próprio fio.
  */
 @Composable
 fun SubtaskDrawer(
@@ -197,27 +197,25 @@ fun SubtaskDrawer(
     onOpenTask: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** Quanto o fio da gaveta sobe até o glifo da principal. */
-    riseToGlyph: Dp = 22.dp,
+    riseToGlyph: Dp = SUBTASK_WIRE_RISE,
 ) {
     val items = tree.subtasksOf(parent.id)
-    val expanded = parent.id !in closedIds
     val wire = MaterialTheme.colorScheme.outline
-    Column(modifier.fillMaxWidth()) {
-        SubtaskToggle(
-            card = parent,
-            subtasks = items,
-            expanded = expanded,
-            riseToGlyph = riseToGlyph,
-            onToggle = { onToggle(parent.id) },
-        )
-        if (!expanded) return@Column
+    Column(
+        modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val x = 0.5.dp.toPx()
+                drawLine(wire, Offset(x, -riseToGlyph.toPx()), Offset(x, 0f), strokeWidth = 1.dp.toPx())
+            },
+    ) {
         Column(Modifier.fillMaxWidth().semantics { contentDescription = subtaskDrawerLabel(parent.name) }) {
             items.forEachIndexed { index, card ->
                 val last = index == items.lastIndex
                 Column(
                     Modifier.drawBehind {
                         val x = 0.5.dp.toPx()
-                        // O fio segue até a subtarefa seguinte, passando pela gaveta aninhada; a última termina no cotovelo.
+                        // O fio segue até a subtarefa seguinte, passando pela árvore aninhada; a última termina no cotovelo.
                         val bottom = if (last) ELBOW_HEIGHT.toPx() - ELBOW_RADIUS.toPx() else size.height
                         drawLine(wire, Offset(x, 0f), Offset(x, bottom), strokeWidth = 1.dp.toPx())
                     },
@@ -255,11 +253,12 @@ private fun SubtaskLine(
     // Fechada (feita, cancelada, não realizada ou falha): o nome sai riscado no tom apagado.
     val closed = isClosedStatus(card.actor, card.status)
     val whenLabel = subtaskWhenLabel(card, now)
+    val duration = if (isAgent) cardRunDurationLabel(card, now) else cardDurationLabel(card)
     val overdue = cardIsOverdue(card, now)
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = SUBTASK_HEIGHT)
             .drawBehind {
                 drawPath(
                     elbowPath(ELBOW_WIDTH.toPx(), ELBOW_HEIGHT.toPx(), ELBOW_RADIUS.toPx()),
@@ -288,6 +287,8 @@ private fun SubtaskLine(
             }
         }
         Spacer(Modifier.width(1.dp))
+        TaskKindMark(kind = card.kind, size = 12.dp, iconOnly = true)
+        Spacer(Modifier.width(2.dp))
         Text(
             text = card.name,
             modifier =
@@ -297,7 +298,7 @@ private fun SubtaskLine(
                     .clickable(role = Role.Button) { onOpenTask(card.id) },
             color = if (closed) muted.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onBackground,
             textDecoration = if (closed) TextDecoration.LineThrough else null,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             lineHeight = 20.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -307,6 +308,17 @@ private fun SubtaskLine(
                 text = whenLabel,
                 modifier = Modifier.padding(start = 10.dp),
                 color = if (overdue) MaterialTheme.colorScheme.error else muted,
+                fontFamily = BraidMonoFont,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 1,
+            )
+        }
+        if (duration != null) {
+            Text(
+                text = duration,
+                modifier = Modifier.padding(start = 8.dp),
+                color = muted,
                 fontFamily = BraidMonoFont,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

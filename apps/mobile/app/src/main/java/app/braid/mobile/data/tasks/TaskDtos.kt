@@ -109,6 +109,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         situation = TaskSituation.fromCode(situation),
         model = model?.toDomain(),
         hermes = hermes,
+        finishedAt = finishedAt?.let(::parseInstant),
     )
 
 fun TaskRecurrenceDto.toDomain() =

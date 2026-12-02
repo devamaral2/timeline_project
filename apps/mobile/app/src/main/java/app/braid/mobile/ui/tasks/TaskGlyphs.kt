@@ -1,9 +1,13 @@
 package app.braid.mobile.ui.tasks
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.DarkAgentKindColors
+import app.braid.mobile.core.designsystem.LightAgentKindColors
+import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
@@ -27,8 +34,10 @@ import app.braid.mobile.domain.task.REFERENCE_STATUS_NAME
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.agentKindHue
 import app.braid.mobile.domain.task.agentStatusName
 import app.braid.mobile.domain.task.humanStatusName
+import app.braid.mobile.domain.task.taskKindName
 
 /** O nome curto do status de agente, o de `agentStatusNames` do web ("Na fila"); o status desconhecido não tem. */
 fun agentStatusLabel(status: TaskStatus?): String? = agentStatusName(status)
@@ -127,16 +136,52 @@ fun TaskStatusGlyph(
     )
 }
 
-/** O ícone do tipo com o código escrito em mono ao lado; o código é o que o leitor de tela anuncia. */
+/** A cor resolvida do símbolo de agente no tema ativo, a mesma de `agentKindColors` no web. */
+@Composable
+fun agentKindColor(kind: TaskKind): Color {
+    val palette = if (LocalBraidDarkTheme.current) DarkAgentKindColors.byName else LightAgentKindColors.byName
+    return palette.getValue(kind.code)
+}
+
+private val KindCapsuleSize = 20.dp
+private val KindCapsuleShape = RoundedCornerShape(5.dp)
+
+/**
+ * O símbolo do tipo. Na variante de código (a tela de detalhe) vai o ícone com o código em mono ao lado; na variante
+ * somente ícone (a Linha Pura) vai só o desenho, neutro na tarefa de pessoa e colorido numa cápsula suave de 20dp na de
+ * agente. O nome legível vai para o leitor de tela.
+ */
 @Composable
 fun TaskKindMark(
     kind: TaskKind,
     modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    iconOnly: Boolean = false,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        SvgIcon(BraidIcons.taskKind(kind.code), size = 14.dp, color = muted, modifier = Modifier.clearAndSetSemantics {})
-        Spacer(Modifier.width(6.dp))
-        Text(text = kind.code, color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+    if (!iconOnly) {
+        Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+            SvgIcon(BraidIcons.taskKind(kind.code), size = size, color = muted, modifier = Modifier.clearAndSetSemantics {})
+            Spacer(Modifier.width(6.dp))
+            Text(text = kind.code, color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+        }
+        return
+    }
+    val named = modifier.semantics { contentDescription = taskKindName(kind) }
+    if (agentKindHue(kind) == null) {
+        Box(named, contentAlignment = Alignment.Center) {
+            SvgIcon(BraidIcons.taskKind(kind.code), size = size, color = muted, modifier = Modifier.clearAndSetSemantics {})
+        }
+        return
+    }
+    val color = agentKindColor(kind)
+    Box(
+        named
+            .size(KindCapsuleSize)
+            .background(color.copy(alpha = 0.14f), KindCapsuleShape)
+            .border(1.dp, color.copy(alpha = 0.24f), KindCapsuleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(BraidIcons.taskKind(kind.code), size = size, color = color, modifier = Modifier.clearAndSetSemantics {})
     }
 }

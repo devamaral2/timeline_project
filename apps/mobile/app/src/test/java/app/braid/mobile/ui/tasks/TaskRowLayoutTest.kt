@@ -1,9 +1,7 @@
 package app.braid.mobile.ui.tasks
 
 import app.braid.mobile.domain.project.Project
-import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.task.RowTagPartition
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
@@ -17,9 +15,8 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * A arrumação da linha da tarefa (o que o `task-row.test.tsx` do web confere no DOM): título com o status do agente ou
- * a duração na ponta direita, a linha do tipo com o "quando" e as marcas na ponta direita (prioridade ou provedor, e o
- * projeto), e as tags em linha própria. O Compose só pinta este modelo.
+ * A arrumação da Linha Pura (o que o `task-row.test.tsx` do web confere no DOM): o tipo na frente do título, o quando
+ * completo e o compacto, a duração e a partição das tags. O Compose só pinta este modelo.
  */
 class TaskRowLayoutTest {
     private val now = Instant.parse("2026-09-14T10:00:00-03:00")
@@ -32,8 +29,6 @@ class TaskRowLayoutTest {
         priority: TaskPriority = TaskPriority.Medium,
         tags: List<String> = emptyList(),
         project: Project = Project.Personal,
-        model: ModelSelection? = null,
-        hermes: Boolean = false,
         withTimes: Boolean = false,
     ) = TaskCard(
         id = "task",
@@ -48,123 +43,90 @@ class TaskRowLayoutTest {
         revision = 1,
         priority = priority,
         project = project,
-        model = model,
-        hermes = hermes,
     )
 
     private fun agentCard(
         status: TaskStatus = TaskStatus.Completed,
-        priority: TaskPriority = TaskPriority.Medium,
-        project: Project = Project.Personal,
-        model: ModelSelection? = null,
         kind: TaskKind = TaskKind.Request,
-        hermes: Boolean = false,
-        withTimes: Boolean = false,
-    ) = card(
-        withTimes = withTimes,
-        actor = TaskActor.Agent,
-        kind = kind,
-        status = status,
-        priority = priority,
-        project = project,
-        model = model,
-        hermes = hermes,
-    )
-
-    private val chosenModel = ModelSelection(ModelProvider.Anthropic, "um-modelo", ModelEffort.High)
+    ) = card(actor = TaskActor.Agent, kind = kind, status = status)
 
     @Test
-    fun `the project mark stands alone at the right end of the row, the same for a person and an agent`() {
-        val person = taskRowLayout(card(project = timelineProject, withTimes = true), now)
-        val agent = taskRowLayout(agentCard(project = timelineProject), now)
+    fun `the person row carries the planned duration and the project mark`() {
+        val layout = taskRowLayout(card(project = timelineProject, withTimes = true), now)
 
-        for (layout in listOf(person, agent)) {
-            assertEquals(timelineProject, layout.marks.project)
-            assertEquals("timeline_project", layout.marks.project.name)
-        }
+        assertFalse(layout.isAgent)
+        assertEquals("Revisar proposta", layout.title)
+        assertEquals(TaskKind.Common, layout.kind)
+        assertEquals("Hoje, 09:00", layout.whenText)
+        assertEquals("1h30", layout.duration)
+        assertNull(layout.status)
+        assertEquals(timelineProject, layout.project)
+        assertNull(layout.kindHue)
     }
 
     @Test
-    fun `the personal project also has its mark`() {
-        assertEquals(Project.Personal, taskRowLayout(card(), now).marks.project)
+    fun `the agent row carries the run duration and the status icon, and no project name`() {
+        val layout =
+            taskRowLayout(
+                agentCard().copy(
+                    startedAt = Instant.parse("2026-09-14T09:58:20-03:00"),
+                    finishedAt = Instant.parse("2026-09-14T10:00:00-03:00"),
+                ),
+                now,
+            )
+
+        assertTrue(layout.isAgent)
+        assertEquals("1m 40s", layout.duration)
+        assertEquals(TaskStatus.Completed, layout.status)
+        assertEquals("diario", layout.project.name)
     }
 
     @Test
-    fun `a person's row carries the duration at the top right and the priority beside the project mark below it`() {
-        val layout = taskRowLayout(card(priority = TaskPriority.High, model = chosenModel, withTimes = true), now)
+    fun `while the agent runs, the when is already the elapsed time and the duration is not repeated`() {
+        val layout =
+            taskRowLayout(
+                agentCard(status = TaskStatus.Running).copy(startedAt = Instant.parse("2026-09-14T09:48:00-03:00")),
+                now,
+            )
 
-        assertEquals(TaskPriority.High, layout.marks.priority)
-        assertEquals("diario", layout.marks.project.name)
-        assertNull(layout.marks.provider)
-        assertEquals(TaskRowAside.Duration("1h30"), layout.aside)
-        assertNull(layout.meta.duration)
+        assertEquals("há 12 min", layout.whenText)
+        assertEquals("há 12m", layout.whenCompact)
+        assertNull(layout.duration)
     }
 
     @Test
-    fun `a person's row without a duration leaves the top right empty and keeps the marks`() {
-        val layout = taskRowLayout(card(priority = TaskPriority.Low), now)
-
-        assertNull(layout.aside)
-        assertEquals(TaskPriority.Low, layout.marks.priority)
+    fun `the compact when abbreviates the day and the time`() {
+        assertEquals("09:00", taskRowLayout(card(withTimes = true), now).whenCompact)
+        assertEquals(
+            "Ontem",
+            taskRowLayout(card().copy(startedAt = Instant.parse("2026-09-13T09:00:00-03:00")), now).whenCompact,
+        )
+        assertEquals(
+            "11 set",
+            taskRowLayout(card().copy(startedAt = Instant.parse("2026-09-11T00:00:00-03:00")), now).whenCompact,
+        )
     }
 
     @Test
-    fun `an agent's row has the status at the top right, no priority and the provider before the project mark`() {
-        val layout = taskRowLayout(agentCard(priority = TaskPriority.Urgent, model = chosenModel), now)
+    fun `tags keep only one row and count the rest`() {
+        val layout = taskRowLayout(card(tags = listOf("casa", "leitura", "whatsapp", "viagem", "foco")), now)
 
-        assertEquals(TaskRowAside.AgentStatus(TaskStatus.Completed), layout.aside)
-        assertNull(layout.marks.priority)
-        assertEquals(ModelProvider.Anthropic, layout.marks.provider)
-        assertEquals("diario", layout.marks.project.name)
+        assertEquals(RowTagPartition(listOf("casa", "leitura", "whatsapp"), 2), layout.tags)
     }
 
     @Test
-    fun `an agent's row without the model choice has no provider`() {
-        val layout = taskRowLayout(agentCard(status = TaskStatus.Queued), now)
-
-        assertNull(layout.marks.provider)
+    fun `only the agent kinds carry a hue`() {
+        assertEquals(187.8f, taskRowLayout(agentCard(kind = TaskKind.Request), now).kindHue)
+        assertEquals(342f, taskRowLayout(agentCard(kind = TaskKind.Chat), now).kindHue)
+        assertNull(taskRowLayout(card(kind = TaskKind.Meal), now).kindHue)
+        assertNull(taskRowLayout(card(kind = TaskKind.Training), now).kindHue)
     }
 
     @Test
-    fun `a conversation with the Hermes shows the OpenRouter mark and the robot beside it`() {
-        val layout = taskRowLayout(agentCard(kind = TaskKind.Chat, hermes = true), now)
+    fun `overdue marks the when of a todo whose day has passed`() {
+        val overdue = taskRowLayout(card().copy(startedAt = Instant.parse("2026-09-13T09:00:00-03:00")), now)
 
-        assertEquals(ModelProvider.OpenRouter, layout.marks.provider)
-        assertTrue(layout.marks.hermes)
-    }
-
-    @Test
-    fun `a conversation without the Hermes has no robot, with the provider of the model mode`() {
-        val layout = taskRowLayout(agentCard(kind = TaskKind.Chat, model = chosenModel), now)
-
-        assertEquals(ModelProvider.Anthropic, layout.marks.provider)
-        assertFalse(layout.marks.hermes)
-    }
-
-    @Test
-    fun `the tags sit in a line of their own, below the kind and the when`() {
-        val layout = taskRowLayout(card(tags = listOf("trabalho"), withTimes = true), now)
-
-        assertEquals("Hoje, 09:00", layout.meta.whenText)
-        assertEquals(listOf("trabalho"), layout.tags)
-    }
-
-    @Test
-    fun `an agent's duration stays next to the when`() {
-        val layout = taskRowLayout(agentCard(withTimes = true), now)
-
-        assertEquals(TaskRowAside.AgentStatus(TaskStatus.Completed), layout.aside)
-
-        assertEquals("1h30", layout.meta.duration)
-    }
-
-    @Test
-    fun `without tags there is no tags line`() {
-        assertTrue(taskRowLayout(card(tags = emptyList()), now).tags.isEmpty())
-    }
-
-    @Test
-    fun `without a start and an end there is no duration`() {
-        assertNull(taskRowLayout(agentCard(), now).meta.duration)
+        assertTrue(overdue.overdue)
+        assertEquals("Era ontem", overdue.whenText)
     }
 }
