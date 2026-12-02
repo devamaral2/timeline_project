@@ -117,6 +117,10 @@
      qualquer cor de tag permaneça harmonica com o resto da UI. */
   --tag-lightness: 0.53;
   --tag-chroma: 0.09;
+  /* Cores por tipo de tarefa de agente: mesma regra das tags, com matiz por tipo
+     (a fonte dos matizes e `packages/theme/src/kind.ts`). */
+  --kind-lightness: 0.53;
+  --kind-chroma: 0.1;
   /* Status e prioridade de tarefa: apelidos dos tokens acima, para que a mesma
      situacao tenha a mesma cor na agenda, na lista e no detalhe. Como `.dark`
      fica no <html>, eles trocam de tema junto com o que apontam. Concluida e o
@@ -223,6 +227,8 @@
   --card-shadow-hover: 0 16px 40px oklch(0 0 0 / 0.45);
   --tag-lightness: 0.8;
   --tag-chroma: 0.08;
+  --kind-lightness: 0.8;
+  --kind-chroma: 0.095;
   --scrim: oklch(0 0 0 / 0.5);
   --faint: oklch(0.634 0.048 278); /* #8388a8 */
   --hairline: oklch(0.302 0.027 278.7); /* #2b2d3c */

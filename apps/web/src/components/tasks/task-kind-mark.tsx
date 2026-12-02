@@ -1,4 +1,7 @@
 import type { TaskKind, HumanTaskKind } from "@repo/contracts";
+import { agentKindHue } from "@repo/theme";
+import { TypeCapsule } from "@/components/ui/type-capsule";
+import { taskKindName } from "@/lib/tasks/task-facets";
 import { TypeIconPaths, typeIconNodes } from "@/components/ui/type-icons";
 import styles from "./task-glyphs.module.css";
 
@@ -94,26 +97,51 @@ function KindPaths({ kind }: { kind: TaskKind }) {
 /**
  * O ícone do tipo com o código escrito em mono ao lado. O código é o que o
  * leitor de tela anuncia; o ícone é decorativo. Sem cor própria: só o desenho.
+ *
+ * `showCode={false}` é o modo das linhas da Agenda, de Tarefas e de Artefatos:
+ * só o desenho, com o nome do tipo no lugar do código (a cápsula guarda o
+ * nome acessível). `capsule` veste a cápsula colorida do tipo de agente; a
+ * tarefa de pessoa continua neutra, sem moldura.
  */
-export function TaskKindMark({ kind, size = 14, className }: { kind: TaskKind; size?: number; className?: string }) {
+export function TaskKindMark({ kind, size = 14, className, showCode = true, capsule = false }: {
+  kind: TaskKind;
+  size?: number;
+  className?: string;
+  showCode?: boolean;
+  capsule?: boolean;
+}) {
   const actor = humanKinds.includes(kind as HumanTaskKind) ? "human" : "agent";
+  const icon = (
+    <svg
+      width={showCode ? size : undefined}
+      height={showCode ? size : undefined}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={styles.kindIcon}
+    >
+      <KindPaths kind={kind} />
+    </svg>
+  );
+
+  if (!showCode) {
+    if (capsule && actor === "agent") {
+      return <TypeCapsule hue={agentKindHue(kind)} label={taskKindName(kind)}>{icon}</TypeCapsule>;
+    }
+    return (
+      <span className={className ?? styles.kindIconOnly} role="img" aria-label={taskKindName(kind)} data-kind={kind} data-actor={actor}>
+        {icon}
+      </span>
+    );
+  }
 
   return (
     <span className={className ?? styles.kindMark} data-kind={kind} data-actor={actor}>
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={styles.kindIcon}
-      >
-        <KindPaths kind={kind} />
-      </svg>
+      {icon}
       <span className={styles.code}>{kind}</span>
     </span>
   );

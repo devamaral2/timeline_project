@@ -98,6 +98,24 @@ describe("TaskKindMark", () => {
     expect(screen.getByText(kind)).toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
+
+  it("sem código, o nome do tipo fica só no leitor de tela e o desenho é neutro na tarefa de pessoa", () => {
+    const { container } = render(<TaskKindMark kind="meal" showCode={false} />);
+
+    expect(screen.queryByText("meal")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+    expect(container.querySelector("[data-neutral]")).toBeNull();
+    expect(container.querySelector("[style*='--k-hue']")).toBeNull();
+  });
+
+  it("na tarefa de agente, o desenho vai dentro da cápsula colorida do tipo", () => {
+    const { container } = render(<TaskKindMark kind="review_request" showCode={false} capsule />);
+
+    expect(screen.getByRole("img", { name: "Revisão" })).toBeInTheDocument();
+    const capsule = container.querySelector("[style*='--k-hue']");
+    expect(capsule).not.toBeNull();
+    expect(capsule?.getAttribute("style")).toContain("--k-hue: 38");
+  });
 });
 
 describe("TaskPriorityMark", () => {
