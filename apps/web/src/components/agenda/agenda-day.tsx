@@ -134,6 +134,7 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                     href={`/${userId}/tarefas/${card.id}`}
                     onStatusClick={(anchor) => onStatusClick?.(card, anchor)}
                     missed={missed}
+                    tags={card.tags}
                   />
                 </li>
               );
@@ -155,6 +156,7 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                   href={task.href}
                   onOpen={task.href ? undefined : () => onSelectTask({ task, dayKey })}
                   missed={missed}
+                  tags={task.tags ?? (task.tag ? [task.tag] : undefined)}
                 />
               </li>
             );

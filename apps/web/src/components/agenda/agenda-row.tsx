@@ -6,6 +6,7 @@ import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
+import { visibleRowTags } from "@/lib/tasks/card-text";
 import { taskKindName } from "@/lib/tasks/task-facets";
 import styles from "./agenda.module.css";
 
@@ -31,6 +32,12 @@ export interface AgendaRowProps {
   onStatusClick?: (anchor: HTMLElement) => void;
   /** "Não realizado" ao lado do tipo, quando a pessoa anotou a falta. */
   missed?: boolean;
+  /**
+   * As tags ao lado do tipo. Só as duas primeiras cabem e o resto vira `+N`;
+   * a fileira encolhe antes do nome do tipo e some no fio da direita quando o
+   * espaço aperta, para não encostar na prioridade, no status e no projeto.
+   */
+  tags?: readonly string[];
   /** Nome da animação de view transition, para a linha deslizar quando a lista muda. */
   viewTransitionName?: string;
 }
@@ -44,13 +51,14 @@ export interface AgendaRowProps {
  */
 export function AgendaRow({
   title, start, end, duration, kind, actor, status, priority, project, position,
-  href, onOpen, onStatusClick, missed, viewTransitionName,
+  href, onOpen, onStatusClick, missed, tags, viewTransitionName,
 }: AgendaRowProps) {
   const isAgent = actor === "agent";
   const humanStatus = (status ?? null) as HumanTaskStatus | null;
   const agentStatus = status as AgentTaskStatus | undefined;
   // Tarefa de referência (sem status) é a única que a Agenda edita por aqui.
   const editable = !isAgent && status == null && onStatusClick !== undefined;
+  const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(tags ?? [], 2);
 
   const heading = href ? (
     <Link href={href} className={styles.entryLink}>{title}</Link>
@@ -93,6 +101,14 @@ export function AgendaRow({
             <TaskKindMark kind={kind} showCode={false} capsule={isAgent} size={13} />
             <span className={styles.entryKindLabel} aria-hidden>{taskKindName(kind)}</span>
             {missed ? <span className={styles.missed}>Não realizado</span> : null}
+            {visibleTags.length > 0 ? (
+              <span className={styles.entryTags} data-agenda-tags>
+                {visibleTags.map((tag) => (
+                  <span key={tag} className={styles.entryTag}>#{tag}</span>
+                ))}
+                {hiddenTags > 0 ? <span className={styles.entryTagMore}>+{hiddenTags}</span> : null}
+              </span>
+            ) : null}
           </span>
           <span className={styles.entryMarks}>
             {priority && priority !== "low" ? <TaskPriorityMark priority={priority} /> : null}

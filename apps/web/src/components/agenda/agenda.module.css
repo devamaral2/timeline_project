@@ -114,8 +114,14 @@
 .entryTitle { margin: 0; flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
 .entryDuration { flex: none; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entryBottom { height: 20px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.entryKind { min-width: 0; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
-.entryKindLabel { overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.entryKind { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
+.entryKind > [role="img"] { flex: none; }
+.entryKindLabel { min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+/* As tags encolhem antes do nome do tipo e somem no fio da direita: o
+   `padding` guarda o último pedaço até o degradê, para uma tag inteira nunca
+   aparecer cortada ao meio. */
+.entryTags { flex: 0 1000 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; overflow: hidden; mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent); }
+.entryTag, .entryTagMore { flex: none; color: var(--faint); font-family: var(--font-mono); font-size: 11px; line-height: 16px; }
 .entryMarks { flex: none; display: inline-flex; align-items: center; gap: 7px; }
 .entryStatus { display: grid; place-items: center; width: 20px; height: 20px; }
 .entryStatusButton { appearance: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; transition: background-color var(--duration-fast), transform var(--duration-fast); }

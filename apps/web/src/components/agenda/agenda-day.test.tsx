@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { taskFixture } from "@/test/fake-api/tasks";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY } from "./agenda-examples";
 
@@ -126,4 +127,41 @@ test("a gap shorter than 15 minutes is not a free window, and the switch hides t
 test("an empty day and the task count do not get free windows", () => {
   render(<AgendaDay {...props} tasks={[]} />);
   expect(slotsOf()).toHaveLength(0);
+});
+
+test("as tags ficam ao lado do tipo, na mesma linha dos símbolos da direita", () => {
+  render(<AgendaDay {...props} />);
+
+  const row = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
+  if (!row) throw new Error("Linha da tarefa não encontrada");
+  const tags = row.querySelector("[data-agenda-tags]");
+  if (!tags) throw new Error("Fileira de tags não encontrada");
+
+  expect(tags).toHaveTextContent("#trabalho");
+  expect(tags.parentElement).toHaveTextContent("Padrão");
+  expect(row).toHaveTextContent("1 h 30"); // a ponta direita segue na linha
+});
+
+test("só duas tags cabem ao lado do tipo; o resto vira +N", () => {
+  const card = taskFixture({
+    id: "ev-tags",
+    name: "Estudar",
+    kind: "common",
+    status: "todo",
+    tags: ["estudo", "foco", "casa", "extra"],
+    startedAt: "2026-09-14T09:00:00-03:00",
+    estimatedFinishAt: "2026-09-14T10:00:00-03:00",
+  });
+  render(<AgendaDay {...props} userId="user-1" tasks={[
+    { name: "Estudar", type: "common", time: "09:00 — 10:00", minutes: 60, duration: "1 h", card },
+  ]} />);
+
+  const row = screen.getByRole("link", { name: "Estudar" }).closest("article");
+  if (!row) throw new Error("Linha da tarefa não encontrada");
+  const tags = row.querySelector("[data-agenda-tags]");
+  if (!tags) throw new Error("Fileira de tags não encontrada");
+
+  expect(within(tags as HTMLElement).getAllByText(/^#/).map((tag) => tag.textContent)).toEqual(["#estudo", "#foco"]);
+  expect(within(tags as HTMLElement).getByText("+2")).toBeInTheDocument();
+  expect(row).not.toHaveTextContent("#casa");
 });
