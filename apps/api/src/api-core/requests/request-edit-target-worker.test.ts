@@ -83,7 +83,7 @@ describe("worker da edicao pela tela de detalhe", () => {
     expect(ctx.store.stepRecords).toHaveLength(0);
   });
 
-  test.each(["text", "news", "email_summary", "youtube_transcript"] as const)("alvo artifact aceita um artefato %s e chama o mesmo agente da nota", async (type) => {
+  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("alvo artifact aceita um artefato %s e chama o mesmo agente da nota", async (type) => {
     const { ctx } = await withArtifact("artifact", { name: "Resumo", type, data: { body: "texto atual" }, tags: ["leitura"] });
     await ctx.editTargetWorker.run("r1");
     expect(ctx.store.stepRecords).toMatchObject([{

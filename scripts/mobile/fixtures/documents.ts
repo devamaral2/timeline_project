@@ -86,6 +86,7 @@ const week = (relation: string, taskId: string, name: string, kind: string, extr
 const freeTextDocuments = [
   artifact({ id: "doc-news", name: "Notícias da manhã", type: "news", tags: ["leitura"], model: { provider: "openai", model: "gpt-6.2-sol" }, data: { body: "# Notícias da manhã\n\n- [Chuva no fim de semana](https://example.com/chuva)" } }),
   artifact({ id: "doc-email", name: "Resumo da caixa de entrada", type: "email_summary", data: { body: "Três mensagens pedem resposta.\n\n- A fatura vence amanhã" } }),
+  artifact({ id: "doc-whatsapp", name: "Conversas de hoje", type: "whatsapp_summary", data: { body: "## Pedem resposta\n\n### Família\nDe: Mãe · 09:12\nConfirmar o almoço de domingo.\n\n[Abrir no WhatsApp](https://wa.me/5511999990001)" } }),
   artifact({ id: "doc-youtube", name: "Aula de jardinagem", type: "youtube_transcript", data: { body: "# Aula de jardinagem\n\n00:00 Como podar roseiras" } }),
 ];
 

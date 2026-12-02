@@ -101,7 +101,7 @@ describe("addSubtask", () => {
 });
 
 describe("updateArtifact", () => {
-  test.each(["text", "news", "email_summary", "youtube_transcript"] as const)("rewrites the text of a %s artifact and keeps its type", async (type) => {
+  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("rewrites the text of a %s artifact and keeps its type", async (type) => {
     const artifact = Artifact.create({ id: "art-1", userId, type, name: "Resumo", data: { body: "primeira versão" } });
     const kit = createTasksKit({ artifacts: [artifact] });
     const session = new AgentChangeSession(userId, { tasks: kit.taskRepository, artifacts: kit.artifactRepository }, kit.createTask);

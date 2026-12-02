@@ -1,5 +1,5 @@
 /**
- * Três textos no formato de `docs/summary-cards.md`, um por tipo. São os exemplos dos testes do web e as
+ * Quatro textos no formato de `docs/summary-cards.md`, um por tipo. São os exemplos dos testes do web e as
  * entradas da fixture que confere a regra do Android (`scripts/mobile/fixtures/summary-cards.ts`).
  */
 
@@ -41,6 +41,31 @@ A escola pergunta qual dos dois horários serve.
 - **Cinema:** estreias.
 - **Farmácia:** cupom.
 - **Streaming:** novidades do mês.
+`;
+
+export const WHATSAPP_SUMMARY_SAMPLE = `Três conversas pedem resposta ainda hoje.
+
+## Pedem resposta
+
+### Família
+De: Mãe · 09:12
+Confirmar quem leva o almoço de domingo e se o tio chega de trem.
+Prazo: hoje, 12h
+
+[Abrir no WhatsApp](https://wa.me/5511999990001)
+
+### Trabalho
+De: Time de produto · 08:40
+A reunião de sexta mudou para 14h, e a Ana apresenta o protótipo.
+Prazo: hoje
+
+[Abrir no WhatsApp](https://wa.me/5511999990002)
+
+## Para saber
+
+- **Condomínio:** a água fecha para manutenção na quinta.
+- **Corrida:** o grupo marcou o treino de sábado no parque.
+- [Academia](https://wa.me/5511999990003): troca de horário da aula.
 `;
 
 export const NEWS_SAMPLE = `Luz mais barata em dezembro, ônibus noturno de volta e um selo novo para extensões de navegador.

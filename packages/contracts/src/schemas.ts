@@ -21,10 +21,10 @@ const taskStatusSchema = z.enum([...humanTaskStatusSchema.options, ...agentTaskS
 const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
 const artifactTypeSchema = z.enum([
-  "text", "news", "email_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router",
+  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router",
 ]);
 /** Os tipos de texto livre que precisam ser ditos na criacao (sem `type`, o artefato nasce `text`). */
-const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "youtube_transcript"]);
+const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
 const notificationOffsetsSchema = z.array(z.number());
 
 const textDataSchema = z.object({ body: z.string() }).strict();
@@ -311,6 +311,12 @@ export const dailyReadingInputSchema = z.object({
 
 export const dailyReadingResultSchema = z.object({
   taskId: z.string(), artifactId: z.string(), taskCreated: z.boolean(), artifactCreated: z.boolean(),
+}).strict();
+
+/** `POST /api/tasks/daily-reading/whatsapp-summary`: o resumo das conversas do WhatsApp, ja em markdown. */
+export const whatsappSummaryInputSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  markdown: z.string().max(DAILY_READING_MARKDOWN_MAX).refine((value) => value.trim().length > 0),
 }).strict();
 
 /** `POST /api/tasks/transcription-requests`: o link de um video do YouTube a transcrever. */

@@ -8,7 +8,7 @@ import { TEXT_BODY_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { DetailSection } from "@/components/detail/detail-parts";
 import { ArtifactContent } from "@/components/notes/ArtifactContent";
 import { ICON_STROKE_WIDTH } from "@/components/tasks/task-visuals";
-import { BarbellIcon, CompassIcon, LetterIcon, MoonStarIcon, MovementIcon, NewspaperIcon, PlateIcon, YoutubeIcon } from "@/components/ui/type-icons";
+import { BarbellIcon, ChatIcon, CompassIcon, LetterIcon, MoonStarIcon, MovementIcon, NewspaperIcon, PlateIcon, YoutubeIcon } from "@/components/ui/type-icons";
 import { isDailyReading } from "@/lib/tasks/daily-reading";
 import { mealCaloriesKcal } from "@/lib/tasks/task-read-model";
 import { ArtifactPickerDialog, artifactSource } from "./TaskEditArtifactsSection";
@@ -38,6 +38,7 @@ const TYPE_ICONS: Record<ArtifactType, LucideIcon> = {
   text: FileText,
   news: NewspaperIcon,
   email_summary: LetterIcon,
+  whatsapp_summary: ChatIcon,
   youtube_transcript: YoutubeIcon,
   food: PlateIcon,
   sleep: MoonStarIcon,

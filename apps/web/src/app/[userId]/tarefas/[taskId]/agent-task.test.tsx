@@ -404,13 +404,15 @@ test("um pedido com entradas, entidades e sessão mostra as três seções na or
   }
 });
 
-test("Entradas, Produziu e Sessão não aparecem sem conteúdo", async () => {
-  install([agentTask()], [agentRequest()]);
+test("Entradas, Passos, Produziu e Sessão não aparecem sem conteúdo", async () => {
+  install([agentTask()], [agentRequest({ steps: [] })]);
   renderPage();
   await loaded();
-  await screen.findByRole("region", { name: "Passos" });
+  await screen.findByRole("region", { name: "Informações" });
 
   expect(screen.queryByRole("region", { name: "Entradas" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Passos" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Ainda não há passos.")).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Produziu" })).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Sessão" })).not.toBeInTheDocument();
 });
@@ -528,6 +530,7 @@ test("continuar um pedido que já tem sessão abre o pedido com o sessionId dele
 test.each([
   ["news", "Notícias", "lucide-newspaper"],
   ["email_summary", "Resumo de e-mail", "lucide-letter"],
+  ["whatsapp_summary", "Resumo de WhatsApp", "lucide-chat"],
   ["youtube_transcript", "Transcrição", "lucide-youtube"],
 ] as const)("Produziu mostra um artefato %s com o rótulo e o ícone do tipo", async (artifactType, label, glyph) => {
   install([agentTask()], [agentRequest({ entities: [{ kind: "artifact", id: "art-livre", name: "Resumo do dia", artifactType, operation: "create", linkedTo: [] }] })]);

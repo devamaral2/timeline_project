@@ -50,6 +50,7 @@ const declaredRoutes: string[] = [
  */
 const otherClientRoutes: string[] = [
   "POST /api/tasks/daily-reading",
+  "POST /api/tasks/daily-reading/whatsapp-summary",
   "POST /api/transcription-worker/next",
   "POST /api/transcription-worker/lease",
   "POST /api/transcription-worker/deliver",

@@ -149,7 +149,7 @@ export class DailyReadingGate {
       return placed;
     }
 
-    const saved = await this.articleOf(reading, article.sourceUrl, actor.userId, artifactId);
+    const saved = await this.articleOf(reading, article.type, article.sourceUrl, actor.userId, artifactId);
     if (saved) {
       const revised = signed(saved.revise({ type: article.type, name: article.name, data: { body: article.body } }));
       const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false });
@@ -210,13 +210,20 @@ export class DailyReadingGate {
     return found.sort((left, right) => (left.startedAt as Date).getTime() - (right.startedAt as Date).getTime())[0];
   }
 
-  /** A nota ou a transcrição da leitura que o chamador indicou ou, sem ele, a que guarda esta mesma fonte. */
-  private async articleOf(reading: Task, sourceUrl: string, userId: string, preferredId?: string): Promise<Artifact | undefined> {
+  /**
+   * A nota ou a transcrição da leitura que o chamador indicou ou, sem ele, a que guarda esta mesma fonte. Um resumo do
+   * WhatsApp não tem fonte: é o resumo do dia, então o que já estiver na leitura é atualizado no lugar de outro nascer.
+   */
+  private async articleOf(reading: Task, articleType: ReadingArticle["type"], sourceUrl: string, userId: string, preferredId?: string): Promise<Artifact | undefined> {
     const ids = reading.artifactLinks.map((link) => link.artifactId);
     if (ids.length === 0) return undefined;
-    const texts = (await this.artifactRepository.findByIds(ids)).filter((artifact) => artifact.userId === userId && (artifact.type === "text" || artifact.type === "youtube_transcript"));
+    const texts = (await this.artifactRepository.findByIds(ids)).filter(
+      (artifact) => artifact.userId === userId && (artifact.type === "text" || artifact.type === "youtube_transcript" || artifact.type === "whatsapp_summary"),
+    );
+    const summary = articleType === "whatsapp_summary" ? texts.find((artifact) => artifact.type === "whatsapp_summary") : undefined;
     return (
       texts.find((artifact) => artifact.id === preferredId) ??
+      summary ??
       texts.find((artifact) => readingSourceOf((artifact.data as { body: string }).body) === sourceUrl)
     );
   }

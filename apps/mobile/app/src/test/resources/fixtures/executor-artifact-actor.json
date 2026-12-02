@@ -13,6 +13,10 @@
       "actor": "human"
     },
     {
+      "type": "whatsapp_summary",
+      "actor": "human"
+    },
+    {
       "type": "youtube_transcript",
       "actor": "human"
     },

@@ -19,7 +19,7 @@ const PRIORITIES = ["urgent", "high", "medium", "low"] as const;
  * Os tipos de texto livre (`FREE_TEXT_ARTIFACT_TYPES` do contrato): o mesmo dado da nota, um texto em markdown.
  * Sao os que o agente cria e reescreve por aqui.
  */
-const FREE_TEXT_ARTIFACT_TYPES = ["text", "news", "email_summary", "youtube_transcript"] as const;
+const FREE_TEXT_ARTIFACT_TYPES = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const;
 
 /**
  * Como escrever o texto para a tela montar as fichas (`docs/summary-cards.md`). A regra que lê é a do web
@@ -27,17 +27,17 @@ const FREE_TEXT_ARTIFACT_TYPES = ["text", "news", "email_summary", "youtube_tran
  */
 const SUMMARY_BODY = [
   "The text, in markdown.",
-  "For 'news', 'email_summary' and 'youtube_transcript' the app turns a text with headings into cards; a text without headings is shown as it is.",
+  "For 'news', 'email_summary', 'whatsapp_summary' and 'youtube_transcript' the app turns a text with headings into cards; a text without headings is shown as it is.",
   "Start with a one-paragraph overview, then one '## Group' per group.",
   "Inside a group, write one '### Title' per item (one card each), or a bullet list for one-line items ('- **Sender:** what it says').",
   "In a card these lines are read as fields and leave the text: 'De: name · time' (sender), 'Prazo: text' (deadline; say 'hoje' when it is due today), 'Fontes: [name](url) · [name](url)' (sources); a paragraph made only of links, like '[Responder](url)', becomes the card's buttons.",
-  "news: '## Section' (Economia, Cidade...) with one '### Headline' per story. email_summary: groups such as '## Pedem resposta', '## Para saber', '## Sem ação'.",
-  "news and email_summary MUST have '##' group headings: a body without them is refused.",
+  "news: '## Section' (Economia, Cidade...) with one '### Headline' per story. email_summary: groups such as '## Pedem resposta', '## Para saber', '## Sem ação'. whatsapp_summary: groups such as '## Pedem resposta', '## Para saber'; one card per conversation, 'De: contact · time', and a last paragraph like '[Abrir no WhatsApp](https://wa.me/5511999999999)' so the card links to the chat.",
+  "news, email_summary and whatsapp_summary MUST have '##' group headings: a body without them is refused.",
   "youtube_transcript: never write it yourself. Send only the video link as the body (to save, transcribe or summarize a YouTube video): the app downloads and transcribes it and builds the document, with the player, in the Leitura diária.",
 ].join(" ");
 
 /** Os tipos que só existem como fichas: sem os grupos (`##`), a tela não teria o que montar. */
-const CARD_ONLY_TYPES = new Set(["news", "email_summary"]);
+const CARD_ONLY_TYPES = new Set(["news", "email_summary", "whatsapp_summary"]);
 const GROUP_HEADING = /^ {0,3}#{2,3}[ \t]+\S/m;
 
 /** Recusa o texto de notícias ou de resumo de e-mail que não viraria fichas (`docs/summary-cards.md`). */
@@ -195,14 +195,14 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "create_artifact",
     {
       description:
-        "Create a free-text artifact: a markdown text the owner reads and edits like a note, optionally appearing in existing tasks (use list_agenda_tasks / list_tracked_tasks for ids). Pick the type that says what the text is.",
+        "Create a free-text artifact: a markdown text the owner reads and edits like a note, optionally appearing in existing tasks (use list_agenda_tasks / list_tracked_tasks for ids). Pick the type that says what the text is. For the daily WhatsApp summary use save_whatsapp_summary instead: it belongs to the day's \"Leitura diária\".",
       inputSchema: {
         name: z.string().min(1).optional(),
         type: z
           .enum(FREE_TEXT_ARTIFACT_TYPES)
           .optional()
           .describe(
-            "What the text is. 'text': a plain note (the default when omitted). 'news': a round-up of news. 'email_summary': the summary of an e-mail inbox. 'youtube_transcript': a YouTube video to transcribe (body: just the video link).",
+            "What the text is. 'text': a plain note (the default when omitted). 'news': a round-up of news. 'email_summary': the summary of an e-mail inbox. 'youtube_transcript': a YouTube video to transcribe (body: just the video link). The WhatsApp summary has its own tool: save_whatsapp_summary.",
           ),
         body: z.string().min(1).describe(SUMMARY_BODY),
         tags,
@@ -216,9 +216,30 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     },
     ({ idempotencyKey: key, body, type, ...artifact }) =>
       guarded(() => {
+        if (type === "whatsapp_summary") {
+          throw new ApiError(400, "Use save_whatsapp_summary: the WhatsApp summary belongs to the day's \"Leitura diária\", not a loose artifact.");
+        }
         assertCardBody(type ?? "text", body);
         // Um vídeo do YouTube guardado (só o link) a API transforma no pedido de transcrição.
         return api.post("/api/artifacts", { ...artifact, type: type ?? "text", data: { body } }, key);
+      }),
+  );
+
+  server.registerTool(
+    "save_whatsapp_summary",
+    {
+      description:
+        "Save today's summary of the owner's WhatsApp conversations into the day's \"Leitura diária\" task. Use it on your own initiative, after you read the important conversations with your WhatsApp tools: write the card body and call this tool; do not create a loose artifact. The API creates the day's reading at 18:00 when it does not exist, links the summary to it as a 'whatsapp_summary' artifact and reopens the reading. Calling it again on the same day updates the same summary. Each card's last paragraph should link to the chat with 'https://wa.me/<number>'.",
+      inputSchema: {
+        title: z.string().min(1).max(300).describe("The summary title, e.g. 'Conversas de hoje'."),
+        markdown: z.string().min(1).describe(SUMMARY_BODY),
+      },
+      annotations: CREATE_ONLY,
+    },
+    ({ title, markdown }) =>
+      guarded(() => {
+        assertCardBody("whatsapp_summary", markdown);
+        return api.post("/api/tasks/daily-reading/whatsapp-summary", { title, markdown });
       }),
   );
 

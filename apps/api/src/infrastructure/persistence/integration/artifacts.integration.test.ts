@@ -101,7 +101,7 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       expect([...read.tags].sort()).toEqual(["casa", "compras"]);
     });
 
-    test.each(["news", "email_summary", "youtube_transcript"] as const)("%s grava e volta com o tipo e o corpo, como o texto", async (type) => {
+    test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("%s grava e volta com o tipo e o corpo, como o texto", async (type) => {
       const artifact = await saved(Artifact.create({ userId: USER, type, data: { body: "Titulo do dia\n\ncorpo em markdown" }, tags: ["leitura"] }));
 
       const read = await found(artifact.id);

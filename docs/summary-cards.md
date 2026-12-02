@@ -1,6 +1,6 @@
-# Fichas de notícias, de resumo de e-mail e de transcrição
+# Fichas de notícias, de resumo de e-mail, de resumo do WhatsApp e de transcrição
 
-Notícias (`news`), Resumo de e-mail (`email_summary`) e Transcrição (`youtube_transcript`) continuam
+Notícias (`news`), Resumo de e-mail (`email_summary`), Resumo de WhatsApp (`whatsapp_summary`) e Transcrição (`youtube_transcript`) continuam
 guardando um texto em markdown (`{ body }`), que a pessoa lê e edita como nota. No detalhe do artefato
 e dentro da tarefa, quando o texto tem títulos, a tela o mostra em **fichas**: os números no topo e um
 cartão por item. Um texto sem título nenhum aparece como o markdown de sempre. Dentro da tarefa, onde
@@ -29,9 +29,9 @@ Nada novo é guardado: as fichas são uma leitura do texto. Quem escreve é o ag
   em volta), venha da API, do Hermes pelo MCP ou do agente do chat. A regra é `youtubeSaveOf`
   (`apps/api/src/api-core/transcription/youtube-save.ts`). Enquanto a transcrição não chega, o documento
   diz "Transcrição na fila" (ou "cancelada", "indisponível") e segue como nota.
-- **Notícias e resumo de e-mail**: quem escreve é o Hermes. O MCP recusa o texto sem títulos `##`
-  (`assertCardBody`, `apps/mcp/src/tools.ts`), e o skill `personal-tasks-and-timeline` traz o formato. A
-  edição por IA (`artifact-edit.md`) mantém a estrutura.
+- **Notícias, resumo de e-mail e resumo do WhatsApp**: quem escreve é o Hermes. O MCP recusa o texto sem
+  títulos `##` (`assertCardBody`, `apps/mcp/src/tools.ts`), e o skill `personal-tasks-and-timeline` traz o
+  formato. A edição por IA (`artifact-edit.md`) mantém a estrutura.
 
 ## Formato
 
@@ -86,6 +86,36 @@ A bandeira tarifária passa a verde.
 Fontes: [Folha do Vale](https://…) · [Portal Lume](https://…)
 ```
 
+### WhatsApp
+
+O grupo é o tipo de conversa ("Pedem resposta", "Para saber"). Cada ficha é uma conversa: o `De:` é o
+contato ou o grupo, e o último parágrafo só de links vira os botões do pé — o `Abrir no WhatsApp` leva
+ao chat com `https://wa.me/<número>`, que abre o app no telefone e o WhatsApp Web no computador. As
+mensagens mais importantes viram o corpo da ficha, com `Prazo:` quando alguma delas vence.
+
+Quem escreve é o Hermes, por iniciativa dele: ele lê as conversas no WhatsApp e chama
+`save_whatsapp_summary` pelo MCP. O resumo não nasce solto: entra na "Leitura diária" do dia como
+artefato `whatsapp_summary`, e a leitura volta para a fazer (a porta é a mesma das páginas lidas). Ele
+tem um por dia; salvar de novo atualiza o mesmo.
+
+```markdown
+Três conversas pedem resposta ainda hoje.
+
+## Pedem resposta
+
+### Família
+De: Mãe · 09:12
+Confirmar quem leva o almoço de domingo.
+Prazo: hoje, 12h
+
+[Abrir no WhatsApp](https://wa.me/5511999990001)
+
+## Para saber
+
+- **Condomínio:** a água fecha para manutenção na quinta.
+- [Academia](https://wa.me/5511999990003): troca de horário da aula.
+```
+
 ### Transcrição
 
 É o mesmo documento que a transcrição da Leitura diária monta
@@ -123,6 +153,7 @@ Saem do próprio texto, então nunca discordam dele; aparecem quando há pelo me
 | Tipo | Números |
 |---|---|
 | Resumo de e-mail | total de itens ("e-mails"); itens do primeiro grupo, com o nome dele; quantos vencem hoje, ou quantos têm prazo, ou os itens do segundo grupo |
+| Resumo de WhatsApp | total de mensagens; conversas diferentes nos `De:`; itens do primeiro grupo, com o nome dele |
 | Notícias | fichas ("assuntos"); fontes diferentes; minutos de leitura (200 palavras por minuto) |
 | Transcrição | minutos (até o último trecho marcado); pessoas que falam; partes (linhas da primeira lista) |
 

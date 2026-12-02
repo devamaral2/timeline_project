@@ -95,6 +95,7 @@ test("refuses invalid content before touching any task", async () => {
 test.each([
   ["news", "Manchetes de hoje"],
   ["email_summary", "Três mensagens pedem resposta"],
+  ["whatsapp_summary", "Conversas de hoje"],
   ["youtube_transcript", "Como montar um jardim"],
 ] as const)("a %s artifact is born with the type asked and the data of a text", async (type, title) => {
   const { useCase, artifactRepository } = setup();
@@ -112,7 +113,7 @@ test.each([
   });
 });
 
-test.each(["news", "email_summary", "youtube_transcript"] as const)("an empty %s is refused like an empty text", async (type) => {
+test.each(["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const)("an empty %s is refused like an empty text", async (type) => {
   const { useCase, database } = setup();
 
   await expect(useCase.execute({ type, data: { body: "  " } }, actor)).rejects.toThrow("Text artifact requires a body");

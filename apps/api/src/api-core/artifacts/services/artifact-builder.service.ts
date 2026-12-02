@@ -44,6 +44,7 @@ export class ArtifactBuilder {
       // Os outros tipos de texto livre guardam o mesmo dado; o tipo e o que veio.
       case "news":
       case "email_summary":
+      case "whatsapp_summary":
       case "youtube_transcript":
         return Artifact.create({ ...common, type: input.type, data: input.data });
 

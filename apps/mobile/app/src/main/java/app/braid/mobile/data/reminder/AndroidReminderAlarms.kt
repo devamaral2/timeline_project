@@ -43,6 +43,16 @@ class AndroidReminderAlarms
             reminder: Reminder,
             exact: Boolean,
         ) {
+            set(reminder, exact)
+            store.edit { it[SCHEDULED] = it[SCHEDULED].orEmpty() + reminder.key }
+        }
+
+        override suspend fun scheduleTest(reminder: Reminder) = set(reminder, canScheduleExact())
+
+        private fun set(
+            reminder: Reminder,
+            exact: Boolean,
+        ) {
             val operation =
                 PendingIntent.getBroadcast(
                     context,
@@ -61,7 +71,6 @@ class AndroidReminderAlarms
                 // A permissão de alarme exato foi retirada entre a pergunta e o agendamento.
                 manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
             }
-            store.edit { it[SCHEDULED] = it[SCHEDULED].orEmpty() + reminder.key }
         }
 
         /** O toque no "próximo alarme" do sistema (configurações rápidas, tela de bloqueio) abre a tarefa do lembrete. */

@@ -13,6 +13,12 @@
       "command": "bash scripts/worktree/stop-dev.sh",
       "icon": "configure",
       "runOnSettle": true
+    },
+    {
+      "name": "Publicar Android",
+      "command": "node scripts/worktree/android-release.mjs --request",
+      "icon": "build",
+      "runOnSettle": true
     }
   ]
 }

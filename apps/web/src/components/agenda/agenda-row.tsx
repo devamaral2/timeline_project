@@ -28,7 +28,7 @@ export interface AgendaRowProps {
   href?: string;
   /** Quando a linha abre uma prévia em vez de navegar (as tarefas de exemplo). */
   onOpen?: () => void;
-  /** Toque no glifo de status de uma tarefa de referência: a tela abre a escolha. */
+  /** Toque no glifo de status de uma tarefa de pessoa, com ou sem status: a tela abre a escolha. */
   onStatusClick?: (anchor: HTMLElement) => void;
   /** "Não realizado" ao lado do tipo, quando a pessoa anotou a falta. */
   missed?: boolean;
@@ -56,8 +56,8 @@ export function AgendaRow({
   const isAgent = actor === "agent";
   const humanStatus = (status ?? null) as HumanTaskStatus | null;
   const agentStatus = status as AgentTaskStatus | undefined;
-  // Tarefa de referência (sem status) é a única que a Agenda edita por aqui.
-  const editable = !isAgent && status == null && onStatusClick !== undefined;
+  // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente é só leitura.
+  const editable = !isAgent && onStatusClick !== undefined;
   const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(tags ?? [], 2);
 
   const heading = href ? (

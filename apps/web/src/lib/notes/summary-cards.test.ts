@@ -149,6 +149,7 @@ describe("summaryCardsTypeOf", () => {
   it("lê os três tipos de resumo como o que são", () => {
     expect(summaryCardsTypeOf("news", "qualquer texto")).toBe("news");
     expect(summaryCardsTypeOf("email_summary", "")).toBe("email_summary");
+    expect(summaryCardsTypeOf("whatsapp_summary", "")).toBe("whatsapp_summary");
     expect(summaryCardsTypeOf("youtube_transcript", "")).toBe("youtube_transcript");
   });
 

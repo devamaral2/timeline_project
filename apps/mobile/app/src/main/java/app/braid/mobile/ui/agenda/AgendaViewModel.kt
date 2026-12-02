@@ -84,7 +84,7 @@ data class AgendaUiState(
     val load: AgendaLoad = AgendaLoad.Loading,
     /** O instante da última leitura: os textos calculados da linha ("Hoje", "há 12 min") saem dele. */
     val now: Instant,
-    /** A tarefa de referência cujo ponto foi tocado: a folha de status está aberta para ela. */
+    /** A tarefa de pessoa cujo glifo foi tocado: a folha de status está aberta para ela. */
     val statusPicker: TaskCard? = null,
     /** O aviso da última troca de status que não gravou; some quando a próxima começa. */
     val notice: String? = null,
@@ -267,9 +267,9 @@ class AgendaViewModel
             syncPolling()
         }
 
-        /** Só a tarefa de referência (o ponto azul, sem status) abre a folha de status aqui; tarefa de pessoa com status e de agente não. */
+        /** O glifo de qualquer tarefa de pessoa abre a folha de status, com ou sem status; a de agente não muda status. */
         fun openStatusPicker(card: TaskCard) {
-            if (card.actor != TaskActor.Human || card.status != null) return
+            if (card.actor != TaskActor.Human) return
             mutableState.update { it.copy(statusPicker = card) }
         }
 
@@ -282,6 +282,8 @@ class AgendaViewModel
         fun chooseStatus(status: TaskStatus) {
             val card = mutableState.value.statusPicker ?: return
             mutableState.update { it.copy(statusPicker = null, notice = null) }
+            // Escolher o status que a tarefa já tem só fecha a folha.
+            if (card.status == status) return
             viewModelScope.launch {
                 try {
                     tasks.changeStatus(card.id, statusPatch(card, status, clock.now()))

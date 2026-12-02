@@ -27,7 +27,7 @@ import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 const ARTIFACTS = "artifacts";
 const TASKS = "tasks";
 const ARTIFACT_TYPES: readonly ArtifactType[] = [
-  "text", "news", "email_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router",
+  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router",
 ];
 /** Arquivos do agente e roteador: a API não edita nem apaga por aqui (400). */
 const FOLLOWS_FILES: ReadonlySet<ArtifactType> = new Set(["skill", "agent", "router"]);

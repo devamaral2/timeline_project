@@ -307,6 +307,7 @@ test("treino não mostra total de calorias", async () => {
 test.each([
   ["news", "Notícias da manhã", "lucide-newspaper", "# Manchetes\n\nChuva no fim de semana."],
   ["email_summary", "Resumo da caixa de entrada", "lucide-letter", "A fatura vence amanhã."],
+  ["whatsapp_summary", "Conversas de hoje", "lucide-chat", "Três conversas pedem resposta."],
   ["youtube_transcript", "Aula de jardinagem", "lucide-youtube", "00:00 Como podar roseiras."],
 ] as const)("um artefato %s aparece na tarefa com o ícone do tipo, o código e o texto inteiro, que recolhe e estende", async (type, name, glyph, body) => {
   install([COMUM], [artifactFixture({ id: "art-livre", name, type, data: { body }, links: [{ taskId: "ev-1", relation: "uses" }] })]);

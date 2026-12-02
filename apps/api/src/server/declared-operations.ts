@@ -32,6 +32,7 @@ import { requestTranscriptionOperation } from "../features/request-transcription
 import { reserveTranscriptionOperation } from "../features/reserve-transcription/reserve-transcription.route";
 import { restoreAgentFileOperation } from "../features/restore-agent-file/restore-agent-file.route";
 import { saveDailyReadingOperation } from "../features/save-daily-reading/save-daily-reading.route";
+import { saveWhatsAppSummaryOperation } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { searchPlacesOperation } from "../features/search-places/search-places.route";
 import { setTaskSituationOperation } from "../features/set-task-situation/set-task-situation.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
@@ -56,6 +57,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   createTaskOperation,
   // A Leitura diaria e o pedido de transcricao sao estaticas: vem antes de `/api/tasks/:taskId`.
   saveDailyReadingOperation,
+  saveWhatsAppSummaryOperation,
   requestTranscriptionOperation,
   reserveTranscriptionOperation,
   renewTranscriptionLeaseOperation,

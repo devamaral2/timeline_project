@@ -297,6 +297,8 @@ export function deriveArtifactName(type: string, data: unknown): string {
       return firstLine(typeof record.body === "string" ? record.body : "") || "Notícias";
     case "email_summary":
       return firstLine(typeof record.body === "string" ? record.body : "") || "Resumo de e-mail";
+    case "whatsapp_summary":
+      return firstLine(typeof record.body === "string" ? record.body : "") || "Resumo de WhatsApp";
     case "youtube_transcript":
       return firstLine(typeof record.body === "string" ? record.body : "") || "Transcrição";
     case "food":

@@ -14,6 +14,9 @@ interface ReminderAlarms {
         exact: Boolean,
     )
 
+    /** Agenda o ensaio ([testReminder]), fora do registro dos agendados: uma releitura não o cancela. */
+    suspend fun scheduleTest(reminder: Reminder)
+
     suspend fun cancel(key: String)
 
     /** As chaves dos alarmes que o app agendou e ainda não cancelou. */
@@ -31,9 +34,24 @@ interface BackgroundRefresh {
     fun stop()
 }
 
-/** A notificação do sistema para um lembrete que venceu. */
+/** A notificação do sistema e a tela cheia de um lembrete que venceu. */
 interface ReminderNotifier {
     suspend fun show(reminder: Reminder)
+}
+
+/** Os ajustes do aparelho de que a tela cheia depende, lidos na hora. */
+interface ReminderDevice {
+    fun state(): ReminderDeviceState
+
+    /** Abre a tela do sistema onde [gate] se ajusta. */
+    fun openSettings(gate: ReminderGate)
+}
+
+/** O último lembrete que chegou ao aparelho; vive no DataStore. */
+interface ReminderDeliveryStore {
+    val last: Flow<ReminderDelivery?>
+
+    suspend fun write(delivery: ReminderDelivery)
 }
 
 /** As chaves já disparadas e o instante de referência de cada tarefa, para podar; vive no DataStore. */

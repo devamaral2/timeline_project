@@ -378,6 +378,7 @@ mcp_servers:
       include:
         - create_task
         - create_artifact
+        - save_whatsapp_summary
         - create_recurrence
         - list_agenda_tasks
         - list_tracked_tasks
@@ -415,8 +416,8 @@ $H mcp list
 $H mcp test braid
 ```
 
-Esperado: servidor `braid` com 13 ferramentas selecionadas e o teste listando
-as 13 (`create_task` ... `update_recurrence`).
+Esperado: servidor `braid` com 17 ferramentas selecionadas e o teste listando
+as 17 (`create_task` ... `update_recurrence`).
 
 ### B4. Provar a criação de uma entidade
 

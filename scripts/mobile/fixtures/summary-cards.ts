@@ -1,20 +1,23 @@
 /**
- * Fixtures das fichas de notícias, de resumo de e-mail e de transcrição (`docs/summary-cards.md`): as saídas de
+ * Fixtures das fichas de notícias, de resumo de e-mail, de resumo do WhatsApp e de transcrição (`docs/summary-cards.md`): as saídas de
  * `summaryCardsOf` do web para os mesmos textos que o app Android lê. O `null` do web (texto sem título) é o `result`
  * nulo da fixture. A porta Kotlin (`domain/markdown/SummaryCards.kt`) é conferida contra ela, campo a campo, e também
  * contra `summaryCardsTypeOf`, que diz de que jeito cada artefato é lido.
  */
 import { summaryCardsOf, summaryCardsTypeOf, type SummaryCardsType } from "../../../apps/web/src/lib/notes/summary-cards";
-import { EMAIL_SUMMARY_SAMPLE, NEWS_SAMPLE, YOUTUBE_TRANSCRIPT_SAMPLE } from "../../../apps/web/src/lib/notes/summary-cards.samples";
+import { EMAIL_SUMMARY_SAMPLE, NEWS_SAMPLE, WHATSAPP_SUMMARY_SAMPLE, YOUTUBE_TRANSCRIPT_SAMPLE } from "../../../apps/web/src/lib/notes/summary-cards.samples";
 
 const CASES: [SummaryCardsType, string][] = [
   ["email_summary", EMAIL_SUMMARY_SAMPLE],
+  ["whatsapp_summary", WHATSAPP_SUMMARY_SAMPLE],
   ["news", NEWS_SAMPLE],
   ["youtube_transcript", YOUTUBE_TRANSCRIPT_SAMPLE],
   // Os mesmos textos lidos como outro tipo: muda o que é ficha, o que é texto e os números do topo.
   ["news", EMAIL_SUMMARY_SAMPLE],
   ["youtube_transcript", NEWS_SAMPLE],
   ["email_summary", YOUTUBE_TRANSCRIPT_SAMPLE],
+  ["whatsapp_summary", EMAIL_SUMMARY_SAMPLE],
+  ["email_summary", WHATSAPP_SUMMARY_SAMPLE],
   // Sem título nenhum não há ficha.
   ["news", "Só um parágrafo.\n\n- e uma lista"],
   ["email_summary", ""],
@@ -51,6 +54,7 @@ const CASES: [SummaryCardsType, string][] = [
 const TYPE_CASES: [string, string][] = [
   ["news", "qualquer texto"],
   ["email_summary", ""],
+  ["whatsapp_summary", ""],
   ["youtube_transcript", ""],
   ["text", YOUTUBE_TRANSCRIPT_SAMPLE],
   ["text", "\r\n\r\nFonte: [YouTube](https://youtu.be/dQw4w9WgXcQ)\r\n\r\n## Transcrição\r\n{#t-0} Oi."],

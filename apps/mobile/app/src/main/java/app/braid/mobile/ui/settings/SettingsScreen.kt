@@ -17,16 +17,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,12 +43,13 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
+import app.braid.mobile.ui.reminders.ReminderCheckSection
 
 /** Quanto a barra inferior (dock de 66dp com o respiro de baixo) ocupa: a tela termina logo acima dela, como o chat. */
 private val DockReserve = 90.dp
 
 /**
- * "Configurações", aberta pelo `/configuracoes` do chat: o interruptor de tema (claro/escuro), o assistente do celular e o "Sair da conta".
+ * "Configurações", aberta pelo `/configuracoes` do chat: o interruptor de tema (claro/escuro), o assistente do celular, o "Sair da conta" e os ajustes dos lembretes.
  * [onBack] volta ao chat; ao sair, a sessão perdida leva ao login pela navegação.
  */
 @Composable
@@ -57,6 +62,9 @@ fun SettingsScreen(
     // A tela mostra o que o tema ativo é: o escolhido, ou o do sistema enquanto não há escolha.
     val dark = LocalBraidDarkTheme.current
     val assistant = rememberAssistantRole()
+    // A tela abre por cima do chat, pelo comando recém-digitado: o teclado dele cobriria metade dos ajustes.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(focus) { focus.clearFocus() }
     SettingsContent(
         dark = dark,
         assistantHeld = assistant.held,
@@ -67,6 +75,7 @@ fun SettingsScreen(
         onToggleTheme = { viewModel.toggleTheme(currentlyDark = dark) },
         onSignOut = viewModel::signOut,
         modifier = modifier,
+        reminders = { ReminderCheckSection() },
     )
 }
 
@@ -81,6 +90,7 @@ fun SettingsContent(
     onToggleTheme: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    reminders: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -112,7 +122,7 @@ fun SettingsContent(
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsRow(
                 icon = if (dark) SettingsIcons.sun else SettingsIcons.moon,
                 label = if (dark) "Tema claro" else "Tema escuro",
@@ -127,6 +137,8 @@ fun SettingsContent(
             )
             if (signedIn) {
                 SettingsRow(icon = SettingsIcons.logOut, label = "Sair da conta", enabled = !signingOut, onClick = onSignOut)
+                // Os lembretes são de quem entrou: sem sessão não há nenhum para chegar.
+                reminders()
             }
         }
     }

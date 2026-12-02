@@ -4,6 +4,7 @@ import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.time.AppClock
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
 
@@ -49,26 +51,46 @@ class ReminderSync(
     private val clock: AppClock,
     private val maxScheduled: Int = MAX_SCHEDULED_ALARMS,
 ) {
-    /** Uma operação por vez: o alarme que dispara e a releitura não podem mostrar o mesmo lembrete duas vezes. */
+    /**
+     * O que já foi tratado, os alarmes e o cronograma mudam um de cada vez: o alarme que dispara e a releitura não podem
+     * mostrar o mesmo lembrete duas vezes. Nada que dependa da rede ou da tela roda com ele preso: o alarme espera por
+     * ele, e numa rede lenta o lembrete só apareceria depois da releitura, ou nunca (o sistema encerra o receptor).
+     */
     private val mutex = Mutex()
 
+    /** Uma leitura da fonte por vez, com a rede: uma leitura velha nunca passa por cima de uma nova. */
+    private val reading = Mutex()
+
+    /** Muda a cada [clear]: a leitura que começou antes de sair da conta não agenda nada depois. */
+    private var account = 0
+
     suspend fun refresh(): RefreshOutcome =
-        mutex.withLock {
-            val now = clock.now()
-            val sources = loadReminderSources(tasks, now) ?: return@withLock RefreshOutcome.Failed
-            val cards = sources.cards
-
-            val record = fired.read()
-            val result = dueRemindersOf(cards, now, record.keys)
-            val settledRecord = settle(record, result.settled, now)
-            if (settledRecord != record) fired.write(settledRecord)
-            for (reminder in result.due) attempt { notifier.show(reminder) }
-
-            val upcoming = upcomingRemindersOf(cards, now, settledRecord.keys).take(maxScheduled)
-            replaceAlarms(upcoming, cancelMissing = sources.complete)
-            saveSchedule(upcoming, keepSaved = !sources.complete, now)
-            RefreshOutcome.Refreshed
+        reading.withLock {
+            val readingFor = mutex.withLock { account }
+            val sources = loadReminderSources(tasks, clock.now()) ?: return@withLock RefreshOutcome.Failed
+            // Marcado como tratado, o lembrete não aparece outra vez: quem cancela a releitura (a tela saiu de vista, o tempo
+            // do alarme acabou) não pode parar entre marcar e mostrar.
+            withContext(NonCancellable) {
+                val due = mutex.withLock { if (account == readingFor) apply(sources) else null }
+                for (reminder in due.orEmpty()) attempt { notifier.show(reminder) }
+                if (due == null) RefreshOutcome.Failed else RefreshOutcome.Refreshed
+            }
         }
+
+    /** Guarda o que a fonte diz (tratados, alarmes, cronograma) e devolve o que é para mostrar agora. */
+    private suspend fun apply(sources: ReminderSources): List<Reminder> {
+        val now = clock.now()
+        val cards = sources.cards
+        val record = fired.read()
+        val result = dueRemindersOf(cards, now, record.keys)
+        val settledRecord = settle(record, result.settled, now)
+        if (settledRecord != record) fired.write(settledRecord)
+
+        val upcoming = upcomingRemindersOf(cards, now, settledRecord.keys).take(maxScheduled)
+        replaceAlarms(upcoming, cancelMissing = sources.complete)
+        saveSchedule(upcoming, keepSaved = !sources.complete, now)
+        return result.due
+    }
 
     /**
      * Reagenda o que a última releitura guardou, sem rede: o sistema apaga os alarmes quando o aparelho reinicia, e a
@@ -76,23 +98,28 @@ class ReminderSync(
      * ([fire]); o que ainda vem volta a ser agendado. Sem sessão, não faz nada.
      */
     suspend fun rescheduleFromSaved() {
-        mutex.withLock {
-            if (!isSignedIn()) return@withLock
-            val now = clock.now()
-            val (ahead, past) = schedule.read().partition { it.triggerAt.isAfter(now) }
-            for (reminder in past) settleAndShow(reminder, now)
-            val exact = alarms.canScheduleExact()
-            for (reminder in ahead) alarms.schedule(reminder, exact)
-        }
+        val due =
+            mutex.withLock {
+                if (!isSignedIn()) return
+                val now = clock.now()
+                val (ahead, past) = schedule.read().partition { it.triggerAt.isAfter(now) }
+                val exact = alarms.canScheduleExact()
+                for (reminder in ahead) alarms.schedule(reminder, exact)
+                past.filter { settleIfDue(it, now) }
+            }
+        for (reminder in due) attempt { notifier.show(reminder) }
     }
 
     /** O alarme de [reminder] chegou: vale se a tarefa ainda não começou e a hora passou há no máximo 1 h; nunca duas vezes. */
     suspend fun fire(reminder: Reminder) {
-        mutex.withLock {
-            // Um alarme que sobrou de uma conta que saiu não mostra nada: a notificação seria de outra pessoa.
-            if (isSignedIn()) settleAndShow(reminder, clock.now())
-            alarms.cancel(reminder.key)
-        }
+        val due =
+            mutex.withLock {
+                // Um alarme que sobrou de uma conta que saiu não mostra nada: a notificação seria de outra pessoa.
+                val due = isSignedIn() && settleIfDue(reminder, clock.now())
+                alarms.cancel(reminder.key)
+                due
+            }
+        if (due) attempt { notifier.show(reminder) }
     }
 
     /** A releitura de fundo ([BackgroundRefresh]): o processo pode ter acordado só por ela, e sem sessão não lê nada (`null`). */
@@ -101,6 +128,7 @@ class ReminderSync(
     /** Sair da conta: nenhum alarme dela deve disparar, e o que o aparelho guardou (disparados, lidos, cronograma) não vale para a próxima. */
     suspend fun clear() {
         mutex.withLock {
+            account++
             for (key in alarms.scheduledKeys()) alarms.cancel(key)
             fired.write(emptyMap())
             readKeys.write(emptyMap())
@@ -161,15 +189,15 @@ class ReminderSync(
         return session.state.value is SessionState.SignedIn
     }
 
-    /** Marca [reminder] como tratado e, se ainda vale, mostra; nunca duas vezes. */
-    private suspend fun settleAndShow(
+    /** Marca [reminder] como tratado e diz se é para mostrá-lo: ainda vale e nunca foi mostrado. */
+    private suspend fun settleIfDue(
         reminder: Reminder,
         now: Instant,
-    ) {
+    ): Boolean {
         val record = fired.read()
-        if (reminder.key in record) return
+        if (reminder.key in record) return false
         fired.write(settle(record, listOf(reminder), now))
-        if (isStillRelevant(reminder, now)) attempt { notifier.show(reminder) }
+        return isStillRelevant(reminder, now)
     }
 
     /**

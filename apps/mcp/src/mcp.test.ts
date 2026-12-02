@@ -84,6 +84,7 @@ describe("MCP over HTTP", () => {
       "list_projects",
       "list_recurrences",
       "list_tracked_tasks",
+      "save_whatsapp_summary",
       "search_places",
       "send_conversation_to_review",
       "set_conversation_project",
@@ -403,6 +404,50 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
+  test("save_whatsapp_summary posts the daily summary to the daily reading without a key of its own", async () => {
+    fetchApi.mockResolvedValue(
+      new Response(JSON.stringify({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true }), { status: 200 }),
+    );
+    const client = await connect();
+    const markdown = "## Pedem resposta\n\n### Família\nDe: Mãe · 09:12\nConfirmar o almoço.\n\n[Abrir no WhatsApp](https://wa.me/5511999990001)";
+
+    await client.callTool({ name: "save_whatsapp_summary", arguments: { title: "Conversas de hoje", markdown } });
+
+    const [url, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+    expect(String(url)).toContain("/api/tasks/daily-reading/whatsapp-summary");
+    expect(JSON.parse(init.body as string)).toEqual({ title: "Conversas de hoje", markdown });
+    expect(new Headers(init.headers).has("idempotency-key")).toBe(false);
+    await client.close();
+  });
+
+  test("save_whatsapp_summary refuses a body without the card headings before calling the API", async () => {
+    const client = await connect();
+
+    const result = await client.callTool({
+      name: "save_whatsapp_summary",
+      arguments: { title: "Conversas de hoje", markdown: "Tudo calmo hoje." },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("## Group");
+    expect(fetchApi).not.toHaveBeenCalled();
+    await client.close();
+  });
+
+  test("create_artifact points the WhatsApp summary to its own tool, which links it to the daily reading", async () => {
+    const client = await connect();
+
+    const result = await client.callTool({
+      name: "create_artifact",
+      arguments: { type: "whatsapp_summary", body: "## Pedem resposta\n\n### Família\ntexto", idempotencyKey: "whatsapp:1" },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("save_whatsapp_summary");
+    expect(fetchApi).not.toHaveBeenCalled();
+    await client.close();
+  });
+
   test("update_artifact refuses to flatten a news body into text without headings", async () => {
     fetchApi.mockResolvedValue(new Response(JSON.stringify({ id: "a1", type: "news", revision: 2 }), { status: 200 }));
     const client = await connect();
@@ -421,12 +466,12 @@ describe("MCP over HTTP", () => {
 
     expect(result.isError).toBe(true);
     const message = JSON.stringify(result.content);
-    for (const type of ["text", "news", "email_summary", "youtube_transcript"]) expect(message).toContain(type);
+    for (const type of ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"]) expect(message).toContain(type);
     expect(fetchApi).not.toHaveBeenCalled();
     await client.close();
   });
 
-  test.each(["text", "news", "email_summary", "youtube_transcript"])("update_artifact sends a new body with the type the %s artifact already has", async (type) => {
+  test.each(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"])("update_artifact sends a new body with the type the %s artifact already has", async (type) => {
     fetchApi.mockImplementation(async (_url, init) =>
       init?.method === "PATCH" ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ id: "a1", type, revision: 2 }), { status: 200 }),
     );
@@ -596,7 +641,7 @@ describe("MCP over HTTP", () => {
 
     await client.callTool({ name: "list_artifacts", arguments: { type: "text", q: "tinta", taskId: "e1" } });
     await client.callTool({ name: "list_recurrences", arguments: {} });
-    for (const type of ["news", "email_summary", "youtube_transcript"]) await client.callTool({ name: "list_artifacts", arguments: { type } });
+    for (const type of ["news", "email_summary", "whatsapp_summary", "youtube_transcript"]) await client.callTool({ name: "list_artifacts", arguments: { type } });
 
     const [artifacts, series] = fetchApi.mock.calls.map(([url]) => new URL(url as string));
     expect(artifacts?.pathname).toBe("/api/artifacts");
@@ -604,7 +649,7 @@ describe("MCP over HTTP", () => {
     expect(series?.pathname).toBe("/api/recurrences");
     expect(series?.search).toBe("");
     const filtered = fetchApi.mock.calls.slice(2).map(([url]) => new URL(url as string).searchParams.get("type"));
-    expect(filtered).toEqual(["news", "email_summary", "youtube_transcript"]);
+    expect(filtered).toEqual(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
     await client.close();
   });
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { summaryCardsOf, type SummaryCardsType } from "@/lib/notes/summary-cards";
-import { EMAIL_SUMMARY_SAMPLE, NEWS_SAMPLE, YOUTUBE_TRANSCRIPT_SAMPLE } from "@/lib/notes/summary-cards.samples";
+import { EMAIL_SUMMARY_SAMPLE, NEWS_SAMPLE, WHATSAPP_SUMMARY_SAMPLE, YOUTUBE_TRANSCRIPT_SAMPLE } from "@/lib/notes/summary-cards.samples";
 import { SummaryCards } from "./SummaryCards";
 
 function renderCards(type: SummaryCardsType, markdown: string) {
@@ -37,6 +37,24 @@ test("o resumo de e-mail mostra os números, uma ficha por e-mail e uma ação p
   expect(replies[0]).toHaveAttribute("target", "_blank");
   expect(replies[0]?.className).toContain("primary");
   expect(replies[1]?.className).not.toContain("primary");
+});
+
+test("o resumo do WhatsApp mostra mensagens e conversas e leva ao chat pelo botão da ficha", () => {
+  renderCards("whatsapp_summary", WHATSAPP_SUMMARY_SAMPLE);
+
+  const score = screen.getByRole("list", { name: "Em números" });
+  expect(within(score).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["5mensagens", "2conversas", "2pedem resposta"]);
+
+  const card = screen.getByRole("region", { name: "Família" });
+  expect(within(card).getByText("Mãe")).toBeInTheDocument();
+  expect(within(card).getByText("hoje, 12h").closest("[data-tone]")).toHaveAttribute("data-tone", "soon");
+
+  const links = screen.getAllByRole("link", { name: "Abrir no WhatsApp" });
+  expect(links).toHaveLength(2);
+  expect(links[0]).toHaveAttribute("href", "https://wa.me/5511999990001");
+  expect(links[0]).toHaveAttribute("target", "_blank");
+  expect(links[0]?.className).toContain("primary");
+  expect(links[1]).toHaveAttribute("href", "https://wa.me/5511999990002");
 });
 
 test("a lista longa mostra cinco linhas e o resto quando a pessoa pede", () => {

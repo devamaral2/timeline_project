@@ -22,6 +22,7 @@ const DRAWER_TITLES: Record<ArtifactDrawerKey, string> = {
   text: "Notas",
   news: "Notícias",
   email_summary: "Resumos de e-mail",
+  whatsapp_summary: "Resumos de WhatsApp",
   youtube_transcript: "Transcrições",
   food: "Refeições",
   sleep: "Sono",

@@ -84,7 +84,7 @@ test("cada tarefa vira a linha do livro-razão: horário, tipo, status, priorida
   const today = within(dayOf(TODAY));
 
   expect(today.getByRole("button", { name: "Só agenda. Mudar status de “Almoço no escritório”" })).toBeInTheDocument();
-  expect(today.getByRole("img", { name: "Não realizado" })).toBeInTheDocument();
+  expect(today.getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" })).toBeInTheDocument();
   expect(today.getByRole("img", { name: "Agente, trabalhando" })).toBeInTheDocument();
   expect(today.getByText("09:00")).toBeInTheDocument();
   expect(today.getByText("10:30")).toBeInTheDocument();
@@ -241,6 +241,37 @@ test("tapping the dot of a reference task opens the seven person statuses", asyn
   ]);
 });
 
+test("tapping the glyph of a person task that already has a status opens the picker and the row can change", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+
+  fireEvent.click(within(dayOf(TODAY)).getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" }));
+
+  expect(screen.getByRole("listbox", { name: "Status da tarefa" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("option", { name: "Feito" }));
+
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1));
+  expect(api.calls.find((call) => call.method === "PATCH")).toMatchObject({
+    pathname: "/api/tasks/ev-4",
+    body: { expectedRevision: 1, status: "done", finishedAt: expect.stringMatching(/^2026-09-14T13:00:00\.\d{3}Z$/) },
+  });
+  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("button", { name: "Feito. Mudar status de “Café da manhã”" })).toBeInTheDocument());
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+test("choosing the status the task already has only closes the picker", async () => {
+  const api = installApi();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
+
+  fireEvent.click(within(dayOf(TODAY)).getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" }));
+  fireEvent.click(screen.getByRole("option", { name: "Não realizado" }));
+
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(0);
+});
+
 test("choosing a status sends the edit with the revision read, and the row shows the new glyph", async () => {
   const api = installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
@@ -254,7 +285,7 @@ test("choosing a status sends the edit with the revision read, and the row shows
     pathname: "/api/tasks/ev-2",
     body: { expectedRevision: 1, status: "done", finishedAt: expect.stringMatching(/^2026-09-14T13:00:00\.\d{3}Z$/) },
   });
-  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("img", { name: "Feito" })).toBeInTheDocument());
+  await waitFor(() => expect(within(dayOf(TODAY)).getByRole("button", { name: "Feito. Mudar status de “Almoço no escritório”" })).toBeInTheDocument());
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 });
 

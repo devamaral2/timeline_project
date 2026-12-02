@@ -5,9 +5,11 @@
 // Compila num clone proprio, fora do repo: nao toca na principal, e uma worktree
 // aqui exigiria o provisionamento completo e entraria na propria limpeza.
 //
-// Uso: node scripts/worktree/android-release.mjs [--check | --no-drive]
+// Uso: node scripts/worktree/android-release.mjs [--check | --no-drive | --request]
 //   --check     so diz se geraria uma versao, e por que
 //   --no-drive  gera mesmo sem mudanca, nao envia ao Drive nem marca como publicado
+//   --request   so enfileira o pedido para o servico (acao do T3 Code no settle);
+//               sem o servico instalado, publica aqui mesmo
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -29,6 +31,26 @@ export function stateFiles(repo) {
 }
 
 const readIfExists = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim() : "");
+
+export const RELEASE_UNIT = "braid-android-release.service";
+
+// Um settle do T3 Code e o fim da conversa e, na maioria das vezes, o merge da
+// PR: o mesmo momento em que o timer publica. Aqui so enfileiramos o pedido, que
+// o servico atende ao terminar a rodada; sem o servico instalado nesta maquina,
+// quem chamou publica na hora. Devolve de quem ficou o pedido.
+export function requestRelease(repo, start = startUnit) {
+  const { dir, request } = stateFiles(repo);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(request, `${new Date().toISOString()}\n`);
+  try {
+    start();
+    return "servico";
+  } catch {
+    return "aqui";
+  }
+}
+
+const startUnit = () => run("systemctl", ["--user", "start", "--no-block", RELEASE_UNIT], { stdio: "ignore" });
 
 // Por que gerar uma versao de `target`; undefined quando o APK publicado ja o cobre.
 export function releaseReason(clone, published, target) {
@@ -75,12 +97,21 @@ function build(clone, mainRoot, { drive }) {
 }
 
 function main(args) {
-  const unknown = args.filter((arg) => arg !== "--check" && arg !== "--no-drive");
+  const unknown = args.filter((arg) => !["--check", "--no-drive", "--request"].includes(arg));
   if (unknown.length) throw new Error(`Argumento desconhecido: ${unknown.join(" ")}`);
-  const check = args.includes("--check");
-  const drive = !args.includes("--no-drive");
-
   const mainRoot = git(SCRIPT_DIR, "worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
+
+  if (args.includes("--request")) {
+    if (requestRelease(mainRoot) === "servico") {
+      console.log(`Pedido de publicacao anotado; o servico ${RELEASE_UNIT} atende.`);
+      return;
+    }
+    console.log("Servico de publicacao nao instalado; publicando aqui mesmo.");
+  }
+  publish({ mainRoot, check: args.includes("--check"), drive: !args.includes("--no-drive") });
+}
+
+function publish({ mainRoot, check, drive }) {
   const url = git(mainRoot, "remote", "get-url", "origin");
   const clone =
     process.env.BRAID_ANDROID_RELEASE_DIR ||

@@ -79,7 +79,7 @@ Objeto que guarda conteúdo e não é um fluxo: não tem status, horário nem ex
 _Avoid_: nota (como entidade; fica só como rótulo de tela do artefato de texto), anexo, documento
 
 **Notícias**, **Resumo de e-mail**, **Transcrição**:
-Três tipos de artefato com o mesmo dado da nota: um texto em markdown. Notícias (`news`) é um apanhado de notícias; Resumo de e-mail (`email_summary`) é o resumo de uma caixa de e-mail; Transcrição (`youtube_transcript`) é o texto de um vídeo do YouTube. Quem escreve Notícias e Resumo de e-mail é o agente; a Transcrição é o documento do pedido de transcrição, que já nasce com esse tipo, ainda na fila. A pessoa os lê e edita como nota. Junto com a nota, são os **tipos de texto livre**.
+Quatro tipos de artefato com o mesmo dado da nota: um texto em markdown. Notícias (`news`) é um apanhado de notícias; Resumo de e-mail (`email_summary`) é o resumo de uma caixa de e-mail; Resumo de WhatsApp (`whatsapp_summary`) é o resumo das conversas do WhatsApp, cada uma com o link para abrir o chat; Transcrição (`youtube_transcript`) é o texto de um vídeo do YouTube. Quem escreve Notícias, Resumo de e-mail e Resumo de WhatsApp é o agente; a Transcrição é o documento do pedido de transcrição, que já nasce com esse tipo, ainda na fila. A pessoa os lê e edita como nota. Junto com a nota, são os **tipos de texto livre**.
 _Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com tag)
 
 **Fichas**:
@@ -115,7 +115,7 @@ App (`apps/transcriber`) que roda no computador de casa como serviço do usuári
 _Avoid_: transcritor, daemon
 
 **Leitura diária**:
-Tarefa de pessoa, uma por dia, em que as páginas e os vídeos guardados no dia se juntam, cada um como um documento de texto. Nasce a fazer, às 18h do dia, quando ainda não existe, e toda gravação nela a devolve para a fazer, mesmo que já estivesse concluída. O conteúdo só entra por uma porta (`DailyReadingGate`), que reconhece o mesmo conteúdo pelo endereço canônico da linha da fonte. O dia é o do pedido, no fuso das tarefas.
+Tarefa de pessoa, uma por dia, em que as páginas, os vídeos e o resumo do WhatsApp guardados no dia se juntam, cada um como um documento de texto. Nasce a fazer, às 18h do dia, quando ainda não existe, e toda gravação nela a devolve para a fazer, mesmo que já estivesse concluída. O conteúdo só entra por uma porta (`DailyReadingGate`), que reconhece a mesma página pelo endereço canônico da linha da fonte e mantém um resumo do WhatsApp por dia. O dia é o do pedido, no fuso das tarefas.
 _Avoid_: leitura do dia, inbox, clipping
 
 **Pedido de pesquisa**:

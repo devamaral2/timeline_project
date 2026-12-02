@@ -23,3 +23,15 @@ export interface DailyReadingResult {
   /** `false` quando a página já estava na leitura do dia: o artefato dela foi atualizado, não repetido. */
   artifactCreated: boolean;
 }
+
+/**
+ * `POST /api/tasks/daily-reading/whatsapp-summary`: o resumo do dia das conversas do WhatsApp, escrito pelo agente
+ * (Hermes) a partir do que ele leu no aplicativo. Não é uma página lida: o corpo é o texto em fichas de
+ * `docs/summary-cards.md`, com o link de cada conversa, e entra na "Leitura diária" como qualquer outra leitura.
+ */
+export interface WhatsAppSummaryInput {
+  /** O nome do resumo, como "Conversas de hoje". */
+  title: string;
+  /** O texto em markdown no formato das fichas; sem os grupos `##`, a tela não teria o que montar. */
+  markdown: string;
+}

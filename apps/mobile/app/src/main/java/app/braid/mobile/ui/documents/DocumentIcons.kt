@@ -28,6 +28,12 @@ object DocumentIcons {
             SvgPart("M3.5 7.5l8.5 6 8.5-6"),
         )
 
+    /** O balão de conversa do lucide: o resumo do WhatsApp. */
+    val chat =
+        listOf(
+            SvgPart("M7.9 20A9 9 0 1 0 4 16.1L2 22Z"),
+        )
+
     /** O ícone do YouTube do lucide: a transcrição. */
     val youtube =
         listOf(
@@ -67,6 +73,7 @@ object DocumentIcons {
             "workout" -> movement
             "news" -> newspaper
             "email_summary" -> letter
+            "whatsapp_summary" -> chat
             "youtube_transcript" -> youtube
             else -> letterA
         }

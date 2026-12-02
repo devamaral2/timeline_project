@@ -1,6 +1,6 @@
 ---
 name: abrir-app
-description: Sobe web, API e auth da worktree atual e abre a app no navegador interno (T3 Code ou app do Claude) já logada como admin@admin.com, com a senha ADMIN_PASSWORD do 1Password.
+description: Sobe web, API e auth da worktree atual e abre a app no navegador interno (T3 Code, app do Claude ou Antigravity) já logada como admin@admin.com, com a senha ADMIN_PASSWORD do 1Password.
 disable-model-invocation: true
 ---
 
@@ -26,6 +26,7 @@ O trabalho está em `pnpm app:open` (`scripts/worktree/open-app.sh`); esta skill
    |---|---|---|
    | T3 Code, qualquer provider | `preview_open({ url: "<LOGIN_URL>" })` | `preview_snapshot` |
    | App do Claude | `preview_start({ url: "<LOGIN_URL>" })` | `read_page` |
+   | Antigravity | `invoke_subagent` (`TypeName: "browser"`, `Model: "flash"`) para navegar até `<LOGIN_URL>` | O próprio subagente `browser` confere a URL final (`APP_URL/<userId>`) e a ausência da tela de login |
 
    O link redireciona para o `APP_URL` já com a sessão. Ele vale uma única visita, por 5 minutos, e
    essa visita é a do navegador: um `curl` gastaria o link e a sessão não chegaria à tela. Se ele já

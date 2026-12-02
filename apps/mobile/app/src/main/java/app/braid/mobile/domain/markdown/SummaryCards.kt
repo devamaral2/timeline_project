@@ -6,7 +6,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /*
- * As fichas de um resumo (`docs/summary-cards.md`): o que a tela de notícias, de resumo de e-mail e de transcrição
+ * As fichas de um resumo (`docs/summary-cards.md`): o que a tela de notícias, de resumo de e-mail, de resumo do WhatsApp e de transcrição
  * desenha no lugar do texto corrido. O dado continua sendo o markdown do artefato; aqui ele é só lido. Um texto sem
  * título nenhum não vira ficha (`null`) e a tela mostra o markdown como sempre.
  *
@@ -129,9 +129,12 @@ const val SUMMARY_ROWS_SHOWN = 5
 /** A partir de quantos caracteres o texto de um grupo abre recolhido. */
 const val SUMMARY_TEXT_FOLD = 700
 
-/** Os tipos que saem em fichas: notícias, resumo de e-mail e transcrição. */
+/** Os tipos que saem em fichas: notícias, resumo de e-mail, resumo do WhatsApp e transcrição. */
 fun isSummaryCardsType(type: ArtifactType): Boolean =
-    type == ArtifactType.News || type == ArtifactType.EmailSummary || type == ArtifactType.YoutubeTranscript
+    type == ArtifactType.News ||
+        type == ArtifactType.EmailSummary ||
+        type == ArtifactType.WhatsAppSummary ||
+        type == ArtifactType.YoutubeTranscript
 
 private const val WS = "\\s\\p{Z}\\uFEFF"
 private const val LINK_PATTERN = "\\[((?:\\\\.|[^\\]\\\\])*)\\]\\(([^()$WS]+)\\)"
@@ -182,7 +185,7 @@ private data class Mark(
 )
 
 /**
- * Como ler um artefato em fichas, ou `null` quando ele fica em markdown. Os três tipos de resumo são lidos como o que
+ * Como ler um artefato em fichas, ou `null` quando ele fica em markdown. Os quatro tipos de resumo são lidos como o que
  * são. A nota (`text`) só quando é a transcrição que a Leitura diária guarda: abre com a linha `Fonte:` de um vídeo do
  * YouTube e tem trechos marcados (`{#t-125}`). Enquanto a transcrição não chega, o documento do vídeo não tem trecho
  * nenhum e segue como nota.
@@ -525,6 +528,24 @@ private fun scoreOf(
                     val label = (title ?: "").lowercase()
                     add(count, label, label)
                 }
+            }
+        }
+        ArtifactType.WhatsAppSummary -> {
+            val counted =
+                sections.mapNotNull { section ->
+                    when (section) {
+                        is SummarySection.Cards -> section.title to section.cards.size
+                        is SummarySection.Rows -> section.title to section.rows.size
+                        else -> null
+                    }
+                }
+            add(counted.sumOf { it.second }, "mensagem", "mensagens")
+            add(cards.mapNotNull { it.from?.name?.lowercase() }.toSet().size, "conversa", "conversas")
+            val titled = counted.filter { it.first != null }
+            // Com um grupo só, o número dele repetiria o total.
+            titled.getOrNull(0)?.takeIf { counted.size > 1 }?.let { (title, count) ->
+                val label = (title ?: "").lowercase()
+                add(count, label, label)
             }
         }
         ArtifactType.News -> {

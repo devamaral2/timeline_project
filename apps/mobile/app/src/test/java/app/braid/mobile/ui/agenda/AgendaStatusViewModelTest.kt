@@ -44,7 +44,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.Instant
 
-/** Mudar o status pelo ponto da tarefa de referência na agenda, e a releitura das tarefas de agente abertas. */
+/** Mudar o status pelo glifo de uma tarefa de pessoa na agenda, e a releitura das tarefas de agente abertas. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgendaStatusViewModelTest {
     private val window = Fixtures.json("tasks-agenda-window").jsonObject
@@ -154,14 +154,21 @@ class AgendaStatusViewModelTest {
         }
 
     @Test
-    fun `a person task that already has a status, an agent task and a late dismissal open nothing`() =
+    fun `a person task opens the picker with or without a status, an agent task opens nothing and a late dismissal closes it`() =
         runTest {
             serveWeek()
             val viewModel = newViewModel()
             val loaded = viewModel.settled()
 
             viewModel.openStatusPicker(card(loaded, "task-1"))
+            assertEquals(
+                "task-1",
+                viewModel.state.value.statusPicker
+                    ?.id,
+            )
+            viewModel.dismissStatusPicker()
             assertNull(viewModel.state.value.statusPicker)
+
             viewModel.openStatusPicker(card(loaded, "task-3"))
             assertNull(viewModel.state.value.statusPicker)
 
@@ -169,6 +176,19 @@ class AgendaStatusViewModelTest {
             viewModel.dismissStatusPicker()
             assertNull(viewModel.state.value.statusPicker)
             assertTrue(backend.requestsTo("PATCH", referencePath).isEmpty())
+        }
+
+    @Test
+    fun `choosing the status the task already has only closes the sheet and saves nothing`() =
+        runTest {
+            serveWeek()
+            val viewModel = newViewModel()
+            viewModel.openStatusPicker(card(viewModel.settled(), "task-1"))
+
+            viewModel.chooseStatus(TaskStatus.Todo)
+
+            assertNull(viewModel.state.value.statusPicker)
+            assertTrue(backend.requestsTo("PATCH", "/api/tasks/task-1").isEmpty())
         }
 
     @Test

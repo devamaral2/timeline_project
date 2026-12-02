@@ -1,6 +1,6 @@
 /**
- * As fichas de um resumo (`docs/summary-cards.md`): o que a tela de notícias, de resumo de e-mail e de
- * transcrição desenha no lugar do texto corrido. O dado continua sendo o markdown da nota; aqui ele é só
+ * As fichas de um resumo (`docs/summary-cards.md`): o que a tela de notícias, de resumo de e-mail, de resumo do
+ * WhatsApp e de transcrição desenha no lugar do texto corrido. O dado continua sendo o markdown da nota; aqui ele é só
  * lido. Um texto sem título nenhum não vira ficha (`null`) e a tela mostra o markdown como sempre.
  *
  * Fica fora dos componentes para o Android copiar a regra, linha a linha
@@ -8,7 +8,7 @@
  */
 import { youtubeVideoOf } from "./youtube";
 
-export const SUMMARY_CARDS_TYPES = ["news", "email_summary", "youtube_transcript"] as const;
+export const SUMMARY_CARDS_TYPES = ["news", "email_summary", "whatsapp_summary", "youtube_transcript"] as const;
 export type SummaryCardsType = (typeof SUMMARY_CARDS_TYPES)[number];
 
 export function isSummaryCardsType(type: string): type is SummaryCardsType {
@@ -102,7 +102,7 @@ interface Mark {
 }
 
 /**
- * Como ler um artefato em fichas, ou `null` quando ele fica em markdown. Os três tipos de resumo são lidos como o
+ * Como ler um artefato em fichas, ou `null` quando ele fica em markdown. Os quatro tipos de resumo são lidos como o
  * que são. A nota (`text`) só quando é a transcrição que a Leitura diária guarda: abre com a linha
  * `Fonte:` de um vídeo do YouTube e tem trechos marcados (`{#t-125}`). Enquanto a transcrição não chega, o
  * documento do vídeo não tem trecho nenhum e segue como nota.
@@ -385,6 +385,18 @@ function scoreOf(type: SummaryCardsType, lead: string, sections: readonly Summar
     if (today > 0) add(today, "vence hoje", "vencem hoje");
     else if (due > 0) add(due, "com prazo", "com prazo");
     else if (titled[1]) add(titled[1].count, lower(titled[1]), lower(titled[1]));
+  } else if (type === "whatsapp_summary") {
+    const counted = sections.flatMap((section) => {
+      if (section.kind === "cards") return [{ title: section.title, count: section.cards.length }];
+      return section.kind === "rows" ? [{ title: section.title, count: section.rows.length }] : [];
+    });
+    add(counted.reduce((total, group) => total + group.count, 0), "mensagem", "mensagens");
+    const chats = new Set(cards.flatMap((card) => (card.from ? [card.from.name.toLowerCase()] : [])));
+    add(chats.size, "conversa", "conversas");
+    const titled = counted.filter((group) => group.title !== null);
+    const lower = (group: (typeof titled)[number] | undefined) => (group?.title ?? "").toLowerCase();
+    // Com um grupo só, o número dele repetiria o total.
+    if (titled[0] && counted.length > 1) add(titled[0].count, lower(titled[0]), lower(titled[0]));
   } else if (type === "news") {
     add(cards.length, "assunto", "assuntos");
     const sources = new Set(cards.flatMap((card) => card.sources.map((link) => link.label.toLowerCase())));

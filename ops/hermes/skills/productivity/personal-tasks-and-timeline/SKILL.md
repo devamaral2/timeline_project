@@ -1,7 +1,7 @@
 ---
 name: personal-tasks-and-timeline
 description: "Braid MCP: user's tasks, artifacts, recurrences."
-version: 2.1.0
+version: 2.2.0
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -95,6 +95,7 @@ by `projectId`; "not finished" is `status: ["todo","toDefine","doing","inHold"]`
 | `text` | A plain note (default) | free markdown |
 | `news` | A round-up of news | the card format below |
 | `email_summary` | A summary of the inbox | the card format below |
+| `whatsapp_summary` | A summary of WhatsApp conversations | the card format below, with an "Abrir no WhatsApp" link per chat |
 | `youtube_transcript` | A YouTube video | only the video link: the app transcribes it |
 
 **YouTube videos.** To save, transcribe or summarize a YouTube video, call
@@ -104,14 +105,16 @@ with `youtube-content`): the app downloads the video, transcribes it, names the
 speakers and builds the document with the official YouTube player in the day's
 "Leitura diária". Tell the user the transcription is on its way.
 
-**News and e-mail summaries** are drawn as cards and a body without `##`
-headings is refused. Gather the content with `news-briefing` or
-`email-inbox-triage`, but write the body in this format:
+**News, e-mail and WhatsApp summaries** are drawn as cards and a body without
+`##` headings is refused. Gather the content with `news-briefing` or
+`email-inbox-triage`, but write the body in this format. In a WhatsApp summary,
+`De:` names the chat or the contact and the last paragraph of each card links to
+it with `https://wa.me/<number>`:
 
 ```markdown
 One opening paragraph: the overview.
 
-## Group (news: the section, like Economia; e-mail: Pedem resposta, Para saber, Sem ação)
+## Group (news: the section, like Economia; e-mail and WhatsApp: Pedem resposta, Para saber, Sem ação)
 
 ### Item title (one card each)
 De: Sender name · 09:12
@@ -130,6 +133,14 @@ Fontes: [Site](https://…) · [Other site](https://…)
 `De:`, `Prazo:` and `Fontes:` are optional lines; a paragraph made only of links
 becomes the card's buttons. Choose the type that says what the text is; the type
 cannot be changed by `update_artifact`.
+
+**WhatsApp daily summary, on your initiative.** On your own daily run, read the
+important conversations with your WhatsApp tools and call
+`save_whatsapp_summary` with the card body. Do not use `create_artifact` for it:
+the summary belongs in the day's "Leitura diária", which the API finds or creates
+(a fazer, às 18h) and reopens when the summary arrives. Save once a day; calling
+it again on the same day updates the same summary. Each card's last paragraph is
+the link to the chat, `[Abrir no WhatsApp](https://wa.me/<number>)`.
 
 ## Procedure
 
