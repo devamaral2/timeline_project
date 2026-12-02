@@ -59,7 +59,7 @@ export function cardIsOverdue(card: TaskCardDto, now: Date): boolean {
 }
 
 /**
- * A duracao: fim planejado menos inicio, "50 min", "1h 30min", "2h". Sem os dois
+ * A duracao: fim planejado menos inicio, "50 min", "1h30", "2h". Sem os dois
  * instantes, ou na tarefa longa e no dia sem hora, nao ha duracao.
  */
 export function cardDurationLabel(card: TaskCardDto): string | null {
@@ -70,21 +70,7 @@ export function cardDurationLabel(card: TaskCardDto): string | null {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest ? `${hours}h ${rest}min` : `${hours}h`;
-}
-
-/**
- * Quanto o pedido de agente levou: do inicio ao fim, "45s", "3m 12s", "1h 05m". So o pedido que terminou (com os dois
- * instantes) tem esse tempo; o em andamento ja diz "ha 6 min" no quando.
- */
-export function agentRunLabel(card: TaskCardDto): string | null {
-  if (card.actor !== "agent" || !card.startedAt || !card.finishedAt) return null;
-  const seconds = Math.round((new Date(card.finishedAt).getTime() - new Date(card.startedAt).getTime()) / 1000);
-  if (seconds <= 0) return null;
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+  return rest ? `${hours}h${String(rest).padStart(2, "0")}` : `${hours}h`;
 }
 
 /** A regra da serie em texto: "Todo dia, 18:00", "Seg, qua e sex, 18:30". */

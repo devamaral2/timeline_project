@@ -58,7 +58,7 @@ fun cardIsOverdue(
     return card.status == TaskStatus.Todo && dayKeyOf(startedAt) < todayKey
 }
 
-/** A duração, fim planejado menos início: "50 min", "1h 30min", "2h". Sem os dois instantes, na tarefa longa e no dia sem hora, não há. */
+/** A duração, fim planejado menos início: "50 min", "1h30", "2h". Sem os dois instantes, na tarefa longa e no dia sem hora, não há. */
 fun cardDurationLabel(card: TaskCard): String? {
     val startedAt = card.startedAt
     val finish = card.estimatedFinishAt
@@ -68,7 +68,7 @@ fun cardDurationLabel(card: TaskCard): String? {
     if (minutes <= 0) return null
     if (minutes < MINUTES_PER_HOUR) return "$minutes min"
     val (hours, rest) = hoursAndMinutes(minutes.toInt())
-    return if (rest != 0) "${hours}h ${rest}min" else "${hours}h"
+    return if (rest != 0) "${hours}h${rest.toString().padStart(2, '0')}" else "${hours}h"
 }
 
 /** "há 12 min", "há 2 h", "há 3 dias"; menos de um minuto, "agora". */

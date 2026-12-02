@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useReadOnly } from "@/lib/session/read-only-store";
-import { agentRunLabel, cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
+import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { TaskKindMark } from "./task-kind-mark";
 import styles from "./task-row.module.css";
@@ -35,15 +35,14 @@ export interface TaskRowProps {
  * pedido de agente terminado); no resto, o ícone do tipo colado no título e, na
  * ponta direita, o quando com a duração, o ícone do status de agente e a marca
  * do projeto. Tags descem para uma segunda linha neutra, com `+N` para o
- * excedente. O código do tipo não aparece na linha — fica no detalhe. O pedido
- * de agente que terminou mostra quanto levou ("3m 12s") no lugar da duração.
+ * excedente. O código do tipo não aparece na linha — fica no detalhe.
  */
 export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, children }: TaskRowProps) {
   const isAgent = card.actor === "agent";
   const readOnly = useReadOnly();
   const overdue = !isAgent && cardIsOverdue(card, now);
   const when = cardWhenLabel(card, now, { ruleInPlaceOfTime });
-  const duration = isAgent ? agentRunLabel(card) : cardDurationLabel(card);
+  const duration = cardDurationLabel(card);
   // O contrato garante que o status e de agente quando o ator e agente, e de pessoa (ou ausente) no outro caso.
   const agentStatus = card.status as AgentTaskStatus;
   const humanStatus = (card.status ?? null) as HumanTaskStatus | null;
@@ -81,7 +80,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
       )}
       <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body}>
         <span className={styles.head} data-row-head>
-          <TaskKindMark kind={card.kind} showCode={false} capsule={isAgent} />
+          <TaskKindMark kind={card.kind} showCode={false} capsule={isAgent} size={15} />
           <span className={styles.title}>{card.name}</span>
           <span className={styles.aside} data-row-aside>
             <span className={styles.time}>

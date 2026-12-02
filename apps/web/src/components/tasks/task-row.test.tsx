@@ -43,7 +43,7 @@ describe("TaskRow", () => {
     // O código técnico do tipo não aparece na linha.
     expect(screen.queryByText("common")).not.toBeInTheDocument();
     expect(screen.getByText("Hoje, 09:00")).toBeInTheDocument();
-    expect(screen.getByText("· 1h 30min")).toBeInTheDocument();
+    expect(screen.getByText("· 1h30")).toBeInTheDocument();
     expect(screen.getByText("#trabalho")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "diario" })).toHaveTextContent("D");
   });
@@ -58,16 +58,13 @@ describe("TaskRow", () => {
     expect(within(container.querySelector("[data-row-aside]") as HTMLElement).getByRole("img", { name: "timeline_project" })).toHaveTextContent("TP");
   });
 
-  it("a tarefa de agente leva o tipo na cápsula neutra, quanto levou e o status só como ícone, sem texto por extenso", () => {
-    const card = cardOf({
-      actor: "agent", kind: "review_request", status: "completed",
-      startedAt: "2026-09-14T09:44:48-03:00", finishedAt: "2026-09-14T09:48:00-03:00",
-    });
+  it("a tarefa de agente leva o tipo colorido na cápsula e o status só como ícone, sem texto por extenso", () => {
+    const card = cardOf({ actor: "agent", kind: "review_request", status: "completed", startedAt: "2026-09-14T09:48:00-03:00" });
     const { container } = render(<TaskRow card={card} userId="user-1" now={NOW} />);
 
-    expect(screen.getByRole("img", { name: "Revisão" })).toHaveAttribute("data-neutral", "true");
-    expect(container.querySelector('[style*="--k-hue"]')).toBeNull();
-    expect(screen.getByText("· 3m 12s")).toBeInTheDocument();
+    const capsule = container.querySelector('[style*="--k-hue"]');
+    expect(capsule).not.toBeNull();
+    expect(capsule?.getAttribute("style")).toContain("--k-hue: 38");
     expect(screen.getByRole("img", { name: "Agente, concluído" })).toHaveAttribute("viewBox", "0 0 20 20");
     expect(screen.queryByText("Concluído")).not.toBeInTheDocument();
   });

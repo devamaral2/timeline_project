@@ -1,4 +1,5 @@
 import type { HumanTaskKind, TaskKind } from "@repo/contracts";
+import { agentKindHue } from "@repo/theme";
 import { TypeCapsule } from "@/components/ui/type-capsule";
 import { TypeIconPaths, typeIconNodes } from "@/components/ui/type-icons";
 import { taskKindName } from "@/lib/tasks/task-facets";
@@ -99,9 +100,8 @@ function KindPaths({ kind }: { kind: TaskKind }) {
  *
  * `showCode={false}` é o modo das linhas da Agenda, de Tarefas e de Artefatos:
  * só o desenho, com o nome do tipo no lugar do código (a cápsula guarda o
- * nome acessível). `capsule` veste a cápsula do tipo de agente, neutra como o
- * resto da linha (só o status leva cor); a tarefa de pessoa fica sem moldura,
- * na mesma caixa de 20px, para o título cair na mesma coluna.
+ * nome acessível). `capsule` veste a cápsula colorida do tipo de agente; a
+ * tarefa de pessoa continua neutra, sem moldura.
  */
 export function TaskKindMark({ kind, size = 14, className, showCode = true, capsule = false }: {
   kind: TaskKind;
@@ -130,7 +130,7 @@ export function TaskKindMark({ kind, size = 14, className, showCode = true, caps
 
   if (!showCode) {
     if (capsule && actor === "agent") {
-      return <TypeCapsule hue={null} label={taskKindName(kind)}>{icon}</TypeCapsule>;
+      return <TypeCapsule hue={agentKindHue(kind)} label={taskKindName(kind)}>{icon}</TypeCapsule>;
     }
     return (
       <span className={className ?? styles.kindIconOnly} role="img" aria-label={taskKindName(kind)} data-kind={kind} data-actor={actor}>
