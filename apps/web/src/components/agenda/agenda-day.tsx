@@ -1,16 +1,15 @@
-import { cardDurationLabel } from "@/lib/tasks/card-text";
 import type { TaskCardDto } from "@repo/contracts";
 import { formatTime, mediumDate, relativeDayLabel, shortDate } from "@repo/timeline";
-import { Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { FreeWindow } from "@/components/hub/hub-open";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { vtName } from "@/lib/motion/view-transition";
-import { EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
-import { spanForExample, timingForExample } from "./agenda-timing";
-import { type AgendaRowPosition, AgendaRow } from "./agenda-row";
-import { type FreeSlot, freeTimeSlots, freeWindowGrade, MIN_FREE_WINDOW_MINUTES } from "./free-time";
+import { cardDurationLabel } from "@/lib/tasks/card-text";
 import styles from "./agenda.module.css";
+import { EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
+import { AgendaRow, type AgendaRowPosition } from "./agenda-row";
+import { spanForExample, timingForExample } from "./agenda-timing";
+import { type FreeSlot, freeTimeSlots, freeWindowGrade, MIN_FREE_WINDOW_MINUTES } from "./free-time";
 
 /** Horas e minutos em destaque na serifa, com a unidade pequena ao lado. */
 function DurationFigure({ minutes }: { minutes: number }) {

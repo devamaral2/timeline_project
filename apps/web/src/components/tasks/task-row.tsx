@@ -1,14 +1,14 @@
+import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto } from "@repo/contracts";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { AgentTaskStatus, TaskCardDto, HumanTaskStatus } from "@repo/contracts";
-import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { ProjectMark } from "@/components/projects/project-line";
-import { TaskKindMark } from "./task-kind-mark";
-import { TaskSituationGlyph, situationNames } from "./task-situation";
-import { AgentStatusIcon } from "./agent-status-icon";
-import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
+import { AgentStatusIcon } from "./agent-status-icon";
+import { TaskKindMark } from "./task-kind-mark";
 import styles from "./task-row.module.css";
+import { situationNames, TaskSituationGlyph } from "./task-situation";
+import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 
 export interface TaskRowProps {
   /** O cartao de tarefa do contrato: a linha nao le nenhum campo fora dele. */

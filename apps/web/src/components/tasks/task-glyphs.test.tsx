@@ -1,10 +1,10 @@
+import type { TaskKind, TaskPriority } from "@repo/contracts";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { TaskKind, TaskPriority } from "@repo/contracts";
 import { TaskKindMark } from "./task-kind-mark";
 import { TaskPriorityMark } from "./task-priority-mark";
+import { situationNames, TaskSituationGlyph } from "./task-situation";
 import { TaskStatusGlyph } from "./task-status-glyph";
-import { TaskSituationGlyph, situationNames } from "./task-situation";
 
 describe("TaskStatusGlyph", () => {
   it.each([

@@ -1,5 +1,5 @@
 import { oklchToCss } from "./oklch";
-import { darkTokens, lightTokens, radii, type ColorTokens, type ThemeTokens } from "./tokens";
+import { type ColorTokens, darkTokens, lightTokens, radii, type ThemeTokens } from "./tokens";
 
 /** O tema com todas as cores ja no formato que o React Native aceita. */
 export interface Theme {

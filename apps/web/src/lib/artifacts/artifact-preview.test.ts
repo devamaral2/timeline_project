@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
 import type { ArtifactDto } from "@repo/contracts";
+import { expect, test } from "vitest";
 import { artifactPreviewOf } from "./artifact-preview";
 
 function artifact(overrides: Record<string, unknown>): ArtifactDto {

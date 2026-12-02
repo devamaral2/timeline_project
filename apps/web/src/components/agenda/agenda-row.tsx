@@ -1,8 +1,8 @@
 import type { AgentTaskStatus, HumanTaskStatus, ProjectDto, TaskActor, TaskKind, TaskPriority, TaskStatus } from "@repo/contracts";
-import type { CSSProperties } from "react";
 import Link from "next/link";
-import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
+import type { CSSProperties } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
+import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";

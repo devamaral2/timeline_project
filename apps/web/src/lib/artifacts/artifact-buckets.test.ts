@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
 import type { ArtifactDto } from "@repo/contracts";
+import { describe, expect, test } from "vitest";
 import { artifactBucketKeyOf, artifactBucketsOf } from "./artifact-buckets";
 
 // 14 set 2026 é segunda-feira; a semana vai de domingo 13 a sábado 19.

@@ -3,17 +3,17 @@
 import type { ArtifactDto } from "@repo/contracts";
 import { FileText, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import page from "@/components/ui/page.module.css";
-import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
+import { ListSkeleton } from "@/components/ui/list-skeleton";
+import page from "@/components/ui/page.module.css";
 import { type ArtifactFilters, listArtifacts } from "@/lib/api/artifacts";
 import { artifactBucketsOf } from "@/lib/artifacts/artifact-buckets";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
 import { ARTIFACT_TYPE_ORDER, artifactActor, artifactTypeName } from "@/lib/artifacts/artifact-model";
-import { useViewMode } from "@/lib/tasks/view-mode";
-import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
+import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { useViewMode } from "@/lib/tasks/view-mode";
 import { ArtifactRow } from "./ArtifactRow";
 import { ArtifactTypeCapsule } from "./ArtifactTypeCapsule";
 import styles from "./notes.module.css";
@@ -98,7 +98,6 @@ export function NotesScreen({ userId }: { userId: string }) {
 
   const facetsOn = facetSelectionCount(selection) > 0;
   const activeFilters = facetSelectionCount(selection) + (search ? 1 : 0);
-  const hasArtifacts = (facets?.length ?? 0) > 0;
 
   function clearFilters() {
     setQuery("");
@@ -159,7 +158,8 @@ export function NotesScreen({ userId }: { userId: string }) {
         </div>
 
         {presentTypes.length > 0 ? (
-          <div className={styles.typeRail} role="group" aria-label="Filtrar por tipo">
+          <fieldset className={styles.typeRail}>
+            <legend className={styles.typeLegend}>Filtrar por tipo</legend>
             {presentTypes.map((type) => (
               <button key={type} type="button" className={styles.typeChip} aria-pressed={typeFilter === type} onClick={() => pickType(type)}>
                 <ArtifactTypeCapsule type={type} />
@@ -167,7 +167,7 @@ export function NotesScreen({ userId }: { userId: string }) {
                 <span className={styles.typeCount}>{typeCounts.get(type)}</span>
               </button>
             ))}
-          </div>
+          </fieldset>
         ) : null}
 
         {typeFilter ? (

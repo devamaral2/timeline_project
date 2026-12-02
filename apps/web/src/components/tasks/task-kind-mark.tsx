@@ -1,8 +1,8 @@
-import type { TaskKind, HumanTaskKind } from "@repo/contracts";
+import type { HumanTaskKind, TaskKind } from "@repo/contracts";
 import { agentKindHue } from "@repo/theme";
 import { TypeCapsule } from "@/components/ui/type-capsule";
-import { taskKindName } from "@/lib/tasks/task-facets";
 import { TypeIconPaths, typeIconNodes } from "@/components/ui/type-icons";
+import { taskKindName } from "@/lib/tasks/task-facets";
 import styles from "./task-glyphs.module.css";
 
 const humanKinds: readonly HumanTaskKind[] = ["common", "meal", "sleep", "training"];

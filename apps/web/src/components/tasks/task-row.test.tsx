@@ -1,6 +1,6 @@
+import type { TaskCardDto } from "@repo/contracts";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { TaskCardDto } from "@repo/contracts";
 import { TaskRow } from "./task-row";
 
 const NOW = new Date("2026-09-14T10:00:00-03:00");

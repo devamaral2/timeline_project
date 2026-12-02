@@ -118,7 +118,7 @@
 .entryKindLabel { overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .entryMarks { flex: none; display: inline-flex; align-items: center; gap: 7px; }
 .entryStatus { display: grid; place-items: center; width: 20px; height: 20px; }
-.entryStatusButton { appearance: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; transition: background-color 110ms ease, transform 90ms ease; }
+.entryStatusButton { appearance: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; transition: background-color var(--duration-fast), transform var(--duration-fast); }
 .entryStatusButton:hover { background: var(--soft); }
 .entryStatusButton:active { transform: scale(0.92); }
 .entry[data-time-position="past"] .entryTime strong, .entry[data-time-position="past"] .entryTitle { color: var(--muted); }

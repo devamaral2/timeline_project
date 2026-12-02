@@ -1,6 +1,6 @@
-import { TypeGlyph } from "./NoteSheet";
 import { TypeCapsule } from "@/components/ui/type-capsule";
 import { artifactTypeHue, artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { TypeGlyph } from "./NoteSheet";
 
 /**
  * A cápsula do tipo de artefato: o desenho do tipo dentro do quadrado de 20 na

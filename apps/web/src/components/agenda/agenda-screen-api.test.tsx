@@ -1,9 +1,9 @@
+import type { TaskDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { TaskDto } from "@repo/contracts";
+import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
-import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));

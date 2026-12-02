@@ -4,12 +4,12 @@ import type { ArtifactDto } from "@repo/contracts";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ProjectMark } from "@/components/projects/project-line";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
-import { ProjectMark } from "@/components/projects/project-line";
-import { visibleRowTags } from "@/lib/tasks/card-text";
 import { artifactRowFacts } from "@/lib/artifacts/artifact-drawers";
 import { artifactPreviewOf } from "@/lib/artifacts/artifact-preview";
+import { visibleRowTags } from "@/lib/tasks/card-text";
 import { ArtifactTypeCapsule } from "./ArtifactTypeCapsule";
 import styles from "./notes.module.css";
 
@@ -39,12 +39,6 @@ export function ArtifactRow({ artifact, now, userId }: { artifact: ArtifactDto; 
       <div
         className={styles.artifactRow}
         data-expanded={open || undefined}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && open) {
-            event.preventDefault();
-            close();
-          }
-        }}
       >
         <ArtifactTypeCapsule type={artifact.type} />
         <span className={styles.artifactMain}>
@@ -85,6 +79,12 @@ export function ArtifactRow({ artifact, now, userId }: { artifact: ArtifactDto; 
           aria-controls={drawerId}
           aria-label={`${open ? "Recolher" : "Prévia de"} “${artifact.name}”`}
           onClick={() => setOpen((current) => !current)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && open) {
+              event.preventDefault();
+              close();
+            }
+          }}
         >
           <ChevronDown aria-hidden data-open={open || undefined} />
         </button>

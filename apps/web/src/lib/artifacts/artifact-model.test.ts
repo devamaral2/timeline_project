@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { artifactTypeHue, artifactTypeName, artifactTypeLabel } from "./artifact-model";
+import { artifactTypeHue, artifactTypeLabel, artifactTypeName } from "./artifact-model";
 
 test("todo tipo de artefato conhecido tem um matiz válido", () => {
   const hues = [

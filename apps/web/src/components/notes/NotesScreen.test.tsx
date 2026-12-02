@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { type StoredArtifact, artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { createFakeApi, type FakeApi } from "@/test/fake-api";
+import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -27,8 +27,6 @@ const FOOD = {
   totals: { totalCaloriesKcal: 420, totalProteinGrams: 30, totalCarbohydrateGrams: 40, totalFatGrams: 10, totalFiberGrams: 4 },
   generation: { status: "completed" },
 };
-const SLEEP = { trackedSleepTime: 420, score: 80 };
-
 /** Um instante de `daysAgo` dias atrás, ao meio-dia local, para cair na seção certa sem depender da hora do teste. */
 function daysAgo(days: number): string {
   const date = new Date();
@@ -175,7 +173,7 @@ describe("gaveta de leitura rápida", () => {
     expect(within(list()).getByText(/Gord 10 g/)).toBeInTheDocument();
     expect(within(list()).getByText("Arroz e feijão")).toBeInTheDocument();
 
-    fireEvent.keyDown(expand.closest("[data-expanded]") as HTMLElement, { key: "Escape" });
+    fireEvent.keyDown(expand, { key: "Escape" });
 
     expect(expand).toHaveAttribute("aria-expanded", "false");
     expect(expand).toHaveFocus();
