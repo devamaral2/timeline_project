@@ -5,6 +5,7 @@ import {
   cardIsOverdue,
   cardWhenLabel,
   recurrenceRuleLabel,
+  visibleRowTags,
 } from "./card-text";
 
 // Relogio e fuso fixos: a timeline formata no America/Sao_Paulo (-03:00).
@@ -199,8 +200,18 @@ describe("cardDurationLabel", () => {
   });
 });
 
-describe("recurrenceRuleLabel", () => {
-  it("descreve a frequencia diaria com o horario", () => {
+describe("visibleRowTags", () => {
+  it("corta as tags que cabem na fileira e conta o excedente", () => {
+    expect(visibleRowTags(["a", "b", "c", "d", "e"], 3)).toEqual({ visible: ["a", "b", "c"], hidden: 2 });
+  });
+
+  it("sem excedente, não há +N", () => {
+    expect(visibleRowTags(["a", "b"], 3)).toEqual({ visible: ["a", "b"], hidden: 0 });
+    expect(visibleRowTags([], 3)).toEqual({ visible: [], hidden: 0 });
+  });
+});
+
+describe("recurrenceRuleLabel", () => {  it("descreve a frequencia diaria com o horario", () => {
     expect(
       recurrenceRuleLabel({ frequency: "daily", interval: 1, timeOfDay: "18:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-01" }),
     ).toBe("Todo dia, 18:00");

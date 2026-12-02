@@ -1,15 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { AgentTaskStatus, TaskCardDto, HumanTaskStatus } from "@repo/contracts";
-import { cardDurationLabel, cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
-import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
-import { HermesChatMarks } from "@/components/hub/hermes-chat-marks";
+import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { ProjectMark } from "@/components/projects/project-line";
 import { TaskKindMark } from "./task-kind-mark";
-import { TaskPriorityMark } from "./task-priority-mark";
 import { TaskSituationGlyph, situationNames } from "./task-situation";
 import { AgentStatusIcon } from "./agent-status-icon";
-import { agentStatusNames } from "./agent-status-names";
 import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./task-row.module.css";
@@ -35,13 +31,11 @@ export interface TaskRowProps {
 }
 
 /**
- * A linha única das listas. À esquerda, o glifo; no resto, três linhas. A ponta direita das duas primeiras forma uma
- * coluna: na do título, o nome do status e, na ponta, o ícone quadrado dele na tarefa de agente (que não se edita) e, na de pessoa, a
- * duração, ou nada quando ela não tem; na do tipo, embaixo, a marca do projeto, com a prioridade à esquerda dela na
- * tarefa de pessoa e o símbolo do provedor na de agente (quando o pedido levou a escolha). A linha do tipo leva ainda
- * o "quando" e, na de agente, a duração. A terceira linha, quando há, é a das tags.
- * O glifo de pessoa é um botão; à esquerda da tarefa de agente fica o glifo da situação, também um botão que abre a
- * escolha das três, ou um ponto inerte (esperando você, execução agendada e a linha sem quem trate a situação).
+ * A Linha Pura das listas: à esquerda o glifo de status (ou de situação, no
+ * pedido de agente terminado); no resto, o ícone do tipo colado no título e, na
+ * ponta direita, o quando com a duração, o ícone do status de agente e a marca
+ * do projeto. Tags descem para uma segunda linha neutra, com `+N` para o
+ * excedente. O código do tipo não aparece na linha — fica no detalhe.
  */
 export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, children }: TaskRowProps) {
   const isAgent = card.actor === "agent";
@@ -54,6 +48,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
   const humanStatus = (card.status ?? null) as HumanTaskStatus | null;
   // O contrato só traz a situação quando a tarefa a aceita (pedido de agente que terminou).
   const situation = isAgent && onSituationClick ? card.situation : undefined;
+  const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(card.tags, 3);
 
   return (
     <li className={styles.row} data-actor={card.actor} data-status={card.status ?? "reference"}>
@@ -85,45 +80,25 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
       )}
       <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body}>
         <span className={styles.head} data-row-head>
+          <TaskKindMark kind={card.kind} showCode={false} capsule={isAgent} size={15} />
           <span className={styles.title}>{card.name}</span>
-          {isAgent ? (
-            <span className={styles.status} data-status={agentStatus} data-row-aside>
-              {/* O ícone já diz o nome por inteiro ("Agente, na fila"); o texto é só para quem enxerga. */}
-              <span aria-hidden="true">{agentStatusNames[agentStatus]}</span>
-              <AgentStatusIcon status={agentStatus} size={16} />
+          <span className={styles.aside} data-row-aside>
+            <span className={styles.time}>
+              <span className={styles.when} data-overdue={overdue ? "true" : "false"}>{when}</span>
+              {duration ? <span className={styles.duration}>· {duration}</span> : null}
             </span>
-          ) : duration ? (
-            <span className={styles.duration} data-row-aside>
-              {duration}
-            </span>
-          ) : null}
-        </span>
-        <span className={styles.meta} data-row-meta>
-          <span className={styles.info}>
-            <TaskKindMark kind={card.kind} />
-            <span className={styles.when} data-overdue={overdue ? "true" : "false"}>
-              {when}
-            </span>
-            {isAgent && duration ? <span className={styles.duration}>{duration}</span> : null}
-          </span>
-          <span className={styles.marks} data-row-marks>
-            {isAgent && card.model ? (
-              <span className={styles.provider} role="img" aria-label={providerNames[card.model.provider]}>
-                <ProviderMark provider={card.model.provider} />
-              </span>
-            ) : null}
-            {isAgent && card.hermes ? <HermesChatMarks providerClassName={styles.provider} botClassName={styles.hermes} /> : null}
-            {isAgent ? null : <TaskPriorityMark priority={card.priority} />}
+            {isAgent ? <AgentStatusIcon status={agentStatus} size={16} /> : null}
             <ProjectMark project={card.project} labelled />
           </span>
         </span>
-        {card.tags.length > 0 ? (
+        {visibleTags.length > 0 ? (
           <span className={styles.tags} data-row-tags>
-            {card.tags.map((tag) => (
+            {visibleTags.map((tag) => (
               <span key={tag} className={styles.tag}>
                 #{tag}
               </span>
             ))}
+            {hiddenTags > 0 ? <span className={styles.tagMore}>+{hiddenTags}</span> : null}
           </span>
         ) : null}
       </Link>
@@ -140,7 +115,7 @@ function AgentLead() {
   return (
     <span className={styles.glyphSlot} data-row-lead>
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className={styles.idleDot}>
-        <path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" fill="currentColor" />
+        <path d="M12 10a2 2 0 1 0 0 4a2 2 0 0 0 0-4Z" fill="currentColor" />
       </svg>
     </span>
   );

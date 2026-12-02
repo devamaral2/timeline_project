@@ -140,6 +140,15 @@ function dayMonthLabel(dayKey: string): string {
   return shortDate(dayKey).toLowerCase();
 }
 
+/**
+ * As tags que cabem na única fileira da Linha Pura, e quantas sobraram. O `+N`
+ * conta o excedente para a linha nunca quebrar nem empurrar o título.
+ */
+export function visibleRowTags(tags: readonly string[], limit: number): { visible: string[]; hidden: number } {
+  const visible = tags.slice(0, Math.max(0, limit));
+  return { visible, hidden: tags.length - visible.length };
+}
+
 function isDayStart(instant: string): boolean {
   return new Date(instant).getTime() === zonedDayStart(dayKeyOf(instant)).getTime();
 }
