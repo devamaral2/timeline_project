@@ -147,6 +147,9 @@
 .monthToggle[aria-expanded="true"] { padding-left: 6px; }
 .monthWeekdays { letter-spacing: .04em; }
 .list > li + li::before { left: 58px; }
+/* A Linha Pura recua a divisória para depois do botão de status (38px), alinhada
+   ao símbolo do tipo e ao título; as linhas de tempo livre mantêm a própria. */
+.list > li + li[data-actor]::before { left: 38px; }
 .row, .freeRow { gap: 14px; }
 .rowMeta { flex-direction: column; align-items: flex-start; gap: 4px; }
 .missed { margin: 2px 0 0; }

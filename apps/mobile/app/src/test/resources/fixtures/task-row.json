@@ -1,0 +1,537 @@
+{
+  "agentKindHue": {
+    "request": 187.8,
+    "chat": 342,
+    "build_request": 212,
+    "review_request": 38,
+    "search_request": 252,
+    "inquiry_request": 152,
+    "save_content": 288,
+    "save_content_with_transcription": 14,
+    "cron": 232.5,
+    "step": 220
+  },
+  "agentKindColors": {
+    "light": {
+      "request": "0xFF007E76",
+      "chat": "0xFF93537C",
+      "build_request": "0xFF007A8D",
+      "review_request": "0xFF9C553F",
+      "search_request": "0xFF3D6EA4",
+      "inquiry_request": "0xFF397C4E",
+      "save_content": "0xFF6962A2",
+      "save_content_with_transcription": "0xFF9D525A",
+      "cron": "0xFF1B759C",
+      "step": "0xFF007894"
+    },
+    "dark": {
+      "request": "0xFF6ED2C9",
+      "chat": "0xFFE9A6CF",
+      "build_request": "0xFF6DCEE1",
+      "review_request": "0xFFF4A991",
+      "search_request": "0xFF91C2FA",
+      "inquiry_request": "0xFF8FD0A0",
+      "save_content": "0xFFBAB4F8",
+      "save_content_with_transcription": "0xFFF4A5AB",
+      "cron": "0xFF7CC9F1",
+      "step": "0xFF72CCE8"
+    }
+  },
+  "kindLightness": {
+    "light": 0.53,
+    "dark": 0.8
+  },
+  "kindChroma": {
+    "light": 0.1,
+    "dark": 0.095
+  },
+  "runDurations": [
+    {
+      "name": "running with seconds",
+      "card": {
+        "id": "run-1",
+        "actor": "agent",
+        "kind": "request",
+        "status": "running",
+        "priority": "medium",
+        "name": "Pesquisar voos",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:58:20-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "1m 40s"
+    },
+    {
+      "name": "starting with whole minutes",
+      "card": {
+        "id": "run-2",
+        "actor": "agent",
+        "kind": "build_request",
+        "status": "starting",
+        "priority": "medium",
+        "name": "Montar relatório",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:42:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "18m"
+    },
+    {
+      "name": "running over an hour",
+      "card": {
+        "id": "run-3",
+        "actor": "agent",
+        "kind": "save_content_with_transcription",
+        "status": "running",
+        "priority": "medium",
+        "name": "Transcrever vídeo",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T08:55:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "1h05"
+    },
+    {
+      "name": "finished",
+      "card": {
+        "id": "run-4",
+        "actor": "agent",
+        "kind": "review_request",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Revisar proposta",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:58:20-03:00",
+        "finishedAt": "2026-09-14T10:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "1m 40s"
+    },
+    {
+      "name": "queued has no run duration",
+      "card": {
+        "id": "run-5",
+        "actor": "agent",
+        "kind": "request",
+        "status": "queued",
+        "priority": "medium",
+        "name": "Na fila",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:58:20-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": null
+    },
+    {
+      "name": "human task has no run duration",
+      "card": {
+        "id": "run-6",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Pagar conta",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": null
+    }
+  ],
+  "compactWhen": [
+    {
+      "name": "today with time",
+      "card": {
+        "id": "when-1",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Hoje com hora",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "09:00"
+    },
+    {
+      "name": "yesterday",
+      "card": {
+        "id": "when-2",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Ontem",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-13T09:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "Ontem"
+    },
+    {
+      "name": "older overdue",
+      "card": {
+        "id": "when-3",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Vencida",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-11T00:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "11 set"
+    },
+    {
+      "name": "far date",
+      "card": {
+        "id": "when-4",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Longe",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-28T09:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "28 set"
+    },
+    {
+      "name": "day without time",
+      "card": {
+        "id": "when-5",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Dia inteiro",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T00:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "Hoje"
+    },
+    {
+      "name": "agent running minutes",
+      "card": {
+        "id": "when-6",
+        "actor": "agent",
+        "kind": "request",
+        "status": "running",
+        "priority": "medium",
+        "name": "Agente há 12m",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T09:48:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "há 12m"
+    },
+    {
+      "name": "agent running hours",
+      "card": {
+        "id": "when-7",
+        "actor": "agent",
+        "kind": "request",
+        "status": "running",
+        "priority": "medium",
+        "name": "Agente há 3h",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-14T07:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "há 3h"
+    },
+    {
+      "name": "agent running days",
+      "card": {
+        "id": "when-8",
+        "actor": "agent",
+        "kind": "request",
+        "status": "running",
+        "priority": "medium",
+        "name": "Agente há 3d",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "startedAt": "2026-09-11T10:00:00-03:00",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "há 3d"
+    },
+    {
+      "name": "long running deadline",
+      "card": {
+        "id": "when-9",
+        "actor": "human",
+        "kind": "common",
+        "priority": "medium",
+        "name": "Projeto longo",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "estimatedFinishAt": "2026-09-30T00:00:00-03:00",
+        "longRunning": true,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "30 set"
+    },
+    {
+      "name": "no date",
+      "card": {
+        "id": "when-10",
+        "actor": "human",
+        "kind": "common",
+        "status": "toDefine",
+        "priority": "medium",
+        "name": "Sem data",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      "now": "2026-09-14T13:00:00.000Z",
+      "label": "Sem data"
+    }
+  ],
+  "tagPartitions": [
+    {
+      "name": "none",
+      "tags": [],
+      "limit": 3,
+      "visible": [],
+      "hidden": 0
+    },
+    {
+      "name": "all fit",
+      "tags": [
+        "casa",
+        "leitura"
+      ],
+      "limit": 3,
+      "visible": [
+        "casa",
+        "leitura"
+      ],
+      "hidden": 0
+    },
+    {
+      "name": "overflow",
+      "tags": [
+        "casa",
+        "leitura",
+        "whatsapp",
+        "viagem",
+        "foco"
+      ],
+      "limit": 3,
+      "visible": [
+        "casa",
+        "leitura",
+        "whatsapp"
+      ],
+      "hidden": 2
+    },
+    {
+      "name": "exactly the limit",
+      "tags": [
+        "casa",
+        "leitura",
+        "whatsapp"
+      ],
+      "limit": 3,
+      "visible": [
+        "casa",
+        "leitura",
+        "whatsapp"
+      ],
+      "hidden": 0
+    }
+  ]
+}

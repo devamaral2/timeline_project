@@ -5,6 +5,28 @@ import styles from "./task-glyphs.module.css";
 const humanKinds: readonly HumanTaskKind[] = ["common", "meal", "sleep", "training"];
 
 /**
+ * O nome legível de cada tipo. A linha da lista não mostra o código técnico
+ * (`common`, `request`); este nome é o que o leitor de tela anuncia no lugar
+ * dele, e a ficha de filtros usa o mesmo texto.
+ */
+export const taskKindNames: Record<TaskKind, string> = {
+  common: "Padrão",
+  meal: "Refeição",
+  training: "Treino",
+  sleep: "Sono",
+  request: "Pedido",
+  chat: "Conversa",
+  save_content: "Página guardada",
+  save_content_with_transcription: "Vídeo guardado",
+  search_request: "Pesquisa",
+  build_request: "Construção",
+  inquiry_request: "Consulta",
+  review_request: "Revisão",
+  cron: "Agendada",
+  step: "Passo",
+};
+
+/**
  * O desenho de cada tipo, copiado do quadro Tipos do canvas (traco 2, cantos redondos). Refeicao, sono e treino vem de
  * `components/ui/type-icons.tsx`, os mesmos desenhos dos artefatos desses tipos.
  */
@@ -92,14 +114,27 @@ function KindPaths({ kind }: { kind: TaskKind }) {
 }
 
 /**
- * O ícone do tipo com o código escrito em mono ao lado. O código é o que o
- * leitor de tela anuncia; o ícone é decorativo. Sem cor própria: só o desenho.
+ * O símbolo do tipo. Na variante `code` (a tela de detalhe) vai o ícone com o
+ * código técnico em mono ao lado. Na `icon` (a Linha Pura das listas) vai só o
+ * desenho: neutro na tarefa de pessoa e colorido numa cápsula suave de `20×20`
+ * na de agente. O nome legível continua no DOM para o leitor de tela, e o
+ * ícone em si é decorativo.
  */
-export function TaskKindMark({ kind, size = 14, className }: { kind: TaskKind; size?: number; className?: string }) {
+export function TaskKindMark({
+  kind,
+  size = 14,
+  className,
+  variant = "code",
+}: {
+  kind: TaskKind;
+  size?: number;
+  className?: string;
+  variant?: "code" | "icon";
+}) {
   const actor = humanKinds.includes(kind as HumanTaskKind) ? "human" : "agent";
 
   return (
-    <span className={className ?? styles.kindMark} data-kind={kind} data-actor={actor}>
+    <span className={className ? `${styles.kindMark} ${className}` : styles.kindMark} data-kind={kind} data-actor={actor} data-variant={variant}>
       <svg
         width={size}
         height={size}
@@ -114,7 +149,11 @@ export function TaskKindMark({ kind, size = 14, className }: { kind: TaskKind; s
       >
         <KindPaths kind={kind} />
       </svg>
-      <span className={styles.code}>{kind}</span>
+      {variant === "code" ? (
+        <span className={styles.code}>{kind}</span>
+      ) : (
+        <span className="sr-only">{taskKindNames[kind]}</span>
+      )}
     </span>
   );
 }

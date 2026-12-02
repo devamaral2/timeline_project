@@ -73,6 +73,97 @@ export function cardDurationLabel(card: TaskCardDto): string | null {
   return rest ? `${hours}h${String(rest).padStart(2, "0")}` : `${hours}h`;
 }
 
+/** Os status em que o agente ja comecou a trabalhar: a duracao de execucao corre ate `now`. */
+const RUNNING_AGENT_STATUSES = ["starting", "running"] as const;
+
+/**
+ * Quanto a tarefa de agente levou (ou esta levando): `finishedAt - startedAt`
+ * quando terminou, `now - startedAt` enquanto inicia ou trabalha. Compacta e em
+ * mono: `1m 40s`, `18m`, `1h05`. Nulo quando o cartao nao permite calcular.
+ */
+export function cardRunDurationLabel(card: TaskCardDto, now: Date): string | null {
+  if (card.actor !== "agent" || !card.startedAt) return null;
+  const running = (RUNNING_AGENT_STATUSES as readonly string[]).includes(card.status ?? "");
+  if (!card.finishedAt && !running) return null;
+  const started = new Date(card.startedAt).getTime();
+  const ended = card.finishedAt ? new Date(card.finishedAt).getTime() : now.getTime();
+  const seconds = Math.round((ended - started) / 1000);
+  if (seconds <= 0) return null;
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    const rest = seconds % 60;
+    return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+  }
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/**
+ * O quando abreviado para telas estreitas (`<= 420px`): `Ontem`, `08:00`,
+ * `há 3d`, `28 nov`. O formato completo (`cardWhenLabel`) continua nas larguras
+ * padrao.
+ */
+export function cardWhenCompactLabel(card: TaskCardDto, now: Date, options: WhenOptions = {}): string {
+  if (options.ruleInPlaceOfTime && card.recurrence && !card.recurrence.detached) {
+    return recurrenceRuleLabel(card.recurrence.rule);
+  }
+  if (card.actor === "agent") return agentWhenCompactLabel(card, now);
+  if (card.longRunning) {
+    return card.estimatedFinishAt ? dayMonthLabel(dayKeyOf(card.estimatedFinishAt)) : "Sem data";
+  }
+  if (!card.startedAt) return "Sem data";
+  return dayWhenCompactLabel(card.startedAt, card.status, now);
+}
+
+function agentWhenCompactLabel(card: TaskCardDto, now: Date): string {
+  if (card.status === "waiting") return "aguarda você";
+  if (card.status === "awaiting_transcription") return "transcrevendo";
+  if (card.status === "queued") return card.startedAt ? `fila · ${compactElapsedLabel(card.startedAt, now)}` : "na fila";
+  if (!card.startedAt) return "Sem data";
+  return compactElapsedLabel(card.startedAt, now);
+}
+
+/** "agora", "há 12m", "há 2h", "há 3d". */
+function compactElapsedLabel(instant: string, now: Date): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(instant).getTime()) / MINUTE_MS));
+  if (minutes < 1) return "agora";
+  if (minutes < 60) return `há ${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `há ${hours}h`;
+  return `há ${Math.floor(hours / 24)}d`;
+}
+
+function dayWhenCompactLabel(startedAt: string, status: TaskCardDto["status"], now: Date): string {
+  const dayKey = dayKeyOf(startedAt);
+  const todayKey = dayKeyOf(now);
+  if (status === "todo" && dayKey < todayKey) {
+    return dayKey === shiftDayKey(todayKey, -1) ? "Ontem" : dayMonthLabel(dayKey);
+  }
+  if (dayKey === todayKey) return isDayStart(startedAt) ? "Hoje" : formatTime(startedAt);
+  if (dayKey === shiftDayKey(todayKey, -1)) return "Ontem";
+  if (dayKey === shiftDayKey(todayKey, 1)) return "Amanhã";
+  return dayMonthLabel(dayKey);
+}
+
+/** Quantas tags cabem numa fileira da Linha 2 antes do marcador `+N`. */
+export const ROW_TAG_LIMIT = 3;
+
+export interface RowTagPartition {
+  visible: readonly string[];
+  /** Quantas tags ficaram de fora; zero quando todas cabem. */
+  hidden: number;
+}
+
+/**
+ * Particiona as tags da Linha 2: as primeiras cabem na fileira unica e o resto
+ * vira a contagem `+N`, em texto neutro.
+ */
+export function visibleRowTags(tags: readonly string[], limit = ROW_TAG_LIMIT): RowTagPartition {
+  const visible = limit > 0 ? tags.slice(0, limit) : [];
+  return { visible, hidden: tags.length - visible.length };
+}
+
 /** A regra da serie em texto: "Todo dia, 18:00", "Seg, qua e sex, 18:30". */
 export function recurrenceRuleLabel(rule: RecurrenceRule): string {
   return capitalize(`${ruleDaysLabel(rule)}, ${rule.timeOfDay}`);

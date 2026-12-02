@@ -24,7 +24,7 @@ import { useViewMode } from "@/lib/tasks/view-mode";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "@/lib/tasks/task-groups";
 import { drawerOf, drawersOf, listedCards, toNowLabel, type ListDrawerKey } from "@/lib/tasks/task-drawers";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
-import { SubtaskDrawer } from "./subtask-drawer";
+import { SubtaskDrawer, SubtaskToggle } from "./subtask-drawer";
 import styles from "./tasks.module.css";
 
 function toggleIn<T>(list: readonly T[], value: T): T[] {
@@ -272,6 +272,7 @@ export function TaskListScreen({ userId }: { userId: string }) {
                     <ul className={styles.list}>
                       {drawer.cards.map((card) => {
                         const subtasks = tree.subtasksOf(card.id);
+                        const open = subtasks.length > 0 && !closedSubtasks.includes(card.id);
                         return (
                           <TaskRow
                             key={card.id}
@@ -281,8 +282,14 @@ export function TaskListScreen({ userId }: { userId: string }) {
                             ruleInPlaceOfTime={showsSeriesRule(card)}
                             onStatusClick={openStatusPicker}
                             onSituationClick={openSituationPicker}
+                            treeOpen={open}
+                            subtaskControl={
+                              subtasks.length > 0 ? (
+                                <SubtaskToggle parent={card} subtasks={subtasks} open={open} onToggle={toggleSubtasks} />
+                              ) : undefined
+                            }
                           >
-                            {subtasks.length > 0 ? (
+                            {open ? (
                               <SubtaskDrawer
                                 parent={card}
                                 tree={tree}

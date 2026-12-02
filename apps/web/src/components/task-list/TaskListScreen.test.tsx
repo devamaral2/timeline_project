@@ -170,7 +170,7 @@ test("a subtarefa só aparece dentro da principal: a principal mostra quantas es
 
   const toggle = screen.getByRole("button", { name: "Subtarefas de “Revisar proposta”: 1 de 2 feitas" });
   expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect(toggle).toHaveTextContent("1 de 2 feitas");
+  expect(toggle).toHaveTextContent("1/2 subtarefas");
   // Fica no topo do fio, antes da primeira subtarefa.
   expect(toggle.compareDocumentPosition(drawer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // A principal fora da lista não segura a subtarefa: ela continua linha.
@@ -196,6 +196,52 @@ test("a gaveta vem aberta com as subtarefas, cada uma levando ao seu detalhe, e 
 
   fireEvent.click(toggle);
   expect(screen.getByRole("list", { name: "Subtarefas de “Revisar proposta”" })).toBeInTheDocument();
+});
+
+test("o controle das subtarefas fica na Linha 2, junto das tags, e abre e fecha sem navegar", async () => {
+  serve([
+    taskFixture({ id: "proposta", name: "Revisar proposta", status: "doing", tags: ["casa"], subtaskIds: ["ler"] }),
+    taskFixture({ id: "ler", name: "Ler a proposta", status: "done", parentTaskId: "proposta" }),
+  ]);
+  render(<TaskListScreen userId="user-1" />);
+
+  const link = await screen.findByRole("link", { name: /Revisar proposta/ });
+  const row = link.closest("li") as HTMLElement;
+  const toggle = within(row).getByRole("button", { name: /Subtarefas de “Revisar proposta”/ });
+  const second = row.querySelector("[data-row-second-line]") as HTMLElement;
+  expect(second).toContainElement(toggle);
+  expect(toggle).toHaveTextContent("1/1 subtarefas");
+  expect(within(second).getByText("#casa")).toBeInTheDocument();
+  expect(within(second).getByText("·")).toBeInTheDocument();
+  expect(row).toHaveAttribute("data-tree-open", "true");
+
+  fireEvent.click(toggle);
+
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(row).not.toHaveAttribute("data-tree-open");
+  expect(screen.queryByRole("list", { name: "Subtarefas de “Revisar proposta”" })).not.toBeInTheDocument();
+  expect(push).not.toHaveBeenCalled();
+});
+
+test("as subtarefas mostram o símbolo do tipo na frente do título, colorido só na de agente", async () => {
+  serve([
+    taskFixture({ id: "proposta", name: "Revisar proposta", status: "doing", subtaskIds: ["ler", "resumo"] }),
+    taskFixture({ id: "ler", name: "Ler a proposta", status: "todo", parentTaskId: "proposta" }),
+    taskFixture({ id: "resumo", name: "Resumir a proposta", actor: "agent", kind: "request", status: "completed", parentTaskId: "proposta" }),
+  ]);
+  render(<TaskListScreen userId="user-1" />);
+
+  const drawer = await screen.findByRole("list", { name: "Subtarefas de “Revisar proposta”" });
+  const humanLine = within(drawer).getByRole("link", { name: "Ler a proposta" }).parentElement as HTMLElement;
+  const agentLine = within(drawer).getByRole("link", { name: "Resumir a proposta" }).parentElement as HTMLElement;
+
+  const humanMark = humanLine.querySelector('[data-kind="common"][data-variant="icon"]') as HTMLElement;
+  const agentMark = agentLine.querySelector('[data-kind="request"][data-variant="icon"]') as HTMLElement;
+  expect(humanMark).toHaveAttribute("data-actor", "human");
+  expect(agentMark).toHaveAttribute("data-actor", "agent");
+  expect(humanMark.compareDocumentPosition(within(humanLine).getByRole("link", { name: "Ler a proposta" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(agentLine).getByText("Pedido")).toHaveClass("sr-only");
+  expect(within(humanLine).getByText("Padrão")).toHaveClass("sr-only");
 });
 
 test("a subtarefa de agente leva o ícone do status na extrema direita e um ponto inerte à esquerda", async () => {
@@ -225,7 +271,7 @@ test("o glifo da subtarefa abre a mesma escolha de status e grava com a revisão
     pathname: "/api/tasks/anotar",
     body: { expectedRevision: 2, status: "done" },
   });
-  await waitFor(() => expect(screen.getByRole("button", { name: /Subtarefas de “Revisar proposta”/ })).toHaveTextContent("2 de 2 feitas"));
+  await waitFor(() => expect(screen.getByRole("button", { name: /Subtarefas de “Revisar proposta”/ })).toHaveTextContent("2/2 subtarefas"));
 });
 
 test("a lista pede as tarefas acompanhadas, e não a agenda", async () => {
@@ -268,7 +314,7 @@ test("uma série aparece uma vez, pela ocorrência em aberto mais próxima, com 
   const links = await screen.findAllByRole("link", { name: /Pagar fatura/ });
   expect(links).toHaveLength(1);
   expect(links[0]).toHaveAttribute("href", "/user-1/tarefas/dia-14");
-  expect(within(screen.getByRole("region", { name: /Para agora/ })).getByText("Todo dia, 18:00")).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: /Para agora/ })).getAllByText("Todo dia, 18:00")[0]).toBeInTheDocument();
 });
 
 const glyphOf = (name: string) => new RegExp(`Mudar status de “${name}”`);

@@ -1,31 +1,16 @@
-/* A gaveta das subtarefas na lista de tarefas (canvas “Lista de tarefas ·
-   prioridade e projeto à direita”, quadro C). Seletores de duas classes nos
-   svg: `.shell svg` força 20px em todo ícone e empata com uma classe só.
-   Cores só por token. */
+/* A árvore de subtarefas da Linha Pura. O fio de 1px desce do centro do glifo
+   da principal (12px à esquerda do item) e atravessa a Linha 2 até o cotovelo de
+   cada subtarefa. Cores só por token. */
 
-/* A gaveta: começa no centro do glifo da principal (12px) e ocupa a largura
-   que sobra da linha. O fio sobe até o glifo e desce até o último cotovelo. */
-.tree {
-  position: relative;
-  flex: 0 0 calc(100% - 12px);
-  min-width: 0;
-  margin: 2px 0 -10px 12px;
-}
-/* O fio entre o glifo da principal e a linha das feitas. */
-.tree::before { content: ""; position: absolute; top: -22px; left: 0; width: 1px; height: 22px; background: var(--border); }
-/* Gaveta dentro de uma subtarefa: o fio sai do glifo de 18px dela. */
-.item > .tree { margin: 0 0 0 33px; }
-.item > .tree::before { top: -11px; height: 11px; }
-
-/* No topo do fio: a pizza das feitas, “1 de 4 feitas” e a seta. */
+/* O controle compacto da Linha 2: mini-pizza, `N/M subtarefas` e a seta. */
 .toggle {
   position: relative;
-  display: flex;
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 0 0 0 24px;
+  gap: 6px;
+  min-height: 20px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
@@ -33,31 +18,56 @@
   font-size: 12px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
-  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--duration-fast);
 }
-/* A área de toque chega aos 44px sem afastar as linhas. */
-.toggle::after { content: ""; position: absolute; inset: -2px 0; }
-/* Aberta, o fio passa por aqui e segue até as subtarefas. */
-.toggle[aria-expanded="true"]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--border); }
 @media (hover: hover) {
   .toggle:hover { color: var(--foreground); }
 }
-.toggle:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; border-radius: 8px; }
-.toggle .pie { width: 14px; height: 14px; }
+.toggle:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: 6px; }
+/* A área de toque chega aos 44px sem aumentar a Linha 2. */
+.toggle::after { content: ""; position: absolute; inset: -12px 0; }
+.toggle .pie { width: 12px; height: 12px; }
 .pieTrack { fill: none; stroke: var(--border); stroke-width: 2.4; }
 .pieFill { fill: none; stroke: var(--success); stroke-width: 2.4; transition: stroke-dasharray var(--duration-slow) var(--ease-out); }
 .toggle .chevron { width: 12px; height: 12px; stroke-width: 2.2; transition: transform var(--duration-slow) var(--ease-out); }
 .toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+/* Em telas estreitas o controle fica só com `N/M`. */
+.progress { display: inline; }
+@media (max-width: 420px) {
+  .progressWord { display: none; }
+}
+
+/* A árvore começa no glifo da principal: 12px do item, 26px à esquerda da
+   coluna do texto (que começa a 38px). O fio sobe 52px, atravessando a Linha 2,
+   até o centro do botão de status. */
+.tree {
+  position: relative;
+  width: calc(100% + 26px);
+  margin: 0 0 0 -26px;
+}
+.tree::before {
+  content: "";
+  position: absolute;
+  top: -48px;
+  left: 0;
+  width: 1px;
+  height: 48px;
+  background: var(--border);
+}
+
+/* Dentro de uma subtarefa: o fio sai do glifo de 18px dela. */
+.item > .tree { width: auto; margin: 0 0 0 33px; }
+.item > .tree::before { top: -11px; height: 11px; }
 
 .items { margin: 0; padding: 0; list-style: none; }
-/* Cada subtarefa que não é a última leva o fio até a seguinte, passando por
-   uma gaveta aberta dentro dela; a última termina no cotovelo. */
+/* Cada subtarefa que não é a última leva o fio até a seguinte, passando por uma
+   árvore aninhada; a última termina no cotovelo. */
+.item { position: relative; }
 .item:not(:last-child)::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--border); }
-
-.item { position: relative; animation: subIn calc(320ms * var(--motion-scale)) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
-.line { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding-left: 24px; }
+.item { animation: subIn calc(320ms * var(--motion-scale)) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.line { position: relative; display: flex; align-items: center; gap: 8px; min-height: 36px; padding-left: 24px; }
 .elbow { position: absolute; top: 0; left: 0; width: 16px; height: 20px; border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); border-bottom-left-radius: 9px; }
 
 .glyphButton {
@@ -82,13 +92,16 @@
 /* À esquerda da subtarefa de agente, o mesmo ponto inerte da linha principal. */
 .idleDot { width: 4px; height: 4px; border-radius: 999px; background: var(--muted-foreground); opacity: 0.4; }
 
+/* O símbolo do tipo, 12px, na frente do título (a regra de cor é a mesma da linha principal). */
+.kind { flex: none; margin-right: 2px; }
+
 .name {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   border-radius: 6px;
   color: var(--foreground);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 20px;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -110,6 +123,14 @@
   white-space: nowrap;
 }
 .when[data-overdue="true"] { color: var(--destructive); }
+.duration {
+  flex: none;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
 /* O ícone do status na extrema direita da subtarefa de agente; a cor sai do `data-status` dele. */
 .line .agentStatus { width: 16px; height: 16px; }
 

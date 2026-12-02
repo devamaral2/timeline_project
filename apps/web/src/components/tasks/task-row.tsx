@@ -1,15 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { AgentTaskStatus, TaskCardDto, HumanTaskStatus } from "@repo/contracts";
-import { cardDurationLabel, cardIsOverdue, cardWhenLabel } from "@/lib/tasks/card-text";
-import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
-import { HermesChatMarks } from "@/components/hub/hermes-chat-marks";
+import { cardDurationLabel, cardIsOverdue, cardRunDurationLabel, cardWhenCompactLabel, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { ProjectMark } from "@/components/projects/project-line";
 import { TaskKindMark } from "./task-kind-mark";
-import { TaskPriorityMark } from "./task-priority-mark";
 import { TaskSituationGlyph, situationNames } from "./task-situation";
 import { AgentStatusIcon } from "./agent-status-icon";
-import { agentStatusNames } from "./agent-status-names";
 import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./task-row.module.css";
@@ -30,33 +26,55 @@ export interface TaskRowProps {
    * que abre a escolha das três. Sem isto (a agenda), o lugar fica com o ponto inerte.
    */
   onSituationClick?: (card: TaskCardDto, anchor: HTMLElement) => void;
-  /** O que vem embaixo da linha, na largura dela (a gaveta das subtarefas na lista). */
+  /** O controle compacto das subtarefas (`[pizza] N/M ▾`), que abre a Linha 2. */
+  subtaskControl?: ReactNode;
+  /** A árvore das subtarefas está aberta: o fio contínuo liga o glifo aos cotovelos. */
+  treeOpen?: boolean;
+  /** O que vem embaixo da linha, na largura dela (a árvore aberta das subtarefas). */
   children?: ReactNode;
 }
 
 /**
- * A linha única das listas. À esquerda, o glifo; no resto, três linhas. A ponta direita das duas primeiras forma uma
- * coluna: na do título, o nome do status e, na ponta, o ícone quadrado dele na tarefa de agente (que não se edita) e, na de pessoa, a
- * duração, ou nada quando ela não tem; na do tipo, embaixo, a marca do projeto, com a prioridade à esquerda dela na
- * tarefa de pessoa e o símbolo do provedor na de agente (quando o pedido levou a escolha). A linha do tipo leva ainda
- * o "quando" e, na de agente, a duração. A terceira linha, quando há, é a das tags.
- * O glifo de pessoa é um botão; à esquerda da tarefa de agente fica o glifo da situação, também um botão que abre a
- * escolha das três, ou um ponto inerte (esperando você, execução agendada e a linha sem quem trate a situação).
+ * A Linha Pura das listas (Tarefas e Agenda). Uma linha principal de 44px com o glifo de status
+ * à esquerda, o símbolo do tipo na frente do título (sem o código técnico) e, na ponta direita em
+ * mono, o quando com a duração, o ícone do status de agente e a marca do projeto — os dois últimos
+ * em 16×16. A segunda linha só existe quando há subtarefas e/ou tags: o controle `N/M subtarefas`
+ * e as tags neutras com `+N`, alinhados ao título.
+ *
+ * A cor é privilégio do símbolo do tipo de agente (dentro da cápsula suave); tarefa de pessoa e
+ * tags ficam neutras. O círculo da esquerda é o mesmo para os dois: o de status na tarefa de
+ * pessoa, o de situação (ou o ponto inerte) na de agente.
  */
-export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, children }: TaskRowProps) {
+export function TaskRow({
+  card,
+  userId,
+  now,
+  ruleInPlaceOfTime,
+  onStatusClick,
+  onSituationClick,
+  subtaskControl,
+  treeOpen,
+  children,
+}: TaskRowProps) {
   const isAgent = card.actor === "agent";
   const readOnly = useReadOnly();
   const overdue = !isAgent && cardIsOverdue(card, now);
   const when = cardWhenLabel(card, now, { ruleInPlaceOfTime });
-  const duration = cardDurationLabel(card);
+  const compactWhen = cardWhenCompactLabel(card, now, { ruleInPlaceOfTime });
   // O contrato garante que o status e de agente quando o ator e agente, e de pessoa (ou ausente) no outro caso.
   const agentStatus = card.status as AgentTaskStatus;
   const humanStatus = (card.status ?? null) as HumanTaskStatus | null;
   // O contrato só traz a situação quando a tarefa a aceita (pedido de agente que terminou).
   const situation = isAgent && onSituationClick ? card.situation : undefined;
+  // Na tarefa de pessoa, a duração planejada; na de agente, a de execução. Enquanto o agente corre, o
+  // "quando" já é o tempo decorrido — repetir a duração ao lado dele seria dizer a mesma coisa duas vezes.
+  const duration = isAgent ? cardRunDurationLabel(card, now) : cardDurationLabel(card);
+  const showDuration = duration !== null && !(isAgent && (card.status === "starting" || card.status === "running"));
+  const tags = visibleRowTags(card.tags);
+  const hasSecondLine = subtaskControl != null || card.tags.length > 0;
 
   return (
-    <li className={styles.row} data-actor={card.actor} data-status={card.status ?? "reference"}>
+    <li className={styles.row} data-actor={card.actor} data-status={card.status ?? "reference"} data-tree-open={treeOpen ? "true" : undefined}>
       {situation ? (
         <button
           type="button"
@@ -83,51 +101,53 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
           <TaskStatusGlyph actor="human" status={humanStatus} />
         </button>
       )}
-      <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body}>
-        <span className={styles.head} data-row-head>
+      <div className={styles.body}>
+        <Link href={`/${userId}/tarefas/${card.id}`} className={styles.head} data-row-head>
+          <TaskKindMark kind={card.kind} size={14} variant="icon" className={styles.kind} />
           <span className={styles.title}>{card.name}</span>
-          {isAgent ? (
-            <span className={styles.status} data-status={agentStatus} data-row-aside>
-              {/* O ícone já diz o nome por inteiro ("Agente, na fila"); o texto é só para quem enxerga. */}
-              <span aria-hidden="true">{agentStatusNames[agentStatus]}</span>
-              <AgentStatusIcon status={agentStatus} size={16} />
-            </span>
-          ) : duration ? (
-            <span className={styles.duration} data-row-aside>
-              {duration}
-            </span>
-          ) : null}
-        </span>
-        <span className={styles.meta} data-row-meta>
-          <span className={styles.info}>
-            <TaskKindMark kind={card.kind} />
+          <span className={styles.aside} data-row-aside>
             <span className={styles.when} data-overdue={overdue ? "true" : "false"}>
-              {when}
+              <span className={styles.whenFull}>{when}</span>
+              <span className={styles.whenCompact}>{compactWhen}</span>
             </span>
-            {isAgent && duration ? <span className={styles.duration}>{duration}</span> : null}
-          </span>
-          <span className={styles.marks} data-row-marks>
-            {isAgent && card.model ? (
-              <span className={styles.provider} role="img" aria-label={providerNames[card.model.provider]}>
-                <ProviderMark provider={card.model.provider} />
-              </span>
+            {showDuration && duration ? (
+              <>
+                <span className={styles.separator} aria-hidden="true">·</span>
+                <span className={styles.duration}>{duration}</span>
+              </>
             ) : null}
-            {isAgent && card.hermes ? <HermesChatMarks providerClassName={styles.provider} botClassName={styles.hermes} /> : null}
-            {isAgent ? null : <TaskPriorityMark priority={card.priority} />}
+            {isAgent ? <AgentStatusIcon status={agentStatus} size={16} className={styles.agentStatus} /> : null}
             <ProjectMark project={card.project} labelled />
           </span>
-        </span>
-        {card.tags.length > 0 ? (
-          <span className={styles.tags} data-row-tags>
-            {card.tags.map((tag) => (
-              <span key={tag} className={styles.tag}>
-                #{tag}
+        </Link>
+        {hasSecondLine ? (
+          <div className={styles.secondLine} data-row-second-line>
+            {subtaskControl}
+            {subtaskControl != null && card.tags.length > 0 ? (
+              <span className={styles.separator} aria-hidden="true">·</span>
+            ) : null}
+            {tags.visible.length > 0 ? (
+              <span className={styles.tags} data-row-tags>
+                {tags.visible.map((tag) => (
+                  <span key={tag} className={styles.tag}>
+                    #{tag}
+                  </span>
+                ))}
+                {tags.hidden > 0 ? (
+                  <span
+                    className={styles.tagMore}
+                    role="img"
+                    aria-label={`Mais ${tags.hidden} ${tags.hidden === 1 ? "tag" : "tags"}: ${card.tags.slice(tags.visible.length).join(", ")}`}
+                  >
+                    +{tags.hidden}
+                  </span>
+                ) : null}
               </span>
-            ))}
-          </span>
+            ) : null}
+          </div>
         ) : null}
-      </Link>
-      {children}
+        {children}
+      </div>
     </li>
   );
 }

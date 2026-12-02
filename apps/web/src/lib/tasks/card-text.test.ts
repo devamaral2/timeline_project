@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   cardDurationLabel,
   cardIsOverdue,
+  cardRunDurationLabel,
+  cardWhenCompactLabel,
   cardWhenLabel,
   recurrenceRuleLabel,
+  visibleRowTags,
 } from "./card-text";
 
 // Relogio e fuso fixos: a timeline formata no America/Sao_Paulo (-03:00).
@@ -196,6 +199,82 @@ describe("cardDurationLabel", () => {
     expect(
       cardDurationLabel(card({ longRunning: true, startedAt: "2026-11-14T09:00:00-03:00", estimatedFinishAt: "2026-11-30T00:00:00-03:00" })),
     ).toBeNull();
+  });
+});
+
+describe("cardRunDurationLabel", () => {
+  const running = (overrides: Partial<TaskCardDto> = {}) =>
+    card({
+      actor: "agent",
+      kind: "request",
+      status: "running",
+      startedAt: "2026-11-14T09:58:20-03:00",
+      ...overrides,
+    });
+
+  it("conta ate agora enquanto inicia ou trabalha, em formato compacto", () => {
+    expect(cardRunDurationLabel(running(), NOW)).toBe("1m 40s");
+    expect(cardRunDurationLabel(running({ status: "starting", startedAt: "2026-11-14T09:42:00-03:00" }), NOW)).toBe("18m");
+    expect(cardRunDurationLabel(running({ startedAt: "2026-11-14T08:55:00-03:00" }), NOW)).toBe("1h05");
+  });
+
+  it("usa finishedAt quando a execucao terminou", () => {
+    expect(
+      cardRunDurationLabel(running({ status: "completed", finishedAt: "2026-11-14T10:00:00-03:00" }), NOW),
+    ).toBe("1m 40s");
+  });
+
+  it("nao ha duracao de execucao para tarefa humana, na fila ou sem inicio", () => {
+    expect(cardRunDurationLabel(card({ startedAt: "2026-11-14T09:00:00-03:00" }), NOW)).toBeNull();
+    expect(cardRunDurationLabel(running({ status: "queued" }), NOW)).toBeNull();
+    expect(cardRunDurationLabel(running({ startedAt: undefined }), NOW)).toBeNull();
+    expect(cardRunDurationLabel(running({ status: "completed" }), NOW)).toBeNull();
+  });
+});
+
+describe("cardWhenCompactLabel", () => {
+  it("hoje mostra so a hora; ontem e amanha cabem em uma palavra", () => {
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-14T09:00:00-03:00" }), NOW)).toBe("09:00");
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-13T09:00:00-03:00", status: "doing" }), NOW)).toBe("Ontem");
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-15T09:00:00-03:00" }), NOW)).toBe("Amanhã");
+  });
+
+  it("um a fazer vencido diz Ontem ou a data curta", () => {
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-13T09:00:00-03:00" }), NOW)).toBe("Ontem");
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-11T00:00:00-03:00" }), NOW)).toBe("11 nov");
+  });
+
+  it("dias distantes mostram a data curta, e o dia sem hora nao leva horario", () => {
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-28T09:00:00-03:00" }), NOW)).toBe("28 nov");
+    expect(cardWhenCompactLabel(card({ startedAt: "2026-11-14T00:00:00-03:00" }), NOW)).toBe("Hoje");
+  });
+
+  it("agente em execucao conta em minutos, horas e dias", () => {
+    expect(cardWhenCompactLabel(card({ actor: "agent", status: "running", startedAt: "2026-11-14T09:48:00-03:00" }), NOW)).toBe("há 12m");
+    expect(cardWhenCompactLabel(card({ actor: "agent", status: "running", startedAt: "2026-11-14T07:00:00-03:00" }), NOW)).toBe("há 3h");
+    expect(cardWhenCompactLabel(card({ actor: "agent", status: "running", startedAt: "2026-11-11T10:00:00-03:00" }), NOW)).toBe("há 3d");
+  });
+
+  it("tarefa longa mostra o prazo curto e a sem data continua Sem data", () => {
+    expect(cardWhenCompactLabel(card({ longRunning: true, estimatedFinishAt: "2026-11-30T00:00:00-03:00" }), NOW)).toBe("30 nov");
+    expect(cardWhenCompactLabel(card({ status: "toDefine" }), NOW)).toBe("Sem data");
+  });
+});
+
+describe("visibleRowTags", () => {
+  it("sem tags nao ha nada para mostrar", () => {
+    expect(visibleRowTags([])).toEqual({ visible: [], hidden: 0 });
+  });
+
+  it("mostra todas quando cabem na fileira", () => {
+    expect(visibleRowTags(["casa", "leitura"])).toEqual({ visible: ["casa", "leitura"], hidden: 0 });
+  });
+
+  it("corta o excedente na contagem +N", () => {
+    expect(visibleRowTags(["casa", "leitura", "whatsapp", "viagem", "foco"], 3)).toEqual({
+      visible: ["casa", "leitura", "whatsapp"],
+      hidden: 2,
+    });
   });
 });
 

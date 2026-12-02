@@ -2,6 +2,7 @@ import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto, TaskKind, TaskPrior
 import { dayKeyOf, weekOf } from "@repo/timeline";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { humanStatusNames, REFERENCE_STATUS_NAME } from "@/components/tasks/human-status-names";
+import { taskKindNames } from "@/components/tasks/task-kind-mark";
 import { taskPriorityLabels } from "@/components/tasks/task-priority-mark";
 import type { FacetDef } from "@/lib/filters/facets";
 import { cardIsOverdue } from "./card-text";
@@ -14,22 +15,7 @@ import { PRIORITY_ORDER } from "./task-filters";
  */
 
 /** O nome de cada tipo de tarefa na ficha. Tipo que o app ainda não conhece aparece com o código do contrato. */
-const KIND_NAMES: Record<TaskKind, string> = {
-  common: "Padrão",
-  meal: "Refeição",
-  training: "Treino",
-  sleep: "Sono",
-  request: "Pedido",
-  chat: "Conversa",
-  save_content: "Página guardada",
-  save_content_with_transcription: "Vídeo guardado",
-  search_request: "Pesquisa",
-  build_request: "Construção",
-  inquiry_request: "Consulta",
-  review_request: "Revisão",
-  cron: "Agendada",
-  step: "Passo",
-};
+const KIND_NAMES = taskKindNames;
 
 /**
  * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por

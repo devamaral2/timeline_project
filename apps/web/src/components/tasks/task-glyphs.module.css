@@ -37,6 +37,35 @@
   color: var(--muted-foreground);
 }
 .kindIcon { flex: none; }
+
+/* A Linha Pura: só o desenho, na frente do título. Pessoa fica neutra; agente
+   ganha o matiz do tipo dentro de uma cápsula suave de 20×20. */
+.kindMark[data-variant="icon"] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+}
+.kindMark[data-variant="icon"][data-actor="agent"] {
+  color: oklch(var(--kind-lightness) var(--kind-chroma) var(--kind-hue));
+  border: 1px solid color-mix(in oklch, currentColor 24%, transparent);
+  border-radius: 5px;
+  background: color-mix(in oklch, currentColor 14%, transparent);
+}
+/* O matiz de cada tipo de agente, o mesmo de `AGENT_KIND_HUE` em `@repo/theme`. */
+.kindMark[data-kind="request"] { --kind-hue: 187.8; }
+.kindMark[data-kind="chat"] { --kind-hue: 342; }
+.kindMark[data-kind="build_request"] { --kind-hue: 212; }
+.kindMark[data-kind="review_request"] { --kind-hue: 38; }
+.kindMark[data-kind="search_request"] { --kind-hue: 252; }
+.kindMark[data-kind="inquiry_request"] { --kind-hue: 152; }
+.kindMark[data-kind="save_content"] { --kind-hue: 288; }
+.kindMark[data-kind="save_content_with_transcription"] { --kind-hue: 14; }
+.kindMark[data-kind="cron"] { --kind-hue: 232.5; }
+.kindMark[data-kind="step"] { --kind-hue: 220; }
 .code {
   font-family: var(--font-mono);
   font-size: 12px;

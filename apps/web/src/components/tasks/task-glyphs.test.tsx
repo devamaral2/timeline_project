@@ -92,11 +92,33 @@ describe("TaskKindMark", () => {
     "step",
   ];
 
-  it.each([...humanKinds, ...agentKinds])("escreve o código %s em texto ao lado do ícone", (kind) => {
+  it.each([...humanKinds, ...agentKinds])("escreve o código %s em texto ao lado do ícone na variante de detalhe", (kind) => {
     const { container } = render(<TaskKindMark kind={kind} />);
 
     expect(screen.getByText(kind)).toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("no modo somente ícone não mostra o código: o nome legível fica para o leitor de tela", () => {
+    const { container } = render(<TaskKindMark kind="build_request" variant="icon" />);
+
+    expect(screen.queryByText("build_request")).not.toBeInTheDocument();
+    expect(screen.getByText("Construção")).toHaveClass("sr-only");
+    expect(container.querySelector('[data-kind="build_request"]')).toHaveAttribute("data-variant", "icon");
+  });
+
+  it.each([...humanKinds])("mantém o símbolo de %s neutro no modo somente ícone", (kind) => {
+    const { container } = render(<TaskKindMark kind={kind} variant="icon" />);
+
+    expect(container.querySelector(`[data-kind="${kind}"]`)).toHaveAttribute("data-actor", "human");
+  });
+
+  it.each([...agentKinds])("põe o símbolo de agente %s colorido dentro da cápsula", (kind) => {
+    const { container } = render(<TaskKindMark kind={kind} variant="icon" />);
+
+    const mark = container.querySelector(`[data-kind="${kind}"]`) as HTMLElement;
+    expect(mark).toHaveAttribute("data-actor", "agent");
+    expect(mark).toHaveAttribute("data-variant", "icon");
   });
 });
 
